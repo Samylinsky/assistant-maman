@@ -164,41 +164,69 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     private void validerTiktok() {
         tkEtape = 0;
-        AccessibilityNodeInfo r = getRootInActiveWindow();
-        boolean ok = false;
-        // 1) La touche « Entrée / Rechercher » du clavier (la plus sûre)
-        if (r != null && android.os.Build.VERSION.SDK_INT >= 30) {
-            AccessibilityNodeInfo champ = champTexte(r);
-            if (champ != null) ok = champ.performAction(android.R.id.accessibilityActionImeEnter);
-            if (ok) info("3/3 validé (clavier)");
-        }
-        // 2) Le bouton « Rechercher » : celui qui est le plus à droite (pas le texte gris du champ)
-        if (!ok && r != null) {
-            java.util.List<AccessibilityNodeInfo> l = new java.util.ArrayList<>();
-            boutonsRechercher(r, l);
-            AccessibilityNodeInfo droite = null;
-            int x = -1;
-            android.graphics.Rect b = new android.graphics.Rect();
-            for (AccessibilityNodeInfo n : l) {
-                n.getBoundsInScreen(b);
-                if (b.right > x) { x = b.right; droite = n; }
-            }
-            AccessibilityNodeInfo c = droite;
-            while (c != null && !c.isClickable()) c = c.getParent();
-            if (c != null) ok = c.performAction(AccessibilityNodeInfo.ACTION_CLICK);
-            if (ok) info("3/3 validé (bouton)");
-        }
-        // 3) Secours : toucher en haut à droite, là où est le bouton
-        if (!ok) {
-            DisplayMetrics m = getResources().getDisplayMetrics();
-            Path p = new Path();
-            p.moveTo(m.widthPixels * 0.93f, m.heightPixels * 0.065f);
-            geste(p, 60);
-            info("3/3 validé (toucher)");
-        }
-        // La liste des résultats met un peu de temps à arriver
         final String pkg = tkPkg;
-        ui.postDelayed(() -> jouerPremiere(pkg), 1500);
+        AccessibilityNodeInfo r = getRootInActiveWindow();
+        // 1) Toucher la suggestion qui est exactement le mot cherché (ex. « islam »)
+        AccessibilityNodeInfo sugg = r == null ? null : texteExact(r, MainActivity.norm(tkTexte).trim());
+        if (sugg != null) {
+            toucherNoeud(sugg);
+            info("3/3 suggestion touchée");
+        } else {
+            // 2) Toucher le bouton rouge « Rechercher » à sa vraie place
+            AccessibilityNodeInfo bouton = boutonRechercherDroite(r);
+            if (bouton != null) { toucherNoeud(bouton); info("3/3 bouton touché"); }
+            else {
+                DisplayMetrics m = getResources().getDisplayMetrics();
+                Path p = new Path();
+                p.moveTo(m.widthPixels * 0.85f, m.heightPixels * 0.072f);
+                geste(p, 60);
+                info("3/3 toucher en haut à droite");
+            }
+        }
+        // Encore un essai 1,5 s plus tard avec le bouton, si on est toujours sur la page de saisie
+        ui.postDelayed(() -> {
+            AccessibilityNodeInfo r2 = getRootInActiveWindow();
+            if (r2 != null && champTexte(r2) != null && texteExact(r2, MainActivity.norm(tkTexte).trim()) != null) {
+                AccessibilityNodeInfo b2 = boutonRechercherDroite(r2);
+                if (b2 != null) { toucherNoeud(b2); info("bouton Rechercher (2e essai)"); }
+            }
+        }, 1500);
+        // Puis lancer la première vidéo des résultats
+        ui.postDelayed(() -> jouerPremiere(pkg), 3000);
+    }
+
+    /** Touche le centre d'un élément de l'écran, comme un doigt. */
+    private void toucherNoeud(AccessibilityNodeInfo n) {
+        android.graphics.Rect b = new android.graphics.Rect();
+        n.getBoundsInScreen(b);
+        Path p = new Path();
+        p.moveTo(b.exactCenterX(), b.exactCenterY());
+        geste(p, 60);
+    }
+
+    /** Un texte (pas le champ de saisie) qui est exactement « mot ». */
+    private AccessibilityNodeInfo texteExact(AccessibilityNodeInfo n, String mot) {
+        if (n == null) return null;
+        if (!n.isEditable() && n.getText() != null && MainActivity.norm(n.getText().toString()).trim().equals(mot)) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo c = texteExact(n.getChild(i), mot);
+            if (c != null) return c;
+        }
+        return null;
+    }
+
+    private AccessibilityNodeInfo boutonRechercherDroite(AccessibilityNodeInfo r) {
+        if (r == null) return null;
+        java.util.List<AccessibilityNodeInfo> l = new java.util.ArrayList<>();
+        boutonsRechercher(r, l);
+        AccessibilityNodeInfo droite = null;
+        int x = -1;
+        android.graphics.Rect b = new android.graphics.Rect();
+        for (AccessibilityNodeInfo n : l) {
+            n.getBoundsInScreen(b);
+            if (b.right > x) { x = b.right; droite = n; }
+        }
+        return droite;
     }
 
     private void boutonsRechercher(AccessibilityNodeInfo n, java.util.List<AccessibilityNodeInfo> l) {
