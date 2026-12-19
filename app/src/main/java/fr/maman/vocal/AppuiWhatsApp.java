@@ -191,8 +191,30 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 if (b2 != null) { toucherNoeud(b2); info("bouton Rechercher (2e essai)"); }
             }
         }, 1500);
-        // Puis lancer la première vidéo des résultats
-        ui.postDelayed(() -> jouerPremiere(pkg), 3000);
+        // Puis : onglet « Vidéos » des résultats (sinon TikTok peut mettre des comptes en premier),
+        // et toucher la première vidéo
+        ui.postDelayed(() -> {
+            AccessibilityNodeInfo r3 = getRootInActiveWindow();
+            AccessibilityNodeInfo onglet = r3 == null ? null : texteExact(r3, "videos");
+            if (onglet != null) {
+                toucherNoeud(onglet);
+                info("onglet Vidéos");
+                ui.postDelayed(() -> {
+                    if (!pkg.equals(pkgCourant)) return;
+                    DisplayMetrics m = getResources().getDisplayMetrics();
+                    android.graphics.Rect b = new android.graphics.Rect();
+                    onglet.getBoundsInScreen(b);
+                    // 1re vidéo de la grille : colonne de gauche, juste sous les onglets
+                    float y = b.bottom + m.heightPixels * 0.17f;
+                    Path p = new Path();
+                    p.moveTo(m.widthPixels * 0.25f, y);
+                    geste(p, 60);
+                    info("1re vidéo touchée");
+                }, 2000);
+            } else {
+                jouerPremiere(pkg);
+            }
+        }, 3000);
     }
 
     /** Touche le centre d'un élément de l'écran, comme un doigt. */
