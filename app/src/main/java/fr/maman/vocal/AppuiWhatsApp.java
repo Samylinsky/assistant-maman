@@ -116,6 +116,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             boolean tiktok = !"com.google.android.youtube".equals(jouerPkg);
             p.moveTo(m.widthPixels * (tiktok ? 0.25f : 0.5f), m.heightPixels * (tiktok ? 0.42f : 0.30f));
             geste(p, 60);
+            info("vidéo : toucher 1re case");
         }, 5000);
     }
 
@@ -145,17 +146,18 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private void etapeTiktok(AccessibilityNodeInfo racine) {
         if (racine == null) return;
         if (tkEtape == 1) {
-            if (cliquerDescription(racine, MOTS_LOUPE)) tkEtape = 2;
+            if (cliquerDescription(racine, MOTS_LOUPE)) { tkEtape = 2; info("1/3 loupe ✓"); }
         } else if (tkEtape == 2) {
             AccessibilityNodeInfo champ = champTexte(racine);
             if (champ != null) {
                 android.os.Bundle b = new android.os.Bundle();
                 b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, tkTexte);
                 champ.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
-                if (champ.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)) {
-                    tkEtape = 3;
-                    ui.postDelayed(() -> { if (tkEtape == 3) validerTiktok(); }, 700);
-                }
+                champ.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b);
+                // TikTok peut répondre « échec » alors que le texte est bien écrit : on continue quand même
+                tkEtape = 3;
+                info("2/3 texte ✓");
+                ui.postDelayed(() -> { if (tkEtape == 3) validerTiktok(); }, 900);
             }
         }
     }
@@ -168,6 +170,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (r != null && android.os.Build.VERSION.SDK_INT >= 30) {
             AccessibilityNodeInfo champ = champTexte(r);
             if (champ != null) ok = champ.performAction(android.R.id.accessibilityActionImeEnter);
+            if (ok) info("3/3 validé (clavier)");
         }
         // 2) Le bouton « Rechercher » : celui qui est le plus à droite (pas le texte gris du champ)
         if (!ok && r != null) {
@@ -183,6 +186,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             AccessibilityNodeInfo c = droite;
             while (c != null && !c.isClickable()) c = c.getParent();
             if (c != null) ok = c.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+            if (ok) info("3/3 validé (bouton)");
         }
         // 3) Secours : toucher en haut à droite, là où est le bouton
         if (!ok) {
@@ -190,6 +194,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             Path p = new Path();
             p.moveTo(m.widthPixels * 0.93f, m.heightPixels * 0.065f);
             geste(p, 60);
+            info("3/3 validé (toucher)");
         }
         // La liste des résultats met un peu de temps à arriver
         final String pkg = tkPkg;
@@ -206,6 +211,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             }
         }
         for (int i = 0; i < n.getChildCount(); i++) boutonsRechercher(n.getChild(i), l);
+    }
+
+    /** Petit message en bas de l'écran, pour voir où on en est (aide au réglage). */
+    private void info(String t) {
+        ui.post(() -> android.widget.Toast.makeText(this, "Assistant Maman : " + t, android.widget.Toast.LENGTH_SHORT).show());
     }
 
     private AccessibilityNodeInfo champTexte(AccessibilityNodeInfo n) {
@@ -326,7 +336,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         if (jouerPkg != null && SystemClock.uptimeMillis() < jouerJusqua
                 && e.getPackageName() != null && jouerPkg.contentEquals(e.getPackageName())) {
-            if (cliquerPremiereVideo(getRootInActiveWindow())) jouerJusqua = 0;
+            if (cliquerPremiereVideo(getRootInActiveWindow())) { jouerJusqua = 0; info("vidéo lancée"); }
             return;
         }
         if (SystemClock.uptimeMillis() > actifJusqua) return;
