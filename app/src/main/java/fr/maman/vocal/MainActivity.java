@@ -76,8 +76,8 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Autres façons de dire le nom de certaines applis. */
     private static final String[][] ALIAS = {
-            {"tiktok", "tik tok", "tic tac", "tic toc", "tiktoc", "tictoc"},
-            {"youtube", "you tube", "youtub"},
+            {"tiktok", "tik tok", "tic tac", "tic toc", "tiktoc", "tictoc", "tik tak", "tiktak", "tick tock", "ticktock", "titok", "titoc", "ti toc", "tic tok", "tik toc", "tictac", "ticket tok", "tik-tok"},
+            {"youtube", "you tube", "youtub", "yu tube", "youtoube", "you tub", "utube"},
             {"facebook", "face book"},
             {"instagram", "insta"},
             {"snapchat", "snap"},
@@ -303,6 +303,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
         i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500);
+        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 2000);
         ecoute = true;
         face.setEtat(FaceView.ECOUTE);
         rec.startListening(i);
@@ -522,7 +525,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         int lg = 0;
         for (Appli a : applis) {
             String cle = a.cle;
-            if (cle.trim().length() >= 2 && tt.contains(cle) && cle.length() > lg) {
+            String colle = cle.replace(" ", "");
+            boolean ok = tt.contains(cle) || (colle.length() >= 5 && tt.replace(" ", "").contains(colle));
+            if (cle.trim().length() >= 2 && ok && cle.length() > lg) {
                 meilleur = a;
                 lg = cle.length();
             }
@@ -606,8 +611,14 @@ public class MainActivity extends Activity implements SensorEventListener {
                 ? new String[]{"com.zhiliaoapp.musically", "com.ss.android.ugc.trill"}
                 : new String[]{"com.google.android.youtube"};
         face.setEntendu(nom + " → « " + q + " »");
+        // On ajoute le TikTok / YouTube trouvé par son nom sur ce téléphone
+        List<String> liste = new ArrayList<>(java.util.Arrays.asList(paquets));
+        for (Appli a : applis) {
+            String c = a.cle.replace(" ", "");
+            if (c.contains(app) && !liste.contains(a.pkg)) liste.add(0, a.pkg);
+        }
         dire("Je cherche " + q + " sur " + nom + ".", () -> {
-            for (String pkg : paquets) {
+            for (String pkg : liste) {
                 if (getPackageManager().getLaunchIntentForPackage(pkg) == null) continue;
                 Intent i = new Intent(Intent.ACTION_VIEW, u);
                 i.setPackage(pkg);
@@ -619,7 +630,14 @@ public class MainActivity extends Activity implements SensorEventListener {
                     return;
                 } catch (Exception ignored) { }
             }
-            dire(nom + " n'est pas installé.", null);
+            // Dernier essai : le lien web, qu'Android ouvre en général dans l'appli
+            try {
+                Intent i = new Intent(Intent.ACTION_VIEW, u);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                startActivity(i);
+            } catch (Exception e) {
+                dire(nom + " n'est pas installé.", null);
+            }
         });
     }
 
@@ -643,7 +661,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.7 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.8 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
