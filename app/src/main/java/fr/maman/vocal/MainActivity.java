@@ -18,6 +18,13 @@ import android.speech.RecognizerIntent;
 import android.speech.SpeechRecognizer;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
+import android.app.KeyguardManager;
+import android.os.SystemClock;
+import android.view.WindowManager;
 
 import java.text.Normalizer;
 import java.util.ArrayList;
@@ -35,7 +42,7 @@ import java.util.Map;
  *  - « TikTok », « YouTube », « Radio »…                     -> ouvre l'application
  *  - « Quelle heure », « Quel jour », « Aide »
  */
-public class MainActivity extends Activity {
+public class MainActivity extends Activity implements SensorEventListener {
 
     private static final String WA_VOIP = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call";
 
@@ -83,9 +90,57 @@ public class MainActivity extends Activity {
 
     // ---------------------------------------------------------------- cycle de vie
 
+    // --- écran allumé tant que le téléphone est dans la main ---
+    private SensorManager capteurs;
+    private float dx, dy, dz;
+    private boolean premiereMesure = true;
+    private long dernierMouvement = 0;
+    private boolean ecranRetenu = false;
+    private static final long GARDE_ECRAN_MS = 10000;   // 10 s sans mouvement -> on laisse l'écran s'éteindre
+
+    private final Runnable surveilleEcran = new Runnable() {
+        @Override public void run() {
+            boolean occupe = ecoute || (tts != null && tts.isSpeaking());
+            boolean bouge = SystemClock.uptimeMillis() - dernierMouvement < GARDE_ECRAN_MS;
+            retenirEcran(occupe || bouge);
+            ui.postDelayed(this, 1000);
+        }
+    };
+
+    private void retenirEcran(boolean oui) {
+        if (oui == ecranRetenu) return;
+        ecranRetenu = oui;
+        if (oui) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+        else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+    }
+
+    @Override
+    public void onSensorChanged(SensorEvent e) {
+        float x = e.values[0], y = e.values[1], z = e.values[2];
+        if (!premiereMesure) {
+            float d = Math.abs(x - dx) + Math.abs(y - dy) + Math.abs(z - dz);
+            if (d > 0.35f) dernierMouvement = SystemClock.uptimeMillis();   // petits mouvements de la main
+        }
+        premiereMesure = false;
+        dx = x; dy = y; dz = z;
+    }
+
+    @Override public void onAccuracyChanged(Sensor s, int a) { }
+
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        // La tête jaune s'affiche directement quand on rallume l'écran avec le bouton du côté
+        if (android.os.Build.VERSION.SDK_INT >= 27) {
+            setShowWhenLocked(true);
+            setTurnScreenOn(true);
+        } else {
+            getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
+                    | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
+        }
+        KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (km != null) km.requestDismissKeyguard(this, null);
+        capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
         face = new FaceView(this);
         setContentView(face);
         face.setOnClickListener(v -> toucher());
@@ -110,12 +165,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (capteurs != null) {
+            Sensor acc = capteurs.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            if (acc != null) capteurs.registerListener(this, acc, SensorManager.SENSOR_DELAY_NORMAL);
+        }
+        premiereMesure = true;
+        dernierMouvement = SystemClock.uptimeMillis();
+        ui.removeCallbacks(surveilleEcran);
+        ui.post(surveilleEcran);
         chargerEnArriereFond();
     }
 
     @Override
     protected void onPause() {
         super.onPause();
+        if (capteurs != null) capteurs.unregisterListener(this);
+        ui.removeCallbacks(surveilleEcran);
+        retenirEcran(false);
         arreterEcoute();
         if (tts != null) tts.stop();
         apresParole.clear();
@@ -508,7 +574,7 @@ public class MainActivity extends Activity {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.4 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.5 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> face.setInfo(i));
         }).start();
