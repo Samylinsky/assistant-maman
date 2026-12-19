@@ -54,6 +54,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private boolean ttsPret = false;
     private SpeechRecognizer rec;
     private boolean ecoute = false;
+    private String dernierPartiel = null;   // ce que Google a entendu pendant qu'on parlait
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Map<String, Runnable> apresParole = new HashMap<>();
     private int compteur = 0;
@@ -302,10 +303,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        dernierPartiel = null;
         i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_POSSIBLY_COMPLETE_SILENCE_LENGTH_MILLIS, 1500);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 2000);
         ecoute = true;
         face.setEtat(FaceView.ECOUTE);
         rec.startListening(i);
@@ -325,12 +325,26 @@ public class MainActivity extends Activity implements SensorEventListener {
         @Override public void onRmsChanged(float v) { }
         @Override public void onBufferReceived(byte[] b) { }
         @Override public void onEndOfSpeech() { }
-        @Override public void onPartialResults(Bundle b) { }
+        @Override public void onPartialResults(Bundle b) {
+            ArrayList<String> p = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            if (p != null && !p.isEmpty() && p.get(0) != null && !p.get(0).trim().isEmpty()) {
+                dernierPartiel = p.get(0);
+                face.setEntendu("… " + dernierPartiel);
+            }
+        }
         @Override public void onEvent(int t, Bundle b) { }
 
         @Override public void onError(int err) {
             ecoute = false;
             face.setEtat(FaceView.REPOS);
+            if (dernierPartiel != null && (err == SpeechRecognizer.ERROR_NO_MATCH
+                    || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT || err == SpeechRecognizer.ERROR_CLIENT)) {
+                ArrayList<String> r = new ArrayList<>();
+                r.add(dernierPartiel);
+                dernierPartiel = null;
+                traiterListe(r);
+                return;
+            }
             if (err == SpeechRecognizer.ERROR_NO_MATCH || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
                 dire("Je n'ai pas entendu. Touchez l'écran et recommencez.", null);
             } else if (err == SpeechRecognizer.ERROR_NETWORK || err == SpeechRecognizer.ERROR_NETWORK_TIMEOUT
@@ -347,6 +361,11 @@ public class MainActivity extends Activity implements SensorEventListener {
             ecoute = false;
             face.setEtat(FaceView.REPOS);
             ArrayList<String> res = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            if (res != null) res.removeIf(x -> x == null || x.trim().isEmpty());
+            if ((res == null || res.isEmpty()) && dernierPartiel != null) {
+                res = new ArrayList<>();
+                res.add(dernierPartiel);
+            }
             if (res == null || res.isEmpty()) {
                 dire("Je n'ai pas compris. Touchez l'écran et recommencez.", null);
                 return;
@@ -764,7 +783,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.9 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.10 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

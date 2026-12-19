@@ -26,6 +26,7 @@ public class EcouteActivity extends Activity {
     private SpeechRecognizer rec;
     private final Handler ui = new Handler(Looper.getMainLooper());
     private boolean fini = false;
+    private String dernierPartiel = null;
 
     @Override
     protected void onCreate(Bundle b) {
@@ -55,11 +56,19 @@ public class EcouteActivity extends Activity {
             @Override public void onRmsChanged(float v) { }
             @Override public void onBufferReceived(byte[] x) { }
             @Override public void onEndOfSpeech() { }
-            @Override public void onPartialResults(Bundle p) { }
+            @Override public void onPartialResults(Bundle p) {
+                ArrayList<String> x = p.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (x != null && !x.isEmpty() && x.get(0) != null && !x.get(0).trim().isEmpty()) dernierPartiel = x.get(0);
+            }
             @Override public void onEvent(int t, Bundle p) { }
-            @Override public void onError(int err) { terminer(); }
+            @Override public void onError(int err) {
+                if (dernierPartiel != null) { ArrayList<String> r = new ArrayList<>(); r.add(dernierPartiel); traiter(r); }
+                else terminer();
+            }
             @Override public void onResults(Bundle r) {
                 ArrayList<String> res = r.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+                if (res != null) res.removeIf(x -> x == null || x.trim().isEmpty());
+                if ((res == null || res.isEmpty()) && dernierPartiel != null) { res = new ArrayList<>(); res.add(dernierPartiel); }
                 if (res == null || res.isEmpty()) { terminer(); return; }
                 traiter(res);
             }
@@ -68,8 +77,8 @@ public class EcouteActivity extends Activity {
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
         i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
         i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, 1500);
-        i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_MINIMUM_LENGTH_MILLIS, 1500);
+        i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
+        dernierPartiel = null;
         rec.startListening(i);
     }
 
