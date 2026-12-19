@@ -44,6 +44,9 @@ import java.util.Map;
  */
 public class MainActivity extends Activity implements SensorEventListener {
 
+    static final String EXTRA_COMMANDE = "commande";
+    private ArrayList<String> commandeEnAttente = null;
+    private static final String[] MOTS_RECHERCHE = {"cherche", "recherche", "chercher", "rechercher", "trouve", "montre", "moi", "ouvre", "lance", "je", "veux", "voudrais", "mets", "met", "stp", "s il te plait"};
     private static final String WA_VOIP = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call";
 
     private FaceView face;
@@ -150,7 +153,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 tts.setLanguage(Locale.FRANCE);
                 tts.setSpeechRate(0.95f);
                 ttsPret = true;
-                ui.post(this::accueil);
+                if (commandeEnAttente == null) ui.post(this::accueil);
             }
         });
         tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
@@ -160,6 +163,32 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
 
         demanderPermissions();
+        prendreCommande(getIntent());
+    }
+
+    @Override
+    protected void onNewIntent(Intent i) {
+        super.onNewIntent(i);
+        setIntent(i);
+        prendreCommande(i);
+    }
+
+    /** Une phrase dite par-dessus une autre appli (appui long sur volume +). */
+    private void prendreCommande(Intent i) {
+        if (i == null) return;
+        ArrayList<String> c = i.getStringArrayListExtra(EXTRA_COMMANDE);
+        if (c != null && !c.isEmpty()) {
+            commandeEnAttente = c;
+            i.removeExtra(EXTRA_COMMANDE);
+        }
+    }
+
+    private void traiterListe(ArrayList<String> res) {
+        face.setEntendu("Compris : " + res.get(0));
+        for (String phrase : res) {
+            if (traiter(phrase, false)) return;
+        }
+        traiter(res.get(0), true);
     }
 
     @Override
@@ -319,12 +348,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 dire("Je n'ai pas compris. Touchez l'écran et recommencez.", null);
                 return;
             }
-            face.setEntendu("Compris : " + res.get(0));
-            // On essaie chaque proposition de Google, de la plus sûre à la moins sûre.
-            for (String phrase : res) {
-                if (traiter(phrase, false)) return;
-            }
-            traiter(res.get(0), true);
+            traiterListe(res);
         }
     }
 
@@ -357,6 +381,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (contientMot(t, "aide")) {
             dire("Dites : appel, puis le prénom. Ou : WhatsApp, puis le prénom. "
                     + "Ou le nom d'une application, comme TikTok ou YouTube. "
+                    + "Pour chercher, dites : TikTok, puis ce que vous voulez voir. "
+                    + "Pendant une vidéo, gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. "
                     + "Vous pouvez aussi demander l'heure.", null);
             return true;
         }
@@ -401,6 +427,22 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (!dernierEssai) return false;
             dire("Je ne trouve pas " + phrase.replaceAll("(?i)whats ?app", "").trim()
                     + " dans les contacts. Touchez l'écran et recommencez.", null);
+            return true;
+        }
+
+        // 1b) Recherche dans TikTok ou YouTube : « TikTok voiture de luxe »
+        String tt = t;
+        for (String[] groupe : ALIAS) {
+            for (int i = 1; i < groupe.length; i++) tt = tt.replace(" " + groupe[i] + " ", " " + groupe[0] + " ");
+        }
+        for (String app : new String[]{"tiktok", "youtube"}) {
+            if (!tt.contains(" " + app + " ")) continue;
+            String q = retirer(tt.replace(" " + app + " ", " "), MOTS_RECHERCHE).trim();
+            if (q.startsWith("sur ")) q = q.substring(4);
+            if (q.endsWith(" sur")) q = q.substring(0, q.length() - 4);
+            if (q.equals("sur")) q = "";
+            if (q.isEmpty()) break;            // juste « TikTok » : on ouvre l'appli plus bas
+            rechercher(app, q);
             return true;
         }
 
@@ -554,6 +596,27 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    private void rechercher(String app, String q) {
+        final String nom = app.equals("tiktok") ? "TikTok" : "YouTube";
+        final Uri u = app.equals("tiktok")
+                ? Uri.parse("https://www.tiktok.com/search?q=" + Uri.encode(q))
+                : Uri.parse("https://www.youtube.com/results?search_query=" + Uri.encode(q));
+        final String[] paquets = app.equals("tiktok")
+                ? new String[]{"com.zhiliaoapp.musically", "com.ss.android.ugc.trill"}
+                : new String[]{"com.google.android.youtube"};
+        face.setEntendu(nom + " → « " + q + " »");
+        dire("Je cherche " + q + " sur " + nom + ".", () -> {
+            for (String pkg : paquets) {
+                if (getPackageManager().getLaunchIntentForPackage(pkg) == null) continue;
+                Intent i = new Intent(Intent.ACTION_VIEW, u);
+                i.setPackage(pkg);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                try { startActivity(i); return; } catch (Exception ignored) { }
+            }
+            dire(nom + " n'est pas installé.", null);
+        });
+    }
+
     private boolean ouvrirAppli(String pkg, String nom) {
         final Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
         if (i == null) {
@@ -574,9 +637,16 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.5 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.6 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
-            ui.post(() -> face.setInfo(i));
+            ui.post(() -> {
+                face.setInfo(i);
+                if (commandeEnAttente != null) {
+                    ArrayList<String> c = commandeEnAttente;
+                    commandeEnAttente = null;
+                    traiterListe(c);
+                }
+            });
         }).start();
     }
 

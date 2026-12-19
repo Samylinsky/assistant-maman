@@ -1,4 +1,4 @@
 <resources>
     <string name="app_name">Assistant Maman</string>
-    <string name="acces_desc">Permet à Assistant Maman d\'appuyer tout seul sur le bouton d\'appel de WhatsApp quand on dit « WhatsApp » et un prénom.</string>
+    <string name="acces_desc">Permet à Assistant Maman d\'appuyer tout seul sur le bouton d\'appel de WhatsApp, d\'écouter quand on garde le bouton volume + appuyé, et de faire défiler les vidéos à la voix (suivant, pause, retour).</string>
 </resources>
