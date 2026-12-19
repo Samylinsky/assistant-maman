@@ -410,6 +410,10 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         boolean whatsapp = false;
         for (String m : MOTS_WHATSAPP) if (t.contains(" " + m + " ")) { whatsapp = true; break; }
+        if (!whatsapp) {
+            String r = retirerApprox(retirer(t, MOTS_VIDES), "whatsapp", 0.7);
+            if (r != null) { whatsapp = true; t = " " + r.trim() + " "; }
+        }
         boolean appel = false;
         for (String m : MOTS_APPEL) if (contientMot(t, m)) { appel = true; break; }
 
@@ -450,6 +454,25 @@ public class MainActivity extends Activity implements SensorEventListener {
             return true;
         }
 
+        // 1c) Pareil, avec un nom approximatif : « tic tac voiture de luxe », « you tub chats »
+        {
+            String sans = retirer(t, MOTS_RECHERCHE).trim();
+            for (String app : new String[]{"tiktok", "youtube"}) {
+                String q = retirerApprox(sans, app, 0.7);
+                if (q == null) continue;
+                q = q.trim();
+                if (q.startsWith("sur ")) q = q.substring(4);
+                if (q.endsWith(" sur")) q = q.substring(0, q.length() - 4);
+                if (q.isEmpty() || q.equals("sur")) {
+                    Appli a = chercherAppliApprox(app);
+                    if (a != null) return ouvrirAppli(a.pkg, a.nom);
+                    break;
+                }
+                rechercher(app, q);
+                return true;
+            }
+        }
+
         // 2) Appel + prénom, ou prénom tout seul
         Object r = reste.trim().isEmpty() ? null : chercherContact(reste, false);
         if (r instanceof String) { dire((String) r, null); return true; }
@@ -460,6 +483,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         Appli a = chercherAppli(t);
 
         // 3) Une application
+        if (a == null) a = chercherAppliApprox(retirer(t, MOTS_VIDES));
         if (a != null) {
             return ouvrirAppli(a.pkg, a.nom);
         }
@@ -516,6 +540,27 @@ public class MainActivity extends Activity implements SensorEventListener {
         return null;
     }
 
+    /** L'appli dont le nom ressemble le plus à ce qui a été dit (au moins 70 %). */
+    private Appli chercherAppliApprox(String t) {
+        String dit = t.trim();
+        if (dit.isEmpty()) return null;
+        String[] m = dit.split(" ");
+        Appli meilleur = null;
+        double best = 0.7;
+        for (Appli a : applis) {
+            String nom = a.cle.trim();
+            if (phon(nom).length() < 4) continue;          // noms trop courts : trop de confusions
+            for (int i = 0; i < m.length; i++) {
+                for (int n = 1; n <= 3 && i + n <= m.length; n++) {
+                    String bout = String.join(" ", java.util.Arrays.copyOfRange(m, i, i + n));
+                    double r = ressemble(bout, nom);
+                    if (r > best) { best = r; meilleur = a; }
+                }
+            }
+        }
+        return meilleur;
+    }
+
     private Appli chercherAppli(String t) {
         String tt = t;
         for (String[] groupe : ALIAS) {
@@ -533,6 +578,64 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
         }
         return meilleur;
+    }
+
+
+    // ---------------------------------------------------------------- mots approximatifs
+
+    /** Écriture « phonétique » simple : tic tac, tik tak, tiktok se ressemblent. */
+    static String phon(String s) {
+        String t = s.toLowerCase(Locale.FRANCE).replaceAll("[^a-z]", "");
+        t = t.replace("ph", "f").replace("qu", "k").replace("ck", "k").replace("c", "k").replace("q", "k")
+             .replace("y", "i").replace("ou", "u").replace("oo", "u").replace("h", "").replace("w", "v")
+             .replace("z", "s");
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < t.length(); i++) if (i == 0 || t.charAt(i) != t.charAt(i - 1)) b.append(t.charAt(i));
+        return b.toString();
+    }
+
+    static int lev(String a, String b) {
+        int[] p = new int[b.length() + 1], c = new int[b.length() + 1];
+        for (int j = 0; j <= b.length(); j++) p[j] = j;
+        for (int i = 1; i <= a.length(); i++) {
+            c[0] = i;
+            for (int j = 1; j <= b.length(); j++) {
+                int k = a.charAt(i - 1) == b.charAt(j - 1) ? 0 : 1;
+                c[j] = Math.min(Math.min(c[j - 1] + 1, p[j] + 1), p[j - 1] + k);
+            }
+            int[] x = p; p = c; c = x;
+        }
+        return p[b.length()];
+    }
+
+    /** Ressemblance entre 0 et 1 (1 = pareil). « tic » au début de « tiktok » compte aussi. */
+    static double ressemble(String dit, String nom) {
+        String a = phon(dit), b = phon(nom);
+        if (a.length() < 2 || b.length() < 2) return 0;
+        if (a.equals(b)) return 1;
+        double r = 1.0 - (double) lev(a, b) / Math.max(a.length(), b.length());
+        if (a.length() >= 3 && b.startsWith(a)) r = Math.max(r, 0.75);
+        return r;
+    }
+
+    /**
+     * Cherche le nom « nom » au début ou à la fin de la phrase (1 à 3 mots).
+     * Renvoie le reste de la phrase si trouvé, sinon null.
+     */
+    static String retirerApprox(String t, String nom, double seuil) {
+        String[] m = t.trim().split(" ");
+        if (m.length == 0 || m[0].isEmpty()) return null;
+        String reste = null;
+        double best = seuil;
+        for (int n = 1; n <= Math.min(3, m.length); n++) {
+            String debut = String.join(" ", java.util.Arrays.copyOfRange(m, 0, n));
+            double r = ressemble(debut, nom);
+            if (r >= best) { best = r; reste = String.join(" ", java.util.Arrays.copyOfRange(m, n, m.length)); }
+            String fin = String.join(" ", java.util.Arrays.copyOfRange(m, m.length - n, m.length));
+            r = ressemble(fin, nom);
+            if (r >= best) { best = r; reste = String.join(" ", java.util.Arrays.copyOfRange(m, 0, m.length - n)); }
+        }
+        return reste;
     }
 
     // ---------------------------------------------------------------- actions
@@ -661,7 +764,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.8 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.9 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
