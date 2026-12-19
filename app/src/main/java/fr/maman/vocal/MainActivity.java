@@ -1,0 +1,530 @@
+package fr.maman.vocal;
+
+import android.Manifest;
+import android.app.Activity;
+import android.content.ActivityNotFoundException;
+import android.content.ContentUris;
+import android.content.Intent;
+import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
+import android.database.Cursor;
+import android.net.Uri;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.ContactsContract;
+import android.speech.RecognitionListener;
+import android.speech.RecognizerIntent;
+import android.speech.SpeechRecognizer;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+
+import java.text.Normalizer;
+import java.util.ArrayList;
+import java.util.Calendar;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Assistant vocal pour une personne non-voyante.
+ * Tout l'écran est un seul bouton : on touche, la tête dit « Oui ? », on parle.
+ *  - « Appel Sabrina » / « Appelle Sabrina » / « Sabrina »  -> appel téléphonique direct
+ *  - « WhatsApp Sabrina »                                    -> appel WhatsApp direct
+ *  - « TikTok », « YouTube », « Radio »…                     -> ouvre l'application
+ *  - « Quelle heure », « Quel jour », « Aide »
+ */
+public class MainActivity extends Activity {
+
+    private static final String WA_VOIP = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call";
+
+    private FaceView face;
+    private TextToSpeech tts;
+    private boolean ttsPret = false;
+    private SpeechRecognizer rec;
+    private boolean ecoute = false;
+    private final Handler ui = new Handler(Looper.getMainLooper());
+    private final Map<String, Runnable> apresParole = new HashMap<>();
+    private int compteur = 0;
+
+    /** Un contact du téléphone. */
+    static class Contact {
+        String nom, cle, tel;
+        boolean mobile;
+        long waId = -1;
+    }
+    private volatile List<Contact> contacts = new ArrayList<>();
+
+    /** Une application installée. */
+    static class Appli {
+        String nom, cle, pkg;
+    }
+    private volatile List<Appli> applis = new ArrayList<>();
+
+    /** Autres façons de dire le nom de certaines applis. */
+    private static final String[][] ALIAS = {
+            {"tiktok", "tik tok", "tic tac", "tic toc", "tiktoc", "tictoc"},
+            {"youtube", "you tube", "youtub"},
+            {"facebook", "face book"},
+            {"instagram", "insta"},
+            {"snapchat", "snap"},
+            {"appareil photo", "camera", "photo"},
+    };
+    private static final String[] MOTS_WHATSAPP = {
+            "whatsapp", "whats app", "watsap", "watsapp", "what s app", "watts app", "wattsap", "ouatsap"};
+    private static final String[] MOTS_APPEL = {
+            "appel", "appelle", "appeler", "appelez", "telephone", "telephoner", "appelles"};
+    private static final String[] MOTS_VIDES = {
+            "ouvre", "ouvrir", "lance", "lancer", "mets", "met", "je", "veux", "voudrais", "a", "au", "le", "la",
+            "les", "l", "sur", "avec", "par", "s", "il", "te", "plait", "stp", "moi", "mon", "ma", "un", "une"};
+
+    // ---------------------------------------------------------------- cycle de vie
+
+    @Override
+    protected void onCreate(Bundle b) {
+        super.onCreate(b);
+        face = new FaceView(this);
+        setContentView(face);
+        face.setOnClickListener(v -> toucher());
+
+        tts = new TextToSpeech(this, status -> {
+            if (status == TextToSpeech.SUCCESS) {
+                tts.setLanguage(Locale.FRANCE);
+                tts.setSpeechRate(0.95f);
+                ttsPret = true;
+                ui.post(this::accueil);
+            }
+        });
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
+            @Override public void onStart(String id) { ui.post(() -> face.setEtat(FaceView.PARLE)); }
+            @Override public void onDone(String id) { ui.post(() -> finParole(id)); }
+            @Override public void onError(String id) { ui.post(() -> finParole(id)); }
+        });
+
+        demanderPermissions();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        chargerEnArriereFond();
+    }
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        arreterEcoute();
+        if (tts != null) tts.stop();
+        apresParole.clear();
+        face.setEtat(FaceView.REPOS);
+    }
+
+    @Override
+    protected void onDestroy() {
+        if (rec != null) rec.destroy();
+        if (tts != null) tts.shutdown();
+        super.onDestroy();
+    }
+
+    private void accueil() {
+        if (!aPermission(Manifest.permission.RECORD_AUDIO)) {
+            dire("Bonjour. Il faut autoriser le micro.", null);
+        } else {
+            dire("Bonjour. Touchez l'écran pour parler.", null);
+        }
+    }
+
+    // ---------------------------------------------------------------- permissions
+
+    private boolean aPermission(String p) {
+        return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
+    }
+
+    private void demanderPermissions() {
+        List<String> manque = new ArrayList<>();
+        for (String p : new String[]{Manifest.permission.RECORD_AUDIO,
+                Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE}) {
+            if (!aPermission(p)) manque.add(p);
+        }
+        if (!manque.isEmpty()) requestPermissions(manque.toArray(new String[0]), 1);
+    }
+
+    @Override
+    public void onRequestPermissionsResult(int code, String[] p, int[] r) {
+        super.onRequestPermissionsResult(code, p, r);
+        chargerEnArriereFond();
+    }
+
+    // ---------------------------------------------------------------- parole (TTS)
+
+    /** Dit une phrase, puis lance « ensuite » quand elle a fini de parler. */
+    private void dire(String texte, Runnable ensuite) {
+        String id = "u" + (++compteur);
+        if (ensuite != null) apresParole.put(id, ensuite);
+        if (!ttsPret) {
+            if (ensuite != null) ui.postDelayed(() -> finParole(id), 300);
+            return;
+        }
+        Bundle params = new Bundle();
+        tts.speak(texte, TextToSpeech.QUEUE_FLUSH, params, id);
+    }
+
+    private void finParole(String id) {
+        if (!ecoute) face.setEtat(FaceView.REPOS);
+        Runnable r = apresParole.remove(id);
+        if (r != null) r.run();
+    }
+
+    // ---------------------------------------------------------------- écoute (reconnaissance vocale)
+
+    private void toucher() {
+        if (ecoute) {               // toucher pendant l'écoute = annuler
+            arreterEcoute();
+            dire("D'accord.", null);
+            return;
+        }
+        if (!aPermission(Manifest.permission.RECORD_AUDIO)) {
+            demanderPermissions();
+            return;
+        }
+        if (!SpeechRecognizer.isRecognitionAvailable(this)) {
+            dire("La reconnaissance vocale n'est pas disponible sur ce téléphone.", null);
+            return;
+        }
+        apresParole.clear();
+        dire("Oui ?", this::ecouter);
+    }
+
+    private void ecouter() {
+        if (rec == null) {
+            rec = SpeechRecognizer.createSpeechRecognizer(this);
+            rec.setRecognitionListener(new Ecouteur());
+        }
+        Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+        i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "fr-FR");
+        i.putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5);
+        i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+        ecoute = true;
+        face.setEtat(FaceView.ECOUTE);
+        rec.startListening(i);
+    }
+
+    private void arreterEcoute() {
+        ecoute = false;
+        if (rec != null) {
+            try { rec.cancel(); } catch (Exception ignored) { }
+        }
+        face.setEtat(FaceView.REPOS);
+    }
+
+    private class Ecouteur implements RecognitionListener {
+        @Override public void onReadyForSpeech(Bundle b) { }
+        @Override public void onBeginningOfSpeech() { }
+        @Override public void onRmsChanged(float v) { }
+        @Override public void onBufferReceived(byte[] b) { }
+        @Override public void onEndOfSpeech() { }
+        @Override public void onPartialResults(Bundle b) { }
+        @Override public void onEvent(int t, Bundle b) { }
+
+        @Override public void onError(int err) {
+            ecoute = false;
+            face.setEtat(FaceView.REPOS);
+            if (err == SpeechRecognizer.ERROR_NO_MATCH || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
+                dire("Je n'ai pas entendu. Touchez l'écran et recommencez.", null);
+            } else if (err == SpeechRecognizer.ERROR_NETWORK || err == SpeechRecognizer.ERROR_NETWORK_TIMEOUT
+                    || err == SpeechRecognizer.ERROR_SERVER) {
+                dire("Pas de connexion internet. Réessayez.", null);
+            } else if (err == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
+                dire("Il faut autoriser le micro.", null);
+            } else {
+                dire("Petit problème. Touchez l'écran et recommencez.", null);
+            }
+        }
+
+        @Override public void onResults(Bundle b) {
+            ecoute = false;
+            face.setEtat(FaceView.REPOS);
+            ArrayList<String> res = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
+            if (res == null || res.isEmpty()) {
+                dire("Je n'ai pas compris. Touchez l'écran et recommencez.", null);
+                return;
+            }
+            // On essaie chaque proposition de Google, de la plus sûre à la moins sûre.
+            for (String phrase : res) {
+                if (traiter(phrase, false)) return;
+            }
+            traiter(res.get(0), true);
+        }
+    }
+
+    // ---------------------------------------------------------------- compréhension des commandes
+
+    static String norm(String s) {
+        String n = Normalizer.normalize(s.toLowerCase(Locale.FRANCE), Normalizer.Form.NFD)
+                .replaceAll("\\p{M}", "")
+                .replaceAll("[^a-z0-9]", " ")
+                .replaceAll("\\s+", " ").trim();
+        return " " + n + " ";
+    }
+
+    private static boolean contientMot(String t, String mot) {
+        return t.contains(" " + mot.trim() + " ");
+    }
+
+    private static String retirer(String t, String[] mots) {
+        for (String m : mots) t = t.replace(" " + m + " ", " ");
+        return t;
+    }
+
+    /**
+     * Comprend une phrase et agit. Renvoie false si rien n'a été compris
+     * (sauf si « dernierEssai » : on explique alors ce qui ne va pas).
+     */
+    private boolean traiter(String phrase, boolean dernierEssai) {
+        String t = norm(phrase);
+
+        if (contientMot(t, "aide")) {
+            dire("Dites : appel, puis le prénom. Ou : WhatsApp, puis le prénom. "
+                    + "Ou le nom d'une application, comme TikTok ou YouTube. "
+                    + "Vous pouvez aussi demander l'heure.", null);
+            return true;
+        }
+        if (contientMot(t, "heure")) {
+            Calendar c = Calendar.getInstance();
+            int min = c.get(Calendar.MINUTE);
+            dire("Il est " + c.get(Calendar.HOUR_OF_DAY) + " heures" + (min > 0 ? " " + min : "") + ".", null);
+            return true;
+        }
+        if (contientMot(t, "date") || t.contains(" quel jour ")) {
+            String d = new java.text.SimpleDateFormat("EEEE d MMMM yyyy", Locale.FRANCE).format(new java.util.Date());
+            dire("Nous sommes le " + d + ".", null);
+            return true;
+        }
+
+        boolean whatsapp = false;
+        for (String m : MOTS_WHATSAPP) if (t.contains(" " + m + " ")) { whatsapp = true; break; }
+        boolean appel = false;
+        for (String m : MOTS_APPEL) if (contientMot(t, m)) { appel = true; break; }
+
+        String reste = retirer(retirer(retirer(t, MOTS_WHATSAPP), MOTS_APPEL), MOTS_VIDES);
+        reste = " " + reste.trim() + " ";
+
+        // 1) WhatsApp + prénom
+        if (whatsapp) {
+            if (reste.trim().isEmpty()) {
+                return ouvrirAppli("com.whatsapp", "WhatsApp");
+            }
+            Object r = chercherContact(reste);
+            if (r instanceof Contact) {
+                appelWhatsApp((Contact) r);
+                return true;
+            }
+            if (r instanceof String) { dire((String) r, null); return true; }
+            if (!dernierEssai) return false;
+            dire("Je ne trouve pas " + phrase.replaceAll("(?i)whats ?app", "").trim()
+                    + " dans les contacts. Touchez l'écran et recommencez.", null);
+            return true;
+        }
+
+        // 2) Appel + prénom, ou prénom tout seul
+        Object r = reste.trim().isEmpty() ? null : chercherContact(reste);
+        if (r instanceof String) { dire((String) r, null); return true; }
+        if (r instanceof Contact) {          // un contact trouvé : on l'appelle
+            appelTelephone((Contact) r);
+            return true;
+        }
+        Appli a = chercherAppli(t);
+
+        // 3) Une application
+        if (a != null) {
+            return ouvrirAppli(a.pkg, a.nom);
+        }
+
+        if (!dernierEssai) return false;
+        if (appel) {
+            dire("Je ne trouve pas ce contact. Touchez l'écran et dites le prénom.", null);
+        } else {
+            dire("Je n'ai pas compris. Touchez l'écran et recommencez. Dites aide pour la liste.", null);
+        }
+        return true;
+    }
+
+    /**
+     * Cherche un contact dans la phrase.
+     * Renvoie un Contact, une phrase à dire (si plusieurs personnes ont le même prénom), ou null.
+     */
+    private Object chercherContact(String t) {
+        List<Contact> liste = contacts;
+        // a) nom complet présent dans la phrase : le plus long gagne
+        Contact meilleur = null;
+        int lg = 0;
+        for (Contact c : liste) {
+            if (c.cle.trim().isEmpty()) continue;
+            if (t.contains(c.cle) && c.cle.length() > lg) { meilleur = c; lg = c.cle.length(); }
+        }
+        if (meilleur != null) return meilleur;
+
+        // b) seulement le prénom (premier mot du nom)
+        List<Contact> trouves = new ArrayList<>();
+        for (Contact c : liste) {
+            String[] mots = c.cle.trim().split(" ");
+            if (mots.length > 0 && mots[0].length() >= 2 && contientMot(t, mots[0])) trouves.add(c);
+        }
+        if (trouves.size() == 1) return trouves.get(0);
+        if (trouves.size() > 1) {
+            StringBuilder sb = new StringBuilder("J'ai trouvé plusieurs personnes : ");
+            for (int i = 0; i < Math.min(3, trouves.size()); i++) {
+                if (i > 0) sb.append(", ");
+                sb.append(trouves.get(i).nom);
+            }
+            sb.append(". Touchez l'écran et dites le nom complet.");
+            return sb.toString();
+        }
+        return null;
+    }
+
+    private Appli chercherAppli(String t) {
+        String tt = t;
+        for (String[] groupe : ALIAS) {
+            for (int i = 1; i < groupe.length; i++) tt = tt.replace(" " + groupe[i] + " ", " " + groupe[0] + " ");
+        }
+        Appli meilleur = null;
+        int lg = 0;
+        for (Appli a : applis) {
+            String cle = a.cle;
+            if (cle.trim().length() >= 2 && tt.contains(cle) && cle.length() > lg) {
+                meilleur = a;
+                lg = cle.length();
+            }
+        }
+        return meilleur;
+    }
+
+    // ---------------------------------------------------------------- actions
+
+    private void appelTelephone(Contact c) {
+        if (!aPermission(Manifest.permission.CALL_PHONE)) {
+            dire("Il faut autoriser les appels.", this::demanderPermissions);
+            return;
+        }
+        final String numero = c.tel;
+        dire("J'appelle " + c.nom + ".", () -> {
+            try {
+                startActivity(new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(numero))));
+            } catch (Exception e) {
+                dire("L'appel n'a pas marché.", null);
+            }
+        });
+    }
+
+    private void appelWhatsApp(Contact c) {
+        if (c.waId < 0) {
+            dire(c.nom + " n'a pas WhatsApp, ou WhatsApp ne l'a pas encore trouvé. "
+                    + "Voulez-vous un appel normal ? Dites : appel " + c.nom + ".", null);
+            return;
+        }
+        final long id = c.waId;
+        dire("J'appelle " + c.nom + " sur WhatsApp.", () -> {
+            Intent i = new Intent(Intent.ACTION_VIEW);
+            i.setDataAndType(ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, id), WA_VOIP);
+            i.setPackage("com.whatsapp");
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try {
+                startActivity(i);
+            } catch (ActivityNotFoundException e) {
+                dire("WhatsApp n'a pas pu lancer l'appel.", null);
+            }
+        });
+    }
+
+    private boolean ouvrirAppli(String pkg, String nom) {
+        final Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i == null) {
+            dire(nom + " n'est pas installé.", null);
+            return true;
+        }
+        dire("J'ouvre " + nom + ".", () -> {
+            try { startActivity(i); } catch (Exception e) { dire("Je n'arrive pas à ouvrir " + nom + ".", null); }
+        });
+        return true;
+    }
+
+    // ---------------------------------------------------------------- chargement contacts + applis
+
+    private void chargerEnArriereFond() {
+        new Thread(() -> {
+            if (aPermission(Manifest.permission.READ_CONTACTS)) contacts = lireContacts();
+            applis = lireApplis();
+        }).start();
+    }
+
+    private List<Contact> lireContacts() {
+        Map<Long, Contact> parId = new HashMap<>();
+        String[] col = {ContactsContract.CommonDataKinds.Phone.CONTACT_ID,
+                ContactsContract.CommonDataKinds.Phone.DISPLAY_NAME,
+                ContactsContract.CommonDataKinds.Phone.NUMBER,
+                ContactsContract.CommonDataKinds.Phone.TYPE};
+        try (Cursor cu = getContentResolver().query(ContactsContract.CommonDataKinds.Phone.CONTENT_URI,
+                col, null, null, null)) {
+            while (cu != null && cu.moveToNext()) {
+                long cid = cu.getLong(0);
+                String nom = cu.getString(1), tel = cu.getString(2);
+                boolean mobile = cu.getInt(3) == ContactsContract.CommonDataKinds.Phone.TYPE_MOBILE;
+                if (nom == null || tel == null) continue;
+                Contact c = parId.get(cid);
+                if (c == null) {
+                    c = new Contact();
+                    c.nom = nom;
+                    c.cle = norm(nom);
+                    c.tel = tel;
+                    c.mobile = mobile;
+                    parId.put(cid, c);
+                } else if (mobile && !c.mobile) {
+                    c.tel = tel;          // on préfère le portable
+                    c.mobile = true;
+                }
+            }
+        } catch (Exception ignored) { }
+
+        // Lien « appel vocal WhatsApp » que WhatsApp ajoute lui-même aux contacts
+        String[] col2 = {ContactsContract.Data._ID, ContactsContract.Data.CONTACT_ID, ContactsContract.Data.DISPLAY_NAME};
+        try (Cursor cu = getContentResolver().query(ContactsContract.Data.CONTENT_URI, col2,
+                ContactsContract.Data.MIMETYPE + "=?", new String[]{WA_VOIP}, null)) {
+            while (cu != null && cu.moveToNext()) {
+                long dataId = cu.getLong(0), cid = cu.getLong(1);
+                Contact c = parId.get(cid);
+                if (c == null) {
+                    String nom = cu.getString(2);
+                    if (nom == null) continue;
+                    c = new Contact();
+                    c.nom = nom;
+                    c.cle = norm(nom);
+                    c.tel = "";
+                    parId.put(cid, c);
+                }
+                if (c.waId < 0) c.waId = dataId;
+            }
+        } catch (Exception ignored) { }
+
+        return new ArrayList<>(parId.values());
+    }
+
+    private List<Appli> lireApplis() {
+        List<Appli> l = new ArrayList<>();
+        PackageManager pm = getPackageManager();
+        Intent i = new Intent(Intent.ACTION_MAIN);
+        i.addCategory(Intent.CATEGORY_LAUNCHER);
+        for (ResolveInfo ri : pm.queryIntentActivities(i, 0)) {
+            String pkg = ri.activityInfo.packageName;
+            if (pkg.equals(getPackageName())) continue;
+            Appli a = new Appli();
+            a.nom = String.valueOf(ri.loadLabel(pm));
+            a.cle = norm(a.nom);
+            a.pkg = pkg;
+            l.add(a);
+        }
+        return l;
+    }
+}
