@@ -9,6 +9,10 @@ import android.os.Handler;
 import android.os.Looper;
 import android.util.DisplayMetrics;
 import android.view.KeyEvent;
+import android.hardware.Sensor;
+import android.hardware.SensorEvent;
+import android.hardware.SensorEventListener;
+import android.hardware.SensorManager;
 import android.os.SystemClock;
 import android.view.accessibility.AccessibilityEvent;
 import android.view.accessibility.AccessibilityNodeInfo;
@@ -20,7 +24,7 @@ import java.util.List;
  * il appuie tout seul sur le bouton « Appel vocal », puis sur « Appeler » si WhatsApp demande confirmation.
  * Il ne fait rien d'autre et seulement pendant quelques secondes après une demande.
  */
-public class AppuiWhatsApp extends AccessibilityService {
+public class AppuiWhatsApp extends AccessibilityService implements SensorEventListener {
 
     static volatile long actifJusqua = 0;   // fenêtre de temps pendant laquelle on doit appuyer
     static volatile boolean boutonAppui = false;
@@ -85,6 +89,74 @@ public class AppuiWhatsApp extends AccessibilityService {
 
     void retour() { performGlobalAction(GLOBAL_ACTION_BACK); }
 
+    // --- appli au premier plan ---
+    static final String[] APPLIS_VIDEO = {"com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.google.android.youtube"};
+    private volatile String pkgCourant = "";
+
+    private boolean estVideo(String pkg) {
+        for (String p : APPLIS_VIDEO) if (p.equals(pkg)) return true;
+        return false;
+    }
+
+    // --- lancer la première vidéo d'une recherche ---
+    private volatile long jouerJusqua = 0;
+    private volatile String jouerPkg = null;
+
+    /** Appelé juste après l'ouverture d'une recherche TikTok / YouTube. */
+    void jouerPremiere(String pkg) {
+        jouerPkg = pkg;
+        jouerJusqua = SystemClock.uptimeMillis() + 12000;
+        // Secours : si on n'a pas trouvé la vidéo dans la liste, on touche l'endroit où est la première
+        ui.postDelayed(() -> {
+            if (SystemClock.uptimeMillis() > jouerJusqua || jouerPkg == null) return;
+            if (!jouerPkg.equals(pkgCourant)) return;
+            jouerJusqua = 0;
+            DisplayMetrics m = getResources().getDisplayMetrics();
+            Path p = new Path();
+            boolean tiktok = !"com.google.android.youtube".equals(jouerPkg);
+            p.moveTo(m.widthPixels * (tiktok ? 0.25f : 0.5f), m.heightPixels * (tiktok ? 0.42f : 0.30f));
+            geste(p, 60);
+        }, 5000);
+    }
+
+    private static final String[] MOTS_VIDEO = {" vues ", " views ", "minute", "seconde", " j aime ", " likes "};
+    private static final String[] MOTS_PUB = {"sponsoris", "annonce", "publicit", " ad ", "sponsored"};
+
+    private boolean cliquerPremiereVideo(AccessibilityNodeInfo n) {
+        if (n == null) return false;
+        if (n.isClickable() && n.getContentDescription() != null) {
+            String d = MainActivity.norm(n.getContentDescription().toString());
+            boolean video = false, pub = false;
+            for (String m : MOTS_VIDEO) if (d.contains(m)) { video = true; break; }
+            for (String m : MOTS_PUB) if (d.contains(m)) { pub = true; break; }
+            if (video && !pub && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            if (cliquerPremiereVideo(n.getChild(i))) return true;
+        }
+        return false;
+    }
+
+    // --- secouer le téléphone = vidéo suivante ---
+    private SensorManager capteurs;
+    private long dernierSecoue = 0, premierPic = 0;
+
+    @Override
+    public void onSensorChanged(SensorEvent e) {
+        if (!estVideo(pkgCourant)) return;
+        float x = e.values[0], y = e.values[1], z = e.values[2];
+        double g = Math.sqrt(x * x + y * y + z * z) - SensorManager.GRAVITY_EARTH;
+        if (Math.abs(g) < 9) return;                       // petit mouvement : on ignore
+        long t = SystemClock.uptimeMillis();
+        if (t - dernierSecoue < 1500) return;              // une seule action par secousse
+        if (premierPic == 0 || t - premierPic > 700) { premierPic = t; return; }   // il faut 2 à-coups rapprochés
+        premierPic = 0;
+        dernierSecoue = t;
+        glisser(true);
+    }
+
+    @Override public void onAccuracyChanged(Sensor s, int a) { }
+
     private static final String[] BOUTON_APPEL = {
             "appel vocal", "appel audio", "voice call", "audio call", "appeler"};
     private static final String[] BOUTON_CONFIRMER = {"appeler", "call", "appel"};
@@ -98,17 +170,32 @@ public class AppuiWhatsApp extends AccessibilityService {
     protected void onServiceConnected() {
         enMarche = true;
         instance = this;
+        capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
+        if (capteurs != null) {
+            Sensor acc = capteurs.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
+            if (acc != null) capteurs.registerListener(this, acc, SensorManager.SENSOR_DELAY_GAME);
+        }
     }
 
     @Override
     public boolean onUnbind(android.content.Intent i) {
         enMarche = false;
         instance = null;
+        if (capteurs != null) capteurs.unregisterListener(this);
         return super.onUnbind(i);
     }
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (e.getPackageName() != null && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
+            String p = e.getPackageName().toString();
+            if (!p.equals("com.android.systemui")) pkgCourant = p;
+        }
+        if (jouerPkg != null && SystemClock.uptimeMillis() < jouerJusqua
+                && e.getPackageName() != null && jouerPkg.contentEquals(e.getPackageName())) {
+            if (cliquerPremiereVideo(getRootInActiveWindow())) jouerJusqua = 0;
+            return;
+        }
         if (SystemClock.uptimeMillis() > actifJusqua) return;
         if (e.getPackageName() == null || !"com.whatsapp".contentEquals(e.getPackageName())) return;
         AccessibilityNodeInfo racine = getRootInActiveWindow();

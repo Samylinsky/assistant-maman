@@ -382,7 +382,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             dire("Dites : appel, puis le prénom. Ou : WhatsApp, puis le prénom. "
                     + "Ou le nom d'une application, comme TikTok ou YouTube. "
                     + "Pour chercher, dites : TikTok, puis ce que vous voulez voir. "
-                    + "Pendant une vidéo, gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. "
+                    + "Pendant une vidéo, secouez le téléphone pour passer à la suivante, "
+                    + "ou gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. "
                     + "Vous pouvez aussi demander l'heure.", null);
             return true;
         }
@@ -611,7 +612,12 @@ public class MainActivity extends Activity implements SensorEventListener {
                 Intent i = new Intent(Intent.ACTION_VIEW, u);
                 i.setPackage(pkg);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                try { startActivity(i); return; } catch (Exception ignored) { }
+                try {
+                    startActivity(i);
+                    AppuiWhatsApp sv = AppuiWhatsApp.instance;
+                    if (sv != null) sv.jouerPremiere(pkg);   // la première vidéo démarre toute seule
+                    return;
+                } catch (Exception ignored) { }
             }
             dire(nom + " n'est pas installé.", null);
         });
@@ -637,7 +643,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.6 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.7 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
