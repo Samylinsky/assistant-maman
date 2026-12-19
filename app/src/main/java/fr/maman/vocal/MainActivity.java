@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
         String nom, cle, tel;
         boolean mobile;
         long waId = -1;
+        String waNum = null;   // numéro WhatsApp complet (chiffres)
         java.util.Set<String> fins = new java.util.HashSet<>();   // 9 derniers chiffres de chaque numéro
     }
     private volatile List<Contact> contacts = new ArrayList<>();
@@ -445,7 +446,22 @@ public class MainActivity extends Activity {
             return;
         }
         final long id = c.waId;
-        dire("J'appelle " + c.nom + " sur WhatsApp.", () -> {
+        String n = c.waNum;
+        if ((n == null || n.length() < 8) && c.tel != null) {
+            n = c.tel.replaceAll("[^0-9+]", "");
+            if (n.startsWith("+")) n = n.substring(1);
+            else if (n.startsWith("00")) n = n.substring(2);
+            else if (n.startsWith("0")) n = "33" + n.substring(1);
+        }
+        final String num = n;
+        final String nom = c.nom;
+        dire("J'appelle " + nom + " sur WhatsApp.", () -> {
+            if (AppuiWhatsApp.enMarche && num != null && num.length() >= 8) {
+                // Méthode 2 (comme Olga) : ouvrir la discussion, le service appuie sur « Appel vocal »
+                appelParDiscussion(num, nom);
+                return;
+            }
+            // Méthode 1 : demande d'appel directe à WhatsApp
             Intent i = new Intent(Intent.ACTION_VIEW);
             i.setDataAndType(ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, id), WA_VOIP);
             i.setPackage("com.whatsapp");
@@ -455,7 +471,21 @@ public class MainActivity extends Activity {
             } catch (ActivityNotFoundException e) {
                 dire("WhatsApp n'a pas pu lancer l'appel.", null);
             }
+            if (!AppuiWhatsApp.enMarche) face.setEntendu("Activez l'accessibilité Assistant Maman");
         });
+    }
+
+    private void appelParDiscussion(String num, String nom) {
+        face.setEntendu("WhatsApp → " + nom + " (méthode 2)");
+        Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + num));
+        i.setPackage("com.whatsapp");
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        AppuiWhatsApp.demander();
+        try {
+            startActivity(i);
+        } catch (Exception e) {
+            dire("WhatsApp ne s'ouvre pas.", null);
+        }
     }
 
     private boolean ouvrirAppli(String pkg, String nom) {
@@ -478,7 +508,8 @@ public class MainActivity extends Activity {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.3 · " + contacts.size() + " contacts · " + wa + " WhatsApp";
+            final String i = "v1.4 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+                    + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> face.setInfo(i));
         }).start();
     }
@@ -518,11 +549,14 @@ public class MainActivity extends Activity {
         String[] col2 = {ContactsContract.Data._ID, ContactsContract.Data.CONTACT_ID, ContactsContract.Data.DISPLAY_NAME,
                 ContactsContract.Data.DATA1, ContactsContract.Data.DATA3};
         Map<String, Long> waParNumero = new HashMap<>();
+        Map<Long, String> numeroParWa = new HashMap<>();
         try (Cursor cu = getContentResolver().query(ContactsContract.Data.CONTENT_URI, col2,
                 ContactsContract.Data.MIMETYPE + "=?", new String[]{WA_VOIP}, null)) {
             while (cu != null && cu.moveToNext()) {
                 long dataId = cu.getLong(0), cid = cu.getLong(1);
                 String f1 = fin9(cu.getString(3)), f3 = fin9(cu.getString(4));
+                String jid = cu.getString(3);
+                if (jid != null) numeroParWa.put(dataId, jid.split("@")[0].replaceAll("[^0-9]", ""));
                 if (f1 != null && !waParNumero.containsKey(f1)) waParNumero.put(f1, dataId);
                 if (f3 != null && !waParNumero.containsKey(f3)) waParNumero.put(f3, dataId);
                 Contact c = parId.get(cid);
@@ -548,12 +582,14 @@ public class MainActivity extends Activity {
             }
         }
 
+        for (Contact c : parId.values()) if (c.waId >= 0) c.waNum = numeroParWa.get(c.waId);
+
         // Fusion : si deux fiches ont le même nom, on garde le numéro de l'une et le WhatsApp de l'autre
         Map<String, Contact> parNom = new HashMap<>();
         for (Contact c : parId.values()) {
             Contact d = parNom.get(c.cle);
             if (d == null) { parNom.put(c.cle, c); continue; }
-            if (d.waId < 0 && c.waId >= 0) d.waId = c.waId;
+            if (d.waId < 0 && c.waId >= 0) { d.waId = c.waId; d.waNum = c.waNum; }
             if ((d.tel == null || d.tel.isEmpty()) && c.tel != null && !c.tel.isEmpty()) { d.tel = c.tel; d.mobile = c.mobile; }
         }
         return new ArrayList<>(parNom.values());
