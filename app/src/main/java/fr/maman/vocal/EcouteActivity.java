@@ -84,15 +84,6 @@ public class EcouteActivity extends Activity {
 
     private void traiter(ArrayList<String> res) {
         String t = MainActivity.norm(res.get(0));
-        // Coran en cours : pause / reprends / stop
-        if (CoranLecteur.existe()) {
-            if (CoranLecteur.enLecture() && (t.contains(" pause ") || t.contains(" stop ") || t.contains(" arrete ") || t.contains(" silence "))) {
-                CoranLecteur.pause(); terminer(); return;
-            }
-            if (!CoranLecteur.enLecture() && (t.contains(" reprend") || t.contains(" continue ") || t.contains(" lecture "))) {
-                CoranLecteur.reprendre(); terminer(); return;
-            }
-        }
         final AppuiWhatsApp s = AppuiWhatsApp.instance;
         Runnable geste = null;
         if (s != null) {
