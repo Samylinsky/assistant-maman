@@ -27,6 +27,13 @@ public class FaceView extends View {
         setContentDescription("Touchez l'écran pour parler");
     }
 
+    private String info = "", entendu = "";
+    private final Paint texte = new Paint(Paint.ANTI_ALIAS_FLAG);
+    { texte.setColor(Color.WHITE); texte.setTextAlign(Paint.Align.CENTER); }
+
+    public void setInfo(String i) { info = i; invalidate(); }
+    public void setEntendu(String e) { entendu = e; invalidate(); }
+
     public void setEtat(int e) {
         etat = e;
         invalidate();
@@ -51,6 +58,12 @@ public class FaceView extends View {
         float eyeR = etat == ECOUTE ? r * 0.13f : r * 0.10f;
         c.drawCircle(cx - eyeDx, eyeY, eyeR, noir);
         c.drawCircle(cx + eyeDx, eyeY, eyeR, noir);
+
+        // texte d'aide pour l'aidant (en haut et en bas)
+        texte.setTextSize(Math.min(w, h) * 0.045f);
+        c.drawText(info, cx, h * 0.07f, texte);
+        texte.setTextSize(Math.min(w, h) * 0.055f);
+        c.drawText(entendu, cx, h * 0.94f, texte);
 
         // bouche
         trait.setStrokeWidth(r * 0.08f);

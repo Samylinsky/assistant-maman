@@ -251,6 +251,7 @@ public class MainActivity extends Activity {
                 dire("Je n'ai pas compris. Touchez l'écran et recommencez.", null);
                 return;
             }
+            face.setEntendu("Compris : " + res.get(0));
             // On essaie chaque proposition de Google, de la plus sûre à la moins sûre.
             for (String phrase : res) {
                 if (traiter(phrase, false)) return;
@@ -291,7 +292,7 @@ public class MainActivity extends Activity {
                     + "Vous pouvez aussi demander l'heure.", null);
             return true;
         }
-        if (contientMot(t, "diagnostic") || contientMot(t, "verification")) {
+        if (t.contains(" diagnost") || contientMot(t, "verification") || contientMot(t, "test")) {
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
             dire("J'ai trouvé " + contacts.size() + " contacts, dont " + wa + " avec WhatsApp.", null);
@@ -473,6 +474,10 @@ public class MainActivity extends Activity {
         new Thread(() -> {
             if (aPermission(Manifest.permission.READ_CONTACTS)) contacts = lireContacts();
             applis = lireApplis();
+            int wa = 0;
+            for (Contact c : contacts) if (c.waId >= 0) wa++;
+            final String i = "v1.2 · " + contacts.size() + " contacts · " + wa + " WhatsApp";
+            ui.post(() -> face.setInfo(i));
         }).start();
     }
 
