@@ -53,6 +53,7 @@ public class MainActivity extends Activity {
         String nom, cle, tel;
         boolean mobile;
         long waId = -1;
+        java.util.Set<String> fins = new java.util.HashSet<>();   // 9 derniers chiffres de chaque numéro
     }
     private volatile List<Contact> contacts = new ArrayList<>();
 
@@ -437,6 +438,7 @@ public class MainActivity extends Activity {
     }
 
     private void appelWhatsApp(Contact c) {
+        face.setEntendu("WhatsApp → " + c.nom + (c.waId >= 0 ? " ✓" : " (pas de lien WhatsApp)"));
         if (c.waId < 0) {
             dire(c.nom + " n'a pas WhatsApp, ou WhatsApp ne l'a pas encore trouvé. "
                     + "Voulez-vous un appel normal ? Dites : appel " + c.nom + ".", null);
@@ -476,7 +478,7 @@ public class MainActivity extends Activity {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.2 · " + contacts.size() + " contacts · " + wa + " WhatsApp";
+            final String i = "v1.3 · " + contacts.size() + " contacts · " + wa + " WhatsApp";
             ui.post(() -> face.setInfo(i));
         }).start();
     }
@@ -502,7 +504,10 @@ public class MainActivity extends Activity {
                     c.tel = tel;
                     c.mobile = mobile;
                     parId.put(cid, c);
-                } else if (mobile && !c.mobile) {
+                }
+                String f = fin9(tel);
+                if (f != null) c.fins.add(f);
+                if (mobile && !c.mobile && !tel.equals(c.tel)) {
                     c.tel = tel;          // on préfère le portable
                     c.mobile = true;
                 }
@@ -510,11 +515,16 @@ public class MainActivity extends Activity {
         } catch (Exception ignored) { }
 
         // Lien « appel vocal WhatsApp » que WhatsApp ajoute lui-même aux contacts
-        String[] col2 = {ContactsContract.Data._ID, ContactsContract.Data.CONTACT_ID, ContactsContract.Data.DISPLAY_NAME};
+        String[] col2 = {ContactsContract.Data._ID, ContactsContract.Data.CONTACT_ID, ContactsContract.Data.DISPLAY_NAME,
+                ContactsContract.Data.DATA1, ContactsContract.Data.DATA3};
+        Map<String, Long> waParNumero = new HashMap<>();
         try (Cursor cu = getContentResolver().query(ContactsContract.Data.CONTENT_URI, col2,
                 ContactsContract.Data.MIMETYPE + "=?", new String[]{WA_VOIP}, null)) {
             while (cu != null && cu.moveToNext()) {
                 long dataId = cu.getLong(0), cid = cu.getLong(1);
+                String f1 = fin9(cu.getString(3)), f3 = fin9(cu.getString(4));
+                if (f1 != null && !waParNumero.containsKey(f1)) waParNumero.put(f1, dataId);
+                if (f3 != null && !waParNumero.containsKey(f3)) waParNumero.put(f3, dataId);
                 Contact c = parId.get(cid);
                 if (c == null) {
                     String nom = cu.getString(2);
@@ -529,6 +539,15 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) { }
 
+        // Lien par numéro : la fiche du téléphone reçoit l'appel WhatsApp du même numéro
+        for (Contact c : parId.values()) {
+            if (c.waId >= 0) continue;
+            for (String f : c.fins) {
+                Long id = waParNumero.get(f);
+                if (id != null) { c.waId = id; break; }
+            }
+        }
+
         // Fusion : si deux fiches ont le même nom, on garde le numéro de l'une et le WhatsApp de l'autre
         Map<String, Contact> parNom = new HashMap<>();
         for (Contact c : parId.values()) {
@@ -538,6 +557,14 @@ public class MainActivity extends Activity {
             if ((d.tel == null || d.tel.isEmpty()) && c.tel != null && !c.tel.isEmpty()) { d.tel = c.tel; d.mobile = c.mobile; }
         }
         return new ArrayList<>(parNom.values());
+    }
+
+    /** Les 9 derniers chiffres d'un numéro (06 12 34 56 78 = +33 6 12 34 56 78). */
+    static String fin9(String s) {
+        if (s == null) return null;
+        String d = s.split("@")[0].replaceAll("[^0-9]", "");
+        if (d.length() < 9) return null;
+        return d.substring(d.length() - 9);
     }
 
     private List<Appli> lireApplis() {
