@@ -72,7 +72,7 @@ public class MainActivity extends Activity {
             {"appareil photo", "camera", "photo"},
     };
     private static final String[] MOTS_WHATSAPP = {
-            "whatsapp", "whats app", "watsap", "watsapp", "what s app", "watts app", "wattsap", "ouatsap"};
+            "whatsapp", "whats app", "watsap", "watsapp", "what s app", "watts app", "wattsap", "ouatsap", "what s up", "whatsup", "watsup", "wat sap", "what sapp", "whatsap", "ouat sap"};
     private static final String[] MOTS_APPEL = {
             "appel", "appelle", "appeler", "appelez", "telephone", "telephoner", "appelles"};
     private static final String[] MOTS_VIDES = {
@@ -291,6 +291,12 @@ public class MainActivity extends Activity {
                     + "Vous pouvez aussi demander l'heure.", null);
             return true;
         }
+        if (contientMot(t, "diagnostic") || contientMot(t, "verification")) {
+            int wa = 0;
+            for (Contact c : contacts) if (c.waId >= 0) wa++;
+            dire("J'ai trouvé " + contacts.size() + " contacts, dont " + wa + " avec WhatsApp.", null);
+            return true;
+        }
         if (contientMot(t, "heure")) {
             Calendar c = Calendar.getInstance();
             int min = c.get(Calendar.MINUTE);
@@ -316,7 +322,8 @@ public class MainActivity extends Activity {
             if (reste.trim().isEmpty()) {
                 return ouvrirAppli("com.whatsapp", "WhatsApp");
             }
-            Object r = chercherContact(reste);
+            Object r = chercherContact(reste, true);
+            if (r == null) r = chercherContact(reste, false);
             if (r instanceof Contact) {
                 appelWhatsApp((Contact) r);
                 return true;
@@ -329,7 +336,7 @@ public class MainActivity extends Activity {
         }
 
         // 2) Appel + prénom, ou prénom tout seul
-        Object r = reste.trim().isEmpty() ? null : chercherContact(reste);
+        Object r = reste.trim().isEmpty() ? null : chercherContact(reste, false);
         if (r instanceof String) { dire((String) r, null); return true; }
         if (r instanceof Contact) {          // un contact trouvé : on l'appelle
             appelTelephone((Contact) r);
@@ -355,8 +362,9 @@ public class MainActivity extends Activity {
      * Cherche un contact dans la phrase.
      * Renvoie un Contact, une phrase à dire (si plusieurs personnes ont le même prénom), ou null.
      */
-    private Object chercherContact(String t) {
-        List<Contact> liste = contacts;
+    private Object chercherContact(String t, boolean whatsappSeulement) {
+        List<Contact> liste = new ArrayList<>();
+        for (Contact c : contacts) if (!whatsappSeulement || c.waId >= 0) liste.add(c);
         // a) nom complet présent dans la phrase : le plus long gagne
         Contact meilleur = null;
         int lg = 0;
@@ -372,6 +380,14 @@ public class MainActivity extends Activity {
             String[] mots = c.cle.trim().split(" ");
             if (mots.length > 0 && mots[0].length() >= 2 && contientMot(t, mots[0])) trouves.add(c);
         }
+        // même nom en double (fiche téléphone + fiche WhatsApp) : ce n'est qu'une personne
+        List<Contact> uniques = new ArrayList<>();
+        for (Contact c : trouves) {
+            boolean deja = false;
+            for (Contact u : uniques) if (u.cle.equals(c.cle)) { deja = true; break; }
+            if (!deja) uniques.add(c);
+        }
+        trouves = uniques;
         if (trouves.size() == 1) return trouves.get(0);
         if (trouves.size() > 1) {
             StringBuilder sb = new StringBuilder("J'ai trouvé plusieurs personnes : ");
@@ -508,7 +524,15 @@ public class MainActivity extends Activity {
             }
         } catch (Exception ignored) { }
 
-        return new ArrayList<>(parId.values());
+        // Fusion : si deux fiches ont le même nom, on garde le numéro de l'une et le WhatsApp de l'autre
+        Map<String, Contact> parNom = new HashMap<>();
+        for (Contact c : parId.values()) {
+            Contact d = parNom.get(c.cle);
+            if (d == null) { parNom.put(c.cle, c); continue; }
+            if (d.waId < 0 && c.waId >= 0) d.waId = c.waId;
+            if ((d.tel == null || d.tel.isEmpty()) && c.tel != null && !c.tel.isEmpty()) { d.tel = c.tel; d.mobile = c.mobile; }
+        }
+        return new ArrayList<>(parNom.values());
     }
 
     private List<Appli> lireApplis() {
