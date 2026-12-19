@@ -279,6 +279,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void toucher() {
         if (ecoute) {               // toucher pendant l'écoute = annuler
             arreterEcoute();
+            CoranLecteur.baisser(false);
             dire("D'accord.", null);
             return;
         }
@@ -291,6 +292,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         apresParole.clear();
+        CoranLecteur.baisser(true);
         dire("Oui ?", this::ecouter);
     }
 
@@ -320,6 +322,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private class Ecouteur implements RecognitionListener {
+        { }
         @Override public void onReadyForSpeech(Bundle b) { }
         @Override public void onBeginningOfSpeech() { }
         @Override public void onRmsChanged(float v) { }
@@ -335,6 +338,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         @Override public void onEvent(int t, Bundle b) { }
 
         @Override public void onError(int err) {
+            CoranLecteur.baisser(false);
             ecoute = false;
             face.setEtat(FaceView.REPOS);
             if (dernierPartiel != null && (err == SpeechRecognizer.ERROR_NO_MATCH
@@ -358,6 +362,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
 
         @Override public void onResults(Bundle b) {
+            CoranLecteur.baisser(false);
             ecoute = false;
             face.setEtat(FaceView.REPOS);
             ArrayList<String> res = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
@@ -406,6 +411,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     + "Pour chercher, dites : TikTok, puis ce que vous voulez voir. "
                     + "Pendant une vidéo, secouez le téléphone pour passer à la suivante, "
                     + "ou gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. "
+                    + "Pour le Coran, dites : Coran, ou Coran puis le nom de la sourate. Dites stop pour arrêter. "
                     + "Vous pouvez aussi demander l'heure.", null);
             return true;
         }
@@ -425,6 +431,41 @@ public class MainActivity extends Activity implements SensorEventListener {
             String d = new java.text.SimpleDateFormat("EEEE d MMMM yyyy", Locale.FRANCE).format(new java.util.Date());
             dire("Nous sommes le " + d + ".", null);
             return true;
+        }
+
+        // ---- Coran ----
+        if (CoranLecteur.existe()) {
+            if (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "pause") || contientMot(t, "silence")) {
+                CoranLecteur.pause();
+                return true;
+            }
+            if (contientMot(t, "reprends") || contientMot(t, "reprend") || contientMot(t, "continue") || contientMot(t, "reprendre")) {
+                CoranLecteur.reprendre();
+                return true;
+            }
+            if (t.contains(" suivant") && CoranLecteur.sourateCourante() < 114) { lireSourate(CoranLecteur.sourateCourante() + 1); return true; }
+            if (t.contains(" precedent") && CoranLecteur.sourateCourante() > 1) { lireSourate(CoranLecteur.sourateCourante() - 1); return true; }
+        }
+        {
+            String[] mots = t.trim().split(" ");
+            int idx = -1;
+            for (int k = 0; k < mots.length; k++) {
+                if (mots[k].length() >= 4 && ressemble(mots[k], "coran") >= 0.75) { idx = k; break; }
+            }
+            if (idx >= 0) {
+                StringBuilder reste = new StringBuilder();
+                for (int k = 0; k < mots.length; k++) if (k != idx) reste.append(mots[k]).append(' ');
+                String r = retirer(" " + reste.toString().trim() + " ", MOTS_VIDES).trim();
+                if (r.isEmpty() || r.equals("lis") || r.equals("mets") || r.equals("ecouter")) {
+                    lireSourate(CoranLecteur.derniere(this));
+                    return true;
+                }
+                int n = CoranLecteur.chercher(r);
+                if (n > 0) { lireSourate(n); return true; }
+                if (!dernierEssai) return false;
+                dire("Je n'ai pas trouvé cette sourate. Dites par exemple : Coran Yassine.", null);
+                return true;
+            }
         }
 
         boolean whatsapp = false;
@@ -724,6 +765,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    private void lireSourate(int n) {
+        face.setEntendu("Coran → sourate " + n + " " + CoranLecteur.nom(n));
+        CoranLecteur.arreter();
+        dire("Sourate " + CoranLecteur.nom(n) + ".", () -> CoranLecteur.jouer(this, n));
+    }
+
     private void rechercher(String app, String q) {
         final String nom = app.equals("tiktok") ? "TikTok" : "YouTube";
         final Uri u = app.equals("tiktok")
@@ -789,7 +836,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.15 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.16 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
@@ -901,7 +948,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (pkg.equals(getPackageName())) continue;
             Appli a = new Appli();
             a.nom = String.valueOf(ri.loadLabel(pm));
-            a.cle = norm(a.nom);
+            a.cle = norm(a.nom).replaceFirst("^ (le|la|les|l) ", " ");
             a.pkg = pkg;
             l.add(a);
         }
