@@ -467,7 +467,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             String[] mots = t.trim().split(" ");
             int idx = -1;
             for (int k = 0; k < mots.length; k++) {
-                if (mots[k].length() >= 4 && ressemble(mots[k], "coran") >= 0.75) { idx = k; break; }
+                String w = mots[k];
+                boolean motCoran = w.equals("coran") || w.equals("courant") || w.equals("couran") || w.equals("courants")
+                        || w.equals("koran") || w.equals("quran") || w.equals("qoran") || w.equals("kouran") || w.equals("corant")
+                        || w.equals("corane") || w.equals("korane") || w.equals("curan") || w.equals("coranne")
+                        || (w.length() >= 4 && ressemble(w, "coran") >= 0.75);
+                if (motCoran) { idx = k; break; }
             }
             if (idx >= 0) {
                 StringBuilder reste = new StringBuilder();
@@ -853,7 +858,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.18 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.19 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
