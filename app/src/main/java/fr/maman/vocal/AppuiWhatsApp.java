@@ -119,6 +119,97 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }, 5000);
     }
 
+    // --- recherche dans l'appli TikTok : loupe -> texte -> Rechercher -> 1re vidéo ---
+    private volatile int tkEtape = 0;          // 0 rien, 1 loupe, 2 texte, 3 bouton Rechercher
+    private volatile long tkJusqua = 0;
+    private volatile String tkPkg = null, tkTexte = null;
+
+    void rechercheTiktok(String pkg, String texte) {
+        tkPkg = pkg;
+        tkTexte = texte;
+        tkEtape = 1;
+        tkJusqua = SystemClock.uptimeMillis() + 20000;
+        // Secours si la loupe n'est pas trouvée : elle est en haut à droite
+        ui.postDelayed(() -> {
+            if (tkEtape != 1 || !pkg.equals(pkgCourant)) return;
+            DisplayMetrics m = getResources().getDisplayMetrics();
+            Path p = new Path();
+            p.moveTo(m.widthPixels * 0.92f, m.heightPixels * 0.065f);
+            geste(p, 60);
+            tkEtape = 2;
+        }, 4000);
+    }
+
+    private static final String[] MOTS_LOUPE = {"rechercher", "recherche", "search"};
+
+    private void etapeTiktok(AccessibilityNodeInfo racine) {
+        if (racine == null) return;
+        if (tkEtape == 1) {
+            if (cliquerDescription(racine, MOTS_LOUPE)) tkEtape = 2;
+        } else if (tkEtape == 2) {
+            AccessibilityNodeInfo champ = champTexte(racine);
+            if (champ != null) {
+                android.os.Bundle b = new android.os.Bundle();
+                b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, tkTexte);
+                champ.performAction(AccessibilityNodeInfo.ACTION_FOCUS);
+                if (champ.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)) {
+                    tkEtape = 3;
+                    ui.postDelayed(() -> { if (tkEtape == 3) validerTiktok(); }, 700);
+                }
+            }
+        }
+    }
+
+    private void validerTiktok() {
+        AccessibilityNodeInfo r = getRootInActiveWindow();
+        boolean ok = r != null && cliquerTexte(r, MOTS_LOUPE);
+        if (!ok && android.os.Build.VERSION.SDK_INT >= 30 && r != null) {
+            AccessibilityNodeInfo champ = champTexte(r);
+            if (champ != null) ok = champ.performAction(android.R.id.accessibilityActionImeEnter);
+        }
+        tkEtape = 0;
+        if (ok) jouerPremiere(tkPkg);
+    }
+
+    private AccessibilityNodeInfo champTexte(AccessibilityNodeInfo n) {
+        if (n == null) return null;
+        if (n.isEditable()) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo c = champTexte(n.getChild(i));
+            if (c != null) return c;
+        }
+        return null;
+    }
+
+    private boolean cliquerDescription(AccessibilityNodeInfo n, String[] mots) {
+        if (n == null) return false;
+        CharSequence d = n.getContentDescription();
+        if (d != null) {
+            String t = MainActivity.norm(d.toString()).trim();
+            for (String m : mots) if (t.equals(m)) {
+                AccessibilityNodeInfo c = n;
+                while (c != null && !c.isClickable()) c = c.getParent();
+                if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) if (cliquerDescription(n.getChild(i), mots)) return true;
+        return false;
+    }
+
+    private boolean cliquerTexte(AccessibilityNodeInfo n, String[] mots) {
+        if (n == null) return false;
+        if (!n.isEditable() && n.getText() != null) {
+            String t = MainActivity.norm(n.getText().toString()).trim();
+            for (String m : mots) if (t.equals(m)) {
+                AccessibilityNodeInfo c = n;
+                while (c != null && !c.isClickable()) c = c.getParent();
+                if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) if (cliquerTexte(n.getChild(i), mots)) return true;
+        return false;
+    }
+
     private static final String[] MOTS_VIDEO = {" vues ", " views ", "minute", "seconde", " j aime ", " likes "};
     private static final String[] MOTS_PUB = {"sponsoris", "annonce", "publicit", " ad ", "sponsored"};
 
@@ -190,6 +281,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (e.getPackageName() != null && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String p = e.getPackageName().toString();
             if (!p.equals("com.android.systemui")) pkgCourant = p;
+        }
+        if (tkEtape > 0 && SystemClock.uptimeMillis() < tkJusqua
+                && e.getPackageName() != null && tkPkg != null && tkPkg.contentEquals(e.getPackageName())) {
+            etapeTiktok(getRootInActiveWindow());
+            return;
         }
         if (jouerPkg != null && SystemClock.uptimeMillis() < jouerJusqua
                 && e.getPackageName() != null && jouerPkg.contentEquals(e.getPackageName())) {

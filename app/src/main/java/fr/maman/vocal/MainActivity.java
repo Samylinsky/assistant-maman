@@ -468,7 +468,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (q.startsWith("sur ")) q = q.substring(4);
             if (q.endsWith(" sur")) q = q.substring(0, q.length() - 4);
             if (q.equals("sur")) q = "";
-            if (q.isEmpty()) break;            // juste « TikTok » : on ouvre l'appli plus bas
+            if (q.length() < 3) break;         // juste « TikTok » : on ouvre l'appli plus bas
             rechercher(app, q);
             return true;
         }
@@ -482,7 +482,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 q = q.trim();
                 if (q.startsWith("sur ")) q = q.substring(4);
                 if (q.endsWith(" sur")) q = q.substring(0, q.length() - 4);
-                if (q.isEmpty() || q.equals("sur")) {
+                if (q.length() < 3 || q.equals("sur")) {
                     Appli a = chercherAppliApprox(app);
                     if (a != null) return ouvrirAppli(a.pkg, a.nom);
                     break;
@@ -741,6 +741,19 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         dire("Je cherche " + q + " sur " + nom + ".", () -> {
             for (String pkg : liste) {
+                if (app.equals("tiktok")) {
+                    // TikTok n'accepte pas les liens de recherche : on ouvre l'appli et le service tape la recherche
+                    Intent lance = getPackageManager().getLaunchIntentForPackage(pkg);
+                    if (lance == null) continue;
+                    AppuiWhatsApp sv = AppuiWhatsApp.instance;
+                    if (sv == null) {
+                        dire("Pour chercher dans TikTok, il faut activer l'accessibilité d'Assistant Maman.", null);
+                        return;
+                    }
+                    lance.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    try { startActivity(lance); sv.rechercheTiktok(pkg, q); return; } catch (Exception ignored) { }
+                    continue;
+                }
                 if (getPackageManager().getLaunchIntentForPackage(pkg) == null) continue;
                 Intent i = new Intent(Intent.ACTION_VIEW, u);
                 i.setPackage(pkg);
@@ -752,14 +765,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     return;
                 } catch (Exception ignored) { }
             }
-            // Dernier essai : le lien web, qu'Android ouvre en général dans l'appli
-            try {
-                Intent i = new Intent(Intent.ACTION_VIEW, u);
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(i);
-            } catch (Exception e) {
-                dire(nom + " n'est pas installé.", null);
-            }
+            dire(nom + " n'est pas installé.", null);
         });
     }
 
@@ -783,7 +789,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.10 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.11 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
