@@ -148,6 +148,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         face = new FaceView(this);
         setContentView(face);
         face.setOnClickListener(v -> toucher());
+        // Appui long : toujours écouter (utile pendant le Coran, où le toucher sert à pause / reprise)
+        face.setOnLongClickListener(v -> { ecouterMaintenant(); return true; });
 
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
@@ -277,6 +279,16 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ---------------------------------------------------------------- écoute (reconnaissance vocale)
 
     private void toucher() {
+        // Coran en cours : toucher = pause, toucher encore = reprise
+        if (!ecoute && CoranLecteur.existe()) {
+            if (CoranLecteur.enLecture()) CoranLecteur.pause();
+            else CoranLecteur.reprendre();
+            return;
+        }
+        ecouterMaintenant();
+    }
+
+    private void ecouterMaintenant() {
         if (ecoute) {               // toucher pendant l'écoute = annuler
             arreterEcoute();
             CoranLecteur.baisser(false);
@@ -411,7 +423,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     + "Pour chercher, dites : TikTok, puis ce que vous voulez voir. "
                     + "Pendant une vidéo, secouez le téléphone pour passer à la suivante, "
                     + "ou gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. "
-                    + "Pour le Coran, dites : Coran, ou Coran puis le nom de la sourate. Dites stop pour arrêter. "
+                    + "Pour le Coran, dites : Coran, ou Coran puis le nom de la sourate. Pendant la récitation, touchez l'écran pour pause, touchez encore pour reprendre. Dites stop pour arrêter. "
                     + "Vous pouvez aussi demander l'heure.", null);
             return true;
         }
@@ -435,7 +447,12 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         // ---- Coran ----
         if (CoranLecteur.existe()) {
-            if (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "pause") || contientMot(t, "silence")) {
+            if (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "silence")) {
+                CoranLecteur.arreter();          // arrêt complet : le toucher redevient « Oui ? »
+                dire("Coran arrêté.", null);
+                return true;
+            }
+            if (contientMot(t, "pause")) {
                 CoranLecteur.pause();
                 return true;
             }
@@ -836,7 +853,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.16 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.17 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
