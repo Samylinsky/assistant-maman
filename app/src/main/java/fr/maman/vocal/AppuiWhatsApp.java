@@ -161,14 +161,51 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private void validerTiktok() {
+        tkEtape = 0;
         AccessibilityNodeInfo r = getRootInActiveWindow();
-        boolean ok = r != null && cliquerTexte(r, MOTS_LOUPE);
-        if (!ok && android.os.Build.VERSION.SDK_INT >= 30 && r != null) {
+        boolean ok = false;
+        // 1) La touche « Entrée / Rechercher » du clavier (la plus sûre)
+        if (r != null && android.os.Build.VERSION.SDK_INT >= 30) {
             AccessibilityNodeInfo champ = champTexte(r);
             if (champ != null) ok = champ.performAction(android.R.id.accessibilityActionImeEnter);
         }
-        tkEtape = 0;
-        if (ok) jouerPremiere(tkPkg);
+        // 2) Le bouton « Rechercher » : celui qui est le plus à droite (pas le texte gris du champ)
+        if (!ok && r != null) {
+            java.util.List<AccessibilityNodeInfo> l = new java.util.ArrayList<>();
+            boutonsRechercher(r, l);
+            AccessibilityNodeInfo droite = null;
+            int x = -1;
+            android.graphics.Rect b = new android.graphics.Rect();
+            for (AccessibilityNodeInfo n : l) {
+                n.getBoundsInScreen(b);
+                if (b.right > x) { x = b.right; droite = n; }
+            }
+            AccessibilityNodeInfo c = droite;
+            while (c != null && !c.isClickable()) c = c.getParent();
+            if (c != null) ok = c.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+        }
+        // 3) Secours : toucher en haut à droite, là où est le bouton
+        if (!ok) {
+            DisplayMetrics m = getResources().getDisplayMetrics();
+            Path p = new Path();
+            p.moveTo(m.widthPixels * 0.93f, m.heightPixels * 0.065f);
+            geste(p, 60);
+        }
+        // La liste des résultats met un peu de temps à arriver
+        final String pkg = tkPkg;
+        ui.postDelayed(() -> jouerPremiere(pkg), 1500);
+    }
+
+    private void boutonsRechercher(AccessibilityNodeInfo n, java.util.List<AccessibilityNodeInfo> l) {
+        if (n == null) return;
+        if (!n.isEditable()) {
+            CharSequence t = n.getText() != null ? n.getText() : n.getContentDescription();
+            if (t != null) {
+                String x = MainActivity.norm(t.toString()).trim();
+                if (x.equals("rechercher") || x.equals("search")) l.add(n);
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) boutonsRechercher(n.getChild(i), l);
     }
 
     private AccessibilityNodeInfo champTexte(AccessibilityNodeInfo n) {
