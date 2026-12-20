@@ -42,6 +42,8 @@ public class CoranLecteur {
     private static MediaPlayer lecteur;
     private static int sourate = 0;
     private static Context ctx;
+    /** Appelé si la sourate ne peut pas se charger (pas d'internet…). */
+    static Runnable surErreur = null;
 
     static boolean existe() { return lecteur != null; }
 
@@ -73,9 +75,15 @@ public class CoranLecteur {
             lecteur.setDataSource(String.format(java.util.Locale.ROOT, URL, n));
             lecteur.setOnPreparedListener(MediaPlayer::start);
             lecteur.setOnCompletionListener(mp -> { if (sourate < 114) jouer(ctx, sourate + 1); });
+            lecteur.setOnErrorListener((mp, what, extra) -> {
+                arreter();
+                if (surErreur != null) surErreur.run();
+                return true;
+            });
             lecteur.prepareAsync();
         } catch (Exception e) {
             arreter();
+            if (surErreur != null) surErreur.run();
         }
     }
 

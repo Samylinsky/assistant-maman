@@ -331,6 +331,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     @Override
     public void onSensorChanged(SensorEvent e) {
+        if (true) return;                                   // « secouer » désactivé (demande de l'utilisateur)
         if (!estVideo(pkgCourant)) return;
         float x = e.values[0], y = e.values[1], z = e.values[2];
         double g = Math.sqrt(x * x + y * y + z * z) - SensorManager.GRAVITY_EARTH;
@@ -361,7 +362,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
         if (capteurs != null) {
             Sensor acc = capteurs.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
-            if (acc != null) capteurs.registerListener(this, acc, SensorManager.SENSOR_DELAY_GAME);
+            // secouer désactivé : on n'écoute plus l'accéléromètre
         }
     }
 

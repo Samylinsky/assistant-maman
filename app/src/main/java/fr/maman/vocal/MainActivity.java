@@ -147,9 +147,27 @@ public class MainActivity extends Activity implements SensorEventListener {
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
         face = new FaceView(this);
         setContentView(face);
-        face.setOnClickListener(v -> toucher());
-        // Appui long : toujours écouter (utile pendant le Coran, où le toucher sert à pause / reprise)
-        face.setOnLongClickListener(v -> { ecouterMaintenant(); return true; });
+        // Toucher = parler (ou pause / reprise pendant le Coran)
+        // Appui long = toujours parler
+        // Glisser le pouce vers le haut / le bas = sourate suivante / précédente (comme TikTok)
+        final android.view.GestureDetector gestes = new android.view.GestureDetector(this,
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+                    @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) { toucher(); return true; }
+                    @Override public void onLongPress(android.view.MotionEvent e) { ecouterMaintenant(); }
+                    @Override public boolean onFling(android.view.MotionEvent a, android.view.MotionEvent b, float vx, float vy) {
+                        if (a == null || b == null) return false;
+                        float dy = b.getY() - a.getY();
+                        if (Math.abs(dy) < 120 || Math.abs(dy) < Math.abs(b.getX() - a.getX())) return false;
+                        glisser(dy < 0);
+                        return true;
+                    }
+                });
+        face.setOnTouchListener((v, e) -> gestes.onTouchEvent(e));
+        CoranLecteur.surErreur = () -> ui.post(() -> {
+            face.setEntendu("Coran : chargement impossible");
+            dire("La récitation ne se charge pas. Vérifiez internet.", null);
+        });
 
         tts = new TextToSpeech(this, status -> {
             if (status == TextToSpeech.SUCCESS) {
@@ -277,6 +295,19 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     // ---------------------------------------------------------------- écoute (reconnaissance vocale)
+
+    /** Pouce vers le haut = sourate suivante, vers le bas = précédente. */
+    private void glisser(boolean versLeHaut) {
+        if (ecoute) return;
+        if (!CoranLecteur.existe()) {
+            dire("Pour changer de sourate, dites d'abord : Coran.", null);
+            return;
+        }
+        int n = CoranLecteur.sourateCourante() + (versLeHaut ? 1 : -1);
+        if (n < 1) n = 1;
+        if (n > 114) n = 114;
+        lireSourate(n);
+    }
 
     private void toucher() {
         // Coran en cours : toucher = pause, toucher encore = reprise
@@ -421,8 +452,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             dire("Dites : appel, puis le prénom. Ou : WhatsApp, puis le prénom. "
                     + "Ou le nom d'une application, comme TikTok ou YouTube. "
                     + "Pour chercher, dites : TikTok, puis ce que vous voulez voir. "
-                    + "Pendant une vidéo, secouez le téléphone pour passer à la suivante, "
-                    + "ou gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. "
+                    + "Pendant une vidéo, gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. "
                     + "Pour le Coran, dites : Coran, ou Coran puis le nom de la sourate. Pendant la récitation, touchez l'écran pour pause, touchez encore pour reprendre. Dites stop pour arrêter. "
                     + "Vous pouvez aussi demander l'heure.", null);
             return true;
@@ -858,7 +888,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.19 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.20 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
