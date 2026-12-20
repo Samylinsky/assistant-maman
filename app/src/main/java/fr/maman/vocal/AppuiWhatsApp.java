@@ -42,8 +42,36 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     };
 
     /** Appui long sur volume + = écouter, où que l'on soit. Appui court = monter le son, comme d'habitude. */
+    // Volume − appuyé 1 seconde = tout arrêter (sortie de secours). Appui court = baisser le son.
+    private boolean appuiLongBasFait = false;
+    private final Runnable appuiLongBas = () -> {
+        appuiLongBasFait = true;
+        if (enAppel() || sonne()) return;          // pendant un appel : rien de spécial
+        tkEtape = 0; jouerJusqua = 0; actifJusqua = 0;   // on annule les actions automatiques en cours
+        arreterTout();
+    };
+
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
+        if (e.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN) {
+            if (e.getAction() == KeyEvent.ACTION_DOWN) {
+                if (e.getRepeatCount() == 0) {
+                    appuiLongBasFait = false;
+                    ui.postDelayed(appuiLongBas, 1000);
+                }
+                return true;
+            }
+            if (e.getAction() == KeyEvent.ACTION_UP) {
+                ui.removeCallbacks(appuiLongBas);
+                if (!appuiLongBasFait) {
+                    AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+                    if (am != null) am.adjustSuggestedStreamVolume(AudioManager.ADJUST_LOWER,
+                            AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
+                }
+                return true;
+            }
+            return false;
+        }
         if (e.getKeyCode() != KeyEvent.KEYCODE_VOLUME_UP) return false;
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             if (e.getRepeatCount() == 0) {
@@ -90,7 +118,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     void arreterTout() {
         vibrer(this);
         videoLance = false;
+        sansTeteJusqua = SystemClock.uptimeMillis() + 2000;
         cacherTete();
+        if (CoranLecteur.existe()) CoranLecteur.arreter();
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
         // TikTok n'écoute pas la touche « pause » : un toucher au milieu de la vidéo la met en pause
         if (am != null && am.isMusicActive() && estVideo(pkgCourant)) {
