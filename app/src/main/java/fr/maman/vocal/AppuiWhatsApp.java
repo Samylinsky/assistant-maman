@@ -321,6 +321,12 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     void raccrocher() {
         info("raccrocher…");
+        // la tête jaune doit s'écarter, sinon le doigt « virtuel » touche la tête au lieu du bouton rouge
+        cacherTete();
+        ui.postDelayed(this::raccrocherSuite, 250);
+    }
+
+    private void raccrocherSuite() {
         // 1) bouton rouge « Raccrocher » (WhatsApp, notification, écran d'appel)
         boolean bouton = cliquerRaccrocher();
         // 2) appel normal : le téléphone sait raccrocher directement
