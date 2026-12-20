@@ -45,6 +45,15 @@ import java.util.Map;
 public class MainActivity extends Activity implements SensorEventListener {
 
     static final String EXTRA_COMMANDE = "commande";
+    static final String EXTRA_ARRET = "arret";
+    private final Runnable arretCoran = () -> {
+        if (!CoranLecteur.existe()) return;
+        coranLongFait = true;
+        CoranLecteur.arreter();
+        face.setEntendu("Coran arrêté");
+        dire("C'est arrêté.", null);
+    };
+    private boolean coranLongFait = false;
     private ArrayList<String> commandeEnAttente = null;
     private static final String[] MOTS_RECHERCHE = {"cherche", "recherche", "chercher", "rechercher", "trouve", "montre", "moi", "ouvre", "lance", "je", "veux", "voudrais", "mets", "met", "stp", "s il te plait"};
     private static final String WA_VOIP = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call";
@@ -154,11 +163,23 @@ public class MainActivity extends Activity implements SensorEventListener {
                 new android.view.GestureDetector.SimpleOnGestureListener() {
                     @Override public boolean onDown(android.view.MotionEvent e) { return true; }
                     @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) { toucher(); return true; }
-                    @Override public void onLongPress(android.view.MotionEvent e) { ecouterMaintenant(); }
+                    @Override public void onLongPress(android.view.MotionEvent e) {
+                        if (CoranLecteur.existe() || coranLongFait) return;   // Coran : appui long 2 s = arrêter (voir plus bas)
+                        ecouterMaintenant();
+                    }
                 });
         face.setOnTouchListener((v, e) -> {
             // Glissement vertical, même lent : on le détecte nous-mêmes
-            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { doigtY = e.getY(); doigtX = e.getX(); glisseFait = false; }
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+                doigtY = e.getY(); doigtX = e.getX(); glisseFait = false; coranLongFait = false;
+                if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 2000);
+            }
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP || e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL
+                    || (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
+                        && (Math.abs(e.getY() - doigtY) > 40 || Math.abs(e.getX() - doigtX) > 40))) {
+                ui.removeCallbacks(arretCoran);
+            }
+            if (coranLongFait) return true;   // l'appui long a arrêté le Coran : pas de toucher en plus
             if (!glisseFait && (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
                     || e.getActionMasked() == android.view.MotionEvent.ACTION_UP)) {
                 float dy = e.getY() - doigtY, dx = e.getX() - doigtX;
@@ -209,6 +230,13 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Une phrase dite par-dessus une autre appli (appui long sur volume +). */
     private void prendreCommande(Intent i) {
         if (i == null) return;
+        if (i.getBooleanExtra(EXTRA_ARRET, false)) {
+            i.removeExtra(EXTRA_ARRET);
+            pauseCoran();
+            face.setEntendu("Tout est arrêté");
+            ui.postDelayed(() -> dire("C'est arrêté.", null), 400);
+            return;
+        }
         ArrayList<String> c = i.getStringArrayListExtra(EXTRA_COMMANDE);
         if (c != null && !c.isEmpty()) {
             commandeEnAttente = c;
@@ -1015,7 +1043,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.40 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.41 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

@@ -81,10 +81,23 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (tete == null) return;
         if (enAppel() || sonne()) return;   // pendant un appel ou quand ça sonne : rien
         tGlisse = true;   // le geste est consommé
-        Intent i = new Intent(this, EcouteActivity.class);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
-        startActivity(i);
+        arreterTout();
     };
+
+    /** Appui long 2 secondes sur TikTok / YouTube : tout s'arrête, retour à l'écran normal. */
+    void arreterTout() {
+        videoLance = false;
+        cacherTete();
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am != null) {
+            am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
+            am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
+        }
+        Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+        i.putExtra(MainActivity.EXTRA_ARRET, true);
+        startActivity(i);
+    }
 
     /** Pendant qu'on raccroche / décroche, la tête jaune reste cachée (sinon elle clignote). */
     private volatile long sansTeteJusqua = 0;
@@ -124,7 +137,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (doitMontrerTete()) {
             montrerTete();
             if (tete instanceof FaceView) ((FaceView) tete).setInfo(sonne() ? "Ça sonne : touchez pour décrocher"
-                    : enAppel() ? "Appel : touchez pour raccrocher" : "Touchez : pause · appui long : parler");
+                    : enAppel() ? "Appel : touchez pour raccrocher" : "Touchez : pause · appui long : arrêter");
         } else cacherTete();
     }
 
@@ -139,7 +152,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                         | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 android.graphics.PixelFormat.OPAQUE);
         FaceView f = new FaceView(this);
-        f.setInfo(enAppel() ? "Appel : touchez pour raccrocher" : "Touchez : pause · appui long : parler");
+        f.setInfo(enAppel() ? "Appel : touchez pour raccrocher" : "Touchez : pause · appui long : arrêter");
         f.setOnTouchListener((v, e) -> toucheTete(e));
         try { wm.addView(f, lp); tete = f; }
         catch (Exception ex) { info("tête jaune impossible : " + ex.getClass().getSimpleName()); }
@@ -157,7 +170,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         switch (e.getActionMasked()) {
             case android.view.MotionEvent.ACTION_DOWN:
                 tY = e.getY(); tX = e.getX(); tDebut = SystemClock.uptimeMillis(); tGlisse = false;
-                ui.postDelayed(tAppuiLong, 700);
+                ui.postDelayed(tAppuiLong, 2000);
                 return true;
             case android.view.MotionEvent.ACTION_MOVE: {
                 float dy = e.getY() - tY, dx = e.getX() - tX;
@@ -170,7 +183,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             }
             case android.view.MotionEvent.ACTION_UP:
                 ui.removeCallbacks(tAppuiLong);
-                if (!tGlisse && SystemClock.uptimeMillis() - tDebut < 700) teteToucher();
+                if (!tGlisse && SystemClock.uptimeMillis() - tDebut < 700) teteToucher();   // entre 0,7 et 2 s : rien
                 return true;
             case android.view.MotionEvent.ACTION_CANCEL:
                 ui.removeCallbacks(tAppuiLong);
