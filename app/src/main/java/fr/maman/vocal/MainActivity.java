@@ -155,15 +155,27 @@ public class MainActivity extends Activity implements SensorEventListener {
                     @Override public boolean onDown(android.view.MotionEvent e) { return true; }
                     @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) { toucher(); return true; }
                     @Override public void onLongPress(android.view.MotionEvent e) { ecouterMaintenant(); }
-                    @Override public boolean onFling(android.view.MotionEvent a, android.view.MotionEvent b, float vx, float vy) {
-                        if (a == null || b == null) return false;
-                        float dy = b.getY() - a.getY();
-                        if (Math.abs(dy) < 120 || Math.abs(dy) < Math.abs(b.getX() - a.getX())) return false;
-                        glisser(dy < 0);
-                        return true;
-                    }
                 });
-        face.setOnTouchListener((v, e) -> gestes.onTouchEvent(e));
+        face.setOnTouchListener((v, e) -> {
+            // Glissement vertical, même lent : on le détecte nous-mêmes
+            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) { doigtY = e.getY(); doigtX = e.getX(); glisseFait = false; }
+            if (!glisseFait && (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
+                    || e.getActionMasked() == android.view.MotionEvent.ACTION_UP)) {
+                float dy = e.getY() - doigtY, dx = e.getX() - doigtX;
+                float seuil = getResources().getDisplayMetrics().density * 70;   // ~ 1,5 à 2 cm
+                if (Math.abs(dy) > seuil && Math.abs(dy) > Math.abs(dx) * 1.3f) {
+                    glisseFait = true;
+                    glisser(dy < 0);
+                    android.view.MotionEvent annule = android.view.MotionEvent.obtain(e);
+                    annule.setAction(android.view.MotionEvent.ACTION_CANCEL);
+                    gestes.onTouchEvent(annule);   // pas de toucher / appui long en plus
+                    annule.recycle();
+                    return true;
+                }
+            }
+            if (glisseFait) return true;
+            return gestes.onTouchEvent(e);
+        });
         CoranLecteur.surErreur = () -> ui.post(() -> {
             face.setEntendu("Coran : chargement impossible (" + CoranLecteur.derniereErreur + ")");
             dire("La récitation ne se charge pas. Vérifiez internet.", null);
@@ -206,10 +218,14 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void traiterListe(ArrayList<String> res) {
         face.setEntendu("Compris : " + res.get(0));
+        commandeCoran = false;
+        boolean fait = false;
         for (String phrase : res) {
-            if (traiter(phrase, false)) return;
+            if (traiter(phrase, false)) { fait = true; break; }
         }
-        traiter(res.get(0), true);
+        if (!fait) traiter(res.get(0), true);
+        // Elle est passée à autre chose : le Coran (en pause pendant qu'elle parlait) s'arrête complètement
+        if (!commandeCoran && CoranLecteur.existe() && !CoranLecteur.enLecture()) CoranLecteur.arreter();
     }
 
     @Override
@@ -509,15 +525,17 @@ public class MainActivity extends Activity implements SensorEventListener {
                 return true;
             }
             if (contientMot(t, "pause")) {
+                commandeCoran = true;
                 CoranLecteur.pause();
                 return true;
             }
             if (contientMot(t, "reprends") || contientMot(t, "reprend") || contientMot(t, "continue") || contientMot(t, "reprendre")) {
+                commandeCoran = true;
                 CoranLecteur.reprendre();
                 return true;
             }
-            if (t.contains(" suivant") && CoranLecteur.sourateCourante() < 114) { lireSourate(CoranLecteur.sourateCourante() + 1); return true; }
-            if (t.contains(" precedent") && CoranLecteur.sourateCourante() > 1) { lireSourate(CoranLecteur.sourateCourante() - 1); return true; }
+            if (t.contains(" suivant") && CoranLecteur.sourateCourante() < 114) { commandeCoran = true; lireSourate(CoranLecteur.sourateCourante() + 1); return true; }
+            if (t.contains(" precedent") && CoranLecteur.sourateCourante() > 1) { commandeCoran = true; lireSourate(CoranLecteur.sourateCourante() - 1); return true; }
         }
         {
             String[] mots = t.trim().split(" ");
@@ -848,18 +866,24 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** « Coran » : récitation intégrée (Maher Al Meaqli), façon TikTok avec le pouce. */
     private void lireSourate(int n) {
         coranYaqin = false;
+        commandeCoran = true;
         face.setEntendu("Coran → sourate " + n + " " + CoranLecteur.nom(n));
         getSharedPreferences("coran", MODE_PRIVATE).edit().putInt("sourate", n).apply();
         CoranLecteur.arreter();
         dire("Sourate " + CoranLecteur.nom(n) + ".", () -> CoranLecteur.jouer(this, n));
     }
 
+    private float doigtY, doigtX;
+    private boolean glisseFait = false;
+    /** Vrai si la dernière phrase était une commande du Coran (reprends, suivante, Coran…). */
+    private boolean commandeCoran = false;
+
     /** Vrai quand « Coran » a été lancé (Yaqin en fond, commandé par les gestes). */
     private boolean coranYaqin = false;
 
     /** Met le Coran en pause avant un appel, TikTok, YouTube… */
     private void pauseCoran() {
-        if (CoranLecteur.existe()) CoranLecteur.pause();
+        if (CoranLecteur.existe()) CoranLecteur.arreter();   // arrêt complet : pour réécouter, elle redit « Coran »
         if (!coranYaqin) return;
         Lecteur.pause(this);
         coranYaqin = false;
@@ -956,7 +980,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.27 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.28 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
