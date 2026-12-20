@@ -329,7 +329,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         int n = CoranLecteur.sourateCourante() + (versLeHaut ? 1 : -1);
         if (n < 1) n = 1;
         if (n > 114) n = 114;
-        lireSourate(n);
+        // Comme TikTok : pas d'annonce, la sourate démarre tout de suite
+        commandeCoran = true;
+        face.setEntendu("Coran → sourate " + n);
+        getSharedPreferences("coran", MODE_PRIVATE).edit().putInt("sourate", n).apply();
+        try { if (tts != null) tts.stop(); } catch (Exception ignored) { }
+        CoranLecteur.jouer(this, n);
     }
 
     private void toucher() {
@@ -980,7 +985,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.28 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.29 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
