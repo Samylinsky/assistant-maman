@@ -127,6 +127,7 @@ public class CoranLecteur {
             for (String nom : SOURATES[n].replace("|", " ").split(" ")) {
                 if (nom.length() < 3 || nom.equals("les") || nom.equals("des")) continue;
                 double r = MainActivity.ressemble(t.replace(" ", ""), nom);
+                if (nom.length() <= 4 && r < 0.85) continue;      // noms courts (nas, fil, tin…) : il faut presque pareil
                 if (r > best) { best = r; meilleur = n; }
             }
             // noms en deux mots (« al imran », « ta ha », « ya sin »…)

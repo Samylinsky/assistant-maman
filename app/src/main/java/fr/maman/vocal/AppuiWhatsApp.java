@@ -129,7 +129,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         coranRetours = 0;
         coranDefil = 0;
         coranHautFait = false;
-        coranJusqua = SystemClock.uptimeMillis() + 30000;
+        coranJusqua = SystemClock.uptimeMillis() + 60000;
         getSharedPreferences("coran", MODE_PRIVATE).edit().putInt("sourate", n).apply();
         ui.removeCallbacks(coranTic);
         ui.postDelayed(coranTic, 1200);
@@ -170,31 +170,41 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                     toucherNoeud(acc);
                     coranEtape = 2;
                     info("Coran 1/4 accueil");
+                    // remonter en haut de la liste
+                    AccessibilityNodeInfo liste = grandeListe(r);
+                    if (liste != null) for (int i = 0; i < 40; i++) if (!liste.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) break;
                 } else if (coranRetours < 4) {
                     coranRetours++;
                     performGlobalAction(GLOBAL_ACTION_BACK);
                 }
                 break;
             }
-            case 2: { // onglet « Sourah », puis remonter tout en haut
+            case 2: { // onglet « Sourah »
                 AccessibilityNodeInfo t = texteExact(r, "sourah");
                 if (t != null) toucherNoeud(t);
-                AccessibilityNodeInfo liste = grandeListe(r);
-                if (liste != null) for (int i = 0; i < 40; i++) if (!liste.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) break;
                 coranEtape = 3;
                 break;
             }
-            case 3: { // chercher la sourate en descendant la liste
-                AccessibilityNodeInfo s = trouverSourate(r, coranSourate);
+            case 3: { // chercher le numéro de la sourate, en faisant glisser la liste comme un doigt
+                AccessibilityNodeInfo s = numeroSourate(r, coranSourate);
+                if (s == null) s = trouverSourate(r, coranSourate);
                 if (s != null) {
                     toucherNoeud(s);
                     coranEtape = 4;
                     info("Coran 2/4 sourate " + coranSourate);
-                } else {
-                    AccessibilityNodeInfo liste = grandeListe(r);
-                    if (liste == null || coranDefil++ > 70) { coranJusqua = 0; break; }
-                    liste.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+                    break;
                 }
+                if (coranDefil++ > 80) { coranJusqua = 0; break; }
+                int[] vus = numerosVisibles(r);
+                boolean descendre = vus[1] == 0 || vus[1] < coranSourate;   // plus grand numéro visible trop petit -> descendre
+                if (vus[0] > coranSourate) descendre = false;               // plus petit visible trop grand -> remonter
+                DisplayMetrics m = getResources().getDisplayMetrics();
+                Path p = new Path();
+                float x = m.widthPixels * 0.5f;
+                float haut = m.heightPixels * 0.45f, bas = m.heightPixels * 0.80f;
+                p.moveTo(x, descendre ? bas : haut);
+                p.lineTo(x, descendre ? haut : bas);
+                geste(p, 300);
                 break;
             }
             case 4: { // « Écouter l'audio » en bas de la sourate
@@ -213,6 +223,49 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 break;
             }
         }
+    }
+
+    /** Le numéro de sourate (ex. « 36 ») à gauche d'une ligne de la liste, dans le bas de l'écran. */
+    private AccessibilityNodeInfo numeroSourate(AccessibilityNodeInfo n, int num) {
+        if (n == null) return null;
+        CharSequence cs = n.getText();
+        if (cs != null && cs.toString().trim().equals(String.valueOf(num))) {
+            android.graphics.Rect b = new android.graphics.Rect();
+            n.getBoundsInScreen(b);
+            DisplayMetrics m = getResources().getDisplayMetrics();
+            if (b.top > m.heightPixels * 0.30f && b.bottom < m.heightPixels * 0.90f && b.left < m.widthPixels * 0.25f) return n;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo c = numeroSourate(n.getChild(i), num);
+            if (c != null) return c;
+        }
+        return null;
+    }
+
+    /** Plus petit et plus grand numéro de sourate visibles : {min, max} (0 si aucun). */
+    private int[] numerosVisibles(AccessibilityNodeInfo r) {
+        int[] mm = {0, 0};
+        java.util.ArrayDeque<AccessibilityNodeInfo> q = new java.util.ArrayDeque<>();
+        q.add(r);
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        android.graphics.Rect b = new android.graphics.Rect();
+        while (!q.isEmpty()) {
+            AccessibilityNodeInfo x = q.poll();
+            if (x == null) continue;
+            CharSequence cs = x.getText();
+            if (cs != null && cs.toString().trim().matches("\\d{1,3}")) {
+                x.getBoundsInScreen(b);
+                if (b.top > m.heightPixels * 0.30f && b.left < m.widthPixels * 0.25f) {
+                    int v = Integer.parseInt(cs.toString().trim());
+                    if (v >= 1 && v <= 114) {
+                        if (mm[0] == 0 || v < mm[0]) mm[0] = v;
+                        if (v > mm[1]) mm[1] = v;
+                    }
+                }
+            }
+            for (int i = 0; i < x.getChildCount(); i++) q.add(x.getChild(i));
+        }
+        return mm;
     }
 
     /** La plus grande liste qui défile à l'écran (la liste des sourates). */
