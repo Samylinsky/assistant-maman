@@ -85,10 +85,14 @@ public class EcouteActivity extends Activity {
     private void traiter(ArrayList<String> res) {
         String t = MainActivity.norm(res.get(0));
         final AppuiWhatsApp s = AppuiWhatsApp.instance;
-        if (s != null && s.coranActif() && (t.contains(" stop ") || t.contains(" arrete ") || t.contains(" silence "))) {
-            s.coranArreter();
-            terminer();
-            return;
+        if (t.contains(" stop ") || t.contains(" arrete ") || t.contains(" silence ")) {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null && am.isMusicActive()) {
+                am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
+                am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
+                terminer();
+                return;
+            }
         }
         Runnable geste = null;
         if (s != null) {

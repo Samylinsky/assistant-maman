@@ -476,12 +476,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
 
         // ---- Coran ----
-        AppuiWhatsApp svc = AppuiWhatsApp.instance;
-        if (svc != null && svc.coranActif()
-                && (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "silence"))) {
-            svc.coranArreter();
-            dire("Coran arrêté.", null);
-            return true;
+        if (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "silence")) {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null && am.isMusicActive()) { toucheMedia(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE); return true; }
         }
         if (CoranLecteur.existe()) {
             if (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "silence")) {
@@ -824,23 +821,33 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
-    /** Ouvre la sourate n dans l'appli Al Quran (sons déjà téléchargés). */
+    /**
+     * « Coran » : ouvre l'appli Yaqin. Ensuite tout se fait dans Yaqin
+     * (pouce haut / bas = sourate suivante / précédente, toucher = pause).
+     * Si la récitation ne démarre pas toute seule, on envoie « lecture ».
+     */
     private void lireSourate(int n) {
         String pkg = null;
-        for (Appli a : applis) if (a.cle.replace(" ", "").contains("quran")) { pkg = a.pkg; break; }
-        if (pkg == null) { dire("L'appli Al Quran n'est pas installée.", null); return; }
-        AppuiWhatsApp sv = AppuiWhatsApp.instance;
-        if (sv == null) { dire("Pour le Coran, il faut activer l'accessibilité d'Assistant Maman.", null); return; }
+        for (Appli a : applis) if (ressemble(a.cle.trim(), "yaqin") >= 0.8 || a.cle.contains("yaqin")) { pkg = a.pkg; break; }
+        if (pkg == null) { dire("L'appli Yaqin n'est pas installée.", null); return; }
         final Intent lance = getPackageManager().getLaunchIntentForPackage(pkg);
-        if (lance == null) { dire("L'appli Al Quran ne s'ouvre pas.", null); return; }
-        final String p = pkg;
-        face.setEntendu("Coran → sourate " + n + " " + CoranLecteur.nom(n));
-        getSharedPreferences("coran", MODE_PRIVATE).edit().putInt("sourate", n).apply();
-        dire("Sourate " + CoranLecteur.nom(n) + ".", () -> {
+        if (lance == null) { dire("L'appli Yaqin ne s'ouvre pas.", null); return; }
+        face.setEntendu("Coran → Yaqin");
+        dire("J'ouvre le Coran.", () -> {
             lance.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(lance);
-            sv.coranOuvrir(p, n);
+            ui.postDelayed(() -> {
+                android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                if (am != null && !am.isMusicActive()) toucheMedia(android.view.KeyEvent.KEYCODE_MEDIA_PLAY);
+            }, 3000);
         });
+    }
+
+    private void toucheMedia(int code) {
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am == null) return;
+        am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
+        am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
     }
 
     private void rechercher(String app, String q) {
@@ -908,7 +915,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.22 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.23 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
