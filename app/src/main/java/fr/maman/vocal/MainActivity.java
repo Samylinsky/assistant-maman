@@ -64,6 +64,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private boolean ttsPret = false;
     private SpeechRecognizer rec;
     private boolean ecoute = false;
+    private VisageVideo video;
     private String dernierPartiel = null;   // ce que Google a entendu pendant qu'on parlait
     private final Handler ui = new Handler(Looper.getMainLooper());
     private final Map<String, Runnable> apresParole = new HashMap<>();
@@ -157,6 +158,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
         face = new FaceView(this);
         android.widget.FrameLayout cadre = new android.widget.FrameLayout(this);
+        video = new VisageVideo(this);
+        cadre.addView(video);
+        face.setSansVisage(true);
         cadre.addView(face);
         cadre.addView(boutonEcranNormal());
         setContentView(cadre);
@@ -501,7 +505,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         apresParole.clear();
         if (CoranLecteur.enLecture()) CoranLecteur.pause();   // le micro ne doit pas entendre la récitation
-        dire("Oui ?", this::ecouter);
+        // la dame dit sa phrase (« Salam aleykoum… »), puis on écoute
+        try { if (tts != null) tts.stop(); } catch (Exception ignored) { }
+        face.setEtat(FaceView.PARLE);
+        if (video != null) video.parler(this::ecouter); else dire("Oui ?", this::ecouter);
     }
 
     private void ecouter() {
@@ -1137,7 +1144,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.43 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.44 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

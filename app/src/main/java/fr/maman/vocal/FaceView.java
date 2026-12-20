@@ -34,6 +34,15 @@ public class FaceView extends View {
     public void setInfo(String i) { info = i; invalidate(); }
     public void setEntendu(String e) { entendu = e; invalidate(); }
 
+    /** Avec la vidéo de la dame derrière : on ne dessine plus la tête jaune, juste les textes. */
+    private boolean sansVisage = false;
+    public void setSansVisage(boolean v) {
+        sansVisage = v;
+        setBackgroundColor(v ? Color.TRANSPARENT : Color.BLACK);
+        texte.setShadowLayer(v ? 6f : 0f, 0, 0, Color.BLACK);
+        invalidate();
+    }
+
     public void setEtat(int e) {
         etat = e;
         invalidate();
@@ -44,6 +53,21 @@ public class FaceView extends View {
         float w = getWidth(), h = getHeight();
         float r = Math.min(w, h) * 0.42f;
         float cx = w / 2f, cy = h / 2f;
+
+        if (sansVisage) {
+            if (etat == ECOUTE) {          // elle écoute : cadre vert autour de l'écran
+                Paint cadre = new Paint(Paint.ANTI_ALIAS_FLAG);
+                cadre.setColor(Color.rgb(40, 200, 90));
+                cadre.setStyle(Paint.Style.STROKE);
+                cadre.setStrokeWidth(Math.min(w, h) * 0.03f);
+                c.drawRect(0, 0, w, h, cadre);
+            }
+            texte.setTextSize(Math.min(w, h) * 0.045f);
+            c.drawText(info, cx, h * 0.07f, texte);
+            texte.setTextSize(Math.min(w, h) * 0.055f);
+            c.drawText(entendu, cx, h * 0.94f, texte);
+            return;
+        }
 
         // halo quand elle écoute
         if (etat == ECOUTE) {

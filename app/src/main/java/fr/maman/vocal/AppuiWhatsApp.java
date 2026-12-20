@@ -74,6 +74,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     static volatile boolean videoLance = false;
     static volatile String dernierVideo = null;   // dernière appli vidéo ouverte (TikTok / YouTube)
     private android.view.View tete = null;
+    private FaceView teteFace = null;
+    private VisageVideo teteVideo = null;
     private float tY, tX;
     private long tDebut;
     private boolean tGlisse = false;
@@ -144,7 +146,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     void majTete() {
         if (doitMontrerTete()) {
             montrerTete();
-            if (tete instanceof FaceView) ((FaceView) tete).setInfo(sonne() ? "Ça sonne : touchez pour décrocher"
+            if (teteFace != null) teteFace.setInfo(sonne() ? "Ça sonne : touchez pour décrocher"
                     : enAppel() ? "Appel : touchez pour raccrocher" : "Touchez : pause · appui long : arrêter");
         } else cacherTete();
     }
@@ -157,12 +159,19 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 android.view.WindowManager.LayoutParams.MATCH_PARENT,
                 android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
                 android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
-                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
+                        | android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
                 android.graphics.PixelFormat.OPAQUE);
         FaceView f = new FaceView(this);
         f.setInfo(enAppel() ? "Appel : touchez pour raccrocher" : "Touchez : pause · appui long : arrêter");
+        f.setSansVisage(true);
         f.setOnTouchListener((v, e) -> toucheTete(e));
-        try { wm.addView(f, lp); tete = f; }
+        android.widget.FrameLayout fl = new android.widget.FrameLayout(this);
+        teteVideo = new VisageVideo(this);
+        fl.addView(teteVideo);
+        fl.addView(f);
+        teteFace = f;
+        try { wm.addView(fl, lp); tete = fl; }
         catch (Exception ex) { info("tête jaune impossible : " + ex.getClass().getSimpleName()); }
     }
 
@@ -170,7 +179,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (tete == null) return;
         ui.removeCallbacks(tAppuiLong);
         try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(tete); } catch (Exception ignored) { }
-        tete = null;
+        tete = null; teteFace = null; teteVideo = null;
     }
 
     private boolean toucheTete(android.view.MotionEvent e) {
