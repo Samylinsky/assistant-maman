@@ -46,13 +46,14 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     static final String EXTRA_COMMANDE = "commande";
     static final String EXTRA_ARRET = "arret";
-    private final Runnable arretCoran = () -> {
+    private final Runnable arretCoran = this::arreterCoranLong;
+    private void arreterCoranLong() {
         if (!CoranLecteur.existe()) return;
         coranLongFait = true;
         CoranLecteur.arreter();
         face.setEntendu("Coran arrêté");
         dire("C'est arrêté.", null);
-    };
+    }
     private boolean coranLongFait = false;
     private ArrayList<String> commandeEnAttente = null;
     private static final String[] MOTS_RECHERCHE = {"cherche", "recherche", "chercher", "rechercher", "trouve", "montre", "moi", "ouvre", "lance", "je", "veux", "voudrais", "mets", "met", "stp", "s il te plait"};
