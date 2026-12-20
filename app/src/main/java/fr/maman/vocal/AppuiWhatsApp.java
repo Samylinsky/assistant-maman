@@ -211,8 +211,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     private void teteToucher() {
         if (SystemClock.uptimeMillis() < bloqueJusqua) return;   // vient de décrocher
-        if (sonne()) { decrocher(); return; }
+        // On regarde l'écran : bouton « Répondre » = décrocher, bouton rouge « Terminer » = raccrocher
+        boolean repondre = trouverDansFenetres(MOTS_DECROCHER) != null;
+        if (repondre) { decrocher(); return; }
         if (enAppel()) { raccrocher(); return; }
+        if (sonne()) { decrocher(); return; }
         if ("com.google.android.youtube".equals(pkgCourant)) {     // YouTube : bouton lecture / pause
             Lecteur.pkgPrefere = pkgCourant;
             Lecteur.pauseOuLecture(this);
@@ -247,10 +250,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 if (tm != null && tm.getCallState() == android.telephony.TelephonyManager.CALL_STATE_RINGING) return true;
             }
         } catch (Exception ignored) { }
+        // WhatsApp (ou autre) : un bouton « Répondre » / « Accepter » est vraiment à l'écran
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-        if (am != null && am.getMode() == android.media.AudioManager.MODE_RINGTONE) return true;
-        // WhatsApp : écran d'appel entrant avec un bouton « Répondre » / « Accepter »
-        return "com.whatsapp".equals(pkgCourant) && trouverDansFenetres(MOTS_DECROCHER) != null;
+        boolean sonnerie = am != null && am.getMode() == android.media.AudioManager.MODE_RINGTONE;
+        if (!sonnerie && !"com.whatsapp".equals(pkgCourant)) return false;
+        return trouverDansFenetres(MOTS_DECROCHER) != null;
     }
 
     private AccessibilityNodeInfo trouverDansFenetres(String[] mots) {
@@ -343,9 +347,26 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     // --- appels : raccrocher, et revenir sur la tête jaune après ---
     boolean enAppel() {
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-        if (am == null) return false;
-        int m = am.getMode();
-        return m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION;
+        if (am != null) {
+            int m = am.getMode();
+            if (m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION) return true;
+        }
+        return ecranAppelEnCours();
+    }
+
+    /** L'écran d'appel montre le bouton rouge « Terminer / Raccrocher » et pas de bouton « Répondre » : un appel est en cours. */
+    private boolean ecranAppelEnCours() {
+        if (!"com.whatsapp".equals(pkgCourant) && !appelLance) return false;
+        try {
+            if (trouverDansFenetres(MOTS_DECROCHER) != null) return false;
+            java.util.List<AccessibilityNodeInfo> l = new java.util.ArrayList<>();
+            java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
+            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null && r.getPackageName() != null && !getPackageName().contentEquals(r.getPackageName())) tousRaccrocher(r, l);
+            }
+            return !l.isEmpty();
+        } catch (Exception e) { return false; }
     }
 
     private static final String[] MOTS_RACCROCHER = {"raccrocher", "raccroche", "mettre fin", "fin de l appel",
