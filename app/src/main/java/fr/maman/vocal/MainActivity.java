@@ -300,6 +300,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void glisser(boolean versLeHaut) {
         if (ecoute) return;
         if (coranYaqin) {
+            if (!Lecteur.accesNotifs(this)) { ouvrirReglageNotifs(); return; }
             if (versLeHaut) Lecteur.suivante(this); else Lecteur.precedente(this);
             face.setEntendu((versLeHaut ? "Coran → sourate suivante" : "Coran → sourate précédente")
                     + (Lecteur.controleur(this) == null ? " (accès notif. NON)" : ""));
@@ -884,6 +885,23 @@ public class MainActivity extends Activity implements SensorEventListener {
         coranYaqin = false;
     }
 
+    /** Ouvre directement la page « Accès aux notifications » d'Assistant Maman. */
+    private void ouvrirReglageNotifs() {
+        face.setEntendu("Activez : Assistant Maman - lecteur");
+        Intent i;
+        if (android.os.Build.VERSION.SDK_INT >= 30) {
+            i = new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS);
+            i.putExtra(android.provider.Settings.EXTRA_NOTIFICATION_LISTENER_COMPONENT_NAME,
+                    new android.content.ComponentName(this, Notifs.class).flattenToString());
+        } else {
+            i = new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS");
+        }
+        try { startActivity(i); }
+        catch (Exception e) {
+            try { startActivity(new Intent("android.settings.ACTION_NOTIFICATION_LISTENER_SETTINGS")); } catch (Exception ignored) { }
+        }
+    }
+
     private void toucheMedia(int code) {
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
         if (am == null) return;
@@ -958,7 +976,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.25 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.26 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
