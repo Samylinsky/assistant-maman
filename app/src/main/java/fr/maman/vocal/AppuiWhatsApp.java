@@ -86,7 +86,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     };
 
     private boolean doitMontrerTete() {
-        if (pkgCourant.equals(getPackageName())) return false;           // notre écran a déjà sa tête jaune
+        if (MainActivity.visible) return false;           // notre écran a déjà sa tête jaune
         if (appelLance && enAppel()) return true;
         return videoLance && estVideo(pkgCourant);
     }
@@ -105,10 +105,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             AccessibilityNodeInfo r = getRootInActiveWindow();
             if (r != null && r.getPackageName() != null) fg = r.getPackageName().toString();
         } catch (Exception ignored) { }
-        if (fg == null || fg.equals("com.android.systemui")) return;
+        if (fg == null || fg.equals("com.android.systemui") || fg.equals(getPackageName())) return;
         pkgCourant = fg;
         if (estVideo(fg)) { dernierVideo = fg; horsVideo = 0; return; }
-        if (!videoLance || fg.equals(getPackageName())) { horsVideo = 0; return; }
+        if (!videoLance) { horsVideo = 0; return; }
         // elle a quitté TikTok / YouTube depuis plus de 4 secondes : on arrête la tête par-dessus
         if (++horsVideo >= 5) { videoLance = false; horsVideo = 0; }
     }
@@ -130,7 +130,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         FaceView f = new FaceView(this);
         f.setInfo(enAppel() ? "Appel : touchez pour raccrocher" : "Touchez : pause · appui long : parler");
         f.setOnTouchListener((v, e) -> toucheTete(e));
-        try { wm.addView(f, lp); tete = f; info("tête jaune par-dessus"); }
+        try { wm.addView(f, lp); tete = f; }
         catch (Exception ex) { info("tête jaune impossible : " + ex.getClass().getSimpleName()); }
     }
 
@@ -868,7 +868,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (e.getPackageName() != null && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String p = e.getPackageName().toString();
-            if (!p.equals("com.android.systemui")) pkgCourant = p;
+            if (!p.equals("com.android.systemui") && !p.equals(getPackageName())) pkgCourant = p;
             if (estVideo(p)) dernierVideo = p;
             majTete();
             if (couche != null && coranPkg != null && !p.equals(coranPkg) && !p.equals(getPackageName())

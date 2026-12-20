@@ -229,8 +229,13 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     @Override
+    static volatile boolean visible = false;   // notre écran est devant (la tête jaune par-dessus n'est pas utile)
+
     protected void onResume() {
         super.onResume();
+        visible = true;
+        AppuiWhatsApp sv = AppuiWhatsApp.instance;
+        if (sv != null) sv.majTete();
         if (capteurs != null) {
             Sensor acc = capteurs.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             if (acc != null) capteurs.registerListener(this, acc, SensorManager.SENSOR_DELAY_NORMAL);
@@ -245,6 +250,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onPause() {
         super.onPause();
+        visible = false;
         if (capteurs != null) capteurs.unregisterListener(this);
         ui.removeCallbacks(surveilleEcran);
         retenirEcran(false);
@@ -1007,7 +1013,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.33 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.34 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
