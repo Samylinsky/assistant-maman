@@ -86,8 +86,12 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         startActivity(i);
     };
 
+    /** Pendant qu'on raccroche / décroche, la tête jaune reste cachée (sinon elle clignote). */
+    private volatile long sansTeteJusqua = 0;
+
     private boolean doitMontrerTete() {
         if (secours) return false;
+        if (SystemClock.uptimeMillis() < sansTeteJusqua) return false;
         if (MainActivity.visible) return false;           // notre écran a déjà sa tête jaune
         if (appelLance && enAppel()) return true;
         if (sonne()) return true;
@@ -248,6 +252,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     void decrocher() {
+        sansTeteJusqua = SystemClock.uptimeMillis() + 2500;
         appelLance = true;                         // pendant l'appel : la tête reste, toucher = raccrocher
         bloqueJusqua = SystemClock.uptimeMillis() + 3000;
         // 1) bouton « Répondre » (notification WhatsApp, ou écran d'appel) : marche pour WhatsApp et souvent pour la SIM
@@ -321,6 +326,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     void raccrocher() {
         info("raccrocher…");
+        sansTeteJusqua = SystemClock.uptimeMillis() + 6000;
         // la tête jaune doit s'écarter, sinon le doigt « virtuel » touche la tête au lieu du bouton rouge
         cacherTete();
         ui.postDelayed(this::raccrocherSuite, 250);
@@ -339,7 +345,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         // 3) on vérifie : toujours en appel ? on cache la tête, on fait apparaître les boutons et on réessaie
         ui.postDelayed(() -> {
-            if (!enAppel()) { info("raccroché" + (bouton ? " (bouton)" : " (téléphone)")); return; }
+            if (!enAppel()) { info("raccroché" + (bouton ? " (bouton)" : " (téléphone)")); sansTeteJusqua = 0; return; }
             cacherTete();
             DisplayMetrics m = getResources().getDisplayMetrics();
             Path p = new Path();
