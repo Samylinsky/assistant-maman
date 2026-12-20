@@ -476,6 +476,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
 
         // ---- Coran ----
+        AppuiWhatsApp svc = AppuiWhatsApp.instance;
+        if (svc != null && svc.coranActif()
+                && (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "silence"))) {
+            svc.coranArreter();
+            dire("Coran arrêté.", null);
+            return true;
+        }
         if (CoranLecteur.existe()) {
             if (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "silence")) {
                 CoranLecteur.arreter();          // arrêt complet : le toucher redevient « Oui ? »
@@ -817,10 +824,23 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    /** Ouvre la sourate n dans l'appli Al Quran (sons déjà téléchargés). */
     private void lireSourate(int n) {
+        String pkg = null;
+        for (Appli a : applis) if (a.cle.replace(" ", "").contains("quran")) { pkg = a.pkg; break; }
+        if (pkg == null) { dire("L'appli Al Quran n'est pas installée.", null); return; }
+        AppuiWhatsApp sv = AppuiWhatsApp.instance;
+        if (sv == null) { dire("Pour le Coran, il faut activer l'accessibilité d'Assistant Maman.", null); return; }
+        final Intent lance = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (lance == null) { dire("L'appli Al Quran ne s'ouvre pas.", null); return; }
+        final String p = pkg;
         face.setEntendu("Coran → sourate " + n + " " + CoranLecteur.nom(n));
-        CoranLecteur.arreter();
-        dire("Sourate " + CoranLecteur.nom(n) + ".", () -> CoranLecteur.jouer(this, n));
+        getSharedPreferences("coran", MODE_PRIVATE).edit().putInt("sourate", n).apply();
+        dire("Sourate " + CoranLecteur.nom(n) + ".", () -> {
+            lance.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(lance);
+            sv.coranOuvrir(p, n);
+        });
     }
 
     private void rechercher(String app, String q) {
@@ -888,7 +908,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.20 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.21 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

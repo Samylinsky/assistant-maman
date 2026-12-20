@@ -85,6 +85,11 @@ public class EcouteActivity extends Activity {
     private void traiter(ArrayList<String> res) {
         String t = MainActivity.norm(res.get(0));
         final AppuiWhatsApp s = AppuiWhatsApp.instance;
+        if (s != null && s.coranActif() && (t.contains(" stop ") || t.contains(" arrete ") || t.contains(" silence "))) {
+            s.coranArreter();
+            terminer();
+            return;
+        }
         Runnable geste = null;
         if (s != null) {
             if (t.contains(" suivant") || t.contains(" suivante") || t.contains(" prochaine") || t.contains(" apres ")) {

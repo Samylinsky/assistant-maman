@@ -89,6 +89,229 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     void retour() { performGlobalAction(GLOBAL_ACTION_BACK); }
 
+    // =====================================================================
+    //  CORAN DANS L'APPLI « AL QURAN »
+    //  1) accueil  2) trouver la sourate  3) « Écouter l'audio »  4) « Écouter »
+    //  Ensuite, une couche invisible par-dessus Al Quran :
+    //  toucher = pause / reprise, pouce haut = sourate suivante, pouce bas = précédente,
+    //  appui long = parler.
+    // =====================================================================
+    private volatile String coranPkg = null;
+    private volatile int coranSourate = 0;
+    private volatile int coranEtape = 0;
+    private long coranJusqua = 0;
+    private int coranRetours = 0, coranDefil = 0;
+    private boolean coranHautFait = false;
+    private android.view.View couche = null;
+    private android.speech.tts.TextToSpeech voix = null;
+
+    boolean coranActif() { return coranPkg != null; }
+
+    private void parler(String t) {
+        if (voix == null) {
+            voix = new android.speech.tts.TextToSpeech(this, st -> {
+                if (st == android.speech.tts.TextToSpeech.SUCCESS) {
+                    voix.setLanguage(java.util.Locale.FRANCE);
+                    voix.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "c");
+                }
+            });
+        } else {
+            voix.speak(t, android.speech.tts.TextToSpeech.QUEUE_FLUSH, null, "c");
+        }
+    }
+
+    /** Ouvre la sourate n dans Al Quran et lance la récitation. L'appli doit déjà être lancée. */
+    void coranOuvrir(String pkg, int n) {
+        enleverCouche();
+        coranPkg = pkg;
+        coranSourate = n;
+        coranEtape = 1;
+        coranRetours = 0;
+        coranDefil = 0;
+        coranHautFait = false;
+        coranJusqua = SystemClock.uptimeMillis() + 30000;
+        getSharedPreferences("coran", MODE_PRIVATE).edit().putInt("sourate", n).apply();
+        ui.removeCallbacks(coranTic);
+        ui.postDelayed(coranTic, 1200);
+    }
+
+    void coranArreter() {
+        coranEtape = 0;
+        ui.removeCallbacks(coranTic);
+        mediaTouche(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
+        enleverCouche();
+        coranPkg = null;
+    }
+
+    private final Runnable coranTic = new Runnable() {
+        @Override public void run() {
+            if (coranEtape == 0) return;
+            if (SystemClock.uptimeMillis() > coranJusqua) {
+                coranEtape = 0;
+                info("Coran : je n'ai pas trouvé la sourate");
+                parler("Je n'arrive pas à ouvrir la sourate.");
+                return;
+            }
+            AccessibilityNodeInfo r = getRootInActiveWindow();
+            if (r == null || r.getPackageName() == null || !coranPkg.contentEquals(r.getPackageName())) {
+                ui.postDelayed(this, 700);
+                return;
+            }
+            etapeCoran(r);
+            if (coranEtape > 0) ui.postDelayed(this, 900);
+        }
+    };
+
+    private void etapeCoran(AccessibilityNodeInfo r) {
+        switch (coranEtape) {
+            case 1: { // revenir à l'accueil (liste des sourates)
+                AccessibilityNodeInfo acc = texteExact(r, "accueil");
+                if (acc != null) {
+                    toucherNoeud(acc);
+                    coranEtape = 2;
+                    info("Coran 1/4 accueil");
+                } else if (coranRetours < 4) {
+                    coranRetours++;
+                    performGlobalAction(GLOBAL_ACTION_BACK);
+                }
+                break;
+            }
+            case 2: { // onglet « Sourah », puis remonter tout en haut
+                AccessibilityNodeInfo t = texteExact(r, "sourah");
+                if (t != null) toucherNoeud(t);
+                AccessibilityNodeInfo liste = grandeListe(r);
+                if (liste != null) for (int i = 0; i < 40; i++) if (!liste.performAction(AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD)) break;
+                coranEtape = 3;
+                break;
+            }
+            case 3: { // chercher la sourate en descendant la liste
+                AccessibilityNodeInfo s = trouverSourate(r, coranSourate);
+                if (s != null) {
+                    toucherNoeud(s);
+                    coranEtape = 4;
+                    info("Coran 2/4 sourate " + coranSourate);
+                } else {
+                    AccessibilityNodeInfo liste = grandeListe(r);
+                    if (liste == null || coranDefil++ > 70) { coranJusqua = 0; break; }
+                    liste.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD);
+                }
+                break;
+            }
+            case 4: { // « Écouter l'audio » en bas de la sourate
+                AccessibilityNodeInfo b = texteExact(r, "ecouter l audio");
+                if (b != null) { toucherNoeud(b); coranEtape = 5; info("Coran 3/4 écouter l'audio"); }
+                break;
+            }
+            case 5: { // bouton vert « Écouter » de la fenêtre Audio
+                AccessibilityNodeInfo b = texteExact(r, "ecouter");
+                if (b != null) {
+                    toucherNoeud(b);
+                    coranEtape = 0;
+                    info("Coran 4/4 récitation");
+                    ui.postDelayed(this::mettreCouche, 1500);
+                }
+                break;
+            }
+        }
+    }
+
+    /** La plus grande liste qui défile à l'écran (la liste des sourates). */
+    private AccessibilityNodeInfo grandeListe(AccessibilityNodeInfo n) {
+        AccessibilityNodeInfo best = null;
+        java.util.ArrayDeque<AccessibilityNodeInfo> q = new java.util.ArrayDeque<>();
+        q.add(n);
+        int aire = 0;
+        android.graphics.Rect b = new android.graphics.Rect();
+        while (!q.isEmpty()) {
+            AccessibilityNodeInfo x = q.poll();
+            if (x == null) continue;
+            if (x.isScrollable()) {
+                x.getBoundsInScreen(b);
+                int a = b.width() * b.height();
+                if (a > aire) { aire = a; best = x; }
+            }
+            for (int i = 0; i < x.getChildCount(); i++) q.add(x.getChild(i));
+        }
+        return best;
+    }
+
+    /** Un nom de sourate (ou son numéro) visible dans la liste, pas dans le haut de l'écran. */
+    private AccessibilityNodeInfo trouverSourate(AccessibilityNodeInfo n, int num) {
+        if (n == null) return null;
+        CharSequence cs = n.getText();
+        if (cs != null) {
+            String t = cs.toString();
+            android.graphics.Rect b = new android.graphics.Rect();
+            n.getBoundsInScreen(b);
+            boolean basse = b.top > getResources().getDisplayMetrics().heightPixels * 0.30f;
+            if (basse && t.length() <= 25 && !t.contains(":")) {
+                String nt = MainActivity.norm(t).trim();
+                boolean nomOk = !nt.matches("\\d+") && CoranLecteur.chercher(nt) == num;
+                if (nomOk) return n;
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo c = trouverSourate(n.getChild(i), num);
+            if (c != null) return c;
+        }
+        return null;
+    }
+
+    private void mediaTouche(int code) {
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am == null) return;
+        am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
+        am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
+    }
+
+    /** Couche invisible par-dessus Al Quran, pour les gestes de ta mère. */
+    private void mettreCouche() {
+        if (couche != null || coranPkg == null) return;
+        android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
+                android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                android.graphics.PixelFormat.TRANSLUCENT);
+        android.view.View v = new android.view.View(this);
+        v.setBackgroundColor(0x01000000);
+        final android.view.GestureDetector gd = new android.view.GestureDetector(this,
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+                    @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) {
+                        mediaTouche(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+                        return true;
+                    }
+                    @Override public void onLongPress(android.view.MotionEvent e) {
+                        Intent i = new Intent(AppuiWhatsApp.this, EcouteActivity.class);
+                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+                        startActivity(i);
+                    }
+                    @Override public boolean onFling(android.view.MotionEvent a, android.view.MotionEvent b, float vx, float vy) {
+                        if (a == null || b == null) return false;
+                        float dy = b.getY() - a.getY();
+                        if (Math.abs(dy) < 120 || Math.abs(dy) < Math.abs(b.getX() - a.getX())) return false;
+                        int n = coranSourate + (dy < 0 ? 1 : -1);
+                        if (n < 1 || n > 114) return true;
+                        mediaTouche(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
+                        parler("Sourate " + CoranLecteur.nom(n));
+                        coranOuvrir(coranPkg, n);
+                        return true;
+                    }
+                });
+        v.setOnTouchListener((x, e) -> gd.onTouchEvent(e));
+        try { wm.addView(v, lp); couche = v; } catch (Exception ignored) { }
+    }
+
+    private void enleverCouche() {
+        if (couche == null) return;
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(couche); } catch (Exception ignored) { }
+        couche = null;
+    }
+
+
     // --- appli au premier plan ---
     static final String[] APPLIS_VIDEO = {"com.zhiliaoapp.musically", "com.ss.android.ugc.trill", "com.google.android.youtube"};
     private volatile String pkgCourant = "";
@@ -379,6 +602,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (e.getPackageName() != null && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String p = e.getPackageName().toString();
             if (!p.equals("com.android.systemui")) pkgCourant = p;
+            if (couche != null && coranPkg != null && !p.equals(coranPkg) && !p.equals(getPackageName())
+                    && !p.equals("com.android.systemui")) {
+                enleverCouche();          // on a quitté Al Quran : la couche s'en va
+            }
         }
         if (tkEtape > 0 && SystemClock.uptimeMillis() < tkJusqua
                 && e.getPackageName() != null && tkPkg != null && tkPkg.contentEquals(e.getPackageName())) {
