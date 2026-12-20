@@ -278,7 +278,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void demanderPermissions() {
         List<String> manque = new ArrayList<>();
         for (String p : new String[]{Manifest.permission.RECORD_AUDIO,
-                Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE}) {
+                Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.ANSWER_PHONE_CALLS}) {
             if (!aPermission(p)) manque.add(p);
         }
         if (!manque.isEmpty()) requestPermissions(manque.toArray(new String[0]), 1);
@@ -985,7 +985,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.29 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.30 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

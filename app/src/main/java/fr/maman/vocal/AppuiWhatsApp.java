@@ -35,6 +35,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean appuiLongFait = false;
     private final Runnable appuiLong = () -> {
         appuiLongFait = true;
+        if (enAppel()) { raccrocher(); return; }   // pendant un appel : volume + long = raccrocher
         Intent i = new Intent(this, EcouteActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         startActivity(i);
@@ -62,6 +63,89 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         return false;
     }
+
+    // --- appels : raccrocher, et revenir sur la tête jaune après ---
+    boolean enAppel() {
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am == null) return false;
+        int m = am.getMode();
+        return m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION;
+    }
+
+    private static final String[] MOTS_RACCROCHER = {"raccrocher", "raccroche", "mettre fin", "fin de l appel",
+            "terminer l appel", "terminer", "fin d appel", "end call", "hang up", "fin"};
+
+    void raccrocher() {
+        info("raccrocher");
+        // 1) appel normal : le téléphone sait raccrocher directement
+        if (android.os.Build.VERSION.SDK_INT >= 28
+                && checkSelfPermission(android.Manifest.permission.ANSWER_PHONE_CALLS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
+            try {
+                android.telecom.TelecomManager tm = (android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE);
+                if (tm != null && tm.endCall()) return;
+            } catch (Exception ignored) { }
+        }
+        // 2) WhatsApp (ou autre) : appuyer sur le bouton rouge « raccrocher »
+        if (cliquerRaccrocher()) return;
+        // les boutons sont parfois cachés : on touche l'écran pour les faire apparaître, puis on réessaie
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        Path p = new Path();
+        p.moveTo(m.widthPixels / 2f, m.heightPixels * 0.4f);
+        geste(p, 60);
+        ui.postDelayed(this::cliquerRaccrocher, 700);
+    }
+
+    private boolean cliquerRaccrocher() {
+        java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
+        java.util.List<AccessibilityNodeInfo> racines = new java.util.ArrayList<>();
+        if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) if (w.getRoot() != null) racines.add(w.getRoot());
+        if (racines.isEmpty() && getRootInActiveWindow() != null) racines.add(getRootInActiveWindow());
+        for (AccessibilityNodeInfo r : racines) {
+            AccessibilityNodeInfo b = boutonRaccrocher(r);
+            if (b != null) {
+                AccessibilityNodeInfo c = b;
+                while (c != null && !c.isClickable()) c = c.getParent();
+                if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+                toucherNoeud(b);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private AccessibilityNodeInfo boutonRaccrocher(AccessibilityNodeInfo n) {
+        if (n == null) return null;
+        CharSequence d = n.getContentDescription() != null ? n.getContentDescription() : n.getText();
+        if (d != null) {
+            String t = MainActivity.norm(d.toString()).trim();
+            for (String m : MOTS_RACCROCHER) {
+                if (m.equals("fin") || m.equals("terminer") ? t.equals(m) : t.contains(m)) return n;
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo c = boutonRaccrocher(n.getChild(i));
+            if (c != null) return c;
+        }
+        return null;
+    }
+
+    // Après un appel (qu'elle raccroche ou l'autre personne), la tête jaune revient toute seule
+    private boolean etaitEnAppel = false;
+    private final Runnable surveilleAppel = new Runnable() {
+        @Override public void run() {
+            boolean maintenant = enAppel();
+            if (etaitEnAppel && !maintenant) {
+                ui.postDelayed(() -> {
+                    if (enAppel()) return;
+                    Intent i = new Intent(AppuiWhatsApp.this, MainActivity.class);
+                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                    startActivity(i);
+                }, 1500);
+            }
+            etaitEnAppel = maintenant;
+            ui.postDelayed(this, 1500);
+        }
+    };
 
     // --- gestes pour les vidéos ---
     void glisser(boolean versLeHaut) {
@@ -635,6 +719,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     protected void onServiceConnected() {
         enMarche = true;
         instance = this;
+        ui.removeCallbacks(surveilleAppel);
+        ui.post(surveilleAppel);
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
         if (capteurs != null) {
             Sensor acc = capteurs.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
@@ -646,6 +732,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     public boolean onUnbind(android.content.Intent i) {
         enMarche = false;
         instance = null;
+        ui.removeCallbacks(surveilleAppel);
         if (capteurs != null) capteurs.unregisterListener(this);
         return super.onUnbind(i);
     }
