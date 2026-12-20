@@ -354,21 +354,44 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private boolean cliquerRaccrocher() {
-        java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
         java.util.List<AccessibilityNodeInfo> racines = new java.util.ArrayList<>();
-        if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) if (w.getRoot() != null) racines.add(w.getRoot());
+        try {
+            java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
+            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) if (w.getRoot() != null) racines.add(w.getRoot());
+        } catch (Exception ignored) { }
         if (racines.isEmpty() && getRootInActiveWindow() != null) racines.add(getRootInActiveWindow());
-        for (AccessibilityNodeInfo r : racines) {
-            AccessibilityNodeInfo b = boutonRaccrocher(r);
-            if (b != null) {
-                AccessibilityNodeInfo c = b;
-                while (c != null && !c.isClickable()) c = c.getParent();
-                if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
-                toucherNoeud(b);
-                return true;
-            }
+        java.util.List<AccessibilityNodeInfo> trouves = new java.util.ArrayList<>();
+        for (AccessibilityNodeInfo r : racines) tousRaccrocher(r, trouves);
+        // 1) un vrai bouton (cliquable) « Raccrocher / Terminer »
+        for (AccessibilityNodeInfo n : trouves) {
+            if (n.isClickable() && n.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+        }
+        // 2) juste le texte sous le bouton (WhatsApp : « Terminer ») : on touche le bouton rond juste au-dessus
+        for (AccessibilityNodeInfo n : trouves) {
+            android.graphics.Rect r = new android.graphics.Rect();
+            n.getBoundsInScreen(r);
+            if (r.isEmpty()) continue;
+            float y = r.top - Math.max(r.width(), r.height() * 2) * 0.6f;
+            if (y < 0) y = r.centerY();
+            Path p = new Path();
+            p.moveTo(r.centerX(), y);
+            geste(p, 60);
+            return true;
         }
         return false;
+    }
+
+    private void tousRaccrocher(AccessibilityNodeInfo n, java.util.List<AccessibilityNodeInfo> l) {
+        if (n == null) return;
+        CharSequence[] textes = {n.getContentDescription(), n.getText()};
+        for (CharSequence d : textes) {
+            if (d == null) continue;
+            String t = MainActivity.norm(d.toString()).trim();
+            boolean ok = false;
+            for (String m : MOTS_RACCROCHER) if (m.equals("fin") || m.equals("terminer") ? t.equals(m) : t.contains(m)) ok = true;
+            if (ok) { l.add(n); break; }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) tousRaccrocher(n.getChild(i), l);
     }
 
     private AccessibilityNodeInfo boutonRaccrocher(AccessibilityNodeInfo n) {
