@@ -323,7 +323,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         if (!CoranLecteur.existe()) {
-            dire("Pour changer de sourate, dites d'abord : Coran.", null);
+            // TikTok / YouTube en cours : on y retourne et on passe à la vidéo suivante
+            if (retourVideo(s -> s.glisser(versLeHaut))) return;
+            dire("Dites d'abord : TikTok, ou Coran.", null);
             return;
         }
         int n = CoranLecteur.sourateCourante() + (versLeHaut ? 1 : -1);
@@ -349,6 +351,22 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         ecouterMaintenant();
+    }
+
+    /** Rouvre TikTok / YouTube (si elle l'avait lancé par la voix) puis fait l'action. */
+    private boolean retourVideo(java.util.function.Consumer<AppuiWhatsApp> action) {
+        String pkg = AppuiWhatsApp.dernierVideo;
+        if (!AppuiWhatsApp.videoLance || pkg == null) return false;
+        Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i == null) return false;
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); } catch (Exception e) { return false; }
+        face.setEntendu("Retour sur la vidéo");
+        ui.postDelayed(() -> {
+            AppuiWhatsApp s = AppuiWhatsApp.instance;
+            if (s != null) { s.majTete(); s.glisserPlusTard(action); }
+        }, 1200);
+        return true;
     }
 
     private void ecouterMaintenant() {
@@ -989,7 +1007,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.31 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.32 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

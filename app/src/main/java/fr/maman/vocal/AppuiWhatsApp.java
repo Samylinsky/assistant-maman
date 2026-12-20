@@ -72,6 +72,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     // =====================================================================
     static volatile boolean appelLance = false;
     static volatile boolean videoLance = false;
+    static volatile String dernierVideo = null;   // dernière appli vidéo ouverte (TikTok / YouTube)
     private android.view.View tete = null;
     private float tY, tX;
     private long tDebut;
@@ -88,6 +89,12 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (pkgCourant.equals(getPackageName())) return false;           // notre écran a déjà sa tête jaune
         if (appelLance && enAppel()) return true;
         return videoLance && estVideo(pkgCourant);
+    }
+
+    /** Fait l'action sans la tête jaune par-dessus, puis remet la tête. */
+    void glisserPlusTard(java.util.function.Consumer<AppuiWhatsApp> action) {
+        cacherTete();
+        ui.postDelayed(() -> { action.accept(this); ui.postDelayed(this::majTete, 700); }, 150);
     }
 
     void majTete() {
@@ -844,6 +851,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (e.getPackageName() != null && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String p = e.getPackageName().toString();
             if (!p.equals("com.android.systemui")) pkgCourant = p;
+            if (estVideo(p)) dernierVideo = p;
             if (videoLance && !estVideo(p) && !p.equals(getPackageName()) && !p.equals("com.android.systemui")
                     && !p.contains("inputmethod") && !p.contains("keyboard")) {
                 videoLance = false;
