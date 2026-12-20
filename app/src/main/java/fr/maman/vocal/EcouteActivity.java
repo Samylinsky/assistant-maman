@@ -31,6 +31,7 @@ public class EcouteActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        if (Lecteur.joue(this)) Lecteur.pause(this);   // le micro ne doit pas entendre la récitation
         tts = new TextToSpeech(this, st -> {
             if (st == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.FRANCE);
@@ -87,12 +88,9 @@ public class EcouteActivity extends Activity {
         final AppuiWhatsApp s = AppuiWhatsApp.instance;
         if (t.contains(" stop ") || t.contains(" arrete ") || t.contains(" silence ")) {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-            if (am != null && am.isMusicActive()) {
-                am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
-                am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
-                terminer();
-                return;
-            }
+            Lecteur.pause(this);
+            terminer();
+            return;
         }
         Runnable geste = null;
         if (s != null) {
