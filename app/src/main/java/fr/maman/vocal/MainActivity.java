@@ -299,6 +299,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Pouce vers le haut = sourate suivante, vers le bas = précédente. */
     private void glisser(boolean versLeHaut) {
         if (ecoute) return;
+        if (coranYaqin) {
+            toucheMedia(versLeHaut ? android.view.KeyEvent.KEYCODE_MEDIA_NEXT : android.view.KeyEvent.KEYCODE_MEDIA_PREVIOUS);
+            face.setEntendu(versLeHaut ? "Coran → sourate suivante" : "Coran → sourate précédente");
+            return;
+        }
         if (!CoranLecteur.existe()) {
             dire("Pour changer de sourate, dites d'abord : Coran.", null);
             return;
@@ -310,6 +315,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void toucher() {
+        if (!ecoute && coranYaqin) {               // Coran (Yaqin) : toucher = pause / reprise
+            toucheMedia(android.view.KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE);
+            return;
+        }
         // Coran en cours : toucher = pause, toucher encore = reprise
         if (!ecoute && CoranLecteur.existe()) {
             if (CoranLecteur.enLecture()) CoranLecteur.pause();
@@ -453,7 +462,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     + "Ou le nom d'une application, comme TikTok ou YouTube. "
                     + "Pour chercher, dites : TikTok, puis ce que vous voulez voir. "
                     + "Pendant une vidéo, gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. "
-                    + "Pour le Coran, dites : Coran, ou Coran puis le nom de la sourate. Pendant la récitation, touchez l'écran pour pause, touchez encore pour reprendre. Dites stop pour arrêter. "
+                    + "Pour le Coran, dites : Coran, ou Coran puis le nom de la sourate. Pendant le Coran, touchez l'écran pour pause, touchez encore pour reprendre. Dites stop pour arrêter. "
                     + "Vous pouvez aussi demander l'heure.", null);
             return true;
         }
@@ -478,7 +487,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         // ---- Coran ----
         if (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "silence")) {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-            if (am != null && am.isMusicActive()) { toucheMedia(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE); return true; }
+            if (coranYaqin || (am != null && am.isMusicActive())) {
+                toucheMedia(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
+                coranYaqin = false;
+                dire("Coran arrêté.", null);
+                return true;
+            }
         }
         if (CoranLecteur.existe()) {
             if (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "silence")) {
@@ -762,6 +776,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         final String numero = c.tel;
+        pauseCoran();
         dire("J'appelle " + c.nom + ".", () -> {
             try {
                 startActivity(new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(numero))));
@@ -778,6 +793,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     + "Voulez-vous un appel normal ? Dites : appel " + c.nom + ".", null);
             return;
         }
+        pauseCoran();
         final long id = c.waId;
         String n = c.waNum;
         if ((n == null || n.length() < 8) && c.tel != null) {
@@ -833,6 +849,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         final Intent lance = getPackageManager().getLaunchIntentForPackage(pkg);
         if (lance == null) { dire("L'appli Yaqin ne s'ouvre pas.", null); return; }
         face.setEntendu("Coran → Yaqin");
+        coranYaqin = true;
         dire("J'ouvre le Coran.", () -> {
             lance.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             startActivity(lance);
@@ -840,7 +857,23 @@ public class MainActivity extends Activity implements SensorEventListener {
                 android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
                 if (am != null && !am.isMusicActive()) toucheMedia(android.view.KeyEvent.KEYCODE_MEDIA_PLAY);
             }, 3000);
+            // Yaqin continue en fond : on revient sur la tête jaune pour les gestes
+            ui.postDelayed(() -> {
+                Intent moi = new Intent(this, MainActivity.class);
+                moi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                startActivity(moi);
+            }, 5000);
         });
+    }
+
+    /** Vrai quand « Coran » a été lancé (Yaqin en fond, commandé par les gestes). */
+    private boolean coranYaqin = false;
+
+    /** Met le Coran en pause avant un appel, TikTok, YouTube… */
+    private void pauseCoran() {
+        if (!coranYaqin) return;
+        toucheMedia(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
+        coranYaqin = false;
     }
 
     private void toucheMedia(int code) {
@@ -865,6 +898,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             String c = a.cle.replace(" ", "");
             if (c.contains(app) && !liste.contains(a.pkg)) liste.add(0, a.pkg);
         }
+        pauseCoran();
         dire("Je cherche " + q + " sur " + nom + ".", () -> {
             for (String pkg : liste) {
                 if (app.equals("tiktok")) {
@@ -901,6 +935,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             dire(nom + " n'est pas installé.", null);
             return true;
         }
+        pauseCoran();
         dire("J'ouvre " + nom + ".", () -> {
             try { startActivity(i); } catch (Exception e) { dire("Je n'arrive pas à ouvrir " + nom + ".", null); }
         });
@@ -915,7 +950,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.23 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.24 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
