@@ -412,12 +412,84 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void dire(String texte, Runnable ensuite) {
         String id = "u" + (++compteur);
         if (ensuite != null) apresParole.put(id, ensuite);
+        arreterVoix();
+        java.util.List<Object> etapes = voixEnregistree(texte);
+        if (etapes != null) { jouerEtapes(etapes, id, generationVoix); return; }
         if (!ttsPret) {
             if (ensuite != null) ui.postDelayed(() -> finParole(id), 300);
             return;
         }
         Bundle params = new Bundle();
         tts.speak(texte, TextToSpeech.QUEUE_FLUSH, params, id);
+    }
+
+    // ---------------------------------------------------------------- voix enregistrée (Ghalia : arabe puis français)
+
+    private android.media.MediaPlayer voixMp;
+    private int generationVoix = 0;
+
+    /** Coupe ce qui est en train d'être dit (enregistrement ou voix du téléphone). */
+    private void arreterVoix() {
+        generationVoix++;
+        if (voixMp != null) { try { voixMp.release(); } catch (Exception ignored) { } voixMp = null; }
+        try { if (tts != null) tts.stop(); } catch (Exception ignored) { }
+    }
+
+    private int ar(int n) { return getResources().getIdentifier(String.format(Locale.ROOT, "voix_ar_%02d", n), "raw", getPackageName()); }
+    private int fr(int n) { return getResources().getIdentifier(String.format(Locale.ROOT, "voix_fr_%02d", n), "raw", getPackageName()); }
+
+    /** Phrase connue → étapes à jouer (enregistrement arabe, enregistrement français, et parfois un nom dit par le téléphone). */
+    private java.util.List<Object> voixEnregistree(String t) {
+        java.util.List<Object> l = new ArrayList<>();
+        java.util.regex.Matcher m;
+        if (t.startsWith("Bonjour. Touchez l'écran")) { l.add(ar(1)); l.add(fr(1)); return l; }
+        if (t.equals("C'est arrêté.")) { l.add(ar(2)); l.add(fr(2)); return l; }
+        if (t.startsWith("Je n'ai pas compris")) { l.add(ar(3)); l.add(fr(3)); return l; }
+        if (t.startsWith("Je n'ai pas entendu")) { l.add(ar(4)); l.add(fr(4)); return l; }
+        if (t.equals("D'accord.")) { l.add(ar(5)); l.add(fr(5)); return l; }
+        if ((m = java.util.regex.Pattern.compile("^J'appelle (.+) sur WhatsApp\\.$").matcher(t)).find()) {
+            String nom = m.group(1);
+            l.add(ar(7)); l.add("@" + nom); l.add(fr(7)); l.add("@" + nom); return l;
+        }
+        if ((m = java.util.regex.Pattern.compile("^J'appelle (.+)\\.$").matcher(t)).find()) {
+            String nom = m.group(1);
+            l.add(ar(6)); l.add("@" + nom); l.add(fr(6)); l.add("@" + nom); return l;
+        }
+        if (t.equals("J'ouvre TikTok.")) { l.add(ar(8)); l.add(fr(8)); return l; }
+        if (t.equals("J'ouvre YouTube.")) { l.add(ar(9)); l.add(fr(9)); return l; }
+        if ((m = java.util.regex.Pattern.compile("^Je cherche (.+) sur (.+)\\.$").matcher(t)).find()) {
+            l.add(ar(10)); l.add(fr(10)); l.add("@" + m.group(1)); return l;
+        }
+        if (t.startsWith("Sourate ")) { l.add(ar(11)); l.add(fr(11)); l.add("@" + t); return l; }
+        if (t.equals("Coran arrêté.")) { l.add(ar(12)); l.add(fr(12)); return l; }
+        if (t.startsWith("Je ne trouve pas")) { l.add(ar(13)); l.add(fr(13)); return l; }
+        if (t.startsWith("Pas de connexion internet") || t.startsWith("La récitation ne se charge pas")) { l.add(ar(14)); l.add(fr(14)); return l; }
+        if (t.equals("L'appel n'a pas marché.") || t.startsWith("WhatsApp n'a pas pu lancer l'appel")) { l.add(ar(15)); l.add(fr(15)); return l; }
+        return null;
+    }
+
+    /** Joue les étapes l'une après l'autre ; à la fin, la suite prévue (« ensuite ») est lancée. */
+    private void jouerEtapes(java.util.List<Object> etapes, String id, int gen) {
+        if (gen != generationVoix) return;                      // une autre phrase a pris la place
+        if (etapes.isEmpty()) { ui.post(() -> finParole(id)); return; }
+        Object e = etapes.remove(0);
+        Runnable suite = () -> jouerEtapes(etapes, id, gen);
+        face.setEtat(FaceView.PARLE);
+        if (e instanceof Integer && (Integer) e != 0) {
+            try {
+                android.media.MediaPlayer mp = android.media.MediaPlayer.create(this, (Integer) e);
+                if (mp == null) { ui.post(suite); return; }
+                voixMp = mp;
+                mp.setOnCompletionListener(x -> { x.release(); if (voixMp == x) voixMp = null; ui.postDelayed(suite, 150); });
+                mp.start();
+            } catch (Exception ex) { ui.post(suite); }
+        } else if (e instanceof String && ttsPret) {
+            String sous = "s" + (++compteur);
+            apresParole.put(sous, suite);
+            tts.speak(((String) e).substring(1), TextToSpeech.QUEUE_FLUSH, new Bundle(), sous);
+        } else {
+            ui.post(suite);
+        }
     }
 
     private void finParole(String id) {
@@ -506,7 +578,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         apresParole.clear();
         if (CoranLecteur.enLecture()) CoranLecteur.pause();   // le micro ne doit pas entendre la récitation
         // la dame dit sa phrase (« Salam aleykoum… »), puis on écoute
-        try { if (tts != null) tts.stop(); } catch (Exception ignored) { }
+        arreterVoix();
         face.setEtat(FaceView.PARLE);
         if (video != null) video.parler(this::ecouter); else dire("Oui ?", this::ecouter);
     }
@@ -1144,7 +1216,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.44 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.45 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
