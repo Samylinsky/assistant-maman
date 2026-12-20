@@ -156,7 +156,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (km != null) km.requestDismissKeyguard(this, null);
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
         face = new FaceView(this);
-        setContentView(face);
+        android.widget.FrameLayout cadre = new android.widget.FrameLayout(this);
+        cadre.addView(face);
+        cadre.addView(boutonEcranNormal());
+        setContentView(cadre);
+        ecouterAllumage();
         // Toucher = parler (ou pause / reprise pendant le Coran)
         // Appui long = toujours parler
         // Glisser le pouce vers le haut / le bas = sourate suivante / précédente (comme TikTok)
@@ -290,8 +294,80 @@ public class MainActivity extends Activity implements SensorEventListener {
         face.setEtat(FaceView.REPOS);
     }
 
+    // ---------------------------------------------------------------- mode Maman
+
+    /** Petit bouton en haut à droite : rester appuyé 3 secondes = écran Samsung normal (pour les voyants). */
+    private android.view.View boutonEcranNormal() {
+        android.widget.TextView b = new android.widget.TextView(this);
+        b.setText("Écran normal");
+        b.setTextColor(0xFF888888);
+        b.setTextSize(13);
+        int pad = (int) (getResources().getDisplayMetrics().density * 14);
+        b.setPadding(pad, pad * 3, pad, pad);
+        android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.END);
+        b.setLayoutParams(lp);
+        final Runnable ouvrir = this::ouvrirEcranNormal;
+        b.setOnTouchListener((v, e) -> {
+            int a = e.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_DOWN) { b.setTextColor(0xFFFFFFFF); ui.postDelayed(ouvrir, 3000); }
+            if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
+                b.setTextColor(0xFF888888); ui.removeCallbacks(ouvrir);
+            }
+            return true;   // un toucher court ici ne fait rien du tout
+        });
+        return b;
+    }
+
+    private void ouvrirEcranNormal() {
+        pauseCoran();
+        Intent h = new Intent(Intent.ACTION_MAIN);
+        h.addCategory(Intent.CATEGORY_HOME);
+        for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(h, 0)) {
+            if (r.activityInfo == null || getPackageName().equals(r.activityInfo.packageName)) continue;
+            Intent i = new Intent(Intent.ACTION_MAIN);
+            i.addCategory(Intent.CATEGORY_HOME);
+            i.setClassName(r.activityInfo.packageName, r.activityInfo.name);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            try { startActivity(i); return; } catch (Exception ignored) { }
+        }
+        // pas d'autre écran d'accueil trouvé : on ouvre le choix dans les réglages
+        try { startActivity(new Intent(android.provider.Settings.ACTION_HOME_SETTINGS)); } catch (Exception ignored) { }
+    }
+
+    /** Quand l'écran s'allume (double tapotement), la tête jaune dit « Oui ? » toute seule. */
+    private android.content.BroadcastReceiver allumage;
+
+    private void ecouterAllumage() {
+        allumage = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(android.content.Context c, Intent i) {
+                ui.removeCallbacks(ouiAuReveil);
+                ui.postDelayed(ouiAuReveil, 900);
+            }
+        };
+        android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_ON);
+        f.addAction(Intent.ACTION_USER_PRESENT);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(allumage, f, android.content.Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(allumage, f);
+        } catch (Exception ignored) { }
+    }
+
+    private final Runnable ouiAuReveil = this::ouiAuReveilMaintenant;
+    private void ouiAuReveilMaintenant() {
+        if (!visible || ecoute) return;                                  // seulement si la tête jaune est devant
+        if (CoranLecteur.existe() && CoranLecteur.enLecture()) return;   // le Coran joue : on ne coupe pas
+        android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (km != null && km.isKeyguardLocked()) return;                // écran encore verrouillé
+        AppuiWhatsApp sv = AppuiWhatsApp.instance;
+        if (sv != null && (sv.enAppel() || sv.sonne())) return;
+        ecouterMaintenant();
+    }
+
     @Override
     protected void onDestroy() {
+        try { if (allumage != null) unregisterReceiver(allumage); } catch (Exception ignored) { }
         if (rec != null) rec.destroy();
         if (tts != null) tts.shutdown();
         super.onDestroy();
@@ -1061,7 +1137,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.42 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.43 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
