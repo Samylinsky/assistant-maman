@@ -64,6 +64,104 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return false;
     }
 
+
+    // =====================================================================
+    //  TÊTE JAUNE PAR-DESSUS : pendant un appel lancé par l'appli, ou TikTok / YouTube
+    //  lancés par la voix. 1 toucher : raccrocher (appel) ou pause (vidéo).
+    //  Appui long : « Oui ? ». Pouce haut / bas : vidéo suivante / précédente.
+    // =====================================================================
+    static volatile boolean appelLance = false;
+    static volatile boolean videoLance = false;
+    private android.view.View tete = null;
+    private float tY, tX;
+    private long tDebut;
+    private boolean tGlisse = false;
+    private final Runnable tAppuiLong = () -> {
+        if (tete == null) return;
+        tGlisse = true;   // le geste est consommé
+        Intent i = new Intent(this, EcouteActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        startActivity(i);
+    };
+
+    private boolean doitMontrerTete() {
+        if (pkgCourant.equals(getPackageName())) return false;           // notre écran a déjà sa tête jaune
+        if (appelLance && enAppel()) return true;
+        return videoLance && estVideo(pkgCourant);
+    }
+
+    void majTete() {
+        if (doitMontrerTete()) montrerTete(); else cacherTete();
+    }
+
+    private void montrerTete() {
+        if (tete != null) return;
+        android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
+                android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                android.graphics.PixelFormat.OPAQUE);
+        FaceView f = new FaceView(this);
+        f.setInfo(enAppel() ? "Appel : touchez pour raccrocher" : "Touchez : pause · appui long : parler");
+        f.setOnTouchListener((v, e) -> toucheTete(e));
+        try { wm.addView(f, lp); tete = f; } catch (Exception ignored) { }
+    }
+
+    private void cacherTete() {
+        if (tete == null) return;
+        ui.removeCallbacks(tAppuiLong);
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(tete); } catch (Exception ignored) { }
+        tete = null;
+    }
+
+    private boolean toucheTete(android.view.MotionEvent e) {
+        float seuil = getResources().getDisplayMetrics().density * 70;
+        switch (e.getActionMasked()) {
+            case android.view.MotionEvent.ACTION_DOWN:
+                tY = e.getY(); tX = e.getX(); tDebut = SystemClock.uptimeMillis(); tGlisse = false;
+                ui.postDelayed(tAppuiLong, 700);
+                return true;
+            case android.view.MotionEvent.ACTION_MOVE: {
+                float dy = e.getY() - tY, dx = e.getX() - tX;
+                if (Math.abs(dy) > 25 || Math.abs(dx) > 25) ui.removeCallbacks(tAppuiLong);
+                if (!tGlisse && Math.abs(dy) > seuil && Math.abs(dy) > Math.abs(dx) * 1.3f) {
+                    tGlisse = true;
+                    teteGlisser(dy < 0);
+                }
+                return true;
+            }
+            case android.view.MotionEvent.ACTION_UP:
+                ui.removeCallbacks(tAppuiLong);
+                if (!tGlisse && SystemClock.uptimeMillis() - tDebut < 700) teteToucher();
+                return true;
+            case android.view.MotionEvent.ACTION_CANCEL:
+                ui.removeCallbacks(tAppuiLong);
+                return true;
+        }
+        return true;
+    }
+
+    private void teteToucher() {
+        if (enAppel()) { raccrocher(); return; }
+        if ("com.google.android.youtube".equals(pkgCourant)) {     // YouTube : bouton lecture / pause
+            Lecteur.pkgPrefere = pkgCourant;
+            Lecteur.pauseOuLecture(this);
+            return;
+        }
+        // TikTok : un toucher au milieu de la vidéo = pause / reprise
+        cacherTete();
+        ui.postDelayed(() -> { toucherCentre(); ui.postDelayed(this::majTete, 500); }, 150);
+    }
+
+    private void teteGlisser(boolean versLeHaut) {
+        if (enAppel()) return;
+        cacherTete();
+        ui.postDelayed(() -> { glisser(versLeHaut); ui.postDelayed(this::majTete, 700); }, 150);
+    }
+
     // --- appels : raccrocher, et revenir sur la tête jaune après ---
     boolean enAppel() {
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
@@ -76,23 +174,24 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             "terminer l appel", "terminer", "fin d appel", "end call", "hang up", "fin"};
 
     void raccrocher() {
-        info("raccrocher");
+        info("raccrocher…");
         // 1) appel normal : le téléphone sait raccrocher directement
         if (android.os.Build.VERSION.SDK_INT >= 28
                 && checkSelfPermission(android.Manifest.permission.ANSWER_PHONE_CALLS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             try {
                 android.telecom.TelecomManager tm = (android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE);
-                if (tm != null && tm.endCall()) return;
+                if (tm != null && tm.endCall()) { info("raccroché (téléphone)"); return; }
             } catch (Exception ignored) { }
         }
         // 2) WhatsApp (ou autre) : appuyer sur le bouton rouge « raccrocher »
-        if (cliquerRaccrocher()) return;
+        if (cliquerRaccrocher()) { info("raccroché (bouton)"); return; }
+        cacherTete();
         // les boutons sont parfois cachés : on touche l'écran pour les faire apparaître, puis on réessaie
         DisplayMetrics m = getResources().getDisplayMetrics();
         Path p = new Path();
         p.moveTo(m.widthPixels / 2f, m.heightPixels * 0.4f);
         geste(p, 60);
-        ui.postDelayed(this::cliquerRaccrocher, 700);
+        ui.postDelayed(() -> { if (!cliquerRaccrocher()) info("bouton raccrocher introuvable"); else info("raccroché (bouton)"); }, 700);
     }
 
     private boolean cliquerRaccrocher() {
@@ -135,6 +234,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         @Override public void run() {
             boolean maintenant = enAppel();
             if (etaitEnAppel && !maintenant) {
+                appelLance = false;
+                cacherTete();
                 ui.postDelayed(() -> {
                     if (enAppel()) return;
                     Intent i = new Intent(AppuiWhatsApp.this, MainActivity.class);
@@ -143,7 +244,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 }, 1500);
             }
             etaitEnAppel = maintenant;
-            ui.postDelayed(this, 1500);
+            majTete();
+            ui.postDelayed(this, 800);
         }
     };
 
@@ -742,6 +844,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (e.getPackageName() != null && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String p = e.getPackageName().toString();
             if (!p.equals("com.android.systemui")) pkgCourant = p;
+            if (videoLance && !estVideo(p) && !p.equals(getPackageName()) && !p.equals("com.android.systemui")
+                    && !p.contains("inputmethod") && !p.contains("keyboard")) {
+                videoLance = false;
+            }
+            majTete();
             if (couche != null && coranPkg != null && !p.equals(coranPkg) && !p.equals(getPackageName())
                     && !p.equals("com.android.systemui")) {
                 enleverCouche();          // on a quitté Al Quran : la couche s'en va
