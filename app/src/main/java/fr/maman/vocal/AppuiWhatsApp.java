@@ -191,7 +191,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 return true;
             case android.view.MotionEvent.ACTION_MOVE: {
                 float dy = e.getY() - tY, dx = e.getX() - tX;
-                if (Math.abs(dy) > 25 || Math.abs(dx) > 25) ui.removeCallbacks(tAppuiLong);
+                if (Math.abs(dy) > seuil * 0.6f || Math.abs(dx) > seuil * 0.6f) ui.removeCallbacks(tAppuiLong);
                 if (!tGlisse && Math.abs(dy) > seuil && Math.abs(dy) > Math.abs(dx) * 1.3f) {
                     tGlisse = true;
                     teteGlisser(dy < 0);
@@ -200,7 +200,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             }
             case android.view.MotionEvent.ACTION_UP:
                 ui.removeCallbacks(tAppuiLong);
-                if (!tGlisse && SystemClock.uptimeMillis() - tDebut < 700) teteToucher();   // entre 0,7 et 2 s : rien
+                if (!tGlisse) teteToucher();   // un toucher compte, même un peu long (moins de 2 s)
                 return true;
             case android.view.MotionEvent.ACTION_CANCEL:
                 ui.removeCallbacks(tAppuiLong);

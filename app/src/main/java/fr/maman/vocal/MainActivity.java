@@ -168,43 +168,32 @@ public class MainActivity extends Activity implements SensorEventListener {
         // Toucher = parler (ou pause / reprise pendant le Coran)
         // Appui long = toujours parler
         // Glisser le pouce vers le haut / le bas = sourate suivante / précédente (comme TikTok)
-        final android.view.GestureDetector gestes = new android.view.GestureDetector(this,
-                new android.view.GestureDetector.SimpleOnGestureListener() {
-                    @Override public boolean onDown(android.view.MotionEvent e) { return true; }
-                    @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) { toucher(); return true; }
-                    @Override public void onLongPress(android.view.MotionEvent e) {
-                        if (CoranLecteur.existe() || coranLongFait) return;   // Coran : appui long 2 s = arrêter (voir plus bas)
-                        ecouterMaintenant();
-                    }
-                });
+        // Toucher facile pour une personne âgée : un toucher compte même si le doigt bouge un peu
+        // ou reste appuyé ; on réagit dès que le doigt se lève. Glisser vraiment = sourate / vidéo suivante.
         face.setOnTouchListener((v, e) -> {
-            // Glissement vertical, même lent : on le détecte nous-mêmes
-            if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN) {
+            int a = e.getActionMasked();
+            float seuil = getResources().getDisplayMetrics().density * 70;   // ~ 1,5 à 2 cm
+            if (a == android.view.MotionEvent.ACTION_DOWN) {
                 doigtY = e.getY(); doigtX = e.getX(); glisseFait = false; coranLongFait = false;
                 if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 2000);
+                return true;
             }
-            if (e.getActionMasked() == android.view.MotionEvent.ACTION_UP || e.getActionMasked() == android.view.MotionEvent.ACTION_CANCEL
-                    || (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
-                        && (Math.abs(e.getY() - doigtY) > 40 || Math.abs(e.getX() - doigtX) > 40))) {
-                ui.removeCallbacks(arretCoran);
-            }
-            if (coranLongFait) return true;   // l'appui long a arrêté le Coran : pas de toucher en plus
-            if (!glisseFait && (e.getActionMasked() == android.view.MotionEvent.ACTION_MOVE
-                    || e.getActionMasked() == android.view.MotionEvent.ACTION_UP)) {
+            if (a == android.view.MotionEvent.ACTION_MOVE) {
                 float dy = e.getY() - doigtY, dx = e.getX() - doigtX;
-                float seuil = getResources().getDisplayMetrics().density * 70;   // ~ 1,5 à 2 cm
-                if (Math.abs(dy) > seuil && Math.abs(dy) > Math.abs(dx) * 1.3f) {
+                if (Math.abs(dy) > seuil * 0.6f || Math.abs(dx) > seuil * 0.6f) ui.removeCallbacks(arretCoran);
+                if (!glisseFait && !coranLongFait && Math.abs(dy) > seuil && Math.abs(dy) > Math.abs(dx) * 1.3f) {
                     glisseFait = true;
                     glisser(dy < 0);
-                    android.view.MotionEvent annule = android.view.MotionEvent.obtain(e);
-                    annule.setAction(android.view.MotionEvent.ACTION_CANCEL);
-                    gestes.onTouchEvent(annule);   // pas de toucher / appui long en plus
-                    annule.recycle();
-                    return true;
                 }
+                return true;
             }
-            if (glisseFait) return true;
-            return gestes.onTouchEvent(e);
+            if (a == android.view.MotionEvent.ACTION_UP) {
+                ui.removeCallbacks(arretCoran);
+                if (!glisseFait && !coranLongFait) toucher();
+                return true;
+            }
+            if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
+            return true;
         });
         CoranLecteur.surErreur = () -> ui.post(() -> {
             face.setEntendu("Coran : chargement impossible (" + CoranLecteur.derniereErreur + ")");
@@ -1236,7 +1225,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.47 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.48 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
