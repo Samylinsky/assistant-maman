@@ -228,9 +228,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!commandeCoran && CoranLecteur.existe() && !CoranLecteur.enLecture()) CoranLecteur.arreter();
     }
 
-    @Override
     static volatile boolean visible = false;   // notre écran est devant (la tête jaune par-dessus n'est pas utile)
 
+    @Override
     protected void onResume() {
         super.onResume();
         visible = true;
