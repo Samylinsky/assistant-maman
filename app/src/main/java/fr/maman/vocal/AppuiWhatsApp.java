@@ -79,6 +79,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean tGlisse = false;
     private final Runnable tAppuiLong = () -> {
         if (tete == null) return;
+        if (enAppel() || sonne()) return;   // pendant un appel ou quand ça sonne : rien
         tGlisse = true;   // le geste est consommé
         Intent i = new Intent(this, EcouteActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
@@ -88,6 +89,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean doitMontrerTete() {
         if (MainActivity.visible) return false;           // notre écran a déjà sa tête jaune
         if (appelLance && enAppel()) return true;
+        if (sonne()) return true;
         return videoLance && estVideo(pkgCourant);
     }
 
@@ -114,7 +116,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     void majTete() {
-        if (doitMontrerTete()) montrerTete(); else cacherTete();
+        if (doitMontrerTete()) {
+            montrerTete();
+            if (tete instanceof FaceView) ((FaceView) tete).setInfo(sonne() ? "Ça sonne : touchez pour décrocher"
+                    : enAppel() ? "Appel : touchez pour raccrocher" : "Touchez : pause · appui long : parler");
+        } else cacherTete();
     }
 
     private void montrerTete() {
@@ -169,6 +175,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private void teteToucher() {
+        if (SystemClock.uptimeMillis() < bloqueJusqua) return;   // vient de décrocher
+        if (sonne()) { decrocher(); return; }
         if (enAppel()) { raccrocher(); return; }
         if ("com.google.android.youtube".equals(pkgCourant)) {     // YouTube : bouton lecture / pause
             Lecteur.pkgPrefere = pkgCourant;
@@ -184,6 +192,101 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (enAppel()) return;
         cacherTete();
         ui.postDelayed(() -> { glisser(versLeHaut); ui.postDelayed(this::majTete, 700); }, 150);
+    }
+
+
+    // --- appel qui arrive : toucher la tête jaune = décrocher ---
+    static final String[] MOTS_DECROCHER = {"repondre", "accepter", "decrocher", "answer", "accept"};
+    private long bloqueJusqua = 0;   // après avoir décroché, on ignore les touchers 3 secondes
+
+    private boolean permis(String p) {
+        return checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED;
+    }
+
+    /** Un appel arrive (téléphone ou WhatsApp) ? */
+    boolean sonne() {
+        if (enAppel()) return false;
+        try {
+            if (permis(android.Manifest.permission.READ_PHONE_STATE)) {
+                android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+                if (tm != null && tm.getCallState() == android.telephony.TelephonyManager.CALL_STATE_RINGING) return true;
+            }
+        } catch (Exception ignored) { }
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am != null && am.getMode() == android.media.AudioManager.MODE_RINGTONE) return true;
+        // WhatsApp : écran d'appel entrant avec un bouton « Répondre » / « Accepter »
+        return "com.whatsapp".equals(pkgCourant) && trouverDansFenetres(MOTS_DECROCHER) != null;
+    }
+
+    private AccessibilityNodeInfo trouverDansFenetres(String[] mots) {
+        java.util.List<AccessibilityNodeInfo> racines = new java.util.ArrayList<>();
+        try {
+            java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
+            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) if (w.getRoot() != null) racines.add(w.getRoot());
+        } catch (Exception ignored) { }
+        if (racines.isEmpty() && getRootInActiveWindow() != null) racines.add(getRootInActiveWindow());
+        for (AccessibilityNodeInfo r : racines) {
+            AccessibilityNodeInfo b = chercherMots(r, mots);
+            if (b != null) return b;
+        }
+        return null;
+    }
+
+    private AccessibilityNodeInfo chercherMots(AccessibilityNodeInfo n, String[] mots) {
+        if (n == null) return null;
+        CharSequence d = n.getContentDescription() != null ? n.getContentDescription() : n.getText();
+        if (d != null) {
+            String t = MainActivity.norm(d.toString()).trim();
+            if (t.length() < 40) for (String m : mots) if (t.contains(m)) return n;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo c = chercherMots(n.getChild(i), mots);
+            if (c != null) return c;
+        }
+        return null;
+    }
+
+    void decrocher() {
+        appelLance = true;                         // pendant l'appel : la tête reste, toucher = raccrocher
+        bloqueJusqua = SystemClock.uptimeMillis() + 3000;
+        // 1) appel téléphone normal
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 26 && permis(android.Manifest.permission.ANSWER_PHONE_CALLS)) {
+                android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+                boolean telSonne = permis(android.Manifest.permission.READ_PHONE_STATE) && tm != null
+                        && tm.getCallState() == android.telephony.TelephonyManager.CALL_STATE_RINGING;
+                if (telSonne) {
+                    android.telecom.TelecomManager tc = (android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE);
+                    if (tc != null) { tc.acceptRingingCall(); info("décroché (téléphone)"); return; }
+                }
+            }
+        } catch (Exception ignored) { }
+        // 2) WhatsApp (ou autre) : bouton « Répondre » / « Accepter »
+        cacherTete();
+        ui.postDelayed(() -> {
+            AccessibilityNodeInfo b = trouverDansFenetres(MOTS_DECROCHER);
+            if (b != null) {
+                AccessibilityNodeInfo c = b;
+                while (c != null && !c.isClickable()) c = c.getParent();
+                if (c == null || !c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) toucherNoeud(b);
+                // WhatsApp : il faut parfois glisser le bouton vers le haut
+                ui.postDelayed(() -> { if (!enAppel()) glisserDepuis(b); }, 900);
+                info("décroché (bouton)");
+            } else {
+                info("bouton décrocher introuvable");
+            }
+            ui.postDelayed(this::majTete, 1500);
+        }, 200);
+    }
+
+    private void glisserDepuis(AccessibilityNodeInfo b) {
+        android.graphics.Rect r = new android.graphics.Rect();
+        try { b.refresh(); b.getBoundsInScreen(r); } catch (Exception e) { return; }
+        if (r.isEmpty()) return;
+        Path p = new Path();
+        p.moveTo(r.centerX(), r.centerY());
+        p.lineTo(r.centerX(), Math.max(0, r.centerY() - getResources().getDisplayMetrics().heightPixels * 0.35f));
+        geste(p, 300);
     }
 
     // --- appels : raccrocher, et revenir sur la tête jaune après ---
