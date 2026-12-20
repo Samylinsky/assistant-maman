@@ -487,7 +487,40 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             geste(p, 60);
             return true;
         }
-        return false;
+        // 3) Nouvel écran d'appel WhatsApp : petits boutons en bas, sans texte.
+        //    Le bouton rouge « raccrocher » est le dernier à droite de la barre du bas.
+        return cliquerDernierBoutonWhatsApp();
+    }
+
+    private boolean cliquerDernierBoutonWhatsApp() {
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen;
+        try { fen = getWindows(); } catch (Exception e) { return false; }
+        if (fen == null) return false;
+        AccessibilityNodeInfo meilleur = null;
+        int droite = -1;
+        android.graphics.Rect b = new android.graphics.Rect();
+        for (android.view.accessibility.AccessibilityWindowInfo w : fen) {
+            AccessibilityNodeInfo r = w.getRoot();
+            if (r == null || r.getPackageName() == null || !"com.whatsapp".contentEquals(r.getPackageName())) continue;
+            java.util.ArrayDeque<AccessibilityNodeInfo> q = new java.util.ArrayDeque<>();
+            q.add(r);
+            while (!q.isEmpty()) {
+                AccessibilityNodeInfo x = q.poll();
+                if (x == null) continue;
+                if (x.isClickable() && x.isVisibleToUser()) {
+                    x.getBoundsInScreen(b);
+                    boolean enBas = b.centerY() > m.heightPixels * 0.70f;
+                    boolean bouton = b.width() > 0 && b.width() < m.widthPixels * 0.35f && b.height() < m.heightPixels * 0.15f;
+                    if (enBas && bouton && b.centerX() > droite) { droite = b.centerX(); meilleur = x; }
+                }
+                for (int i = 0; i < x.getChildCount(); i++) q.add(x.getChild(i));
+            }
+        }
+        if (meilleur == null) return false;
+        if (!meilleur.performAction(AccessibilityNodeInfo.ACTION_CLICK)) toucherNoeud(meilleur);
+        info("raccrocher (bouton rouge à droite)");
+        return true;
     }
 
     private void tousRaccrocher(AccessibilityNodeInfo n, java.util.List<AccessibilityNodeInfo> l) {
