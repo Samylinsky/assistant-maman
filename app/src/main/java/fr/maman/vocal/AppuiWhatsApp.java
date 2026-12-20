@@ -212,7 +212,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private void teteToucher() {
         if (SystemClock.uptimeMillis() < bloqueJusqua) return;   // vient de décrocher
         // On regarde l'écran : bouton « Répondre » = décrocher, bouton rouge « Terminer » = raccrocher
-        boolean repondre = trouverDansFenetres(MOTS_DECROCHER) != null;
+        boolean repondre = ecranSonnerie();
         if (repondre) { decrocher(); return; }
         if (enAppel()) { raccrocher(); return; }
         if (sonne()) { decrocher(); return; }
@@ -254,7 +254,14 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
         boolean sonnerie = am != null && am.getMode() == android.media.AudioManager.MODE_RINGTONE;
         if (!sonnerie && !"com.whatsapp".equals(pkgCourant)) return false;
-        return trouverDansFenetres(MOTS_DECROCHER) != null;
+        return ecranSonnerie();
+    }
+
+    static final String[] MOTS_REFUSER = {"refuser", "rejeter", "decline", "reject", "ignorer"};
+
+    /** Un vrai écran d'appel entrant : il y a « Répondre » ET « Refuser » en même temps. */
+    private boolean ecranSonnerie() {
+        return trouverDansFenetres(MOTS_DECROCHER) != null && trouverDansFenetres(MOTS_REFUSER) != null;
     }
 
     private AccessibilityNodeInfo trouverDansFenetres(String[] mots) {
@@ -356,9 +363,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** L'écran d'appel montre le bouton rouge « Terminer / Raccrocher » et pas de bouton « Répondre » : un appel est en cours. */
     private boolean ecranAppelEnCours() {
-        if (!"com.whatsapp".equals(pkgCourant) && !appelLance) return false;
+        if (!appelLance) return false;   // seulement un appel lancé ou décroché par l'appli
         try {
-            if (trouverDansFenetres(MOTS_DECROCHER) != null) return false;
+            if (ecranSonnerie()) return false;
             java.util.List<AccessibilityNodeInfo> l = new java.util.ArrayList<>();
             java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
             if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) {
