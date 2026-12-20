@@ -234,6 +234,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (i.getBooleanExtra(EXTRA_ARRET, false)) {
             i.removeExtra(EXTRA_ARRET);
             pauseCoran();
+            prendreLeSon();
             face.setEntendu("Tout est arrêté");
             ui.postDelayed(() -> dire("C'est arrêté.", null), 400);
             return;
@@ -968,6 +969,22 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    /** On « prend le son » : TikTok / YouTube doivent se taire. */
+    private void prendreLeSon() {
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am == null) return;
+        try {
+            android.media.AudioFocusRequest r = new android.media.AudioFocusRequest.Builder(android.media.AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(new android.media.AudioAttributes.Builder()
+                            .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .setOnAudioFocusChangeListener(f -> { }).build();
+            am.requestAudioFocus(r);
+        } catch (Exception ignored) { }
+        // toujours du son après 1,5 s ? on insiste avec la touche pause
+        ui.postDelayed(() -> { if (am.isMusicActive() && !CoranLecteur.enLecture()) toucheMedia(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE); }, 1500);
+    }
+
     private void toucheMedia(int code) {
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
         if (am == null) return;
@@ -1044,7 +1061,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.41 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.42 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

@@ -89,10 +89,18 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         videoLance = false;
         cacherTete();
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        // TikTok n'écoute pas la touche « pause » : un toucher au milieu de la vidéo la met en pause
+        if (am != null && am.isMusicActive() && estVideo(pkgCourant)) {
+            ui.postDelayed(this::toucherCentre, 150);
+        }
         if (am != null) {
             am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
             am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
         }
+        ui.postDelayed(this::retourEcranArret, 600);
+    }
+
+    private void retourEcranArret() {
         Intent i = new Intent(this, MainActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         i.putExtra(MainActivity.EXTRA_ARRET, true);
