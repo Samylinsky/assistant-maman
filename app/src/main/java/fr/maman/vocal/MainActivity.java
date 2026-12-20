@@ -50,6 +50,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void arreterCoranLong() {
         if (!CoranLecteur.existe()) return;
         coranLongFait = true;
+        AppuiWhatsApp.vibrer(this);
         CoranLecteur.arreter();
         face.setEntendu("Coran arrêté");
         dire("C'est arrêté.", null);
@@ -175,12 +176,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             float seuil = getResources().getDisplayMetrics().density * 70;   // ~ 1,5 à 2 cm
             if (a == android.view.MotionEvent.ACTION_DOWN) {
                 doigtY = e.getY(); doigtX = e.getX(); glisseFait = false; coranLongFait = false;
-                if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 2000);
+                if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
                 return true;
             }
             if (a == android.view.MotionEvent.ACTION_MOVE) {
                 float dy = e.getY() - doigtY, dx = e.getX() - doigtX;
-                if (Math.abs(dy) > seuil * 0.6f || Math.abs(dx) > seuil * 0.6f) ui.removeCallbacks(arretCoran);
+                if (Math.abs(dy) > seuil || Math.abs(dx) > seuil) ui.removeCallbacks(arretCoran);
                 if (!glisseFait && !coranLongFait && Math.abs(dy) > seuil && Math.abs(dy) > Math.abs(dx) * 1.3f) {
                     glisseFait = true;
                     glisser(dy < 0);
@@ -1225,7 +1226,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.49 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.50 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

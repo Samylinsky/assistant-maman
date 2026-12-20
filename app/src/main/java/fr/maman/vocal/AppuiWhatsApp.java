@@ -88,6 +88,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** Appui long 2 secondes sur TikTok / YouTube : tout s'arrête, retour à l'écran normal. */
     void arreterTout() {
+        vibrer(this);
         videoLance = false;
         cacherTete();
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
@@ -107,6 +108,14 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         i.putExtra(MainActivity.EXTRA_ARRET, true);
         startActivity(i);
+    }
+
+    /** Petite vibration : elle sent que l'ordre a marché. */
+    static void vibrer(android.content.Context c) {
+        try {
+            android.os.Vibrator v = (android.os.Vibrator) c.getSystemService(VIBRATOR_SERVICE);
+            if (v != null) v.vibrate(android.os.VibrationEffect.createOneShot(300, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+        } catch (Exception ignored) { }
     }
 
     /** Pendant qu'on raccroche / décroche, la tête jaune reste cachée (sinon elle clignote). */
@@ -187,11 +196,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         switch (e.getActionMasked()) {
             case android.view.MotionEvent.ACTION_DOWN:
                 tY = e.getY(); tX = e.getX(); tDebut = SystemClock.uptimeMillis(); tGlisse = false;
-                ui.postDelayed(tAppuiLong, 2000);
+                ui.postDelayed(tAppuiLong, 1500);
                 return true;
             case android.view.MotionEvent.ACTION_MOVE: {
                 float dy = e.getY() - tY, dx = e.getX() - tX;
-                if (Math.abs(dy) > seuil * 0.6f || Math.abs(dx) > seuil * 0.6f) ui.removeCallbacks(tAppuiLong);
+                if (Math.abs(dy) > seuil || Math.abs(dx) > seuil) ui.removeCallbacks(tAppuiLong);
                 if (!tGlisse && Math.abs(dy) > seuil && Math.abs(dy) > Math.abs(dx) * 1.3f) {
                     tGlisse = true;
                     teteGlisser(dy < 0);
@@ -223,7 +232,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         // TikTok : un toucher au milieu de la vidéo = pause / reprise
         cacherTete();
-        ui.postDelayed(() -> { toucherCentre(); ui.postDelayed(this::majTete, 500); }, 150);
+        ui.postDelayed(() -> { toucherCentre(); ui.postDelayed(this::majTete, 250); }, 120);
     }
 
     private void teteGlisser(boolean versLeHaut) {
