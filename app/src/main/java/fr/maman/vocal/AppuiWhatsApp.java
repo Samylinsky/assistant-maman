@@ -249,34 +249,48 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     void decrocher() {
         appelLance = true;                         // pendant l'appel : la tête reste, toucher = raccrocher
         bloqueJusqua = SystemClock.uptimeMillis() + 3000;
-        // 1) appel téléphone normal
+        // 1) bouton « Répondre » (notification WhatsApp, ou écran d'appel) : marche pour WhatsApp et souvent pour la SIM
+        if (cliquerRepondre()) {
+            info("décroché (bouton Répondre)");
+            ui.postDelayed(() -> { if (sonne()) accepterTelephone(); }, 1200);
+            return;
+        }
+        // 2) appel téléphone normal
+        accepterTelephone();
+        // 3) toujours en train de sonner : on cache la tête et on réessaie le bouton (avec glissement)
+        ui.postDelayed(() -> {
+            if (!sonne()) return;
+            cacherTete();
+            ui.postDelayed(() -> {
+                AccessibilityNodeInfo bt = trouverDansFenetres(MOTS_DECROCHER);
+                if (bt != null) { cliquerNoeud(bt); ui.postDelayed(() -> { if (sonne()) glisserDepuis(bt); }, 800); info("décroché (2e essai)"); }
+                else info("bouton décrocher introuvable");
+                ui.postDelayed(this::majTete, 1500);
+            }, 200);
+        }, 1200);
+    }
+
+    private boolean cliquerRepondre() {
+        AccessibilityNodeInfo bt = trouverDansFenetres(MOTS_DECROCHER);
+        if (bt == null) return false;
+        return cliquerNoeud(bt);
+    }
+
+    private boolean cliquerNoeud(AccessibilityNodeInfo b) {
+        AccessibilityNodeInfo c = b;
+        while (c != null && !c.isClickable()) c = c.getParent();
+        if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+        toucherNoeud(b);
+        return true;
+    }
+
+    private void accepterTelephone() {
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26 && permis(android.Manifest.permission.ANSWER_PHONE_CALLS)) {
-                android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
-                boolean telSonne = permis(android.Manifest.permission.READ_PHONE_STATE) && tm != null
-                        && tm.getCallState() == android.telephony.TelephonyManager.CALL_STATE_RINGING;
-                if (telSonne) {
-                    android.telecom.TelecomManager tc = (android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE);
-                    if (tc != null) { tc.acceptRingingCall(); info("décroché (téléphone)"); return; }
-                }
+                android.telecom.TelecomManager tc = (android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE);
+                if (tc != null) { tc.acceptRingingCall(); info("décroché (téléphone)"); }
             }
         } catch (Exception ignored) { }
-        // 2) WhatsApp (ou autre) : bouton « Répondre » / « Accepter »
-        cacherTete();
-        ui.postDelayed(() -> {
-            AccessibilityNodeInfo b = trouverDansFenetres(MOTS_DECROCHER);
-            if (b != null) {
-                AccessibilityNodeInfo c = b;
-                while (c != null && !c.isClickable()) c = c.getParent();
-                if (c == null || !c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) toucherNoeud(b);
-                // WhatsApp : il faut parfois glisser le bouton vers le haut
-                ui.postDelayed(() -> { if (!enAppel()) glisserDepuis(b); }, 900);
-                info("décroché (bouton)");
-            } else {
-                info("bouton décrocher introuvable");
-            }
-            ui.postDelayed(this::majTete, 1500);
-        }, 200);
     }
 
     private void glisserDepuis(AccessibilityNodeInfo b) {
