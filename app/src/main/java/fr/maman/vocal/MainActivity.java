@@ -435,6 +435,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         try { if (tts != null) tts.stop(); } catch (Exception ignored) { }
     }
 
+    private boolean enArabe() { return !"fr".equals(getSharedPreferences("voix", MODE_PRIVATE).getString("langue", "ar")); }
+
+    /** Ajoute la phrase n dans la langue choisie (arabe OU français). */
+    private void ph(java.util.List<Object> l, int n) { l.add(enArabe() ? ar(n) : fr(n)); }
+
     private int ar(int n) { return getResources().getIdentifier(String.format(Locale.ROOT, "voix_ar_%02d", n), "raw", getPackageName()); }
     private int fr(int n) { return getResources().getIdentifier(String.format(Locale.ROOT, "voix_fr_%02d", n), "raw", getPackageName()); }
 
@@ -442,29 +447,29 @@ public class MainActivity extends Activity implements SensorEventListener {
     private java.util.List<Object> voixEnregistree(String t) {
         java.util.List<Object> l = new ArrayList<>();
         java.util.regex.Matcher m;
-        if (t.startsWith("Bonjour. Touchez l'écran")) { l.add(ar(1)); l.add(fr(1)); return l; }
-        if (t.equals("C'est arrêté.")) { l.add(ar(2)); l.add(fr(2)); return l; }
-        if (t.startsWith("Je n'ai pas compris")) { l.add(ar(3)); l.add(fr(3)); return l; }
-        if (t.startsWith("Je n'ai pas entendu")) { l.add(ar(4)); l.add(fr(4)); return l; }
-        if (t.equals("D'accord.")) { l.add(ar(5)); l.add(fr(5)); return l; }
+        if (t.startsWith("Bonjour. Touchez l'écran")) { ph(l, 1); return l; }
+        if (t.equals("C'est arrêté.")) { ph(l, 2); return l; }
+        if (t.startsWith("Je n'ai pas compris")) { ph(l, 3); return l; }
+        if (t.startsWith("Je n'ai pas entendu")) { ph(l, 4); return l; }
+        if (t.equals("D'accord.")) { ph(l, 5); return l; }
         if ((m = java.util.regex.Pattern.compile("^J'appelle (.+) sur WhatsApp\\.$").matcher(t)).find()) {
             String nom = m.group(1);
-            l.add(ar(7)); l.add("@" + nom); l.add(fr(7)); l.add("@" + nom); return l;
+            ph(l, 7); l.add("@" + nom); return l;
         }
         if ((m = java.util.regex.Pattern.compile("^J'appelle (.+)\\.$").matcher(t)).find()) {
             String nom = m.group(1);
-            l.add(ar(6)); l.add("@" + nom); l.add(fr(6)); l.add("@" + nom); return l;
+            ph(l, 6); l.add("@" + nom); return l;
         }
-        if (t.equals("J'ouvre TikTok.")) { l.add(ar(8)); l.add(fr(8)); return l; }
-        if (t.equals("J'ouvre YouTube.")) { l.add(ar(9)); l.add(fr(9)); return l; }
+        if (t.equals("J'ouvre TikTok.")) { ph(l, 8); return l; }
+        if (t.equals("J'ouvre YouTube.")) { ph(l, 9); return l; }
         if ((m = java.util.regex.Pattern.compile("^Je cherche (.+) sur (.+)\\.$").matcher(t)).find()) {
-            l.add(ar(10)); l.add(fr(10)); l.add("@" + m.group(1)); return l;
+            ph(l, 10); l.add("@" + m.group(1)); return l;
         }
-        if (t.startsWith("Sourate ")) { l.add(ar(11)); l.add(fr(11)); l.add("@" + t); return l; }
-        if (t.equals("Coran arrêté.")) { l.add(ar(12)); l.add(fr(12)); return l; }
-        if (t.startsWith("Je ne trouve pas")) { l.add(ar(13)); l.add(fr(13)); return l; }
-        if (t.startsWith("Pas de connexion internet") || t.startsWith("La récitation ne se charge pas")) { l.add(ar(14)); l.add(fr(14)); return l; }
-        if (t.equals("L'appel n'a pas marché.") || t.startsWith("WhatsApp n'a pas pu lancer l'appel")) { l.add(ar(15)); l.add(fr(15)); return l; }
+        if (t.startsWith("Sourate ")) { ph(l, 11); l.add("@" + t); return l; }
+        if (t.equals("Coran arrêté.")) { ph(l, 12); return l; }
+        if (t.startsWith("Je ne trouve pas")) { ph(l, 13); return l; }
+        if (t.startsWith("Pas de connexion internet") || t.startsWith("La récitation ne se charge pas")) { ph(l, 14); return l; }
+        if (t.equals("L'appel n'a pas marché.") || t.startsWith("WhatsApp n'a pas pu lancer l'appel")) { ph(l, 15); return l; }
         return null;
     }
 
@@ -691,6 +696,21 @@ public class MainActivity extends Activity implements SensorEventListener {
      */
     private boolean traiter(String phrase, boolean dernierEssai) {
         String t = norm(phrase);
+
+        // Changer la langue de Ghalia : « Arabe » ou « Français »
+        String court = t.trim();
+        if (court.matches("(en |parle |parle en |langue )?(arabe|arab|arabic|arbi|l arabe)")) {
+            getSharedPreferences("voix", MODE_PRIVATE).edit().putString("langue", "ar").apply();
+            face.setEntendu("Langue : arabe");
+            dire("D'accord.", null);
+            return true;
+        }
+        if (court.matches("(en |parle |parle en |langue )?(francais|france|fransais|le francais)")) {
+            getSharedPreferences("voix", MODE_PRIVATE).edit().putString("langue", "fr").apply();
+            face.setEntendu("Langue : français");
+            dire("D'accord.", null);
+            return true;
+        }
 
         if (contientMot(t, "aide")) {
             dire("Dites : appel, puis le prénom. Ou : WhatsApp, puis le prénom. "
@@ -1216,7 +1236,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.45 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.46 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
