@@ -165,7 +165,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 });
         face.setOnTouchListener((v, e) -> gestes.onTouchEvent(e));
         CoranLecteur.surErreur = () -> ui.post(() -> {
-            face.setEntendu("Coran : chargement impossible");
+            face.setEntendu("Coran : chargement impossible (" + CoranLecteur.derniereErreur + ")");
             dire("La récitation ne se charge pas. Vérifiez internet.", null);
         });
 
@@ -347,7 +347,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         apresParole.clear();
-        CoranLecteur.baisser(true);
+        if (CoranLecteur.enLecture()) CoranLecteur.pause();   // le micro ne doit pas entendre la récitation
         dire("Oui ?", this::ecouter);
     }
 
@@ -845,34 +845,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
-    /**
-     * « Coran » : ouvre l'appli Yaqin. Ensuite tout se fait dans Yaqin
-     * (pouce haut / bas = sourate suivante / précédente, toucher = pause).
-     * Si la récitation ne démarre pas toute seule, on envoie « lecture ».
-     */
+    /** « Coran » : récitation intégrée (Maher Al Meaqli), façon TikTok avec le pouce. */
     private void lireSourate(int n) {
-        String pkg = null;
-        for (Appli a : applis) if (ressemble(a.cle.trim(), "yaqin") >= 0.8 || a.cle.contains("yaqin")) { pkg = a.pkg; break; }
-        if (pkg == null) { dire("L'appli Yaqin n'est pas installée.", null); return; }
-        Lecteur.pkgPrefere = pkg;
-        final Intent lance = getPackageManager().getLaunchIntentForPackage(pkg);
-        if (lance == null) { dire("L'appli Yaqin ne s'ouvre pas.", null); return; }
-        face.setEntendu("Coran → Yaqin");
-        coranYaqin = true;
-        dire("J'ouvre le Coran.", () -> {
-            lance.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(lance);
-            ui.postDelayed(() -> {
-                android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-                if (!Lecteur.joue(this)) Lecteur.lecture(this);
-            }, 3000);
-            // Yaqin continue en fond : on revient sur la tête jaune pour les gestes
-            ui.postDelayed(() -> {
-                Intent moi = new Intent(this, MainActivity.class);
-                moi.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-                startActivity(moi);
-            }, 5000);
-        });
+        coranYaqin = false;
+        face.setEntendu("Coran → sourate " + n + " " + CoranLecteur.nom(n));
+        getSharedPreferences("coran", MODE_PRIVATE).edit().putInt("sourate", n).apply();
+        CoranLecteur.arreter();
+        dire("Sourate " + CoranLecteur.nom(n) + ".", () -> CoranLecteur.jouer(this, n));
     }
 
     /** Vrai quand « Coran » a été lancé (Yaqin en fond, commandé par les gestes). */
@@ -880,6 +859,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Met le Coran en pause avant un appel, TikTok, YouTube… */
     private void pauseCoran() {
+        if (CoranLecteur.existe()) CoranLecteur.pause();
         if (!coranYaqin) return;
         Lecteur.pause(this);
         coranYaqin = false;
@@ -976,7 +956,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.26 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.27 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

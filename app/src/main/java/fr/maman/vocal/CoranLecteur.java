@@ -11,7 +11,7 @@ import android.media.MediaPlayer;
  */
 public class CoranLecteur {
 
-    private static final String URL = "https://cdn.islamic.network/quran/audio-surah/128/ar.alafasy/%d.mp3";
+    private static final String URL = "https://cdn.mp3quran.net/audio/maher-muaiqly/r1/%03d.mp3";   // Maher Al Meaqli (mp3quran)
 
     /** Noms des 114 sourates (index 1 à 114), avec d'autres façons de les dire après « | ». */
     static final String[] SOURATES = {"",
@@ -44,6 +44,7 @@ public class CoranLecteur {
     private static Context ctx;
     /** Appelé si la sourate ne peut pas se charger (pas d'internet…). */
     static Runnable surErreur = null;
+    static String derniereErreur = "";
 
     static boolean existe() { return lecteur != null; }
 
@@ -76,12 +77,14 @@ public class CoranLecteur {
             lecteur.setOnPreparedListener(MediaPlayer::start);
             lecteur.setOnCompletionListener(mp -> { if (sourate < 114) jouer(ctx, sourate + 1); });
             lecteur.setOnErrorListener((mp, what, extra) -> {
+                derniereErreur = "erreur " + what + "/" + extra;
                 arreter();
                 if (surErreur != null) surErreur.run();
                 return true;
             });
             lecteur.prepareAsync();
         } catch (Exception e) {
+            derniereErreur = e.getClass().getSimpleName();
             arreter();
             if (surErreur != null) surErreur.run();
         }

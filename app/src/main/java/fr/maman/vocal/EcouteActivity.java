@@ -31,7 +31,8 @@ public class EcouteActivity extends Activity {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
-        if (Lecteur.joue(this)) Lecteur.pause(this);   // le micro ne doit pas entendre la récitation
+        if (CoranLecteur.enLecture()) CoranLecteur.pause();
+        else if (Lecteur.joue(this)) Lecteur.pause(this);   // le micro ne doit pas entendre la récitation
         tts = new TextToSpeech(this, st -> {
             if (st == TextToSpeech.SUCCESS) {
                 tts.setLanguage(Locale.FRANCE);
@@ -88,7 +89,7 @@ public class EcouteActivity extends Activity {
         final AppuiWhatsApp s = AppuiWhatsApp.instance;
         if (t.contains(" stop ") || t.contains(" arrete ") || t.contains(" silence ")) {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-            Lecteur.pause(this);
+            if (CoranLecteur.existe()) CoranLecteur.arreter(); else Lecteur.pause(this);
             terminer();
             return;
         }
