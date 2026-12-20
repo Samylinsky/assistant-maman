@@ -87,6 +87,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     };
 
     private boolean doitMontrerTete() {
+        if (secours) return false;
         if (MainActivity.visible) return false;           // notre écran a déjà sa tête jaune
         if (appelLance && enAppel()) return true;
         if (sonne()) return true;
@@ -264,7 +265,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             ui.postDelayed(() -> {
                 AccessibilityNodeInfo bt = trouverDansFenetres(MOTS_DECROCHER);
                 if (bt != null) { cliquerNoeud(bt); ui.postDelayed(() -> { if (sonne()) glisserDepuis(bt); }, 800); info("décroché (2e essai)"); }
-                else info("bouton décrocher introuvable");
+                else { info("bouton décrocher introuvable"); }
+                ui.postDelayed(() -> { if (sonne()) { secours = true; cacherTete(); } }, 2500);
                 ui.postDelayed(this::majTete, 1500);
             }, 200);
         }, 1200);
@@ -314,25 +316,41 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private static final String[] MOTS_RACCROCHER = {"raccrocher", "raccroche", "mettre fin", "fin de l appel",
             "terminer l appel", "terminer", "fin d appel", "end call", "hang up", "fin"};
 
+    /** Sécurité : si on n'arrive pas à raccrocher, la tête jaune s'en va pour tout le reste de l'appel. */
+    static volatile boolean secours = false;
+
     void raccrocher() {
         info("raccrocher…");
-        // 1) appel normal : le téléphone sait raccrocher directement
+        // 1) bouton rouge « Raccrocher » (WhatsApp, notification, écran d'appel)
+        boolean bouton = cliquerRaccrocher();
+        // 2) appel normal : le téléphone sait raccrocher directement
         if (android.os.Build.VERSION.SDK_INT >= 28
                 && checkSelfPermission(android.Manifest.permission.ANSWER_PHONE_CALLS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
             try {
                 android.telecom.TelecomManager tm = (android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE);
-                if (tm != null && tm.endCall()) { info("raccroché (téléphone)"); return; }
+                if (tm != null) tm.endCall();
             } catch (Exception ignored) { }
         }
-        // 2) WhatsApp (ou autre) : appuyer sur le bouton rouge « raccrocher »
-        if (cliquerRaccrocher()) { info("raccroché (bouton)"); return; }
-        cacherTete();
-        // les boutons sont parfois cachés : on touche l'écran pour les faire apparaître, puis on réessaie
-        DisplayMetrics m = getResources().getDisplayMetrics();
-        Path p = new Path();
-        p.moveTo(m.widthPixels / 2f, m.heightPixels * 0.4f);
-        geste(p, 60);
-        ui.postDelayed(() -> { if (!cliquerRaccrocher()) info("bouton raccrocher introuvable"); else info("raccroché (bouton)"); }, 700);
+        // 3) on vérifie : toujours en appel ? on cache la tête, on fait apparaître les boutons et on réessaie
+        ui.postDelayed(() -> {
+            if (!enAppel()) { info("raccroché" + (bouton ? " (bouton)" : " (téléphone)")); return; }
+            cacherTete();
+            DisplayMetrics m = getResources().getDisplayMetrics();
+            Path p = new Path();
+            p.moveTo(m.widthPixels / 2f, m.heightPixels * 0.4f);
+            geste(p, 60);
+            ui.postDelayed(() -> {
+                cliquerRaccrocher();
+                ui.postDelayed(() -> {
+                    if (enAppel()) {
+                        // ça n'a pas marché : on ne bloque JAMAIS le téléphone, la tête jaune part
+                        secours = true;
+                        cacherTete();
+                        info("raccrocher impossible : la tête jaune s'enlève");
+                    } else info("raccroché (2e essai)");
+                }, 1200);
+            }, 700);
+        }, 1500);
     }
 
     private boolean cliquerRaccrocher() {
@@ -376,6 +394,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             boolean maintenant = enAppel();
             if (etaitEnAppel && !maintenant) {
                 appelLance = false;
+                secours = false;
                 cacherTete();
                 ui.postDelayed(() -> {
                     if (enAppel()) return;
@@ -385,6 +404,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 }, 1500);
             }
             etaitEnAppel = maintenant;
+            if (secours && !maintenant && !sonne()) secours = false;
             verifierPremierPlan();
             majTete();
             ui.postDelayed(this, 800);
