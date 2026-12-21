@@ -225,15 +225,16 @@ public class MainActivity extends Activity implements SensorEventListener {
             arreterChaines();
             dire("C'est arrêté.", null);
         };
-        AppuiWhatsApp.dzEchec = () -> {
+        AppuiWhatsApp.dzEchec = () -> chainePanne(Chaines.courante(), "pas trouvée dans DZ TV");
+        AppuiWhatsApp.dzJoue = () -> { if (modeChaines) verifierSon(Chaines.courante(), 15000); };
+        AppuiWhatsApp.dzParti = () -> {                               // on a quitté DZ TV soi-même : tout s'arrête
             if (!modeChaines) return;
-            annoncerEtJouer(Chaines.courante() + sensChaine);   // chaîne introuvable : la suivante
+            modeChaines = false;
+            jetonChaine++;
+            Chaines.arreter();
+            arreterYoutube();
         };
-        Chaines.surEchec = nom -> {
-            if (!modeChaines) return;
-            face.setEntendu("Chaîne en panne : " + Chaines.derniereErreur);
-            annoncerEtJouer(Chaines.courante() + sensChaine);     // on passe à la suivante sans rien dire
-        };
+        Chaines.surEchec = nom -> chainePanne(Chaines.courante(), Chaines.derniereErreur);
         Chaines.surRienNeMarche = () -> {
             if (!modeChaines) return;
             face.setEntendu("Aucune chaîne ne marche : " + Chaines.derniereErreur);
@@ -559,6 +560,35 @@ public class MainActivity extends Activity implements SensorEventListener {
     private android.webkit.WebView yt;
     private int sensChaine = 1, chainesSautees = 0;
     private String dzPkgCache = null;
+    private int jetonChaine = 0, pannesDeSuite = 0;
+
+    /** Vérifie, un peu après le lancement, qu'il y a bien du son. Sinon la chaîne est enlevée. */
+    private void verifierSon(final int k, long apres) {
+        final int jeton = jetonChaine;
+        ui.postDelayed(() -> {
+            if (!modeChaines || jeton != jetonChaine) return;
+            boolean son = false;
+            try { son = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); } catch (Exception ignored) { }
+            if (son) { pannesDeSuite = 0; face.setEntendu("✓ " + Chaines.LISTE[k].nom); }
+            else chainePanne(k, "pas de son");
+        }, apres);
+    }
+
+    /** Cette chaîne ne marche pas : on l'enlève du paquet et on passe à la suivante, sans rien dire. */
+    private void chainePanne(int k, String raison) {
+        if (!modeChaines) return;
+        jetonChaine++;
+        if (!Chaines.internet(this)) { sansInternet(); return; }   // pas la faute de la chaîne : on ne l'enlève pas
+        Chaines.mettreEnPanne(this, k, raison);
+        face.setEntendu("✗ " + Chaines.LISTE[k].nom + " enlevée : " + raison);
+        if (++pannesDeSuite >= 3) {                                   // trop de pannes : on s'arrête, pas de boucle
+            pannesDeSuite = 0;
+            arreterChaines();
+            dire("La télé ne marche pas pour le moment.", null);
+            return;
+        }
+        annoncerEtJouer(k + sensChaine);
+    }
 
     /** L'appli DZ TV installée (trouvée par son nom). */
     private String dzPkg() {
@@ -609,13 +639,20 @@ public class MainActivity extends Activity implements SensorEventListener {
         modeChaines = true;
         sensChaine = 1;
         chainesSautees = 0;
+        pannesDeSuite = 0;
         annoncerEtJouer(i);
     }
 
     /** Dit le nom de la chaîne puis la met (le nom n'est pas mélangé au son de la chaîne). */
     private void annoncerEtJouer(int i) {
         final int n = Chaines.LISTE.length;
-        final int k = ((i % n) + n) % n;
+        jetonChaine++;
+        final int k = Chaines.prochaineQuiMarche(this, i, sensChaine);
+        if (k < 0) {
+            arreterChaines();
+            dire("Aucune chaîne ne marche pour le moment.", null);
+            return;
+        }
         final Chaines.Chaine c = Chaines.LISTE[k];
         Chaines.arreter();
         arreterYoutube();
@@ -627,7 +664,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (++chainesSautees < n) { annoncerEtJouer(k + sensChaine); return; }
                 chainesSautees = 0;
                 arreterChaines();
-                dire("Les chaînes ne marchent pas pour le moment.", null);
+                dire("La télé ne marche pas pour le moment.", null);
                 return;
             }
             chainesSautees = 0;
@@ -640,13 +677,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         face.setEntendu("Chaîne → " + c.nom + (c.type == 'Y' ? " (YouTube)" : "") + "  (" + (k + 1) + "/" + n + ")");
         dire(c.nom + ".", () -> {
             if (!modeChaines) return;
-            if (c.type == 'Y') jouerYoutube(c.adresses[0]);
-            else Chaines.jouer(this, k);
+            if (c.type == 'Y') { jouerYoutube(c.adresses[0]); verifierSon(k, 15000); }
+            else { Chaines.jouer(this, k); verifierSon(k, 15000); }
         });
     }
 
     private void arreterChaines() {
         modeChaines = false;
+        jetonChaine++;
         Chaines.arreter();
         arreterYoutube();
         AppuiWhatsApp sv = AppuiWhatsApp.instance;
@@ -937,6 +975,20 @@ public class MainActivity extends Activity implements SensorEventListener {
         // ---- Télécharger le Coran (pour qu'il marche sans internet) ----
         if ((t.contains(" telecharg") || t.contains(" enregistre")) && (t.contains(" coran") || t.contains(" quran") || t.contains(" koran"))) {
             telechargerCoran();
+            return true;
+        }
+
+        // ---- Pour le fils : bilan des chaînes enlevées, et les remettre ----
+        if ((contientMot(t, "bilan") || t.contains(" enlevee")) && (t.contains(" chaine") || t.contains(" tele") || t.contains(" radio"))) {
+            String b = Chaines.bilan(this);
+            face.setEntendu(b);
+            int nb = Chaines.nbEnPanne(this);
+            dire(nb == 0 ? "Toutes les chaînes marchent." : nb + " chaînes enlevées. La liste est écrite à l'écran.", null);
+            return true;
+        }
+        if (contientMot(t, "remettre") && (t.contains(" chaine") || t.contains(" tele") || t.contains(" radio"))) {
+            Chaines.toutRemettre(this);
+            dire("Toutes les chaînes sont remises.", null);
             return true;
         }
 
@@ -1661,7 +1713,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.65 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.66 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

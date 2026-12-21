@@ -58,6 +58,24 @@ class Chaines {
             new Chaine('D', "El Watania", new String[]{"watania"}, "alwatania"),
     };
 
+    // ---- Chaînes en panne : enlevées du paquet, pour que tout reste fluide ----
+    private static android.content.SharedPreferences pref(Context c) { return c.getSharedPreferences("chaines_panne", Context.MODE_PRIVATE); }
+    static boolean enPanne(Context c, int i) { return pref(c).contains("p" + norm(i)); }
+    static void mettreEnPanne(Context c, int i, String raison) { pref(c).edit().putString("p" + norm(i), raison).apply(); }
+    static void toutRemettre(Context c) { pref(c).edit().clear().apply(); }
+    static int nbEnPanne(Context c) { int n = 0; for (int i = 0; i < LISTE.length; i++) if (enPanne(c, i)) n++; return n; }
+    static String bilan(Context c) {
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < LISTE.length; i++)
+            if (enPanne(c, i)) b.append("✗ ").append(LISTE[i].nom).append(" : ").append(pref(c).getString("p" + i, "")).append('\n');
+        return b.length() == 0 ? "Toutes les chaînes marchent." : b.toString().trim();
+    }
+    /** La prochaine chaîne qui marche, en partant de i (i compris) dans le sens donné. -1 si aucune. */
+    static int prochaineQuiMarche(Context c, int i, int sens) {
+        for (int k = 0; k < LISTE.length; k++) { int j = norm(i + k * sens); if (!enPanne(c, j)) return j; }
+        return -1;
+    }
+
     /** Retient la chaîne courante (pour le pouce et la prochaine fois). */
     static void choisir(Context c, int i) {
         index = norm(i);

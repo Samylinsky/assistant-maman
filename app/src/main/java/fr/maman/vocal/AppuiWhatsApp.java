@@ -845,6 +845,27 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private android.view.View dzCouche = null;
 
     boolean dzActif() { return dzPkg != null; }
+    /** Appelé quand la chaîne a été trouvée et lancée dans DZ TV. */
+    static Runnable dzJoue = null;
+    /** Appelé quand on a quitté DZ TV soi-même (bouton rond, pages, autre appli). */
+    static Runnable dzParti = null;
+    private int dzGen = 0;
+
+    /** On a quitté DZ TV : tout s'arrête, rien ne revient. */
+    private void dzAbandon(String pourquoi) {
+        if (dzPkg == null) return;
+        dzGen++;
+        dzEtapeN = 0;
+        dzPkg = null;
+        enleverDzCouche();
+        info("DZ TV quitté (" + pourquoi + ") : télé arrêtée");
+        if (dzParti != null) ui.post(dzParti);
+    }
+
+    /** L'appli devant est-elle « à nous » (notre appli, barre du haut, clavier) ? */
+    private boolean neutre(String p) {
+        return p.equals(getPackageName()) || p.equals("com.android.systemui") || p.contains("inputmethod") || p.contains("honeyboard");
+    }
 
     void dzJouer(String pkg, String bouton) {
         boolean dejaDedans = dzPkg != null && pkgDevant(pkg);
@@ -855,12 +876,19 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         dzDebut = SystemClock.uptimeMillis();
         dzJusqua = dzDebut + 30000;
         dzRetours = 0; dzScroll = 0; dzRelance = 0;
+        final int gen = ++dzGen;                              // l'ancienne recherche s'arrête
         if (dejaDedans) {
             performGlobalAction(GLOBAL_ACTION_BACK);          // on quitte le lecteur : retour à la liste des chaînes
         } else {
             dzOuvrir();
         }
-        for (long d = 1200; d <= 30000; d += 900) ui.postDelayed(this::dzEtape, d);
+        ui.postDelayed(() -> dzBoucle(gen), 1200);
+    }
+
+    private void dzBoucle(int gen) {
+        if (gen != dzGen || dzEtapeN == 0 || dzPkg == null) return;
+        dzEtape();
+        if (gen == dzGen && dzEtapeN != 0 && dzPkg != null) ui.postDelayed(() -> dzBoucle(gen), 900);
     }
 
     private void dzOuvrir() {
@@ -882,6 +910,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         long now = SystemClock.uptimeMillis();
         if (now > dzJusqua) {
             dzEtapeN = 0;
+            dzGen++;
             info("DZ TV : chaîne « " + dzCible + " » pas trouvée");
             if (dzEchec != null) ui.post(dzEchec);
             return;
@@ -890,20 +919,33 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (r == null) return;
         String p = r.getPackageName() == null ? "" : r.getPackageName().toString();
         if (!p.equals(dzPkg)) {
-            // Pas (encore) dans DZ TV : publicité ouverte ailleurs, ou DZ TV fermé par « retour » → on le rouvre
-            if (now - dzDebut > 4000 && now - dzDernierRetour > 3500 && dzRelance < 3) {
-                dzRelance++;
-                dzDernierRetour = now;
-                dzOuvrir();
+            if (p.equals(getPackageName())) {
+                // Encore sur notre appli : DZ TV n'a pas démarré → on le relance (2 fois au plus)
+                if (now - dzDebut > 5000 && now - dzDernierRetour > 4000 && dzRelance < 2) {
+                    dzRelance++;
+                    dzDernierRetour = now;
+                    dzOuvrir();
+                }
+                return;
             }
+            if (neutre(p)) return;                            // barre du haut, clavier : on attend
+            if ((p.contains("vending") || p.contains("browser") || p.contains("chrome")) && dzRetours < 2) {
+                dzRetours++;                                  // publicité qui ouvre le Play Store ou internet → retour
+                dzDernierRetour = now;
+                performGlobalAction(GLOBAL_ACTION_BACK);
+                return;
+            }
+            dzAbandon("autre appli : " + p);                  // on est parti soi-même : on ne rouvre JAMAIS
             return;
         }
         AccessibilityNodeInfo n = dzTexte(r, dzCible);
         if (n != null) {
             cliquerNoeud(n);
             dzEtapeN = 0;
+            dzGen++;
             info("DZ TV → " + dzCible);
             ui.postDelayed(this::mettreDzCouche, 1500);
+            if (dzJoue != null) ui.post(dzJoue);
             return;
         }
         AccessibilityNodeInfo play = dzTexte(r, "PLAY TV");
@@ -918,8 +960,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             }
             return;
         }
+        // Page vide (la liste charge) : on attend, on n'appuie pas sur « retour »
+        if (!aDuTexte(r)) return;
         // Ni « PLAY TV », ni la liste : sûrement une publicité → « retour » (2 fois au plus)
-        if (now - dzDebut > 3500 && now - dzDernierRetour > 3000 && dzRetours < 2) {
+        if (now - dzDebut > 6000 && now - dzDernierRetour > 3000 && dzRetours < 2) {
             dzRetours++;
             dzDernierRetour = now;
             performGlobalAction(GLOBAL_ACTION_BACK);
@@ -939,6 +983,14 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (c != null) return c;
         }
         return null;
+    }
+
+    private boolean aDuTexte(AccessibilityNodeInfo n) {
+        if (n == null) return false;
+        CharSequence t = n.getText();
+        if (t != null && t.toString().trim().length() > 0 && !"DZ TV".equalsIgnoreCase(t.toString().trim())) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (aDuTexte(n.getChild(i))) return true;
+        return false;
     }
 
     private boolean contientMot(AccessibilityNodeInfo n, String mot) {
@@ -963,6 +1015,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     void dzQuitter() {
         if (dzPkg == null) return;
         dzEtapeN = 0;
+        dzGen++;
         enleverDzCouche();
         boolean devant = pkgDevant(dzPkg);
         dzPkg = null;
@@ -1545,6 +1598,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (!p.equals("com.android.systemui") && !p.equals(getPackageName())) pkgCourant = p;
             if (estVideo(p)) dernierVideo = p;
             majTete();
+            // Chaîne DZ TV en cours et on part ailleurs (bouton rond, pages, autre appli) : la télé s'arrête
+            if (dzPkg != null && dzEtapeN == 0 && !p.equals(dzPkg) && !neutre(p)) dzAbandon("autre appli : " + p);
             if (couche != null && coranPkg != null && !p.equals(coranPkg) && !p.equals(getPackageName())
                     && !p.equals("com.android.systemui")) {
                 enleverCouche();          // on a quitté Al Quran : la couche s'en va
