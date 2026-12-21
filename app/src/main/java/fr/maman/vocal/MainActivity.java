@@ -215,9 +215,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
             return true;
         });
-        if (!getSharedPreferences("chaines", MODE_PRIVATE).getBoolean("remis170", false)) {
+        if (!getSharedPreferences("chaines", MODE_PRIVATE).getBoolean("remis172", false)) {
             Chaines.toutRemettre(this);                  // la liste a changé : on repart propre
-            getSharedPreferences("chaines", MODE_PRIVATE).edit().putBoolean("remis170", true).apply();
+            getSharedPreferences("chaines", MODE_PRIVATE).edit().putBoolean("remis172", true).apply();
         }
         AppuiWhatsApp.dzGlisse = sens -> {
             if (!modeChaines) return;
@@ -1814,7 +1814,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.71 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.72 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

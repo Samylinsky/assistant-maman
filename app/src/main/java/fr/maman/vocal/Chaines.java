@@ -33,17 +33,10 @@ class Chaines {
     private static final String[] RIEN = {};
 
     /** Le grand paquet : maman glisse le pouce, sans retenir les noms. Pour ajouter une chaîne : une ligne de plus. */
+    // Télé (DZ TV, YouTube) enlevée à la demande du fils : pas fluide, trop de pubs. On garde les radios Coran qui marchent bien.
     static final Chaine[] LISTE = {
-            new Chaine('T', "La Mecque", new String[]{"mecque", "mekka", "makka", "makkah", "kaaba"}, "UCos52azQNBgW63_9uDJoPDA"),
-            new Chaine('T', "Médine", new String[]{"medine", "madina", "medina", "madinah", "nabawi"}, "UCROKYPep-UuODNwyipe6JMw"),
             new Chaine('A', "Radio Coran, Maher Al Mouaïqli", new String[]{"maher", "mouaiqli", "muaiqly"}, "https://backup.qurango.net/radio/maher"),
             new Chaine('A', "Radio Coran, plusieurs récitants", new String[]{"recitants", "mix", "melange"}, "https://backup.qurango.net/radio/mix"),
-            new Chaine('T', "Ennahar", new String[]{"ennahar", "nahar", "hanar"}, "@ennahartvonline"),
-            new Chaine('T', "Echorouk News", new String[]{"echorouk news", "chorouk news"}, "UCI1x-9TX2eCgrBzZGJLeyNQ"),
-            new Chaine('T', "Echorouk", new String[]{"echorouk", "chorouk"}, "UCd9ox6D3VbhNp3kJNTxQzCQ"),
-            new Chaine('T', "El Bilad", new String[]{"bilad"}, "UCJ2HfXlSB9ZkfNqeqLRlndQ"),
-            new Chaine('T', "El Hayat", new String[]{"hayat"}, "UCfOU7pvD66X5yVTNIbOhILw"),
-            new Chaine('T', "Samira télé", new String[]{"samira"}, "UC7juqGpIJG7yAQugsXAoYUQ"),
     };
 
     // ---- Chaînes en panne : enlevées du paquet, pour que tout reste fluide ----
