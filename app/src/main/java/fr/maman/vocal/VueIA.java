@@ -40,11 +40,14 @@ class VueIA {
     interface Reponse { void fini(String texte, String erreur); }
 
     /** Modèles essayés dans l'ordre (des noms « latest » : ils suivent les nouvelles versions de Google). */
-    private static final String[] MODELES = {"gemini-flash-latest", "gemini-flash-lite-latest"};
+    private static final String[] MODELES = {"gemini-flash-lite-latest", "gemini-flash-latest"};
+
+    /** Temps de chaque étape, pour le texte gris (photo, envoi + réponse). */
+    static volatile String temps = "";
 
     static final String CONSIGNE_FR =
             "Tu aides une femme aveugle à se repérer chez elle. Cette photo vient de son téléphone, tenu devant elle. "
-          + "Réponds en français très simple, en 3 phrases courtes au maximum. Pas de liste, pas de symboles, pas de markdown. "
+          + "Réponds en français très simple, en 2 phrases courtes au maximum. Pas de liste, pas de symboles, pas de markdown. "
           + "D'abord un danger s'il y en a : objet par terre, marche, porte ouverte, coin de meuble, eau, fil. "
           + "Dis où sont les choses avec : devant vous, à gauche, à droite, et la distance en pas. "
           + "Dis s'il y a une porte et où, et si le chemin est libre devant. "
@@ -53,7 +56,7 @@ class VueIA {
 
     static final String CONSIGNE_AR =
             "Tu aides une femme aveugle à se repérer chez elle. Cette photo vient de son téléphone, tenu devant elle. "
-          + "Réponds en arabe algérien simple (darja), écrit en lettres arabes, en 3 phrases courtes au maximum. "
+          + "Réponds en arabe algérien simple (darja), écrit en lettres arabes, en 2 phrases courtes au maximum. "
           + "Pas de liste, pas de symboles, pas de markdown. "
           + "D'abord un danger s'il y en a : objet par terre, marche, porte ouverte, coin de meuble, eau, fil. "
           + "Dis où sont les choses avec : devant, à gauche, à droite, et la distance en pas. "
@@ -63,14 +66,23 @@ class VueIA {
 
     static void decrire(Context ctx, String cle, boolean arabe, Reponse cb) {
         Handler main = new Handler(Looper.getMainLooper());
+        final long t0 = android.os.SystemClock.uptimeMillis();
+        temps = "";
         prendrePhoto(ctx, (jpeg, err) -> {
+            final long t1 = android.os.SystemClock.uptimeMillis();
+            temps = "photo " + sec(t1 - t0);
             if (jpeg == null) { main.post(() -> cb.fini(null, "camera:" + err)); return; }
             new Thread(() -> {
                 String[] res = demander(cle, jpeg, arabe ? CONSIGNE_AR : CONSIGNE_FR);
+                temps = "photo " + sec(t1 - t0) + " · IA " + sec(android.os.SystemClock.uptimeMillis() - t1)
+                        + " · " + (jpeg.length / 1024) + " Ko" + (modeleUtilise.isEmpty() ? "" : " · " + modeleUtilise);
                 main.post(() -> cb.fini(res[0], res[1]));
             }).start();
         });
     }
+
+    private static String sec(long ms) { return (ms / 100) / 10.0 + " s"; }
+    private static volatile String modeleUtilise = "";
 
     // ------------------------------------------------------------------ photo (Camera2, sans écran)
 
@@ -150,7 +162,7 @@ class VueIA {
                                                     c.set(CaptureRequest.JPEG_QUALITY, (byte) 85);
                                                     s.capture(c.build(), null, h);
                                                 } catch (Exception e) { terminer.accept(null, "capture " + e.getMessage()); }
-                                            }, 1200);   // le temps que la lumière se règle
+                                            }, 800);    // le temps que la lumière se règle
                                         } catch (Exception e) { terminer.accept(null, "apercu " + e.getMessage()); }
                                     }
                                     @Override public void onConfigureFailed(CameraCaptureSession s) { terminer.accept(null, "session"); }
@@ -183,13 +195,13 @@ class VueIA {
         try {
             Bitmap b = BitmapFactory.decodeByteArray(jpeg, 0, jpeg.length);
             if (b == null) return jpeg;
-            float k = 1024f / Math.max(b.getWidth(), b.getHeight());
+            float k = 768f / Math.max(b.getWidth(), b.getHeight());
             Matrix m = new Matrix();
             if (k < 1f) m.postScale(k, k);
             m.postRotate(rotation);
             Bitmap r = Bitmap.createBitmap(b, 0, 0, b.getWidth(), b.getHeight(), m, true);
             ByteArrayOutputStream o = new ByteArrayOutputStream();
-            r.compress(Bitmap.CompressFormat.JPEG, 80, o);
+            r.compress(Bitmap.CompressFormat.JPEG, 75, o);
             return o.toByteArray();
         } catch (Throwable t) { return jpeg; }
     }
@@ -212,7 +224,7 @@ class VueIA {
                     JSONObject corps = new JSONObject().put("contents", new JSONArray().put(
                             new JSONObject().put("role", "user").put("parts", new JSONArray().put(image).put(texte))));
                     if (rapide) corps.put("generationConfig", new JSONObject()
-                            .put("thinkingConfig", new JSONObject().put("thinkingLevel", "low")));
+                            .put("thinkingConfig", new JSONObject().put("thinkingLevel", "minimal")));
 
                     c = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/"
                             + modele + ":generateContent").openConnection();
@@ -246,6 +258,7 @@ class VueIA {
                     }
                     String t = sb.toString().replaceAll("[*#_`>]", " ").replaceAll("\\s+", " ").trim();
                     if (t.isEmpty()) { derniere = "vide"; continue; }
+                    modeleUtilise = modele.replace("gemini-", "") + (rapide ? "" : " (normal)");
                     return new String[]{t, null};
                 } catch (java.net.UnknownHostException e) {
                     return new String[]{null, "internet: adresse Google introuvable"};
