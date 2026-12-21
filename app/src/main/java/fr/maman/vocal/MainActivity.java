@@ -214,8 +214,23 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
             return true;
         });
+        Chaines.surEchec = nom -> {
+            if (!modeChaines) return;
+            face.setEntendu("Chaîne en panne : " + Chaines.derniereErreur);
+            dire(nom + " ne marche pas. Je passe à la suivante.", () -> {
+                if (modeChaines) annoncerEtJouer(Chaines.courante() + 1);
+            });
+        };
+        Chaines.surRienNeMarche = () -> {
+            if (!modeChaines) return;
+            face.setEntendu("Aucune chaîne ne marche : " + Chaines.derniereErreur);
+            if (!Chaines.internet(this)) { sansInternet(); return; }
+            arreterChaines();
+            dire("Les chaînes ne marchent pas pour le moment. Réessayez plus tard.", null);
+        };
         CoranLecteur.surErreur = () -> ui.post(() -> {
             face.setEntendu("Coran : chargement impossible (" + CoranLecteur.derniereErreur + ")");
+            if (!Chaines.internet(this)) { sansInternet(); return; }
             dire("La récitation ne se charge pas. Vérifiez internet.", null);
         });
 
@@ -524,9 +539,61 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     // ---------------------------------------------------------------- écoute (reconnaissance vocale)
 
+    // ---------------------------------------------------------------- radio / télé (Chaines)
+
+    private boolean modeChaines = false;
+
+    private void ouvrirChaine(int i) {
+        if (live != null && live.actif()) live.arreter("cache");
+        pauseCoran();
+        if (CoranLecteur.existe()) CoranLecteur.arreter();
+        Chaines.arreter();
+        if (!Chaines.internet(this)) { sansInternet(); return; }
+        modeChaines = true;
+        annoncerEtJouer(i);
+    }
+
+    /** Dit le nom de la chaîne puis la met (le nom n'est pas mélangé au son de la chaîne). */
+    private void annoncerEtJouer(int i) {
+        final int k = ((i % Chaines.LISTE.length) + Chaines.LISTE.length) % Chaines.LISTE.length;
+        face.setEntendu("Chaîne → " + Chaines.nom(k) + "  (" + (k + 1) + "/" + Chaines.LISTE.length + ")");
+        dire(Chaines.nom(k) + ".", () -> { if (modeChaines) Chaines.jouer(this, k); });
+    }
+
+    private void arreterChaines() {
+        modeChaines = false;
+        Chaines.arreter();
+    }
+
+    /** Pas d'internet : le Coran enregistré dans le téléphone, s'il y en a. */
+    private void sansInternet() {
+        arreterChaines();
+        int n = CoranLecteur.premiereLocale(this, CoranLecteur.derniere(this));
+        if (n > 0) {
+            face.setEntendu("Pas d'internet → Coran enregistré (" + CoranLecteur.nbLocales(this) + " sourates)");
+            dire("Pas d'internet. Je mets le Coran enregistré.", () -> CoranLecteur.jouer(this, n));
+        } else {
+            face.setEntendu("Pas d'internet · aucun Coran enregistré (dites : télécharger le Coran, avec le wifi)");
+            dire("Pas d'internet. Les chaînes ne marchent pas sans internet.", null);
+        }
+    }
+
+    private void telechargerCoran() {
+        int deja = CoranLecteur.nbLocales(this);
+        if (deja >= 114) { dire("Le Coran est déjà dans le téléphone.", null); return; }
+        if (!CoranLecteur.wifi(this)) { dire("Il faut le wifi pour télécharger le Coran.", null); return; }
+        dire("Je télécharge le Coran avec le wifi. Ça peut prendre une heure.", null);
+        CoranLecteur.telecharger(this, etat -> face.setEntendu("Téléchargement du Coran : " + etat));
+    }
+
     /** Pouce vers le haut = sourate suivante, vers le bas = précédente. */
     private void glisser(boolean versLeHaut) {
         if (ecoute) return;
+        if (modeChaines) {
+            Chaines.arreter();
+            annoncerEtJouer(Chaines.courante() + (versLeHaut ? 1 : -1));
+            return;
+        }
         if (coranYaqin) {
             if (!Lecteur.accesNotifs(this)) { ouvrirReglageNotifs(); return; }
             if (versLeHaut) Lecteur.suivante(this); else Lecteur.precedente(this);
@@ -555,6 +622,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (live != null && live.actif()) { live.arreter(null); return; }
         AppuiWhatsApp sv = AppuiWhatsApp.instance;     // ça sonne : toucher = décrocher
         if (sv != null && sv.sonne()) { sv.decrocher(); return; }
+        if (!ecoute && modeChaines) {              // radio / télé : toucher = arrêter
+            arreterChaines();
+            dire("C'est arrêté.", null);
+            return;
+        }
         if (!ecoute && coranYaqin) {               // Coran (Yaqin) : toucher = pause / reprise
             Lecteur.pauseOuLecture(this);
             return;
@@ -767,6 +839,26 @@ public class MainActivity extends Activity implements SensorEventListener {
             String d = new java.text.SimpleDateFormat("EEEE d MMMM yyyy", Locale.FRANCE).format(new java.util.Date());
             dire("Nous sommes le " + d + ".", null);
             return true;
+        }
+
+        // ---- Télécharger le Coran (pour qu'il marche sans internet) ----
+        if ((t.contains(" telecharg") || t.contains(" enregistre")) && (t.contains(" coran") || t.contains(" quran") || t.contains(" koran"))) {
+            telechargerCoran();
+            return true;
+        }
+
+        // ---- Radio et télévision (pour maman c'est pareil : on écoute le son) ----
+        {
+            boolean motChaine = contientMot(t, "radio") || contientMot(t, "radyo") || contientMot(t, "tele") || contientMot(t, "television")
+                    || contientMot(t, "tv") || contientMot(t, "tele") || contientMot(t, "chaine") || contientMot(t, "chaines")
+                    || contientMot(t, "tilifizion") || contientMot(t, "telfaza") || contientMot(t, "tlfaza");
+            int ch = Chaines.chercher(t);
+            boolean appel = t.contains(" appel") || t.contains(" whatsapp") || t.contains(" telephone") || t.contains(" message");
+            boolean lieuSaint = (ch == 0 || ch == 1) && !appel;    // La Mecque, Médine : pas besoin de dire « télé »
+            if (motChaine || lieuSaint) {
+                ouvrirChaine(ch >= 0 ? ch : Chaines.derniere(this));
+                return true;
+            }
         }
 
         // ---- Coran ----
@@ -1453,7 +1545,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.62 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.63 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

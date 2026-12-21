@@ -73,9 +73,17 @@ public class CoranLecteur {
                 .setUsage(AudioAttributes.USAGE_MEDIA)
                 .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());
         try {
-            lecteur.setDataSource(String.format(java.util.Locale.ROOT, URL, n));
+            java.io.File local = fichier(ctx, n);
+            if (local != null && local.length() > 0) lecteur.setDataSource(local.getAbsolutePath());   // sans internet
+            else lecteur.setDataSource(String.format(java.util.Locale.ROOT, URL, n));
             lecteur.setOnPreparedListener(MediaPlayer::start);
-            lecteur.setOnCompletionListener(mp -> { if (sourate < 114) jouer(ctx, sourate + 1); });
+            lecteur.setOnCompletionListener(mp -> {
+                if (sourate >= 114) return;
+                // Sans internet : la prochaine sourate enregistrée
+                int s2 = sourate + 1;
+                if (!enLigne(ctx)) { s2 = premiereLocale(ctx, sourate + 1); if (s2 <= 0) return; }
+                jouer(ctx, s2);
+            });
             lecteur.setOnErrorListener((mp, what, extra) -> {
                 derniereErreur = "erreur " + what + "/" + extra;
                 arreter();
@@ -111,6 +119,78 @@ public class CoranLecteur {
     }
 
     static int sourateCourante() { return sourate; }
+
+    // ------------------------------------------------------------------ Coran enregistré (sans internet)
+
+    static java.io.File fichier(Context c, int n) {
+        java.io.File d = c.getExternalFilesDir("coran");
+        return d == null ? null : new java.io.File(d, String.format(java.util.Locale.ROOT, "%03d.mp3", n));
+    }
+
+    static int nbLocales(Context c) {
+        int k = 0;
+        for (int n = 1; n <= 114; n++) { java.io.File f = fichier(c, n); if (f != null && f.length() > 0) k++; }
+        return k;
+    }
+
+    /** La première sourate enregistrée à partir de n (en recommençant au début). 0 s'il n'y en a aucune. */
+    static int premiereLocale(Context c, int n) {
+        for (int i = 0; i < 114; i++) {
+            int s = ((n - 1 + i) % 114) + 1;
+            java.io.File f = fichier(c, s);
+            if (f != null && f.length() > 0) return s;
+        }
+        return 0;
+    }
+
+    static boolean enLigne(Context c) { return Chaines.internet(c); }
+
+    /** Wifi (ou réseau non facturé) : pour ne pas vider le forfait 4G. */
+    static boolean wifi(Context c) {
+        try {
+            android.net.ConnectivityManager cm = (android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE);
+            return Chaines.internet(c) && !cm.isActiveNetworkMetered();
+        } catch (Exception e) { return false; }
+    }
+
+    private static volatile boolean telechargement = false;
+
+    /** Télécharge les sourates qui manquent, une par une, seulement en wifi. On peut relancer : il reprend où il en était. */
+    static void telecharger(Context c, java.util.function.Consumer<String> etat) {
+        if (telechargement) return;
+        telechargement = true;
+        final Context app = c.getApplicationContext();
+        final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+        new Thread(() -> {
+            String fin = "terminé";
+            try {
+                for (int n = 1; n <= 114; n++) {
+                    java.io.File f = fichier(app, n);
+                    if (f == null) { fin = "pas de stockage"; break; }
+                    if (f.length() > 0) continue;
+                    if (!wifi(app)) { fin = "arrêté (plus de wifi) — redites : télécharger le Coran"; break; }
+                    java.io.File part = new java.io.File(f.getPath() + ".part");
+                    java.net.HttpURLConnection h = (java.net.HttpURLConnection)
+                            new java.net.URL(String.format(java.util.Locale.ROOT, URL, n)).openConnection();
+                    h.setConnectTimeout(15000);
+                    h.setReadTimeout(30000);
+                    try (java.io.InputStream in = h.getInputStream(); java.io.OutputStream out = new java.io.FileOutputStream(part)) {
+                        byte[] b = new byte[65536];
+                        int k;
+                        while ((k = in.read(b)) > 0) out.write(b, 0, k);
+                    } finally { h.disconnect(); }
+                    if (!part.renameTo(f)) { part.delete(); fin = "erreur d'écriture"; break; }
+                    final int fait = nbLocales(app);
+                    ui.post(() -> etat.accept(fait + " / 114 sourates"));
+                }
+            } catch (Exception e) {
+                fin = "interrompu (" + e.getClass().getSimpleName() + ") — redites : télécharger le Coran";
+            }
+            telechargement = false;
+            final String f2 = fin + " · " + nbLocales(app) + " / 114 sourates";
+            ui.post(() -> etat.accept(f2));
+        }, "telechargementCoran").start();
+    }
 
     /** Trouve la sourate dans ce qui a été dit : un numéro (« 36 ») ou un nom (« yassine »). 0 si rien. */
     static int chercher(String dit) {
