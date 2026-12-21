@@ -215,9 +215,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
             return true;
         });
-        if (!getSharedPreferences("chaines", MODE_PRIVATE).getBoolean("remis169", false)) {
+        if (!getSharedPreferences("chaines", MODE_PRIVATE).getBoolean("remis170", false)) {
             Chaines.toutRemettre(this);                  // la liste a changé : on repart propre
-            getSharedPreferences("chaines", MODE_PRIVATE).edit().putBoolean("remis169", true).apply();
+            getSharedPreferences("chaines", MODE_PRIVATE).edit().putBoolean("remis170", true).apply();
         }
         AppuiWhatsApp.dzGlisse = sens -> {
             if (!modeChaines) return;
@@ -591,6 +591,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             boolean son = false;
             try { son = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); } catch (Exception ignored) { }
             if (son) { pannesDeSuite = 0; face.setEntendu("✓ " + Chaines.LISTE[k].nom); return; }
+            if (Chaines.LISTE[k].type == 'T' && essai < 9) {
+                if (essai == 0) { verifierSon(k, 8000, 1); return; }   // le direct peut être un peu lent à démarrer
+                secoursBrave(k); return;
+            }
             AppuiWhatsApp sv = AppuiWhatsApp.instance;
             if (Chaines.LISTE[k].type == 'D' && sv != null) {
                 if (sv.dzNonVientDEtreClique()) {          // « NON » n'a pas suffi : la prochaine fois « OUI »
@@ -635,7 +639,19 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     /** Direct YouTube officiel, lecteur caché : seulement le son. */
-    private void jouerYoutube(String chaineId) {
+    private String sansPubJs = null;
+
+    /** Hôtes et adresses de pub bloqués (comme Brave). */
+    private static boolean estPub(android.net.Uri u) {
+        String h = u.getHost() == null ? "" : u.getHost();
+        String p = u.getPath() == null ? "" : u.getPath();
+        return h.contains("doubleclick.net") || h.contains("googlesyndication") || h.contains("googleadservices")
+                || h.contains("google-analytics") || h.startsWith("ad.") || p.startsWith("/pagead/")
+                || p.startsWith("/api/stats/ads") || p.contains("/get_midroll") || p.startsWith("/ptracking");
+    }
+
+    /** Direct YouTube officiel joué DANS notre appli (lecteur caché), sans pub, son seulement. */
+    private void jouerYoutube(String adresse) {
         try {
             if (yt == null) {
                 yt = new android.webkit.WebView(this);
@@ -643,17 +659,54 @@ public class MainActivity extends Activity implements SensorEventListener {
                 ws.setJavaScriptEnabled(true);
                 ws.setDomStorageEnabled(true);
                 ws.setMediaPlaybackRequiresUserGesture(false);
-                yt.setWebViewClient(new android.webkit.WebViewClient());
+                ws.setUserAgentString(ws.getUserAgentString().replace("; wv", ""));
+                android.webkit.CookieManager cm = android.webkit.CookieManager.getInstance();
+                cm.setAcceptCookie(true);
+                cm.setCookie("https://www.youtube.com", "SOCS=CAI; domain=.youtube.com; path=/");   // cookies refusés : pas de page « Avant de continuer »
+                cm.setCookie("https://m.youtube.com", "SOCS=CAI; domain=.youtube.com; path=/");
+                try (java.io.InputStream in = getAssets().open("sanspub.js")) {
+                    java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
+                    byte[] b = new byte[4096]; int n;
+                    while ((n = in.read(b)) > 0) o.write(b, 0, n);
+                    sansPubJs = o.toString("UTF-8");
+                }
+                if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
+                    java.util.Set<String> regles = new java.util.HashSet<>();
+                    regles.add("https://*.youtube.com");
+                    androidx.webkit.WebViewCompat.addDocumentStartJavaScript(yt, sansPubJs, regles);
+                }
+                yt.setWebViewClient(new android.webkit.WebViewClient() {
+                    @Override public android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
+                        if (estPub(r.getUrl())) return new android.webkit.WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+                        return null;
+                    }
+                    @Override public void onPageFinished(android.webkit.WebView v, String url) {
+                        if (sansPubJs != null) v.evaluateJavascript(sansPubJs, null);   // au cas où le script du début n'a pas pu se mettre
+                    }
+                });
                 yt.setAlpha(0.01f);
-                cadreRacine.addView(yt, new android.widget.FrameLayout.LayoutParams(8, 8));
+                cadreRacine.addView(yt, new android.widget.FrameLayout.LayoutParams(360, 240));
             }
             yt.onResume();
-            java.util.Map<String, String> h = new java.util.HashMap<>();
-            h.put("Referer", "https://www.youtube.com/");
-            yt.loadUrl("https://www.youtube.com/embed/live_stream?channel=" + chaineId + "&autoplay=1&playsinline=1&controls=0", h);
+            String url = adresse.startsWith("@") ? "https://m.youtube.com/" + adresse + "/live"
+                                                 : "https://m.youtube.com/channel/" + adresse + "/live";
+            yt.loadUrl(url);
         } catch (Exception e) {
             face.setEntendu("YouTube : " + e.getClass().getSimpleName());
         }
+    }
+
+    /** Pas de son dans notre lecteur : on essaie Brave (sans pub), puis on abandonne la chaîne. */
+    private void secoursBrave(final int k) {
+        final Chaines.Chaine c = Chaines.LISTE[k];
+        final AppuiWhatsApp sv = AppuiWhatsApp.instance;
+        if (sv == null || !sv.appInstallee(AppuiWhatsApp.BRAVE)) { chainePanne(k, "pas de son (lecteur sans pub)"); return; }
+        arreterYoutube();
+        face.setEntendu("Chaîne → " + c.nom + " (Brave, secours)");
+        String url = c.adresses[0].startsWith("@") ? "https://m.youtube.com/" + c.adresses[0] + "/live"
+                                                   : "https://m.youtube.com/channel/" + c.adresses[0] + "/live";
+        sv.appJouer(AppuiWhatsApp.BRAVE, url);
+        verifierSon(k, 15000, 9);           // 9 = dernier essai : sinon la chaîne est enlevée
     }
 
     private void arreterYoutube() {
@@ -704,19 +757,11 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         chainesSautees = 0;
-        if (c.type == 'T' && sv != null && sv.youtubeInstalle()) {      // direct officiel dans l'appli YouTube
-            face.setEntendu("Chaîne → " + c.nom + " (YouTube)  (" + (k + 1) + "/" + n + ")");
-            dire(c.nom + ".", () -> { if (modeChaines) { sv.ytJouer(c.adresses[0]); verifierSon(k, 18000); } });
-            return;
-        }
-        if (sv != null && sv.dzActif()) sv.dzQuitter();
-        face.setEntendu("Chaîne → " + c.nom + (c.type == 'T' ? " (YouTube)" : "") + "  (" + (k + 1) + "/" + n + ")");
+        if (sv != null && sv.dzActif()) sv.dzQuitter();       // Brave ou une autre appli devant : retour à la dame
+        face.setEntendu("Chaîne → " + c.nom + (c.type == 'T' ? " (YouTube sans pub)" : "") + "  (" + (k + 1) + "/" + n + ")");
         dire(c.nom + ".", () -> {
             if (!modeChaines) return;
-            if (c.type == 'T') {
-                if (c.adresses[0].startsWith("@")) { chainePanne(k, "pas d'appli YouTube"); return; }
-                jouerYoutube(c.adresses[0]); verifierSon(k, 15000);
-            }
+            if (c.type == 'T') { jouerYoutube(c.adresses[0]); verifierSon(k, 15000); }
             else { Chaines.jouer(this, k); verifierSon(k, 15000); }
         });
     }
@@ -1752,7 +1797,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.69 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.70 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

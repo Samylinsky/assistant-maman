@@ -862,6 +862,26 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     static Runnable dzPub = null;
     static final String YT = "com.google.android.youtube";
 
+    static final String BRAVE = "com.brave.browser";
+    boolean appInstallee(String p) { try { return getPackageManager().getLaunchIntentForPackage(p) != null; } catch (Exception e) { return false; } }
+
+    /** Ouvre une adresse dans une appli (Brave), avec la vitre invisible pour le pouce. */
+    void appJouer(String pkg, String url) {
+        enleverDzCouche();
+        dzPkg = pkg;
+        dzCible = null;
+        dzEtapeN = 0;
+        dzGrace = SystemClock.uptimeMillis() + 6000;
+        final int gen = ++dzGen;
+        try {
+            Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+            i.setPackage(pkg);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) { info(pkg + " : " + e.getClass().getSimpleName()); }
+        ui.postDelayed(() -> { if (gen == dzGen && pkg.equals(dzPkg)) { mettreDzCouche(); dzGarde(gen); } }, 2500);
+    }
+
     boolean youtubeInstalle() { try { return getPackageManager().getLaunchIntentForPackage(YT) != null; } catch (Exception e) { return false; } }
 
     /** Direct officiel dans l'appli YouTube, avec la vitre invisible pour le pouce. */
@@ -1042,8 +1062,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private void dzGarde(int gen) {
         if (gen != dzGen || dzPkg == null || dzCouche == null) return;
         AccessibilityNodeInfo r = getRootInActiveWindow();
-        if (YT.equals(dzPkg)) {                             // YouTube : on passe la pub dès que c'est possible
-            if (r != null && r.getPackageName() != null && YT.contentEquals(r.getPackageName())) {
+        if (YT.equals(dzPkg) || BRAVE.equals(dzPkg)) {      // YouTube / Brave : on passe la pub dès que c'est possible
+            if (r != null && r.getPackageName() != null && dzPkg.contentEquals(r.getPackageName())) {
                 AccessibilityNodeInfo b = dzFermerPub(r);
                 if (b != null) { cliquerNoeud(b); info("YouTube : pub passée"); }
             }

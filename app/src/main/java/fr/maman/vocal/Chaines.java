@@ -36,26 +36,14 @@ class Chaines {
     static final Chaine[] LISTE = {
             new Chaine('T', "La Mecque", new String[]{"mecque", "mekka", "makka", "makkah", "kaaba"}, "UCos52azQNBgW63_9uDJoPDA"),
             new Chaine('T', "Médine", new String[]{"medine", "madina", "medina", "madinah", "nabawi"}, "UCROKYPep-UuODNwyipe6JMw"),
-            new Chaine('D', "Coran, télé algérienne", new String[]{"dawla5", "coran algerie", "algerienne coran"}, "Dawla5"),
             new Chaine('A', "Radio Coran, Maher Al Mouaïqli", new String[]{"maher", "mouaiqli", "muaiqly"}, "https://backup.qurango.net/radio/maher"),
             new Chaine('A', "Radio Coran, plusieurs récitants", new String[]{"recitants", "mix", "melange"}, "https://backup.qurango.net/radio/mix"),
-            new Chaine('D', "Télé algérienne", new String[]{"dawla1", "nationale", "terrestre"}, "Dawla1"),
-            new Chaine('D', "Canal Algérie", new String[]{"dawla2", "canal"}, "Dawla2"),
-            new Chaine('D', "A3", new String[]{"dawla3"}, "Dawla3"),
-            new Chaine('D', "Tamazight", new String[]{"dawla4", "tamazight"}, "Dawla4"),
-            new Chaine('D', "Télé algérienne 6", new String[]{"dawla6"}, "Dawla6"),
-            new Chaine('D', "AL 24", new String[]{"al24", "alg24"}, "ALG24"),
             new Chaine('T', "Ennahar", new String[]{"ennahar", "nahar", "hanar"}, "@ennahartvonline"),
-            new Chaine('D', "El Fadjr", new String[]{"fadjr", "fajr"}, "alfadjrtv"),
-            new Chaine('D', "Berbère télé", new String[]{"berbere"}, "berberetv"),
             new Chaine('T', "Echorouk News", new String[]{"echorouk news", "chorouk news"}, "UCI1x-9TX2eCgrBzZGJLeyNQ"),
             new Chaine('T', "Echorouk", new String[]{"echorouk", "chorouk"}, "UCd9ox6D3VbhNp3kJNTxQzCQ"),
-            new Chaine('D', "El Bahia", new String[]{"bahia"}, "elbahiatv"),
             new Chaine('T', "El Bilad", new String[]{"bilad"}, "UCJ2HfXlSB9ZkfNqeqLRlndQ"),
             new Chaine('T', "El Hayat", new String[]{"hayat"}, "UCfOU7pvD66X5yVTNIbOhILw"),
-            new Chaine('D', "El Heddaf", new String[]{"heddaf", "hadaf"}, "elheddaftv"),
             new Chaine('T', "Samira télé", new String[]{"samira"}, "UC7juqGpIJG7yAQugsXAoYUQ"),
-            new Chaine('D', "El Watania", new String[]{"watania"}, "alwatania"),
     };
 
     // ---- Chaînes en panne : enlevées du paquet, pour que tout reste fluide ----
