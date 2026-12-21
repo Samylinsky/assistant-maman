@@ -7,6 +7,7 @@ Commandes :
 - « Appel Sabrina » ou « Sabrina » : appel téléphonique direct
 - « WhatsApp Sabrina » : appel WhatsApp direct
 - « TikTok », « YouTube », ou le nom de n'importe quelle appli installée : l'appli s'ouvre
+- « Regarde » (ou « Chouf ») : Gemini s'ouvre avec la caméra et dit ce qu'il y a autour
 - « Quelle heure », « Quel jour », « Aide »
 - Toucher pendant l'écoute : annuler
 

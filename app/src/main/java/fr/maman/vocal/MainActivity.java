@@ -708,6 +708,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     + "Pour chercher, dites : TikTok, puis ce que vous voulez voir. "
                     + "Pendant une vidéo, gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. "
                     + "Pour le Coran, dites : Coran, ou Coran puis le nom de la sourate. Pendant le Coran, touchez l'écran pour pause, touchez encore pour reprendre. Dites stop pour arrêter. "
+                    + "Pour que la caméra vous dise ce qu'il y a autour, dites : regarde. "
                     + "Vous pouvez aussi demander l'heure.", null);
             return true;
         }
@@ -788,6 +789,14 @@ public class MainActivity extends Activity implements SensorEventListener {
                 dire("Je n'ai pas trouvé cette sourate. Dites par exemple : Coran Yassine.", null);
                 return true;
             }
+        }
+
+        // ---- Regarde : la caméra de Gemini décrit ce qu'il y a autour ----
+        if (contientMot(t, "regarde") || contientMot(t, "regarder") || contientMot(t, "regardes")
+                || contientMot(t, "chouf") || contientMot(t, "chouff") || contientMot(t, "choufi") || contientMot(t, "chof")
+                || contientMot(t, "camera") || contientMot(t, "gemini") || contientMot(t, "jemini")
+                || t.contains(" ou je suis ") || t.contains(" qu est ce que je vois ")) {
+            return ouvrirGemini();
         }
 
         boolean whatsapp = false;
@@ -1204,6 +1213,27 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
     }
 
+    /** « Regarde » : ouvre Gemini Live avec la caméra (le service appuie sur Live puis Caméra). */
+    private boolean ouvrirGemini() {
+        final String pkg = "com.google.android.apps.bard";
+        final Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
+        if (i == null) {
+            dire("Gemini n'est pas installé.", null);
+            return true;
+        }
+        pauseCoran();
+        face.setEntendu("Regarde → Gemini caméra");
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        dire("D'accord.", () -> {
+            try {
+                startActivity(i);
+                AppuiWhatsApp sv = AppuiWhatsApp.instance;
+                if (sv != null) sv.lancerGeminiCamera();
+            } catch (Exception e) { dire("Je n'arrive pas à ouvrir Gemini.", null); }
+        });
+        return true;
+    }
+
     private boolean ouvrirAppli(String pkg, String nom) {
         final Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
         if (i == null) {
@@ -1226,7 +1256,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.52 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.53 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

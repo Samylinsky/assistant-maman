@@ -909,6 +909,62 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }, 5000);
     }
 
+    // --- « Regarde » : dans Gemini, appuyer sur « Live » puis sur « Caméra » ---
+    private static final String GEMINI = "com.google.android.apps.bard";
+    private volatile int gmEtape = 0;          // 0 rien, 1 bouton Live, 2 bouton Caméra
+    private volatile long gmJusqua = 0;
+
+    void lancerGeminiCamera() {
+        gmEtape = 1;
+        gmJusqua = SystemClock.uptimeMillis() + 15000;
+        ui.postDelayed(this::etapeGemini, 1500);
+        ui.postDelayed(this::etapeGemini, 3500);
+        ui.postDelayed(this::etapeGemini, 6000);
+        ui.postDelayed(this::etapeGemini, 9000);
+    }
+
+    private void etapeGemini() {
+        if (gmEtape == 0 || SystemClock.uptimeMillis() > gmJusqua) { gmEtape = 0; return; }
+        AccessibilityNodeInfo r = getRootInActiveWindow();
+        if (r == null || r.getPackageName() == null) return;
+        String p = r.getPackageName().toString();
+        if (!p.equals(GEMINI) && !p.equals("com.google.android.googlequicksearchbox")) return;
+        if (gmEtape == 1) {
+            if (boutonContient(r, new String[]{"live"})) {
+                gmEtape = 2;
+                info("Gemini Live ✓");
+            } else if (boutonContient(r, new String[]{"camera"})) {   // déjà dans Live
+                gmEtape = 0;
+                info("caméra ✓");
+            }
+        } else if (gmEtape == 2) {
+            if (boutonContient(r, new String[]{"camera", "video", "appareil photo"})) {
+                gmEtape = 0;
+                info("caméra ✓");
+            }
+        }
+    }
+
+    /** Appuie sur un bouton (icône) dont la description contient un des mots, sauf « arrêter / désactiver ». */
+    private boolean boutonContient(AccessibilityNodeInfo n, String[] mots) {
+        if (n == null) return false;
+        CharSequence d = n.getContentDescription();
+        if (d != null) {
+            String t = MainActivity.norm(d.toString());
+            boolean interdit = t.contains("desactiv") || t.contains("arret") || t.contains(" off ") || t.contains("turn off")
+                    || t.contains("stop") || t.contains("fermer") || t.contains("close") || t.contains("quitter") || t.contains(" end ")
+                    || t.contains("terminer") || t.contains("couper") || t.contains("partage d ecran") || t.contains("screen");
+            if (!interdit) for (String m : mots) if (t.contains(" " + m)) {
+                AccessibilityNodeInfo c = n;
+                while (c != null && !c.isClickable()) c = c.getParent();
+                if (c != null && c.isEnabled() && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return true;
+                break;
+            }
+        }
+        for (int i = 0; i < n.getChildCount(); i++) if (boutonContient(n.getChild(i), mots)) return true;
+        return false;
+    }
+
     // --- recherche dans l'appli TikTok : loupe -> texte -> Rechercher -> 1re vidéo ---
     private volatile int tkEtape = 0;          // 0 rien, 1 loupe, 2 texte, 3 bouton Rechercher
     private volatile long tkJusqua = 0;
@@ -1177,6 +1233,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                     && !p.equals("com.android.systemui")) {
                 enleverCouche();          // on a quitté Al Quran : la couche s'en va
             }
+        }
+        if (gmEtape > 0 && SystemClock.uptimeMillis() < gmJusqua && e.getPackageName() != null
+                && (GEMINI.contentEquals(e.getPackageName()) || "com.google.android.googlequicksearchbox".contentEquals(e.getPackageName()))) {
+            etapeGemini();
+            return;
         }
         if (tkEtape > 0 && SystemClock.uptimeMillis() < tkJusqua
                 && e.getPackageName() != null && tkPkg != null && tkPkg.contentEquals(e.getPackageName())) {
