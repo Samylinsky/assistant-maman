@@ -177,6 +177,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
         face = new FaceView(this);
         android.widget.FrameLayout cadre = new android.widget.FrameLayout(this);
+        cadreRacine = cadre;
         video = new VisageVideo(this);
         cadre.addView(video);
         face.setSansVisage(true);
@@ -214,12 +215,24 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
             return true;
         });
+        AppuiWhatsApp.dzGlisse = sens -> {
+            if (!modeChaines) return;
+            sensChaine = sens;
+            annoncerEtJouer(Chaines.courante() + sens);
+        };
+        AppuiWhatsApp.dzToucher = () -> {
+            if (!modeChaines) return;
+            arreterChaines();
+            dire("C'est arrêté.", null);
+        };
+        AppuiWhatsApp.dzEchec = () -> {
+            if (!modeChaines) return;
+            annoncerEtJouer(Chaines.courante() + sensChaine);   // chaîne introuvable : la suivante
+        };
         Chaines.surEchec = nom -> {
             if (!modeChaines) return;
             face.setEntendu("Chaîne en panne : " + Chaines.derniereErreur);
-            dire(nom + " ne marche pas. Je passe à la suivante.", () -> {
-                if (modeChaines) annoncerEtJouer(Chaines.courante() + 1);
-            });
+            annoncerEtJouer(Chaines.courante() + sensChaine);     // on passe à la suivante sans rien dire
         };
         Chaines.surRienNeMarche = () -> {
             if (!modeChaines) return;
@@ -542,6 +555,50 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ---------------------------------------------------------------- radio / télé (Chaines)
 
     private boolean modeChaines = false;
+    private android.widget.FrameLayout cadreRacine;
+    private android.webkit.WebView yt;
+    private int sensChaine = 1, chainesSautees = 0;
+    private String dzPkgCache = null;
+
+    /** L'appli DZ TV installée (trouvée par son nom). */
+    private String dzPkg() {
+        if (dzPkgCache != null) return dzPkgCache;
+        try {
+            Intent i = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER);
+            for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(i, 0)) {
+                String nom = norm(String.valueOf(r.loadLabel(getPackageManager()))).trim();
+                if (nom.equals("dz tv") || nom.equals("dztv")) { dzPkgCache = r.activityInfo.packageName; break; }
+            }
+        } catch (Exception ignored) { }
+        return dzPkgCache;
+    }
+
+    /** Direct YouTube officiel, lecteur caché : seulement le son. */
+    private void jouerYoutube(String chaineId) {
+        try {
+            if (yt == null) {
+                yt = new android.webkit.WebView(this);
+                android.webkit.WebSettings ws = yt.getSettings();
+                ws.setJavaScriptEnabled(true);
+                ws.setDomStorageEnabled(true);
+                ws.setMediaPlaybackRequiresUserGesture(false);
+                yt.setWebViewClient(new android.webkit.WebViewClient());
+                yt.setAlpha(0.01f);
+                cadreRacine.addView(yt, new android.widget.FrameLayout.LayoutParams(8, 8));
+            }
+            yt.onResume();
+            java.util.Map<String, String> h = new java.util.HashMap<>();
+            h.put("Referer", "https://www.youtube.com/");
+            yt.loadUrl("https://www.youtube.com/embed/live_stream?channel=" + chaineId + "&autoplay=1&playsinline=1&controls=0", h);
+        } catch (Exception e) {
+            face.setEntendu("YouTube : " + e.getClass().getSimpleName());
+        }
+    }
+
+    private void arreterYoutube() {
+        if (yt == null) return;
+        try { yt.loadUrl("about:blank"); yt.onPause(); } catch (Exception ignored) { }
+    }
 
     private void ouvrirChaine(int i) {
         if (live != null && live.actif()) live.arreter("cache");
@@ -550,19 +607,50 @@ public class MainActivity extends Activity implements SensorEventListener {
         Chaines.arreter();
         if (!Chaines.internet(this)) { sansInternet(); return; }
         modeChaines = true;
+        sensChaine = 1;
+        chainesSautees = 0;
         annoncerEtJouer(i);
     }
 
     /** Dit le nom de la chaîne puis la met (le nom n'est pas mélangé au son de la chaîne). */
     private void annoncerEtJouer(int i) {
-        final int k = ((i % Chaines.LISTE.length) + Chaines.LISTE.length) % Chaines.LISTE.length;
-        face.setEntendu("Chaîne → " + Chaines.nom(k) + "  (" + (k + 1) + "/" + Chaines.LISTE.length + ")");
-        dire(Chaines.nom(k) + ".", () -> { if (modeChaines) Chaines.jouer(this, k); });
+        final int n = Chaines.LISTE.length;
+        final int k = ((i % n) + n) % n;
+        final Chaines.Chaine c = Chaines.LISTE[k];
+        Chaines.arreter();
+        arreterYoutube();
+        Chaines.choisir(this, k);
+        final AppuiWhatsApp sv = AppuiWhatsApp.instance;
+        if (c.type == 'D') {
+            final String pkg = dzPkg();
+            if (pkg == null || sv == null) {             // DZ TV absente ou accès coupé : on saute sans rien dire
+                if (++chainesSautees < n) { annoncerEtJouer(k + sensChaine); return; }
+                chainesSautees = 0;
+                arreterChaines();
+                dire("Les chaînes ne marchent pas pour le moment.", null);
+                return;
+            }
+            chainesSautees = 0;
+            face.setEntendu("Chaîne → " + c.nom + " (DZ TV)  (" + (k + 1) + "/" + n + ")");
+            dire(c.nom + ".", () -> { if (modeChaines) sv.dzJouer(pkg, c.adresses[0]); });
+            return;
+        }
+        chainesSautees = 0;
+        if (sv != null && sv.dzActif()) sv.dzQuitter();     // on sort de DZ TV, retour à la dame
+        face.setEntendu("Chaîne → " + c.nom + (c.type == 'Y' ? " (YouTube)" : "") + "  (" + (k + 1) + "/" + n + ")");
+        dire(c.nom + ".", () -> {
+            if (!modeChaines) return;
+            if (c.type == 'Y') jouerYoutube(c.adresses[0]);
+            else Chaines.jouer(this, k);
+        });
     }
 
     private void arreterChaines() {
         modeChaines = false;
         Chaines.arreter();
+        arreterYoutube();
+        AppuiWhatsApp sv = AppuiWhatsApp.instance;
+        if (sv != null && sv.dzActif()) sv.dzQuitter();
     }
 
     /** Pas d'internet : le Coran enregistré dans le téléphone, s'il y en a. */
@@ -590,8 +678,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void glisser(boolean versLeHaut) {
         if (ecoute) return;
         if (modeChaines) {
-            Chaines.arreter();
-            annoncerEtJouer(Chaines.courante() + (versLeHaut ? 1 : -1));
+            sensChaine = versLeHaut ? 1 : -1;
+            annoncerEtJouer(Chaines.courante() + sensChaine);
             return;
         }
         if (coranYaqin) {
@@ -1545,7 +1633,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.63 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.64 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

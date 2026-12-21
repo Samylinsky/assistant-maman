@@ -21,26 +21,48 @@ import androidx.media3.exoplayer.ExoPlayer;
  */
 class Chaines {
 
+    /** A = son direct (radio), Y = direct YouTube officiel (son seulement), D = chaîne de l'appli DZ TV. */
     static final class Chaine {
+        final char type;
         final String nom;          // dit à voix haute
         final String[] mots;       // mots pour la demander (« mets la Mecque »)
-        final String[] adresses;   // flux officiels, essayés dans l'ordre
-        Chaine(String nom, String[] mots, String... adresses) { this.nom = nom; this.mots = mots; this.adresses = adresses; }
+        final String[] adresses;   // A : flux ; Y : identifiant de la chaîne YouTube ; D : texte du bouton dans DZ TV
+        Chaine(char type, String nom, String[] mots, String... adresses) { this.type = type; this.nom = nom; this.mots = mots; this.adresses = adresses; }
     }
 
-    /** La liste. Pour ajouter une chaîne : une ligne de plus ici. */
+    private static final String[] RIEN = {};
+
+    /** Le grand paquet : maman glisse le pouce, sans retenir les noms. Pour ajouter une chaîne : une ligne de plus. */
     static final Chaine[] LISTE = {
-            new Chaine("La Mecque", new String[]{"mecque", "mekka", "makka", "makkah", "kaaba"},
-                    "https://live.kwikmotion.com/saudiqurantv/saudiqurantv.smil/playlist.m3u8"),
-            new Chaine("Médine", new String[]{"medine", "madina", "medina", "madinah", "nabawi"},
-                    "https://live.kwikmotion.com/saudisunnah/saudisunnah.smil/playlist.m3u8"),
-            new Chaine("Coran, télé algérienne", new String[]{"algerie", "algerienne", "djazair", "jazair", "dzair", "eptv"},
-                    "https://cdn02.hta.dz/abr_htatv/TV_5/playlist.m3u8"),
-            new Chaine("Radio Coran, Maher Al Mouaïqli", new String[]{"maher", "mouaiqli", "muaiqly"},
-                    "https://backup.qurango.net/radio/maher"),
-            new Chaine("Radio Coran, plusieurs récitants", new String[]{"recitants", "mix", "melange"},
-                    "https://backup.qurango.net/radio/mix"),
+            new Chaine('Y', "La Mecque", new String[]{"mecque", "mekka", "makka", "makkah", "kaaba"}, "UCos52azQNBgW63_9uDJoPDA"),
+            new Chaine('Y', "Médine", new String[]{"medine", "madina", "medina", "madinah", "nabawi"}, "UCROKYPep-UuODNwyipe6JMw"),
+            new Chaine('D', "Coran, télé algérienne", new String[]{"dawla5", "coran algerie", "algerienne coran"}, "Dawla5"),
+            new Chaine('A', "Radio Coran, Maher Al Mouaïqli", new String[]{"maher", "mouaiqli", "muaiqly"}, "https://backup.qurango.net/radio/maher"),
+            new Chaine('A', "Radio Coran, plusieurs récitants", new String[]{"recitants", "mix", "melange"}, "https://backup.qurango.net/radio/mix"),
+            new Chaine('D', "Télé algérienne", new String[]{"dawla1", "nationale", "terrestre"}, "Dawla1"),
+            new Chaine('D', "Canal Algérie", new String[]{"dawla2", "canal"}, "Dawla2"),
+            new Chaine('D', "A3", new String[]{"dawla3"}, "Dawla3"),
+            new Chaine('D', "Tamazight", new String[]{"dawla4", "tamazight"}, "Dawla4"),
+            new Chaine('D', "Télé algérienne 6", new String[]{"dawla6"}, "Dawla6"),
+            new Chaine('D', "AL 24", new String[]{"al24", "alg24"}, "ALG24"),
+            new Chaine('D', "Ennahar", new String[]{"ennahar", "nahar", "hanar"}, "Hanar"),
+            new Chaine('D', "El Fadjr", new String[]{"fadjr", "fajr"}, "alfadjrtv"),
+            new Chaine('D', "Berbère télé", new String[]{"berbere"}, "berberetv"),
+            new Chaine('D', "Echorouk News", new String[]{"echorouk news", "chorouk news"}, "echorouknews"),
+            new Chaine('D', "Echorouk", new String[]{"echorouk", "chorouk"}, "echorouktv"),
+            new Chaine('D', "El Bahia", new String[]{"bahia"}, "elbahiatv"),
+            new Chaine('D', "El Bilad", new String[]{"bilad"}, "elbiladtv"),
+            new Chaine('D', "El Hayat", new String[]{"hayat"}, "elhayat"),
+            new Chaine('D', "El Heddaf", new String[]{"heddaf", "hadaf"}, "elheddaftv"),
+            new Chaine('D', "Samira télé", new String[]{"samira"}, "samiratv"),
+            new Chaine('D', "El Watania", new String[]{"watania"}, "alwatania"),
     };
+
+    /** Retient la chaîne courante (pour le pouce et la prochaine fois). */
+    static void choisir(Context c, int i) {
+        index = norm(i);
+        c.getSharedPreferences("chaines", Context.MODE_PRIVATE).edit().putInt("i", index).apply();
+    }
 
     private static ExoPlayer lecteur;
     private static int index = 0, adresse = 0, ratees = 0;
@@ -67,6 +89,7 @@ class Chaines {
         String t = " " + dit + " ";
         for (int i = 0; i < LISTE.length; i++)
             for (String m : LISTE[i].mots) if (t.contains(" " + m + " ") || t.contains(" " + m)) return i;
+        // « Echorouk News » avant « Echorouk »
         return -1;
     }
 
@@ -82,9 +105,8 @@ class Chaines {
     /** Joue la chaîne i (toujours sur le fil principal). */
     static void jouer(Context c, int i) {
         ctx = c.getApplicationContext();
-        index = norm(i);
+        choisir(ctx, i);
         adresse = 0;
-        ctx.getSharedPreferences("chaines", Context.MODE_PRIVATE).edit().putInt("i", index).apply();
         lancer();
     }
 
@@ -99,7 +121,7 @@ class Chaines {
         try {
             lecteur = new ExoPlayer.Builder(ctx).build();
             lecteur.setAudioAttributes(new AudioAttributes.Builder()
-                    .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), false);
+                    .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true);
             lecteur.addListener(new Player.Listener() {
                 @Override public void onPlayerError(PlaybackException e) {
                     derniereErreur = LISTE[index].nom + " : " + e.getErrorCodeName();

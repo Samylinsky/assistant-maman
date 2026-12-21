@@ -830,6 +830,197 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
     }
 
+    // ================================================================== DZ TV
+    // L'appli DZ TV (installée par le fils) : on appuie sur « PLAY TV » puis sur la chaîne.
+    // Par-dessus, une couche invisible attrape le pouce de maman : glisser = chaîne suivante, toucher = arrêter.
+
+    static java.util.function.IntConsumer dzGlisse = null;   // +1 / -1 (fil principal)
+    static Runnable dzToucher = null;
+    static Runnable dzEchec = null;
+
+    private volatile String dzPkg = null, dzCible = null;
+    private volatile int dzEtapeN = 0;
+    private volatile long dzJusqua = 0, dzDebut = 0, dzDernierRetour = 0;
+    private int dzRetours = 0, dzScroll = 0, dzRelance = 0;
+    private android.view.View dzCouche = null;
+
+    boolean dzActif() { return dzPkg != null; }
+
+    void dzJouer(String pkg, String bouton) {
+        boolean dejaDedans = dzPkg != null && pkgDevant(pkg);
+        enleverDzCouche();
+        dzPkg = pkg;
+        dzCible = bouton;
+        dzEtapeN = 1;
+        dzDebut = SystemClock.uptimeMillis();
+        dzJusqua = dzDebut + 30000;
+        dzRetours = 0; dzScroll = 0; dzRelance = 0;
+        if (dejaDedans) {
+            performGlobalAction(GLOBAL_ACTION_BACK);          // on quitte le lecteur : retour à la liste des chaînes
+        } else {
+            dzOuvrir();
+        }
+        for (long d = 1200; d <= 30000; d += 900) ui.postDelayed(this::dzEtape, d);
+    }
+
+    private void dzOuvrir() {
+        try {
+            Intent i = getPackageManager().getLaunchIntentForPackage(dzPkg);
+            if (i == null) return;
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception ignored) { }
+    }
+
+    private boolean pkgDevant(String p) {
+        AccessibilityNodeInfo r = getRootInActiveWindow();
+        return r != null && r.getPackageName() != null && p.contentEquals(r.getPackageName());
+    }
+
+    private void dzEtape() {
+        if (dzEtapeN == 0 || dzPkg == null) return;
+        long now = SystemClock.uptimeMillis();
+        if (now > dzJusqua) {
+            dzEtapeN = 0;
+            info("DZ TV : chaîne « " + dzCible + " » pas trouvée");
+            if (dzEchec != null) ui.post(dzEchec);
+            return;
+        }
+        AccessibilityNodeInfo r = getRootInActiveWindow();
+        if (r == null) return;
+        String p = r.getPackageName() == null ? "" : r.getPackageName().toString();
+        if (!p.equals(dzPkg)) {
+            // Pas (encore) dans DZ TV : publicité ouverte ailleurs, ou DZ TV fermé par « retour » → on le rouvre
+            if (now - dzDebut > 4000 && now - dzDernierRetour > 3500 && dzRelance < 3) {
+                dzRelance++;
+                dzDernierRetour = now;
+                dzOuvrir();
+            }
+            return;
+        }
+        AccessibilityNodeInfo n = dzTexte(r, dzCible);
+        if (n != null) {
+            cliquerNoeud(n);
+            dzEtapeN = 0;
+            info("DZ TV → " + dzCible);
+            ui.postDelayed(this::mettreDzCouche, 1500);
+            return;
+        }
+        AccessibilityNodeInfo play = dzTexte(r, "PLAY TV");
+        if (play != null) { cliquerNoeud(play); return; }
+        if (contientMot(r, "dawla")) {                      // la liste est là, mais pas la chaîne : on fait défiler
+            AccessibilityNodeInfo liste = defilable(r);
+            if (liste != null) {
+                boolean ok = liste.performAction(dzScroll < 15 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                                                               : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+                dzScroll++;
+                if (!ok && dzScroll < 15) dzScroll = 15;    // fin de la liste : on remonte
+            }
+            return;
+        }
+        // Ni « PLAY TV », ni la liste : sûrement une publicité → « retour » (2 fois au plus)
+        if (now - dzDebut > 3500 && now - dzDernierRetour > 3000 && dzRetours < 2) {
+            dzRetours++;
+            dzDernierRetour = now;
+            performGlobalAction(GLOBAL_ACTION_BACK);
+            info("DZ TV : publicité ? → retour");
+        }
+    }
+
+    /** Un bouton dont le texte est exactement celui-là (sans tenir compte des majuscules). */
+    private AccessibilityNodeInfo dzTexte(AccessibilityNodeInfo n, String texte) {
+        if (n == null) return null;
+        String cible = MainActivity.norm(texte).trim();
+        CharSequence t = n.getText(), d = n.getContentDescription();
+        if (t != null && MainActivity.norm(t.toString()).trim().equals(cible)) return n;
+        if (d != null && MainActivity.norm(d.toString()).trim().equals(cible)) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo c = dzTexte(n.getChild(i), texte);
+            if (c != null) return c;
+        }
+        return null;
+    }
+
+    private boolean contientMot(AccessibilityNodeInfo n, String mot) {
+        if (n == null) return false;
+        CharSequence t = n.getText();
+        if (t != null && MainActivity.norm(t.toString()).contains(mot)) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (contientMot(n.getChild(i), mot)) return true;
+        return false;
+    }
+
+    private AccessibilityNodeInfo defilable(AccessibilityNodeInfo n) {
+        if (n == null) return null;
+        if (n.isScrollable()) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo c = defilable(n.getChild(i));
+            if (c != null) return c;
+        }
+        return null;
+    }
+
+    /** On quitte DZ TV : couche enlevée, lecture arrêtée, retour à la dame. */
+    void dzQuitter() {
+        if (dzPkg == null) return;
+        dzEtapeN = 0;
+        enleverDzCouche();
+        boolean devant = pkgDevant(dzPkg);
+        dzPkg = null;
+        mediaTouche(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
+        if (devant) {
+            performGlobalAction(GLOBAL_ACTION_BACK);
+            ui.postDelayed(() -> performGlobalAction(GLOBAL_ACTION_BACK), 350);
+        }
+        ui.postDelayed(() -> {
+            try {
+                Intent i = new Intent(this, MainActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                startActivity(i);
+            } catch (Exception ignored) { }
+        }, devant ? 800 : 0);
+    }
+
+    private void mettreDzCouche() {
+        if (dzCouche != null || dzPkg == null) return;
+        android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
+                android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
+                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                android.graphics.PixelFormat.TRANSLUCENT);
+        android.view.View v = new android.view.View(this);
+        v.setBackgroundColor(0x01000000);
+        final android.view.GestureDetector gd = new android.view.GestureDetector(this,
+                new android.view.GestureDetector.SimpleOnGestureListener() {
+                    @Override public boolean onDown(android.view.MotionEvent e) { return true; }
+                    @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) {
+                        if (dzToucher != null) ui.post(dzToucher);
+                        return true;
+                    }
+                    @Override public void onLongPress(android.view.MotionEvent e) {
+                        if (dzToucher != null) ui.post(dzToucher);
+                    }
+                    @Override public boolean onFling(android.view.MotionEvent a, android.view.MotionEvent b, float vx, float vy) {
+                        if (a == null || b == null) return false;
+                        float dy = b.getY() - a.getY();
+                        if (Math.abs(dy) < 120 || Math.abs(dy) < Math.abs(b.getX() - a.getX())) return false;
+                        final int sens = dy < 0 ? 1 : -1;
+                        if (dzGlisse != null) ui.post(() -> dzGlisse.accept(sens));
+                        return true;
+                    }
+                });
+        v.setOnTouchListener((x, e) -> gd.onTouchEvent(e));
+        try { wm.addView(v, lp); dzCouche = v; } catch (Exception ignored) { }
+    }
+
+    private void enleverDzCouche() {
+        if (dzCouche == null) return;
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(dzCouche); } catch (Exception ignored) { }
+        dzCouche = null;
+    }
+
     /** Couche invisible par-dessus Al Quran, pour les gestes de ta mère. */
     private void mettreCouche() {
         if (couche != null || coranPkg == null) return;
