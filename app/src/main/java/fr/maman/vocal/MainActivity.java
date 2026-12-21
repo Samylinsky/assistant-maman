@@ -64,6 +64,23 @@ public class MainActivity extends Activity implements SensorEventListener {
     private TextToSpeech tts;
     private boolean ttsPret = false;
     private SpeechRecognizer rec;
+    private int essaisMicro = 0;                       // nouvel essai automatique si le micro est occupé
+    static volatile long geminiOuvertA = 0;            // moment où « Regarde » a ouvert Gemini
+
+    /** Gemini Live peut garder le micro en arrière-plan : on ferme Gemini quand on revient chez nous. */
+    private void libererGemini() {
+        if (geminiOuvertA == 0 || SystemClock.uptimeMillis() - geminiOuvertA > 3600_000L) return;
+        try {
+            android.app.ActivityManager am = (android.app.ActivityManager) getSystemService(ACTIVITY_SERVICE);
+            if (am != null) am.killBackgroundProcesses("com.google.android.apps.bard");
+        } catch (Exception ignored) { }
+    }
+
+    /** Jette le micro actuel : le prochain essai en recrée un tout neuf. */
+    private void micropNeuf() {
+        if (rec != null) { try { rec.cancel(); } catch (Exception ignored) { } try { rec.destroy(); } catch (Exception ignored) { } }
+        rec = null;
+    }
     private boolean ecoute = false;
     private VisageVideo video;
     private String dernierPartiel = null;   // ce que Google a entendu pendant qu'on parlait
@@ -262,6 +279,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onResume() {
         super.onResume();
         visible = true;
+        micropNeuf();
+        libererGemini();
         AppuiWhatsApp sv = AppuiWhatsApp.instance;
         if (sv != null) sv.majTete();
         if (capteurs != null) {
@@ -575,6 +594,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         // la dame dit sa phrase (« Salam aleykoum… »), puis on écoute
         arreterVoix();
         face.setEtat(FaceView.PARLE);
+        essaisMicro = 0;
         if (video != null) video.parler(this::ecouter); else dire("Oui ?", this::ecouter);
     }
 
@@ -638,7 +658,15 @@ public class MainActivity extends Activity implements SensorEventListener {
                 dire("Pas de connexion internet. Réessayez.", null);
             } else if (err == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS) {
                 dire("Il faut autoriser le micro.", null);
+            } else if (essaisMicro < 1) {
+                // Micro occupé ou bloqué : on recommence tout seul une fois, sans rien dire
+                essaisMicro++;
+                face.setEntendu("micro : erreur " + err + " → nouvel essai");
+                micropNeuf();
+                libererGemini();
+                ui.postDelayed(MainActivity.this::ecouter, 800);
             } else {
+                face.setEntendu("micro : erreur " + err);
                 dire("Petit problème. Touchez l'écran et recommencez.", null);
             }
         }
@@ -1222,6 +1250,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             return true;
         }
         pauseCoran();
+        geminiOuvertA = SystemClock.uptimeMillis();
         face.setEntendu("Regarde → Gemini caméra");
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         dire("D'accord.", () -> {
@@ -1256,7 +1285,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.53 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.54 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
