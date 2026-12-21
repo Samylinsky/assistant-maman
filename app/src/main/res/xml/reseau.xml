@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Seule exception au https : l'Autorité saoudienne de radiodiffusion (La Mecque, Médine). -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">m.live.net.sa</domain>
+    </domain-config>
+</network-security-config>

@@ -9,6 +9,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -16,15 +18,56 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.7'
+      # 1. Audit de non-régression : si un test échoue, on s'arrête ici, pas d'APK
+      - name: Tests de non-régression
+        run: gradle testDebugUnitTest --no-daemon
+      # 2. Fabrication
       - run: gradle assembleDebug --no-daemon
       - run: cp app/build/outputs/apk/debug/app-debug.apk Assistant-Maman.apk
       - uses: actions/upload-artifact@v5
         with:
           name: Assistant-Maman-APK
           path: Assistant-Maman.apk
+      # 3. Rapport comparatif ancienne / nouvelle version
+      - name: Rapport comparatif
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          PREV=$(gh release view --json tagName -q .tagName 2>/dev/null || echo "")
+          VERSION=$(grep -o "versionName '[^']*'" app/build.gradle | cut -d"'" -f2)
+          TESTS=$(grep -ho 'tests="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml | grep -o '[0-9]*' | paste -sd+ | bc)
+          FAIL=$(grep -ho 'failures="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml | grep -o '[0-9]*' | paste -sd+ | bc)
+          TAILLE=$(du -k Assistant-Maman.apk | cut -f1)
+          {
+            echo "## Assistant Maman $VERSION"
+            echo ""
+            echo "Télécharger **Assistant-Maman.apk** et l'installer sur le téléphone."
+            echo ""
+            echo "### Audit de non-régression"
+            echo "- Tests automatiques : $TESTS lancés, $FAIL en échec"
+            echo "- Taille de l'APK : ${TAILLE} Ko"
+            echo "- À tester sur le vrai téléphone : appels, WhatsApp, micro, chaînes (dire « tester les chaînes »)"
+            if [ -n "$PREV" ]; then
+              PSHA=$(git rev-list -n 1 "$PREV" 2>/dev/null || echo "")
+              if [ -n "$PSHA" ]; then
+                echo ""
+                echo "### Changements depuis $PREV"
+                git log --pretty='- %s' "$PSHA..HEAD"
+                echo ""
+                echo "### Fichiers modifiés"
+                echo '```'
+                git diff --stat "$PSHA" HEAD | tail -15
+                echo '```'
+                echo ""
+                echo "### Permissions"
+                git diff "$PSHA" HEAD -- app/src/main/AndroidManifest.xml | grep -E '^[+-] *<uses-permission' || echo "Aucune permission ajoutée ou enlevée."
+              fi
+            fi
+          } > rapport.md
+          cat rapport.md
       - name: Mettre l'APK dans Releases
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ github.run_number }}"
-          gh release create "$TAG" Assistant-Maman.apk --title "Assistant Maman $TAG" --notes "Télécharger Assistant-Maman.apk et l'installer sur le téléphone." --latest
+          gh release create "$TAG" Assistant-Maman.apk --title "Assistant Maman $TAG" --notes-file rapport.md --latest

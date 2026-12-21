@@ -215,9 +215,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
             return true;
         });
-        if (!getSharedPreferences("chaines", MODE_PRIVATE).getBoolean("remis172", false)) {
+        if (!getSharedPreferences("chaines", MODE_PRIVATE).getBoolean("remis173", false)) {
             Chaines.toutRemettre(this);                  // la liste a changé : on repart propre
-            getSharedPreferences("chaines", MODE_PRIVATE).edit().putBoolean("remis172", true).apply();
+            getSharedPreferences("chaines", MODE_PRIVATE).edit().putBoolean("remis173", true).apply();
         }
         AppuiWhatsApp.dzGlisse = sens -> {
             if (!modeChaines) return;
@@ -309,8 +309,35 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     }
 
+    /** Commandes pendant la télé. Renvoie true si c'en était une. */
+    private boolean commandeTele(ArrayList<String> res) {
+        for (String phrase : res) {
+            String t = norm(phrase);
+            if (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "arreter") || contientMot(t, "barka")
+                    || contientMot(t, "safi") || contientMot(t, "khlas") || contientMot(t, "sors") || contientMot(t, "ferme")) {
+                arreterChaines();
+                dire("C'est arrêté.", null);
+                return true;
+            }
+            if (t.contains(" suivant") || contientMot(t, "apres") || contientMot(t, "next") || contientMot(t, "autre")) {
+                sensChaine = 1; annoncerEtJouer(Chaines.courante() + 1); return true;
+            }
+            if (t.contains(" precedent") || contientMot(t, "avant") || contientMot(t, "derniere")) {
+                sensChaine = -1; annoncerEtJouer(Chaines.courante() - 1); return true;
+            }
+            int ch = Chaines.chercher(t);
+            if (ch >= 0) { sensChaine = 1; annoncerEtJouer(ch); return true; }
+        }
+        return false;
+    }
+
     private void traiterListe(ArrayList<String> res) {
         face.setEntendu("Compris : " + res.get(0));
+        if (ecouteChaine) {
+            ecouteChaine = false;
+            if (commandeTele(res)) return;
+            arreterChaines();               // autre chose (appel, heure…) : la télé s'arrête et on fait la demande
+        }
         commandeCoran = false;
         boolean fait = false;
         for (String phrase : res) {
@@ -574,6 +601,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ---------------------------------------------------------------- radio / télé (Chaines)
 
     private boolean modeChaines = false;
+    private boolean ecouteChaine = false;   // elle a touché l'écran pendant la télé : on attend une commande télé
     private android.widget.FrameLayout cadreRacine;
     private android.webkit.WebView yt;
     private int sensChaine = 1, chainesSautees = 0;
@@ -588,6 +616,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         final int jeton = jetonChaine;
         ui.postDelayed(() -> {
             if (!modeChaines || jeton != jetonChaine) return;
+            if (ecoute || ecouteChaine) { verifierSon(k, 5000, essai); return; }   // en pause pendant qu'elle parle
             boolean son = false;
             try { son = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); } catch (Exception ignored) { }
             if (son) { pannesDeSuite = 0; face.setEntendu("✓ " + Chaines.LISTE[k].nom); return; }
@@ -738,6 +767,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         Chaines.arreter();
         if (!Chaines.internet(this)) { sansInternet(); return; }
         modeChaines = true;
+        LecteurService.demarrer(this);
         sensChaine = 1;
         chainesSautees = 0;
         pannesDeSuite = 0;
@@ -783,8 +813,29 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
     }
 
+    /** Mode administrateur : le fils coche les chaînes que maman peut écouter. */
+    private void choisirFavoris() {
+        int n = Chaines.LISTE.length;
+        String[] noms = new String[n];
+        boolean[] coches = new boolean[n];
+        for (int i = 0; i < n; i++) {
+            noms[i] = Chaines.LISTE[i].nom + (Chaines.enPanne(this, i) ? "  (en panne)" : "");
+            coches[i] = Chaines.favori(this, i);
+        }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Chaînes favorites de maman")
+                .setMultiChoiceItems(noms, coches, (dlg, i, oui) -> Chaines.setFavori(this, i, oui))
+                .setPositiveButton("OK", (dlg, w) -> dire("C'est enregistré.", null))
+                .setNeutralButton("Tester les chaînes", (dlg, w) -> {
+                    ArrayList<String> r = new ArrayList<>(); r.add("tester les chaines"); traiterListe(r);
+                })
+                .show();
+    }
+
     private void arreterChaines() {
         modeChaines = false;
+        ecouteChaine = false;
+        LecteurService.arreter(this);
         jetonChaine++;
         Chaines.arreter();
         arreterYoutube();
@@ -849,9 +900,19 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (live != null && live.actif()) { live.arreter(null); return; }
         AppuiWhatsApp sv = AppuiWhatsApp.instance;     // ça sonne : toucher = décrocher
         if (sv != null && sv.sonne()) { sv.decrocher(); return; }
-        if (!ecoute && modeChaines) {              // radio / télé : toucher = arrêter
-            arreterChaines();
-            dire("C'est arrêté.", null);
+        if (ecoute && ecouteChaine) {              // toucher encore = annuler, la chaîne reprend
+            arreterEcoute();
+            ecouteChaine = false;
+            Chaines.reprendre();
+            return;
+        }
+        if (!ecoute && modeChaines) {              // télé : toucher = elle va dire une commande
+            if (!aPermission(Manifest.permission.RECORD_AUDIO)) { arreterChaines(); dire("C'est arrêté.", null); return; }
+            Chaines.pause();                       // le micro ne doit pas entendre la télé
+            ecouteChaine = true;
+            face.setEntendu("Télé : suivante · précédente · La Mecque · télé algérienne · stop");
+            essaisMicro = 0;
+            ecouter();
             return;
         }
         if (!ecoute && coranYaqin) {               // Coran (Yaqin) : toucher = pause / reprise
@@ -956,6 +1017,13 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         @Override public void onError(int err) {
             CoranLecteur.baisser(false);
+            if (ecouteChaine && dernierPartiel == null) {   // rien entendu : la chaîne reprend, sans rien dire
+                ecouteChaine = false;
+                ecoute = false;
+                face.setEtat(FaceView.REPOS);
+                Chaines.reprendre();
+                return;
+            }
             ecoute = false;
             face.setEtat(FaceView.REPOS);
             if (dernierPartiel != null && (err == SpeechRecognizer.ERROR_NO_MATCH
@@ -1076,6 +1144,24 @@ public class MainActivity extends Activity implements SensorEventListener {
         // ---- Télécharger le Coran (pour qu'il marche sans internet) ----
         if ((t.contains(" telecharg") || t.contains(" enregistre")) && (t.contains(" coran") || t.contains(" quran") || t.contains(" koran"))) {
             telechargerCoran();
+            return true;
+        }
+
+        // ---- Pour le fils (mode administrateur) : choisir les chaînes favorites ----
+        if (contientMot(t, "administrateur") || contientMot(t, "admin")
+                || ((contientMot(t, "reglage") || contientMot(t, "reglages") || contientMot(t, "favorites") || contientMot(t, "favoris"))
+                    && (t.contains(" chaine") || t.contains(" tele")))) {
+            choisirFavoris();
+            return true;
+        }
+        if ((contientMot(t, "tester") || contientMot(t, "teste")) && (t.contains(" chaine") || t.contains(" tele"))) {
+            arreterChaines();
+            face.setEntendu("Test des chaînes en cours… (12 s maximum par chaîne)");
+            dire("Je teste les chaînes. Patientez.", () -> Chaines.testerTout(this, rapport -> {
+                face.setEntendu(rapport);
+                int ok = 0; for (String l : rapport.split("\n")) if (l.startsWith("✓")) ok++;
+                dire(ok + " chaînes marchent sur " + Chaines.LISTE.length + ". La liste est écrite à l'écran.", null);
+            }));
             return true;
         }
 
@@ -1814,7 +1900,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.72 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.73 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

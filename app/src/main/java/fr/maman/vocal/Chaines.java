@@ -33,27 +33,66 @@ class Chaines {
     private static final String[] RIEN = {};
 
     /** Le grand paquet : maman glisse le pouce, sans retenir les noms. Pour ajouter une chaîne : une ligne de plus. */
-    // Télé (DZ TV, YouTube) enlevée à la demande du fils : pas fluide, trop de pubs. On garde les radios Coran qui marchent bien.
+    /*
+     * Lecteur IPTV natif. Sources étudiées : listes iptv-org (dz, arab, ara). On ne garde QUE des flux publiés par la
+     * chaîne elle-même ou son diffuseur officiel (domaines de la chaîne, Autorité saoudienne de radiodiffusion, Globecast,
+     * Qatar TV, EPTV via son CDN). Écartés : flux marqués « Geo-blocked », adresses IP nues, faux « referer »,
+     * relais d'origine inconnue (omxx.net, alwaysdata, work.gd, servehttp…).
+     * Chaque chaîne est vérifiée sur le téléphone (« tester les chaînes ») : celles qui ne marchent pas depuis la France
+     * sont sautées 24 h, puis réessayées.
+     */
     static final Chaine[] LISTE = {
+            new Chaine('A', "La Mecque", new String[]{"mecque", "mekka", "makka", "makkah", "kaaba", "haram"},
+                    "https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8",
+                    "http://m.live.net.sa:1935/live/quran/playlist.m3u8"),
+            new Chaine('A', "Médine", new String[]{"medine", "madina", "medina", "madinah", "nabawi"},
+                    "https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8",
+                    "http://m.live.net.sa:1935/live/sunnah/playlist.m3u8"),
             new Chaine('A', "Radio Coran, Maher Al Mouaïqli", new String[]{"maher", "mouaiqli", "muaiqly"}, "https://backup.qurango.net/radio/maher"),
             new Chaine('A', "Radio Coran, plusieurs récitants", new String[]{"recitants", "mix", "melange"}, "https://backup.qurango.net/radio/mix"),
+            new Chaine('A', "Coran, télé du Qatar", new String[]{"qatar"}, "https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master.m3u8"),
+            new Chaine('A', "Iqraa Coran", new String[]{"iqraa coran", "iqra coran"}, "https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv2/playlist.m3u8"),
+            new Chaine('A', "Iqraa", new String[]{"iqraa", "iqra"}, "https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv1/playlist.m3u8"),
+            new Chaine('A', "Radio Coran d'Arabie saoudite", new String[]{"saoudite", "radio coran saoudi"}, "https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8"),
+            new Chaine('A', "Radio Coran de Sharjah", new String[]{"sharjah", "charjah"}, "https://live.kwikmotion.com/smcquranlive/quranradiolive/playlist.m3u8"),
+            new Chaine('A', "Télévision algérienne, Canal Algérie", new String[]{"algerienne", "algerien", "algerie", "canal"},
+                    "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/canal_algerie/live.livx/playlist.m3u8"),
+            new Chaine('A', "AL 24 News", new String[]{"al24", "al 24", "alg24"}, "https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/corp/66_al24_u4yga6h_240p/chunks.m3u8"),
+            new Chaine('A', "El Heddaf", new String[]{"heddaf", "hadaf"}, "https://live.elheddaftv.com:8081/elheddaftv/index.m3u8"),
+            new Chaine('A', "CNA", new String[]{"cna", "nord africaine"}, "https://live.creacast.com/cna/stream/playlist.m3u8",
+                    "https://live.creacast.com/cna/smil:cna.smil/playlist.m3u8"),
     };
+
+    /** Adresses en http (sans « s ») permises : seulement l'Autorité saoudienne de radiodiffusion. */
+    static final String[] HTTP_PERMIS = {"m.live.net.sa"};
 
     // ---- Chaînes en panne : enlevées du paquet, pour que tout reste fluide ----
     private static android.content.SharedPreferences pref(Context c) { return c.getSharedPreferences("chaines_panne", Context.MODE_PRIVATE); }
-    static boolean enPanne(Context c, int i) { return pref(c).contains("p" + norm(i)); }
-    static void mettreEnPanne(Context c, int i, String raison) { pref(c).edit().putString("p" + norm(i), raison).apply(); }
+    static final long PANNE_MS = 24L * 3600_000L;     // une chaîne en panne est sautée 24 h, puis réessayée
+    static boolean enPanne(Context c, int i) {
+        long t = pref(c).getLong("t" + norm(i), 0);
+        return pref(c).contains("p" + norm(i)) && (t == 0 || System.currentTimeMillis() - t < PANNE_MS);
+    }
+    static void mettreEnPanne(Context c, int i, String raison) {
+        pref(c).edit().putString("p" + norm(i), raison).putLong("t" + norm(i), System.currentTimeMillis()).apply();
+    }
+    static void enlevePanne(Context c, int i) { pref(c).edit().remove("p" + norm(i)).remove("t" + norm(i)).apply(); }
+
+    // ---- Favoris (réglés par le fils, mode administrateur) : une chaîne décochée n'est jamais jouée
+    private static android.content.SharedPreferences fav(Context c) { return c.getSharedPreferences("chaines_favoris", Context.MODE_PRIVATE); }
+    static boolean favori(Context c, int i) { return !fav(c).getBoolean("x" + norm(i), false); }
+    static void setFavori(Context c, int i, boolean oui) { fav(c).edit().putBoolean("x" + norm(i), !oui).apply(); }
     static void toutRemettre(Context c) { pref(c).edit().clear().apply(); }
     static int nbEnPanne(Context c) { int n = 0; for (int i = 0; i < LISTE.length; i++) if (enPanne(c, i)) n++; return n; }
     static String bilan(Context c) {
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < LISTE.length; i++)
-            if (enPanne(c, i)) b.append("✗ ").append(LISTE[i].nom).append(" : ").append(pref(c).getString("p" + i, "")).append('\n');
+            if (pref(c).contains("p" + i)) b.append(enPanne(c, i) ? "✗ " : "↻ ").append(LISTE[i].nom).append(" : ").append(pref(c).getString("p" + i, "")).append('\n');
         return b.length() == 0 ? "Toutes les chaînes marchent." : b.toString().trim();
     }
     /** La prochaine chaîne qui marche, en partant de i (i compris) dans le sens donné. -1 si aucune. */
     static int prochaineQuiMarche(Context c, int i, int sens) {
-        for (int k = 0; k < LISTE.length; k++) { int j = norm(i + k * sens); if (!enPanne(c, j)) return j; }
+        for (int k = 0; k < LISTE.length; k++) { int j = norm(i + k * sens); if (favori(c, j) && !enPanne(c, j)) return j; }
         return -1;
     }
 
@@ -119,6 +158,7 @@ class Chaines {
         liberer();
         try {
             lecteur = new ExoPlayer.Builder(ctx).build();
+            lecteur.setWakeMode(C.WAKE_MODE_NETWORK);      // continue écran éteint
             lecteur.setAudioAttributes(new AudioAttributes.Builder()
                     .setUsage(C.USAGE_MEDIA).setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build(), true);
             lecteur.addListener(new Player.Listener() {
@@ -154,6 +194,55 @@ class Chaines {
             return;
         }
         if (surEchec != null) surEchec.accept(LISTE[index].nom);
+    }
+
+    // ---- Test réel sur le téléphone (depuis la France) : chaque chaîne, son coupé, 12 s maximum
+    private static ExoPlayer testeur;
+    private static int testI, testA;
+    private static StringBuilder testRapport;
+    private static java.util.function.Consumer<String> testFin;
+    private static Runnable testTrop;
+
+    static void testerTout(Context c, java.util.function.Consumer<String> fin) {
+        ctx = c.getApplicationContext();
+        testI = 0; testA = 0; testRapport = new StringBuilder(); testFin = fin;
+        testerSuivante();
+    }
+
+    private static void testerSuivante() {
+        if (testeur != null) { try { testeur.release(); } catch (Exception ignored) { } testeur = null; }
+        if (testTrop != null) ui.removeCallbacks(testTrop);
+        if (testI >= LISTE.length) { if (testFin != null) testFin.accept(testRapport.toString().trim()); return; }
+        final int i = testI, a = testA;
+        try {
+            testeur = new ExoPlayer.Builder(ctx).build();
+            testeur.setVolume(0f);
+            testeur.addListener(new Player.Listener() {
+                @Override public void onPlaybackStateChanged(int etat) {
+                    if (etat == Player.STATE_READY && i == testI && a == testA) {
+                        enlevePanne(ctx, i);
+                        testRapport.append("✓ ").append(LISTE[i].nom).append('\n');
+                        testI++; testA = 0;
+                        ui.post(Chaines::testerSuivante);
+                    }
+                }
+                @Override public void onPlayerError(PlaybackException e) {
+                    if (i == testI && a == testA) ui.post(() -> echecTest(e.getErrorCodeName()));
+                }
+            });
+            testeur.setMediaItem(MediaItem.fromUri(LISTE[i].adresses[a]));
+            testeur.prepare();
+            testTrop = () -> { if (i == testI && a == testA) echecTest("trop lent"); };
+            ui.postDelayed(testTrop, 12000);
+        } catch (Exception e) { echecTest(e.getClass().getSimpleName()); }
+    }
+
+    private static void echecTest(String raison) {
+        if (testA + 1 < LISTE[testI].adresses.length) { testA++; testerSuivante(); return; }
+        mettreEnPanne(ctx, testI, raison);
+        testRapport.append("✗ ").append(LISTE[testI].nom).append(" : ").append(raison).append('\n');
+        testI++; testA = 0;
+        testerSuivante();
     }
 
     static void pause() { try { if (lecteur != null) lecteur.pause(); } catch (Exception ignored) { } }
