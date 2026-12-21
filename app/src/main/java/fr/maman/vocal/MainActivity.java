@@ -5,6 +5,7 @@ import android.app.Activity;
 import android.content.ActivityNotFoundException;
 import android.content.ContentUris;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.database.Cursor;
@@ -429,6 +430,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         Bundle params = new Bundle();
+        try { tts.setLanguage(Locale.FRANCE); } catch (Exception ignored) { }
         tts.speak(texte, TextToSpeech.QUEUE_FLUSH, params, id);
     }
 
@@ -819,12 +821,14 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
         }
 
-        // ---- Regarde : la caméra de Gemini décrit ce qu'il y a autour ----
+        // ---- Clé Gemini (pour le fils) ----
+        if (t.contains(" cle gemini ") || t.contains(" cle ia ")) { demanderCleIA(); return true; }
+        // ---- Regarde : la caméra décrit ce qu'il y a autour (IA Gemini) ----
         if (contientMot(t, "regarde") || contientMot(t, "regarder") || contientMot(t, "regardes")
                 || contientMot(t, "chouf") || contientMot(t, "chouff") || contientMot(t, "choufi") || contientMot(t, "chof")
                 || contientMot(t, "camera") || contientMot(t, "gemini") || contientMot(t, "jemini")
                 || t.contains(" ou je suis ") || t.contains(" qu est ce que je vois ")) {
-            return ouvrirGemini();
+            return regarder();
         }
 
         boolean whatsapp = false;
@@ -1241,6 +1245,90 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
     }
 
+    // ---------------------------------------------------------------- « Regarde » : caméra + IA dans l'appli
+
+    private boolean regardeEnCours = false;
+
+    private String cleIA() { return getSharedPreferences("ia", MODE_PRIVATE).getString("cle", ""); }
+
+    private boolean regarder() {
+        if (regardeEnCours) return true;
+        if (!aPermission(Manifest.permission.CAMERA)) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA}, 2);
+            dire("Il faut autoriser la caméra, puis redites : regarde.", null);
+            return true;
+        }
+        if (cleIA().isEmpty()) {
+            dire("Il manque la clé Gemini. Demandez à votre fils.", null);
+            demanderCleIA();
+            return true;
+        }
+        pauseCoran();
+        regardeEnCours = true;
+        face.setEntendu("Regarde → photo…");
+        final SharedPreferences pr = getSharedPreferences("ia", MODE_PRIVATE);
+        final boolean premiere = !pr.getBoolean("averti", false);
+        // L'arabe seulement si le téléphone sait le lire à voix haute
+        final boolean arabe = enArabe() && ttsPret
+                && tts.isLanguageAvailable(new Locale("ar")) >= TextToSpeech.LANG_AVAILABLE;
+        dire("D'accord.", () -> {
+            final long debut = SystemClock.uptimeMillis();
+            VueIA.decrire(this, cleIA(), arabe, (texte, erreur) -> {
+                regardeEnCours = false;
+                if (texte != null) {
+                    face.setEntendu("IA (" + ((SystemClock.uptimeMillis() - debut) / 100) / 10.0 + " s) : " + texte);
+                    String avant = premiere ? "Attention, je peux me tromper. Gardez votre canne. " : "";
+                    if (premiere) pr.edit().putBoolean("averti", true).apply();
+                    if (!avant.isEmpty()) dire(avant, () -> direIA(texte, arabe));
+                    else direIA(texte, arabe);
+                    return;
+                }
+                face.setEntendu("Regarde : erreur " + erreur);
+                if ("cle".equals(erreur)) {
+                    pr.edit().remove("cle").apply();
+                    dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
+                } else if ("internet".equals(erreur)) {
+                    dire("Pas de connexion internet. Réessayez.", null);
+                } else if ("quota".equals(erreur)) {
+                    dire("Trop de photos d'un coup. Attendez une minute et réessayez.", null);
+                } else if (erreur != null && erreur.startsWith("camera:permission")) {
+                    dire("Il faut autoriser la caméra.", null);
+                } else {
+                    dire("Je n'arrive pas à voir. Touchez l'écran et redites : regarde.", null);
+                }
+            });
+        });
+        return true;
+    }
+
+    /** Lit la réponse de l'IA avec la voix du téléphone (arabe ou français). */
+    private void direIA(String texte, boolean arabe) {
+        if (!ttsPret) return;
+        arreterVoix();
+        try { tts.setLanguage(arabe ? new Locale("ar") : Locale.FRANCE); } catch (Exception ignored) { }
+        tts.speak(texte, TextToSpeech.QUEUE_FLUSH, new Bundle(), "ia" + (++compteur));
+    }
+
+    /** Fenêtre pour coller la clé Gemini (c'est le fils qui le fait, une seule fois). */
+    private void demanderCleIA() {
+        final android.widget.EditText champ = new android.widget.EditText(this);
+        champ.setHint("Collez ici la clé Gemini (AIza…)");
+        champ.setSingleLine(true);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Clé Gemini pour « Regarde »")
+                .setMessage("Créez la clé sur aistudio.google.com (Get API key), puis collez-la ici.")
+                .setView(champ)
+                .setPositiveButton("Enregistrer", (d, w) -> {
+                    String c = champ.getText().toString().trim();
+                    if (!c.isEmpty()) {
+                        getSharedPreferences("ia", MODE_PRIVATE).edit().putString("cle", c).apply();
+                        dire("C'est enregistré. Dites : regarde.", null);
+                    }
+                })
+                .setNegativeButton("Annuler", null)
+                .show();
+    }
+
     /** « Regarde » : ouvre Gemini Live avec la caméra (le service appuie sur Live puis Caméra). */
     private boolean ouvrirGemini() {
         final String pkg = "com.google.android.apps.bard";
@@ -1285,7 +1373,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.57 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.58 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
