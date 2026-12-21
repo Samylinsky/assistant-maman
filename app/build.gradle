@@ -7,8 +7,8 @@ android {
         applicationId 'fr.maman.vocal'
         minSdk 26
         targetSdk 34
-        versionCode 61
-        versionName '1.60'
+        versionCode 62
+        versionName '1.61'
     }
     signingConfigs {
         maman {
@@ -25,4 +25,8 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
+}
+
+dependencies {
+    implementation 'com.squareup.okhttp3:okhttp:4.12.0'
 }

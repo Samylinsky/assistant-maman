@@ -296,8 +296,16 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     @Override
+    protected void onStop() {
+        super.onStop();
+        // Écran éteint ou autre appli : la caméra n'est plus permise, on arrête le direct proprement
+        if (live != null && live.actif()) live.arreter("cache");
+    }
+
+    @Override
     protected void onPause() {
         super.onPause();
+        if (live != null && live.actif() && isFinishing()) live.arreter("cache");
         visible = false;
         if (capteurs != null) capteurs.unregisterListener(this);
         ui.removeCallbacks(surveilleEcran);
@@ -544,6 +552,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void toucher() {
+        if (live != null && live.actif()) { live.arreter(null); return; }
         AppuiWhatsApp sv = AppuiWhatsApp.instance;     // ça sonne : toucher = décrocher
         if (sv != null && sv.sonne()) { sv.decrocher(); return; }
         if (!ecoute && coranYaqin) {               // Coran (Yaqin) : toucher = pause / reprise
@@ -1251,7 +1260,68 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private String cleIA() { return getSharedPreferences("ia", MODE_PRIVATE).getString("cle", ""); }
 
+    // ---- Mode direct (comme Gemini Live) : caméra + micro en continu jusqu'à « Stop » ----
+    private LiveIA live;
+    private final StringBuilder liveTexte = new StringBuilder();
+
     private boolean regarder() {
+        if (live != null && live.actif()) return true;
+        if (!aPermission(Manifest.permission.CAMERA) || !aPermission(Manifest.permission.RECORD_AUDIO)) {
+            requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, 2);
+            dire("Il faut autoriser la caméra, puis redites : regarde.", null);
+            return true;
+        }
+        if (cleIA().isEmpty()) {
+            dire("Il manque la clé Gemini. Demandez à votre fils.", null);
+            demanderCleIA();
+            return true;
+        }
+        pauseCoran();
+        arreterEcoute();
+        final SharedPreferences pr = getSharedPreferences("ia", MODE_PRIVATE);
+        final boolean premiere = !pr.getBoolean("averti", false);
+        if (premiere) pr.edit().putBoolean("averti", true).apply();
+        final boolean arabe = enArabe();
+        String phrase = (premiere ? "Attention, je peux me tromper. Gardez votre canne. " : "")
+                + "Je regarde. Pour arrêter, dites stop, ou touchez l'écran.";
+        face.setEntendu("Direct : démarrage…");
+        dire(phrase, () -> {
+            liveTexte.setLength(0);
+            live = new LiveIA(this, cleIA(), arabe, new LiveIA.Ecouteur() {
+                @Override public void etat(String t) { face.setEntendu("Direct : " + t); }
+                @Override public void parole(String t) {
+                    liveTexte.append(t);
+                    String a = liveTexte.toString();
+                    face.setEntendu(a.length() > 160 ? "…" + a.substring(a.length() - 160) : a);
+                }
+                @Override public void entendu(String t) { liveTexte.setLength(0); face.setEntendu("Maman : " + t); }
+                @Override public void fini(String raison) {
+                    live = null;
+                    if (raison == null) { dire("D'accord, j'arrête.", null); return; }
+                    face.setEntendu("Direct arrêté : " + raison);
+                    if ("cache".equals(raison)) return;
+                    if ("cle".equals(raison)) {
+                        getSharedPreferences("ia", MODE_PRIVATE).edit().remove("cle").apply();
+                        dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
+                    } else if ("duree".equals(raison)) {
+                        dire("Je m'arrête, ça fait dix minutes. Redites : regarde.", null);
+                    } else if (raison.startsWith("connexion")) {
+                        // Le mode direct ne marche pas avec cette clé : on garde la photo
+                        dire("Le mode direct ne marche pas. Je prends une photo.", () -> regarderPhoto());
+                    } else if (raison.startsWith("camera") || raison.startsWith("micro")) {
+                        dire("Il faut autoriser la caméra et le micro.", null);
+                    } else {
+                        dire("La connexion s'est arrêtée. Redites : regarde.", null);
+                    }
+                }
+            });
+            live.demarrer();
+        });
+        return true;
+    }
+
+    /** Ancien mode : une seule photo, une description. Sert de secours. */
+    private boolean regarderPhoto() {
         if (regardeEnCours) return true;
         if (!aPermission(Manifest.permission.CAMERA)) {
             requestPermissions(new String[]{Manifest.permission.CAMERA}, 2);
@@ -1376,7 +1446,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.60 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.61 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
