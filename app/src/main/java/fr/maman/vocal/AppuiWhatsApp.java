@@ -918,9 +918,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private volatile long gmEtape2Depuis = 0;
 
     void lancerGeminiCamera() {
+        gmNomsMontres1 = false; gmNomsMontres2 = false;
         gmEtape = 1;
         gmJusqua = SystemClock.uptimeMillis() + 20000;
-        long[] t = {1500, 2500, 3500, 4500, 5500, 6500, 7500, 8500, 10000, 12000};
+        long[] t = {1500, 2500, 3500, 4500, 5500, 6500, 7500, 8500, 9500, 11000, 13000, 15000, 17000};
         for (long d : t) ui.postDelayed(this::etapeGemini, d);
     }
 
@@ -942,6 +943,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return l;
     }
 
+    private volatile boolean gmNomsMontres1 = false, gmNomsMontres2 = false;
+
     private void etapeGemini() {
         if (gmEtape == 0) return;
         long now = SystemClock.uptimeMillis();
@@ -949,25 +952,51 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         java.util.List<AccessibilityNodeInfo> rs = racinesGemini();
         if (rs.isEmpty()) return;                                  // Gemini pas encore à l'écran
         if (cameraDejaAllumee(rs)) { gmEtape = 0; info("caméra ✓"); return; }
+        boolean accueil = ecranAccueilGemini(rs);
         if (gmEtape == 1) {
-            if (dansLive(rs)) { gmEtape = 2; gmEtape2Depuis = now; }
-            else {
-                for (AccessibilityNodeInfo r : rs) if (boutonContient(r, new String[]{"live"})) {
-                    gmEtape = 2; gmEtape2Depuis = now; info("Gemini Live ✓"); return;
-                }
-                // Secours : le bouton Live est en bas à droite de la barre
-                if (ecranAccueilGemini(rs)) { toucherRatio(0.79f, 0.878f); gmEtape = 2; gmEtape2Depuis = now; info("Live : toucher en bas à droite"); }
+            if (!gmNomsMontres1) { gmNomsMontres1 = true; info("accueil=" + accueil + " · " + nomsBoutons(rs)); }
+            if (accueil) {
+                boolean ok = false;
+                for (AccessibilityNodeInfo r : rs) if (boutonContient(r, new String[]{"live"})) { ok = true; break; }
+                if (ok) info("Gemini Live ✓");
+                else { toucherRatio(0.79f, 0.878f); info("Live : toucher en bas à droite"); }
+                gmEtape = 2; gmEtape2Depuis = now;
                 return;
             }
+            // Pas l'accueil : Gemini s'est peut-être ouvert directement dans Live
+            gmEtape = 2; gmEtape2Depuis = now;
+            return;
         }
         if (gmEtape == 2) {
-            if (!dansLive(rs)) { gmEtape2Depuis = now; return; }   // Live pas encore ouvert : on attend
+            if (accueil) {
+                // Toujours sur l'accueil : Live n'a pas démarré, on réessaie une fois le bouton Live
+                if (now - gmEtape2Depuis > 3000) { toucherRatio(0.79f, 0.878f); gmEtape2Depuis = now; info("Live : nouvel essai"); }
+                return;
+            }
+            if (!dansLive(rs)) return;                             // Live pas encore prêt
+            if (!gmNomsMontres2) { gmNomsMontres2 = true; info("Live · " + nomsBoutons(rs)); }
             for (AccessibilityNodeInfo r : rs) if (boutonContient(r, new String[]{"camera", "video"})) {
                 gmEtape = 0; info("caméra ✓"); return;
             }
             // Secours : la caméra est le 2e bouton de la barre, à côté du +
-            if (now - gmEtape2Depuis > 2000) { toucherRatio(0.333f, 0.878f); gmEtape = 0; info("caméra : toucher à côté du +"); }
+            if (now - gmEtape2Depuis > 1500) { toucherRatio(0.333f, 0.878f); gmEtape = 0; info("caméra : toucher à côté du +"); }
         }
+    }
+
+    /** Noms des boutons de Gemini (pour régler l'appli à partir d'une capture). */
+    private String nomsBoutons(java.util.List<AccessibilityNodeInfo> rs) {
+        StringBuilder b = new StringBuilder();
+        for (AccessibilityNodeInfo r : rs) nomsBoutons(r, b);
+        String t = b.toString();
+        return t.length() > 220 ? t.substring(0, 220) : t;
+    }
+
+    private void nomsBoutons(AccessibilityNodeInfo n, StringBuilder b) {
+        if (n == null || b.length() > 300) return;
+        CharSequence d = n.getContentDescription();
+        if (d == null && n.isClickable()) d = n.getText();
+        if (d != null && d.length() > 0 && d.length() < 40) b.append(d).append(" | ");
+        for (int i = 0; i < n.getChildCount(); i++) nomsBoutons(n.getChild(i), b);
     }
 
     private void toucherRatio(float x, float y) {
@@ -977,15 +1006,32 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         geste(p, 60);
     }
 
-    /** Écran d'accueil : la case « Essayez … » est là (dans Live, c'est « Demander … »). */
+    /** Accueil de Gemini : bouton Live, photo de profil, « Forfait », nouvelle discussion… (le texte de la case change souvent). */
     private boolean ecranAccueilGemini(java.util.List<AccessibilityNodeInfo> rs) {
-        for (AccessibilityNodeInfo r : rs) if (contientTexte(r, new String[]{"essayez"})) return true;
+        for (AccessibilityNodeInfo r : rs) if (contientTexte(r, new String[]{"essayez", "forfait", "compte", "profil", "nouvelle discussion",
+                "nouveau chat", "temporaire", "celebrer", "passer a gemini", "lancer gemini live", "utiliser gemini live", "parler en direct"})) return true;
+        for (AccessibilityNodeInfo r : rs) if (aBoutonLive(r)) return true;
         return false;
     }
 
-    /** Dans Live : Gemini est à l'écran et la case « Essayez … » de l'accueil n'est plus là. */
+    /** Un bouton dont la description parle de « Live » (et pas de l'arrêter) : c'est l'accueil. */
+    private boolean aBoutonLive(AccessibilityNodeInfo n) {
+        if (n == null) return false;
+        CharSequence d = n.getContentDescription();
+        if (d != null) {
+            String t = MainActivity.norm(d.toString());
+            if (t.contains(" live") && !(t.contains("fermer") || t.contains("terminer") || t.contains("quitter") || t.contains("arret")
+                    || t.contains(" end ") || t.contains("close") || t.contains("stop"))) return true;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) if (aBoutonLive(n.getChild(i))) return true;
+        return false;
+    }
+
+    /** Dans Live : plus l'accueil, et la croix pour terminer est là (ou ça fait plus de 4 s). */
     private boolean dansLive(java.util.List<AccessibilityNodeInfo> rs) {
-        return !rs.isEmpty() && !ecranAccueilGemini(rs);
+        if (rs.isEmpty() || ecranAccueilGemini(rs)) return false;
+        for (AccessibilityNodeInfo r : rs) if (contientTexte(r, new String[]{"fermer", "terminer", "quitter", "arreter", " end ", "close", "raccrocher", "fin "})) return true;
+        return SystemClock.uptimeMillis() - gmEtape2Depuis > 4000;
     }
 
     /** Caméra déjà allumée : le bouton « changer de caméra » ou « désactiver la caméra » est là. */
