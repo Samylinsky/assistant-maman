@@ -858,7 +858,32 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     static Runnable dzJoue = null;
     /** Appelé quand on a quitté DZ TV soi-même (bouton rond, pages, autre appli). */
     static Runnable dzParti = null;
+    /** DZ TV demande de regarder une pub (fenêtre « Récompense »). */
+    static Runnable dzPub = null;
+    static final String YT = "com.google.android.youtube";
+
+    boolean youtubeInstalle() { try { return getPackageManager().getLaunchIntentForPackage(YT) != null; } catch (Exception e) { return false; } }
+
+    /** Direct officiel dans l'appli YouTube, avec la vitre invisible pour le pouce. */
+    void ytJouer(String adresse) {
+        enleverDzCouche();
+        dzPkg = YT;
+        dzCible = null;
+        dzEtapeN = 0;
+        dzGrace = SystemClock.uptimeMillis() + 6000;      // le temps que YouTube s'ouvre (l'ancienne appli est encore devant)
+        final int gen = ++dzGen;
+        try {
+            String url = adresse.startsWith("@") ? "https://www.youtube.com/" + adresse + "/live"
+                                                 : "https://www.youtube.com/channel/" + adresse + "/live";
+            Intent i = new Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url));
+            i.setPackage(YT);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            startActivity(i);
+        } catch (Exception e) { info("YouTube : " + e.getClass().getSimpleName()); }
+        ui.postDelayed(() -> { if (gen == dzGen && YT.equals(dzPkg)) { mettreDzCouche(); dzGarde(gen); } }, 2500);
+    }
     private int dzGen = 0;
+    private volatile long dzGrace = 0;
 
     /** On a quitté DZ TV : tout s'arrête, rien ne revient. */
     private void dzAbandon(String pourquoi) {
@@ -949,24 +974,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         // Fenêtre « Récompense » (NON / OUI)
         if (contientMot(r, "recompense")) {
-            // « NON » ramène juste à « PLAY TV » puis la fenêtre revient : il faut « OUI » (pub une seule fois)
-            if (dzNonClique) dzMettreOui(this);
-            if (++dzRecompenses > 4) {                      // la fenêtre revient sans fin : on abandonne cette fois
-                dzEtapeN = 0; dzGen++;
-                info("DZ TV : fenêtre Récompense sans fin");
-                if (dzEchec != null) ui.post(dzEchec);
-                return;
-            }
-            boolean oui = dzDireOui(this);
-            AccessibilityNodeInfo b = dzTexte(r, oui ? "OUI" : "NON");
-            if (b != null) {
-                cliquerNoeud(b);
-                info("DZ TV : Récompense → " + (oui ? "OUI" : "NON"));
-                if (oui) { dzPubJusqua = now + 45000; dzJusqua = Math.max(dzJusqua, now + 75000); }
-                else dzNonClique = true;
-                dzDernierRetour = now;
-                return;
-            }
+            // DZ TV demande de regarder une pub : on refuse toujours. DZ TV est mis de côté un moment.
+            AccessibilityNodeInfo b = dzTexte(r, "NON");
+            if (b != null) cliquerNoeud(b);
+            dzEtapeN = 0; dzGen++;
+            info("DZ TV demande une pub → chaînes DZ TV sautées pour 1 heure");
+            if (dzPub != null) ui.post(dzPub);
+            return;
         }
         // Pub en cours (après « OUI ») : on attend, et on ferme dès qu'un bouton « fermer » apparaît
         if (now < dzPubJusqua && !contientMot(r, "dawla") && dzTexte(r, "PLAY TV") == null) {
@@ -1028,6 +1042,14 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private void dzGarde(int gen) {
         if (gen != dzGen || dzPkg == null || dzCouche == null) return;
         AccessibilityNodeInfo r = getRootInActiveWindow();
+        if (YT.equals(dzPkg)) {                             // YouTube : on passe la pub dès que c'est possible
+            if (r != null && r.getPackageName() != null && YT.contentEquals(r.getPackageName())) {
+                AccessibilityNodeInfo b = dzFermerPub(r);
+                if (b != null) { cliquerNoeud(b); info("YouTube : pub passée"); }
+            }
+            ui.postDelayed(() -> dzGarde(gen), 1500);
+            return;
+        }
         if (r != null && r.getPackageName() != null && dzPkg.contentEquals(r.getPackageName())
                 && (contientMot(r, "recompense") || dzTexte(r, "PLAY TV") != null)) {
             enleverDzCouche();
@@ -1683,7 +1705,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (estVideo(p)) dernierVideo = p;
             majTete();
             // Chaîne DZ TV en cours et on part ailleurs (bouton rond, pages, autre appli) : la télé s'arrête
-            if (dzPkg != null && dzEtapeN == 0 && !p.equals(dzPkg) && !neutre(p)) dzAbandon("autre appli : " + p);
+            if (dzPkg != null && dzEtapeN == 0 && !p.equals(dzPkg) && !neutre(p)
+                    && SystemClock.uptimeMillis() > dzGrace) dzAbandon("autre appli : " + p);
             if (couche != null && coranPkg != null && !p.equals(coranPkg) && !p.equals(getPackageName())
                     && !p.equals("com.android.systemui")) {
                 enleverCouche();          // on a quitté Al Quran : la couche s'en va
