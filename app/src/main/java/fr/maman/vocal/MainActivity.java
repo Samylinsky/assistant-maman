@@ -1271,10 +1271,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         // L'arabe seulement si le téléphone sait le lire à voix haute
         final boolean arabe = enArabe() && ttsPret
                 && tts.isLanguageAvailable(new Locale("ar")) >= TextToSpeech.LANG_AVAILABLE;
-        dire("D'accord.", () -> {
+        dire("Je regarde.", () -> {
             final long debut = SystemClock.uptimeMillis();
+            final Runnable patience = () -> { if (regardeEnCours) dire("Je regarde encore.", null); };
+            ui.postDelayed(patience, 12000);
             VueIA.decrire(this, cleIA(), arabe, (texte, erreur) -> {
                 regardeEnCours = false;
+                ui.removeCallbacks(patience);
                 if (texte != null) {
                     face.setEntendu("IA (" + ((SystemClock.uptimeMillis() - debut) / 100) / 10.0 + " s) : " + texte);
                     String avant = premiere ? "Attention, je peux me tromper. Gardez votre canne. " : "";
@@ -1287,7 +1290,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if ("cle".equals(erreur)) {
                     pr.edit().remove("cle").apply();
                     dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
-                } else if ("internet".equals(erreur)) {
+                } else if (erreur != null && erreur.startsWith("internet")) {
                     dire("Pas de connexion internet. Réessayez.", null);
                 } else if ("quota".equals(erreur)) {
                     dire("Trop de photos d'un coup. Attendez une minute et réessayez.", null);
@@ -1373,7 +1376,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.58 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.59 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

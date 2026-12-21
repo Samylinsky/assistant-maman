@@ -196,54 +196,70 @@ class VueIA {
 
     // ------------------------------------------------------------------ question à Gemini
 
-    /** Renvoie {texte, erreur}. */
+    /** Renvoie {texte, erreur}. Essaie : réponse rapide (sans longue réflexion), puis réglage normal, puis l'autre modèle. */
     private static String[] demander(String cle, byte[] jpeg, String consigne) {
         String derniere = "inconnue";
+        int coupures = 0;
         for (String modele : MODELES) {
-            HttpURLConnection c = null;
-            try {
-                JSONObject image = new JSONObject().put("inline_data", new JSONObject()
-                        .put("mime_type", "image/jpeg")
-                        .put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP)));
-                JSONObject texte = new JSONObject().put("text", consigne);
-                JSONObject corps = new JSONObject().put("contents", new JSONArray().put(
-                        new JSONObject().put("role", "user").put("parts", new JSONArray().put(image).put(texte))));
+            for (int essai = 0; essai < 3; essai++) {
+                boolean rapide = essai == 0;            // 1er essai : on demande peu de réflexion
+                HttpURLConnection c = null;
+                try {
+                    JSONObject image = new JSONObject().put("inline_data", new JSONObject()
+                            .put("mime_type", "image/jpeg")
+                            .put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP)));
+                    JSONObject texte = new JSONObject().put("text", consigne);
+                    JSONObject corps = new JSONObject().put("contents", new JSONArray().put(
+                            new JSONObject().put("role", "user").put("parts", new JSONArray().put(image).put(texte))));
+                    if (rapide) corps.put("generationConfig", new JSONObject()
+                            .put("thinkingConfig", new JSONObject().put("thinkingLevel", "low")));
 
-                c = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/"
-                        + modele + ":generateContent").openConnection();
-                c.setRequestMethod("POST");
-                c.setConnectTimeout(10000);
-                c.setReadTimeout(25000);
-                c.setDoOutput(true);
-                c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
-                c.setRequestProperty("x-goog-api-key", cle);
-                try (OutputStream os = c.getOutputStream()) { os.write(corps.toString().getBytes("UTF-8")); }
-                int code = c.getResponseCode();
-                String rep = lire(code >= 400 ? c.getErrorStream() : c.getInputStream());
-                if (code == 400 || code == 401 || code == 403) {
-                    if (rep.contains("API_KEY") || rep.contains("API key") || code != 400) return new String[]{null, "cle"};
+                    c = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/models/"
+                            + modele + ":generateContent").openConnection();
+                    c.setRequestMethod("POST");
+                    c.setConnectTimeout(15000);
+                    c.setReadTimeout(45000);
+                    c.setDoOutput(true);
+                    c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
+                    c.setRequestProperty("x-goog-api-key", cle);
+                    try (OutputStream os = c.getOutputStream()) { os.write(corps.toString().getBytes("UTF-8")); }
+                    int code = c.getResponseCode();
+                    String rep = lire(code >= 400 ? c.getErrorStream() : c.getInputStream());
+                    if (code == 401 || code == 403 || (code == 400 && (rep.contains("API_KEY") || rep.contains("API key")))) {
+                        return new String[]{null, "cle"};
+                    }
+                    if (code == 400 && rapide) { derniere = "400 reglage"; continue; }   // réglage refusé : on réessaie sans
+                    if (code == 429) return new String[]{null, "quota"};
+                    if (code == 404) { derniere = "modele " + modele; break; }          // nom retiré : modèle suivant
+                    if (code >= 500) { derniere = "google " + code; continue; }
+                    if (code >= 400) { derniere = "http " + code; break; }
+                    JSONArray cands = new JSONObject(rep).optJSONArray("candidates");
+                    if (cands == null || cands.length() == 0) { derniere = "vide"; continue; }
+                    JSONObject contenu = cands.getJSONObject(0).optJSONObject("content");
+                    JSONArray parts = contenu == null ? null : contenu.optJSONArray("parts");
+                    if (parts == null) { derniere = "vide"; continue; }
+                    StringBuilder sb = new StringBuilder();
+                    for (int i = 0; i < parts.length(); i++) {
+                        JSONObject p = parts.getJSONObject(i);
+                        if (p.optBoolean("thought", false)) continue;
+                        sb.append(p.optString("text", "")).append(' ');
+                    }
+                    String t = sb.toString().replaceAll("[*#_`>]", " ").replaceAll("\\s+", " ").trim();
+                    if (t.isEmpty()) { derniere = "vide"; continue; }
+                    return new String[]{t, null};
+                } catch (java.net.UnknownHostException e) {
+                    return new String[]{null, "internet: adresse Google introuvable"};
+                } catch (java.net.SocketTimeoutException e) {
+                    derniere = "internet: trop long";
+                    if (++coupures >= 2) return new String[]{null, derniere};
+                } catch (java.io.IOException e) {
+                    derniere = "internet: " + e.getClass().getSimpleName() + " " + e.getMessage();
+                    if (++coupures >= 2) return new String[]{null, derniere};
+                } catch (Exception e) {
+                    derniere = e.getClass().getSimpleName() + " " + e.getMessage();
+                } finally {
+                    if (c != null) c.disconnect();
                 }
-                if (code == 429) return new String[]{null, "quota"};
-                if (code == 404) { derniere = "modele " + modele; continue; }   // nom de modèle retiré : on essaie le suivant
-                if (code >= 400) { derniere = "http " + code; continue; }
-                JSONArray cands = new JSONObject(rep).optJSONArray("candidates");
-                if (cands == null || cands.length() == 0) { derniere = "vide"; continue; }
-                JSONArray parts = cands.getJSONObject(0).getJSONObject("content").getJSONArray("parts");
-                StringBuilder sb = new StringBuilder();
-                for (int i = 0; i < parts.length(); i++) {
-                    JSONObject p = parts.getJSONObject(i);
-                    if (p.optBoolean("thought", false)) continue;
-                    sb.append(p.optString("text", "")).append(' ');
-                }
-                String t = sb.toString().replaceAll("[*#_`>]", " ").replaceAll("\\s+", " ").trim();
-                if (t.isEmpty()) { derniere = "vide"; continue; }
-                return new String[]{t, null};
-            } catch (java.net.UnknownHostException | java.net.SocketTimeoutException | java.net.ConnectException e) {
-                return new String[]{null, "internet"};
-            } catch (Exception e) {
-                derniere = e.getClass().getSimpleName();
-            } finally {
-                if (c != null) c.disconnect();
             }
         }
         return new String[]{null, derniere};
