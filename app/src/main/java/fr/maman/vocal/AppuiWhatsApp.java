@@ -909,43 +909,108 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }, 5000);
     }
 
-    // --- « Regarde » : dans Gemini, appuyer sur « Live » puis sur « Caméra » ---
+    // --- « Regarde » : dans Gemini, appuyer sur « Live » (en bas à droite) puis sur la caméra (à côté du +) ---
+    // Jamais sur le « + » ni sur « Appareil photo » (ça prend juste une photo).
     private static final String GEMINI = "com.google.android.apps.bard";
-    private volatile int gmEtape = 0;          // 0 rien, 1 bouton Live, 2 bouton Caméra
+    private static final String GOOGLE = "com.google.android.googlequicksearchbox";
+    private volatile int gmEtape = 0;          // 0 rien, 1 bouton Live, 2 bouton caméra
     private volatile long gmJusqua = 0;
+    private volatile long gmEtape2Depuis = 0;
 
     void lancerGeminiCamera() {
         gmEtape = 1;
-        gmJusqua = SystemClock.uptimeMillis() + 15000;
-        ui.postDelayed(this::etapeGemini, 1500);
-        ui.postDelayed(this::etapeGemini, 3500);
-        ui.postDelayed(this::etapeGemini, 6000);
-        ui.postDelayed(this::etapeGemini, 9000);
+        gmJusqua = SystemClock.uptimeMillis() + 20000;
+        long[] t = {1500, 2500, 3500, 4500, 5500, 6500, 7500, 8500, 10000, 12000};
+        for (long d : t) ui.postDelayed(this::etapeGemini, d);
+    }
+
+    /** Fenêtres de Gemini à l'écran (l'appli, et la barre flottante). */
+    private java.util.List<AccessibilityNodeInfo> racinesGemini() {
+        java.util.List<AccessibilityNodeInfo> l = new java.util.ArrayList<>();
+        try {
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null && r.getPackageName() != null) {
+                    String p = r.getPackageName().toString();
+                    if (p.equals(GEMINI) || p.equals(GOOGLE)) l.add(r);
+                }
+            }
+        } catch (Exception ignored) { }
+        AccessibilityNodeInfo a = getRootInActiveWindow();
+        if (l.isEmpty() && a != null && a.getPackageName() != null
+                && (GEMINI.contentEquals(a.getPackageName()) || GOOGLE.contentEquals(a.getPackageName()))) l.add(a);
+        return l;
     }
 
     private void etapeGemini() {
-        if (gmEtape == 0 || SystemClock.uptimeMillis() > gmJusqua) { gmEtape = 0; return; }
-        AccessibilityNodeInfo r = getRootInActiveWindow();
-        if (r == null || r.getPackageName() == null) return;
-        String p = r.getPackageName().toString();
-        if (!p.equals(GEMINI) && !p.equals("com.google.android.googlequicksearchbox")) return;
+        if (gmEtape == 0) return;
+        long now = SystemClock.uptimeMillis();
+        if (now > gmJusqua) { gmEtape = 0; return; }
+        java.util.List<AccessibilityNodeInfo> rs = racinesGemini();
+        if (rs.isEmpty()) return;                                  // Gemini pas encore à l'écran
+        if (cameraDejaAllumee(rs)) { gmEtape = 0; info("caméra ✓"); return; }
         if (gmEtape == 1) {
-            if (boutonContient(r, new String[]{"live"})) {
-                gmEtape = 2;
-                info("Gemini Live ✓");
-            } else if (boutonContient(r, new String[]{"camera"})) {   // déjà dans Live
-                gmEtape = 0;
-                info("caméra ✓");
+            if (dansLive(rs)) { gmEtape = 2; gmEtape2Depuis = now; }
+            else {
+                for (AccessibilityNodeInfo r : rs) if (boutonContient(r, new String[]{"live"})) {
+                    gmEtape = 2; gmEtape2Depuis = now; info("Gemini Live ✓"); return;
+                }
+                // Secours : le bouton Live est en bas à droite de la barre
+                if (ecranAccueilGemini(rs)) { toucherRatio(0.79f, 0.878f); gmEtape = 2; gmEtape2Depuis = now; info("Live : toucher en bas à droite"); }
+                return;
             }
-        } else if (gmEtape == 2) {
-            if (boutonContient(r, new String[]{"camera", "video", "appareil photo"})) {
-                gmEtape = 0;
-                info("caméra ✓");
+        }
+        if (gmEtape == 2) {
+            if (!dansLive(rs)) return;                             // Live pas encore ouvert
+            for (AccessibilityNodeInfo r : rs) if (boutonContient(r, new String[]{"camera", "video"})) {
+                gmEtape = 0; info("caméra ✓"); return;
             }
+            // Secours : la caméra est le 2e bouton de la barre, à côté du +
+            if (now - gmEtape2Depuis > 1500) { toucherRatio(0.333f, 0.878f); gmEtape = 0; info("caméra : toucher à côté du +"); }
         }
     }
 
-    /** Appuie sur un bouton (icône) dont la description contient un des mots, sauf « arrêter / désactiver ». */
+    private void toucherRatio(float x, float y) {
+        DisplayMetrics m = getResources().getDisplayMetrics();
+        Path p = new Path();
+        p.moveTo(m.widthPixels * x, m.heightPixels * y);
+        geste(p, 60);
+    }
+
+    /** Écran d'accueil : la case « Essayez … » est là (dans Live, c'est « Demander … »). */
+    private boolean ecranAccueilGemini(java.util.List<AccessibilityNodeInfo> rs) {
+        for (AccessibilityNodeInfo r : rs) if (contientTexte(r, new String[]{"essayez", "demander a gemini", "ask gemini"})) return true;
+        return false;
+    }
+
+    /** Dans Live : la case « Essayez … » n'est plus là, et il y a la croix pour terminer. */
+    private boolean dansLive(java.util.List<AccessibilityNodeInfo> rs) {
+        if (ecranAccueilGemini(rs)) return false;
+        for (AccessibilityNodeInfo r : rs) if (contientTexte(r, new String[]{"terminer", "fin du live", "end live", "arreter live", "quitter live", "fermer live", "demander", "haut parleur", "sous titre"})) return true;
+        return false;
+    }
+
+    /** Caméra déjà allumée : le bouton « changer de caméra » ou « désactiver la caméra » est là. */
+    private boolean cameraDejaAllumee(java.util.List<AccessibilityNodeInfo> rs) {
+        for (AccessibilityNodeInfo r : rs) if (contientTexte(r, new String[]{"changer de camera", "retourner", "basculer", "switch camera", "flip",
+                "desactiver la camera", "desactiver la video", "arreter la camera", "arreter la video", "couper la camera", "camera avant", "camera arriere"})) return true;
+        return false;
+    }
+
+    /** Un texte, une description ou une indication de case contient un des mots. */
+    private boolean contientTexte(AccessibilityNodeInfo n, String[] mots) {
+        if (n == null) return false;
+        CharSequence[] cs = {n.getContentDescription(), n.getText(), android.os.Build.VERSION.SDK_INT >= 26 ? n.getHintText() : null};
+        for (CharSequence c : cs) {
+            if (c == null) continue;
+            String t = MainActivity.norm(c.toString());
+            for (String m : mots) if (t.contains(m)) return true;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) if (contientTexte(n.getChild(i), mots)) return true;
+        return false;
+    }
+
+    /** Appuie sur un bouton (icône) dont la description contient un des mots ; jamais « + », photo, arrêter… */
     private boolean boutonContient(AccessibilityNodeInfo n, String[] mots) {
         if (n == null) return false;
         CharSequence d = n.getContentDescription();
@@ -953,7 +1018,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             String t = MainActivity.norm(d.toString());
             boolean interdit = t.contains("desactiv") || t.contains("arret") || t.contains(" off ") || t.contains("turn off")
                     || t.contains("stop") || t.contains("fermer") || t.contains("close") || t.contains("quitter") || t.contains(" end ")
-                    || t.contains("terminer") || t.contains("couper") || t.contains("partage d ecran") || t.contains("screen");
+                    || t.contains("terminer") || t.contains("couper") || t.contains("ecran") || t.contains("screen")
+                    || t.contains("photo") || t.contains("ajouter") || t.contains("piece jointe") || t.contains("fichier")
+                    || t.contains("generer") || t.contains("veo") || t.contains("creer");
             if (!interdit) for (String m : mots) if (t.contains(" " + m)) {
                 AccessibilityNodeInfo c = n;
                 while (c != null && !c.isClickable()) c = c.getParent();
@@ -1233,11 +1300,6 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                     && !p.equals("com.android.systemui")) {
                 enleverCouche();          // on a quitté Al Quran : la couche s'en va
             }
-        }
-        if (gmEtape > 0 && SystemClock.uptimeMillis() < gmJusqua && e.getPackageName() != null
-                && (GEMINI.contentEquals(e.getPackageName()) || "com.google.android.googlequicksearchbox".contentEquals(e.getPackageName()))) {
-            etapeGemini();
-            return;
         }
         if (tkEtape > 0 && SystemClock.uptimeMillis() < tkJusqua
                 && e.getPackageName() != null && tkPkg != null && tkPkg.contentEquals(e.getPackageName())) {
