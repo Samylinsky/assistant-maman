@@ -215,17 +215,28 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
             return true;
         });
+        if (!getSharedPreferences("chaines", MODE_PRIVATE).getBoolean("remis167", false)) {
+            Chaines.toutRemettre(this);
+            getSharedPreferences("chaines", MODE_PRIVATE).edit().putBoolean("remis167", true).apply();
+        }
         AppuiWhatsApp.dzGlisse = sens -> {
             if (!modeChaines) return;
             sensChaine = sens;
             annoncerEtJouer(Chaines.courante() + sens);
         };
         AppuiWhatsApp.dzToucher = () -> {
-            if (!modeChaines) return;
+            boolean etait = modeChaines;
             arreterChaines();
-            dire("C'est arrêté.", null);
+            if (etait) dire("C'est arrêté.", null);
         };
-        AppuiWhatsApp.dzEchec = () -> chainePanne(Chaines.courante(), "pas trouvée dans DZ TV");
+        // Pas trouvée (fenêtre, pub, lenteur) : on passe, mais on ne l'enlève PAS
+        AppuiWhatsApp.dzEchec = () -> {
+            if (!modeChaines) return;
+            jetonChaine++;
+            face.setEntendu("DZ TV : « " + Chaines.LISTE[Chaines.courante()].nom + " » pas trouvée (gardée)");
+            if (++pannesDeSuite >= 3) { pannesDeSuite = 0; arreterChaines(); dire("La télé ne marche pas pour le moment.", null); return; }
+            annoncerEtJouer(Chaines.courante() + sensChaine);
+        };
         AppuiWhatsApp.dzJoue = () -> { if (modeChaines) verifierSon(Chaines.courante(), 15000); };
         AppuiWhatsApp.dzParti = () -> {                               // on a quitté DZ TV soi-même : tout s'arrête
             if (!modeChaines) return;
@@ -563,14 +574,26 @@ public class MainActivity extends Activity implements SensorEventListener {
     private int jetonChaine = 0, pannesDeSuite = 0;
 
     /** Vérifie, un peu après le lancement, qu'il y a bien du son. Sinon la chaîne est enlevée. */
-    private void verifierSon(final int k, long apres) {
+    private void verifierSon(final int k, long apres) { verifierSon(k, apres, 0); }
+
+    private void verifierSon(final int k, long apres, final int essai) {
         final int jeton = jetonChaine;
         ui.postDelayed(() -> {
             if (!modeChaines || jeton != jetonChaine) return;
             boolean son = false;
             try { son = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); } catch (Exception ignored) { }
-            if (son) { pannesDeSuite = 0; face.setEntendu("✓ " + Chaines.LISTE[k].nom); }
-            else chainePanne(k, "pas de son");
+            if (son) { pannesDeSuite = 0; face.setEntendu("✓ " + Chaines.LISTE[k].nom); return; }
+            AppuiWhatsApp sv = AppuiWhatsApp.instance;
+            if (Chaines.LISTE[k].type == 'D' && sv != null) {
+                if (sv.dzNonVientDEtreClique()) {          // « NON » n'a pas suffi : la prochaine fois « OUI »
+                    AppuiWhatsApp.dzMettreOui(this);
+                    face.setEntendu("DZ TV : NON ne suffit pas → OUI la prochaine fois");
+                    annoncerEtJouer(k);
+                    return;
+                }
+                if (sv.dzOccupe() && essai < 3) { verifierSon(k, 15000, essai + 1); return; }  // fenêtre ou pub : on attend
+            }
+            chainePanne(k, "pas de son");
         }, apres);
     }
 
@@ -994,7 +1017,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         // ---- Radio et télévision (pour maman c'est pareil : on écoute le son) ----
         {
-            boolean motChaine = contientMot(t, "radio") || contientMot(t, "radyo") || contientMot(t, "tele") || contientMot(t, "television")
+            boolean motChaine = contientMot(t, "division") || contientMot(t, "radio") || contientMot(t, "radyo") || contientMot(t, "tele") || contientMot(t, "television")
                     || contientMot(t, "tv") || contientMot(t, "tele") || contientMot(t, "chaine") || contientMot(t, "chaines")
                     || contientMot(t, "tilifizion") || contientMot(t, "telfaza") || contientMot(t, "tlfaza");
             int ch = Chaines.chercher(t);
@@ -1713,7 +1736,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.66 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.67 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

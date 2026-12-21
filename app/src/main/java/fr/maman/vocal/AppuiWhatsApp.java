@@ -842,6 +842,14 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private volatile int dzEtapeN = 0;
     private volatile long dzJusqua = 0, dzDebut = 0, dzDernierRetour = 0;
     private int dzRetours = 0, dzScroll = 0, dzRelance = 0;
+    private volatile long dzPubJusqua = 0;     // une pub « Récompense » tourne : on attend, pas de « retour »
+    /** Vrai pendant que l'appli cherche ou relance la chaîne (la chaîne ne joue pas encore). */
+    boolean dzOccupe() { return dzPkg != null && dzEtapeN != 0; }
+    /** Après « NON » la chaîne n'a pas marché : la prochaine fois on dit « OUI » (pub une fois). */
+    static boolean dzDireOui(android.content.Context c) { return c.getSharedPreferences("dztv", MODE_PRIVATE).getBoolean("oui", false); }
+    static void dzMettreOui(android.content.Context c) { c.getSharedPreferences("dztv", MODE_PRIVATE).edit().putBoolean("oui", true).apply(); }
+    private boolean dzNonClique = false;
+    boolean dzNonVientDEtreClique() { boolean b = dzNonClique; dzNonClique = false; return b; }
     private android.view.View dzCouche = null;
 
     boolean dzActif() { return dzPkg != null; }
@@ -938,13 +946,35 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             dzAbandon("autre appli : " + p);                  // on est parti soi-même : on ne rouvre JAMAIS
             return;
         }
+        // Fenêtre « Récompense » (NON / OUI)
+        if (contientMot(r, "recompense")) {
+            boolean oui = dzDireOui(this);
+            AccessibilityNodeInfo b = dzTexte(r, oui ? "OUI" : "NON");
+            if (b != null) {
+                cliquerNoeud(b);
+                info("DZ TV : Récompense → " + (oui ? "OUI" : "NON"));
+                if (oui) { dzPubJusqua = now + 45000; dzJusqua = Math.max(dzJusqua, now + 75000); }
+                else dzNonClique = true;
+                dzDernierRetour = now;
+                return;
+            }
+        }
+        // Pub en cours (après « OUI ») : on attend, et on ferme dès qu'un bouton « fermer » apparaît
+        if (now < dzPubJusqua && !contientMot(r, "dawla") && dzTexte(r, "PLAY TV") == null) {
+            for (String f : new String[]{"Fermer", "Close", "Ignorer", "Skip", "Passer", "X"}) {
+                AccessibilityNodeInfo b = dzTexte(r, f);
+                if (b != null) { cliquerNoeud(b); break; }
+            }
+            return;
+        }
         AccessibilityNodeInfo n = dzTexte(r, dzCible);
         if (n != null) {
             cliquerNoeud(n);
             dzEtapeN = 0;
             dzGen++;
             info("DZ TV → " + dzCible);
-            ui.postDelayed(this::mettreDzCouche, 1500);
+            final int g = dzGen;
+            ui.postDelayed(() -> { mettreDzCouche(); dzGarde(g); }, 1500);
             if (dzJoue != null) ui.post(dzJoue);
             return;
         }
@@ -962,6 +992,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         // Page vide (la liste charge) : on attend, on n'appuie pas sur « retour »
         if (!aDuTexte(r)) return;
+        if (now < dzPubJusqua) return;
         // Ni « PLAY TV », ni la liste : sûrement une publicité → « retour » (2 fois au plus)
         if (now - dzDebut > 6000 && now - dzDernierRetour > 3000 && dzRetours < 2) {
             dzRetours++;
@@ -983,6 +1014,33 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (c != null) return c;
         }
         return null;
+    }
+
+    /** Tant que la vitre est posée : si une fenêtre, une pub ou la page « PLAY TV » revient, on enlève la vitre
+     *  tout de suite (sinon l'écran est bloqué) et on recommence à chercher la chaîne. */
+    private void dzGarde(int gen) {
+        if (gen != dzGen || dzPkg == null || dzCouche == null) return;
+        AccessibilityNodeInfo r = getRootInActiveWindow();
+        if (r != null && r.getPackageName() != null && dzPkg.contentEquals(r.getPackageName())
+                && (contientMot(r, "recompense") || dzTexte(r, "PLAY TV") != null)) {
+            enleverDzCouche();
+            info("DZ TV : fenêtre ou liste revenue → on relance « " + dzCible + " »");
+            dzEtapeN = 1;
+            dzDebut = SystemClock.uptimeMillis();
+            dzJusqua = dzDebut + 30000;
+            dzRetours = 0; dzScroll = 0;
+            final int g = ++dzGen;
+            ui.postDelayed(() -> dzBoucle(g), 600);
+            return;
+        }
+        ui.postDelayed(() -> dzGarde(gen), 1500);
+    }
+
+    /** Secours : on enlève tout et on revient à la dame, quoi qu'il arrive. */
+    private void dzSecours() {
+        enleverDzCouche();
+        if (dzToucher != null) ui.post(dzToucher);
+        if (dzPkg != null) ui.postDelayed(this::dzQuitter, 300);
     }
 
     private boolean aDuTexte(AccessibilityNodeInfo n) {
@@ -1049,11 +1107,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 new android.view.GestureDetector.SimpleOnGestureListener() {
                     @Override public boolean onDown(android.view.MotionEvent e) { return true; }
                     @Override public boolean onSingleTapConfirmed(android.view.MotionEvent e) {
-                        if (dzToucher != null) ui.post(dzToucher);
+                        dzSecours();                 // la vitre s'enlève toujours : jamais bloqué
                         return true;
                     }
                     @Override public void onLongPress(android.view.MotionEvent e) {
-                        if (dzToucher != null) ui.post(dzToucher);
+                        dzSecours();
                     }
                     @Override public boolean onFling(android.view.MotionEvent a, android.view.MotionEvent b, float vx, float vy) {
                         if (a == null || b == null) return false;
@@ -1078,7 +1136,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                         return true;
                     }
                 });
-        v.setOnTouchListener((x, e) -> gd.onTouchEvent(e));
+        final Runnable secours3s = this::dzSecours;
+        v.setOnTouchListener((x, e) -> {
+            int a = e.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_DOWN) ui.postDelayed(secours3s, 3000);
+            if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(secours3s);
+            return gd.onTouchEvent(e);
+        });
         try { wm.addView(v, lp); dzCouche = v; } catch (Exception ignored) { }
     }
 
