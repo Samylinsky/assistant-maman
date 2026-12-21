@@ -961,12 +961,12 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             }
         }
         if (gmEtape == 2) {
-            if (!dansLive(rs)) return;                             // Live pas encore ouvert
+            if (!dansLive(rs)) { gmEtape2Depuis = now; return; }   // Live pas encore ouvert : on attend
             for (AccessibilityNodeInfo r : rs) if (boutonContient(r, new String[]{"camera", "video"})) {
                 gmEtape = 0; info("caméra ✓"); return;
             }
             // Secours : la caméra est le 2e bouton de la barre, à côté du +
-            if (now - gmEtape2Depuis > 1500) { toucherRatio(0.333f, 0.878f); gmEtape = 0; info("caméra : toucher à côté du +"); }
+            if (now - gmEtape2Depuis > 2000) { toucherRatio(0.333f, 0.878f); gmEtape = 0; info("caméra : toucher à côté du +"); }
         }
     }
 
@@ -979,15 +979,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** Écran d'accueil : la case « Essayez … » est là (dans Live, c'est « Demander … »). */
     private boolean ecranAccueilGemini(java.util.List<AccessibilityNodeInfo> rs) {
-        for (AccessibilityNodeInfo r : rs) if (contientTexte(r, new String[]{"essayez", "demander a gemini", "ask gemini"})) return true;
+        for (AccessibilityNodeInfo r : rs) if (contientTexte(r, new String[]{"essayez"})) return true;
         return false;
     }
 
-    /** Dans Live : la case « Essayez … » n'est plus là, et il y a la croix pour terminer. */
+    /** Dans Live : Gemini est à l'écran et la case « Essayez … » de l'accueil n'est plus là. */
     private boolean dansLive(java.util.List<AccessibilityNodeInfo> rs) {
-        if (ecranAccueilGemini(rs)) return false;
-        for (AccessibilityNodeInfo r : rs) if (contientTexte(r, new String[]{"terminer", "fin du live", "end live", "arreter live", "quitter live", "fermer live", "demander", "haut parleur", "sous titre"})) return true;
-        return false;
+        return !rs.isEmpty() && !ecranAccueilGemini(rs);
     }
 
     /** Caméra déjà allumée : le bouton « changer de caméra » ou « désactiver la caméra » est là. */
