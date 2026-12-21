@@ -65,7 +65,11 @@ class LiveIA {
           + "Quand on te dit que l'image a changé, décris en une ou deux phrases ce qui est devant elle : "
           + "d'abord un danger s'il y en a (objet par terre, marche, porte ouverte, coin de meuble, eau, fil, personne qui arrive), "
           + "puis les choses utiles (porte, chemin, table, chaise, objets posés, personnes), avec devant, à gauche, à droite, "
-          + "et la distance en pas. Ne répète pas ce que tu viens de dire si c'est pareil. "
+          + "et la distance en pas. "
+          + "Elle marche souvent pendant que tu regardes : tu es son guide en continu. "
+          + "Quand on te demande ce qui est nouveau, dis seulement ce qui est nouveau ou ce qui a changé, en une phrase courte "
+          + "(par exemple : une voiture garée à droite ; le chemin tourne à gauche ; quelqu'un arrive en face). "
+          + "Si rien n'a changé, ne dis rien du tout. Ne répète jamais une chose déjà dite. "
           + "Si elle te pose une question, réponds directement et court. "
           + "Si l'image est floue, trop sombre, ou montre seulement le sol ou le plafond, dis : tenez le téléphone droit devant vous. "
           + "N'invente jamais rien. Si tu n'es pas sûr, dis-le.";
@@ -75,7 +79,9 @@ class LiveIA {
           + "qu'elle tient devant elle, et tu entends sa voix. Parle en arabe algérien simple (darja), avec des phrases très courtes. "
           + "Quand on te dit que l'image a changé, décris en une ou deux phrases ce qui est devant elle : "
           + "d'abord un danger s'il y en a, puis les choses utiles (porte, chemin, table, objets, personnes), "
-          + "avec devant, à gauche, à droite, et la distance en pas. Ne répète pas ce que tu viens de dire. "
+          + "avec devant, à gauche, à droite, et la distance en pas. Elle marche souvent : tu es son guide en continu. "
+          + "Quand on te demande ce qui est nouveau, dis seulement ce qui est nouveau, en une phrase courte. "
+          + "Si rien n'a changé, ne dis rien. Ne répète jamais une chose déjà dite. "
           + "Si elle te pose une question, réponds directement et court. Si l'image est floue ou sombre, "
           + "dis-lui de tenir le téléphone droit devant elle. N'invente jamais rien.";
 
@@ -89,7 +95,7 @@ class LiveIA {
     private WebSocket ws;
     private volatile boolean actif = false, pret = false, arrete = false;
     private int modeleIndex = 0;
-    private boolean avecProactif = true;
+    private boolean avecProactif = false;   // « proactif » laissait l'IA décider de se taire
     private long debut;
 
     // caméra
@@ -101,6 +107,8 @@ class LiveIA {
     private long dernierEnvoi = 0;
     private int[] grilleDecrite = null, grillePrec = null;
     private long dernierDemande = 0;
+    private int nbQuestions = 0, nbReponses = 0;
+    private long finParole = 0;           // moment où l'IA a fini sa dernière phrase
 
     // son
     private AudioRecord micro;
@@ -169,8 +177,6 @@ class LiveIA {
         if (p.contains("API key") || p.contains("API_KEY") || p.contains("http 403") || p.contains("http 401")) {
             arreter("cle"); return;
         }
-        if (avecProactif) { avecProactif = false; main.post(this::connecter); return; }   // réglage refusé ?
-        avecProactif = true;
         modeleIndex++;
         if (modeleIndex < MODELES.length) { main.post(this::connecter); return; }
         arreter("connexion: " + p);
@@ -205,6 +211,7 @@ class LiveIA {
             JSONObject sc = m.optJSONObject("serverContent");
             if (sc == null) return;
             if (sc.optBoolean("interrupted", false)) { viderHp(); }
+            if (sc.optBoolean("turnComplete", false)) { nbReponses++; finParole = Math.max(SystemClock.uptimeMillis(), parleJusqua); compteur(); }
             JSONObject tr = sc.optJSONObject("outputTranscription");
             if (tr != null && tr.optString("text", "").length() > 0) {
                 final String t = tr.optString("text");
@@ -243,6 +250,8 @@ class LiveIA {
     private void demander(String phrase) {
         if (!actif || !pret || ws == null) return;
         dernierDemande = SystemClock.uptimeMillis();
+        nbQuestions++;
+        compteur();
         try {
             ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", phrase)).toString());
         } catch (Exception ignored) { }
@@ -411,13 +420,20 @@ class LiveIA {
                         .put("mimeType", "image/jpeg")
                         .put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP)))).toString());
             }
-            // L'image a beaucoup changé depuis la dernière description, et le téléphone ne bouge plus : on redécrit
-            boolean stable = grillePrec != null && ecart(g, grillePrec) < 12;
-            boolean change = grilleDecrite == null || ecart(g, grilleDecrite) > 28;
+            // Guide en continu : dès que l'IA a fini de parler (et au moins 3 s après la dernière question),
+            // si l'image n'est plus la même que la dernière fois, on demande ce qui est nouveau.
+            int depuisDecrit = grilleDecrite == null ? 999 : ecart(g, grilleDecrite);
+            int bouge = grillePrec == null ? 999 : ecart(g, grillePrec);
             grillePrec = g;
-            if (stable && change && now > parleJusqua + 800 && now - dernierDemande > 2500) {
-                grilleDecrite = g;
-                main.post(() -> demander("L'image a changé. Décris en une ou deux phrases ce qui est devant moi maintenant."));
+            boolean silence = now > parleJusqua + 700;
+            boolean repondu = nbReponses >= nbQuestions || now - dernierDemande > 12000;   // pas de question en attente
+            if (silence && repondu && now - dernierDemande > 3000) {
+                boolean nouveau = depuisDecrit > 14 || bouge > 8;
+                boolean longtemps = now - dernierDemande > 9000 && (depuisDecrit > 6 || bouge > 4);
+                if (nouveau || longtemps) {
+                    grilleDecrite = g;
+                    main.post(() -> demander("Qu'est-ce qui est nouveau devant moi maintenant ? Une phrase. Si rien n'a changé, ne dis rien."));
+                }
             }
         } catch (Exception ignored) {
         } finally {
@@ -519,4 +535,9 @@ class LiveIA {
     }
 
     private void etat(String t) { main.post(() -> ec.etat(t)); }
+
+    private void compteur() {
+        final String t = "questions " + nbQuestions + " · réponses " + nbReponses;
+        main.post(() -> ec.etat(t));
+    }
 }

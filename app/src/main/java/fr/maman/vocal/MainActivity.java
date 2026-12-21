@@ -1263,6 +1263,14 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ---- Mode direct (comme Gemini Live) : caméra + micro en continu jusqu'à « Stop » ----
     private LiveIA live;
     private final StringBuilder liveTexte = new StringBuilder();
+    private String liveEtat = "";
+
+    /** Les derniers mots dits par l'IA (pour le texte gris). */
+    private String dernierLive() {
+        String a = liveTexte.toString();
+        if (a.length() > 2000) { liveTexte.delete(0, a.length() - 300); a = liveTexte.toString(); }
+        return a.length() > 140 ? "…" + a.substring(a.length() - 140) : a;
+    }
 
     private boolean regarder() {
         if (live != null && live.actif()) return true;
@@ -1288,13 +1296,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         dire(phrase, () -> {
             liveTexte.setLength(0);
             live = new LiveIA(this, cleIA(), arabe, new LiveIA.Ecouteur() {
-                @Override public void etat(String t) { face.setEntendu("Direct : " + t); }
+                @Override public void etat(String t) { liveEtat = t; face.setEntendu("[" + t + "] " + dernierLive()); }
                 @Override public void parole(String t) {
                     liveTexte.append(t);
-                    String a = liveTexte.toString();
-                    face.setEntendu(a.length() > 160 ? "…" + a.substring(a.length() - 160) : a);
+                    face.setEntendu("[" + liveEtat + "] " + dernierLive());
                 }
-                @Override public void entendu(String t) { liveTexte.setLength(0); face.setEntendu("Maman : " + t); }
+                @Override public void entendu(String t) { face.setEntendu("[" + liveEtat + "] Maman : " + t); }
                 @Override public void fini(String raison) {
                     live = null;
                     if (raison == null) { dire("D'accord, j'arrête.", null); return; }
@@ -1446,7 +1453,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.61 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.62 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
