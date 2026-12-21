@@ -849,6 +849,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     static boolean dzDireOui(android.content.Context c) { return c.getSharedPreferences("dztv", MODE_PRIVATE).getBoolean("oui", false); }
     static void dzMettreOui(android.content.Context c) { c.getSharedPreferences("dztv", MODE_PRIVATE).edit().putBoolean("oui", true).apply(); }
     private boolean dzNonClique = false;
+    private int dzRecompenses = 0;
     boolean dzNonVientDEtreClique() { boolean b = dzNonClique; dzNonClique = false; return b; }
     private android.view.View dzCouche = null;
 
@@ -883,7 +884,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         dzEtapeN = 1;
         dzDebut = SystemClock.uptimeMillis();
         dzJusqua = dzDebut + 30000;
-        dzRetours = 0; dzScroll = 0; dzRelance = 0;
+        dzRetours = 0; dzScroll = 0; dzRelance = 0; dzRecompenses = 0;
         final int gen = ++dzGen;                              // l'ancienne recherche s'arrête
         if (dejaDedans) {
             performGlobalAction(GLOBAL_ACTION_BACK);          // on quitte le lecteur : retour à la liste des chaînes
@@ -948,6 +949,14 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         // Fenêtre « Récompense » (NON / OUI)
         if (contientMot(r, "recompense")) {
+            // « NON » ramène juste à « PLAY TV » puis la fenêtre revient : il faut « OUI » (pub une seule fois)
+            if (dzNonClique) dzMettreOui(this);
+            if (++dzRecompenses > 4) {                      // la fenêtre revient sans fin : on abandonne cette fois
+                dzEtapeN = 0; dzGen++;
+                info("DZ TV : fenêtre Récompense sans fin");
+                if (dzEchec != null) ui.post(dzEchec);
+                return;
+            }
             boolean oui = dzDireOui(this);
             AccessibilityNodeInfo b = dzTexte(r, oui ? "OUI" : "NON");
             if (b != null) {
@@ -961,10 +970,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         // Pub en cours (après « OUI ») : on attend, et on ferme dès qu'un bouton « fermer » apparaît
         if (now < dzPubJusqua && !contientMot(r, "dawla") && dzTexte(r, "PLAY TV") == null) {
-            for (String f : new String[]{"Fermer", "Close", "Ignorer", "Skip", "Passer", "X"}) {
-                AccessibilityNodeInfo b = dzTexte(r, f);
-                if (b != null) { cliquerNoeud(b); break; }
-            }
+            AccessibilityNodeInfo b = dzFermerPub(r);
+            if (b != null) { cliquerNoeud(b); info("DZ TV : pub fermée"); }
             return;
         }
         AccessibilityNodeInfo n = dzTexte(r, dzCible);
@@ -1034,6 +1041,19 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             return;
         }
         ui.postDelayed(() -> dzGarde(gen), 1500);
+    }
+
+    /** Le bouton qui ferme ou passe une pub. */
+    private AccessibilityNodeInfo dzFermerPub(AccessibilityNodeInfo n) {
+        if (n == null) return null;
+        String t = MainActivity.norm((n.getText() == null ? "" : n.getText()) + " " + (n.getContentDescription() == null ? "" : n.getContentDescription()));
+        if ((n.isClickable() || n.isEnabled()) && (t.contains(" fermer") || t.contains(" close") || t.contains(" ignorer")
+                || t.contains(" skip") || t.contains(" passer") || t.equals(" x "))) return n;
+        for (int i = 0; i < n.getChildCount(); i++) {
+            AccessibilityNodeInfo c = dzFermerPub(n.getChild(i));
+            if (c != null) return c;
+        }
+        return null;
     }
 
     /** Secours : on enlève tout et on revient à la dame, quoi qu'il arrive. */
