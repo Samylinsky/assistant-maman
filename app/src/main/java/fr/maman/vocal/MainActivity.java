@@ -591,10 +591,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             boolean son = false;
             try { son = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); } catch (Exception ignored) { }
             if (son) { pannesDeSuite = 0; face.setEntendu("✓ " + Chaines.LISTE[k].nom); return; }
-            if (Chaines.LISTE[k].type == 'T' && essai < 9) {
-                if (essai == 0) { verifierSon(k, 8000, 1); return; }   // le direct peut être un peu lent à démarrer
-                secoursBrave(k); return;
-            }
+            if (Chaines.LISTE[k].type == 'T') { face.setEntendu("TEST : pas de son sur " + Chaines.LISTE[k].nom + " (chaîne gardée)"); return; }
             AppuiWhatsApp sv = AppuiWhatsApp.instance;
             if (Chaines.LISTE[k].type == 'D' && sv != null) {
                 if (sv.dzNonVientDEtreClique()) {          // « NON » n'a pas suffi : la prochaine fois « OUI »
@@ -684,9 +681,14 @@ public class MainActivity extends Activity implements SensorEventListener {
                         if (sansPubJs != null) v.evaluateJavascript(sansPubJs, null);   // au cas où le script du début n'a pas pu se mettre
                     }
                 });
-                yt.setAlpha(0.01f);
-                cadreRacine.addView(yt, new android.widget.FrameLayout.LayoutParams(360, 240));
+                // VERSION TEST : le lecteur est visible (moitié du bas de l'écran) pour voir ce qui bloque
+                android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT, getResources().getDisplayMetrics().heightPixels / 2);
+                lp.gravity = android.view.Gravity.BOTTOM;
+                cadreRacine.addView(yt, lp);
+                ytEspion();
             }
+            yt.setVisibility(android.view.View.VISIBLE);
             yt.onResume();
             String url = adresse.startsWith("@") ? "https://m.youtube.com/" + adresse + "/live"
                                                  : "https://m.youtube.com/channel/" + adresse + "/live";
@@ -709,8 +711,23 @@ public class MainActivity extends Activity implements SensorEventListener {
         verifierSon(k, 15000, 9);           // 9 = dernier essai : sinon la chaîne est enlevée
     }
 
+    /** VERSION TEST : toutes les 3 s, écrit en gris ce que fait la page YouTube. */
+    private void ytEspion() {
+        ui.postDelayed(() -> {
+            if (yt == null) return;
+            if (yt.getVisibility() == android.view.View.VISIBLE && modeChaines) {
+                yt.evaluateJavascript("(function(){var v=document.querySelector('video');"
+                        + "var t=(document.body?document.body.innerText:'').replace(/\\s+/g,' ').slice(0,90);"
+                        + "return location.host+location.pathname.slice(0,25)+' | vidéo:'+(v?((v.paused?'pause':'joue')+(v.muted?' muet':'')+' t='+Math.round(v.currentTime)):'aucune')+' | '+t;})()",
+                        r -> face.setEntendu("TEST YouTube : " + r));
+            }
+            ytEspion();
+        }, 3000);
+    }
+
     private void arreterYoutube() {
         if (yt == null) return;
+        yt.setVisibility(android.view.View.GONE);
         try { yt.loadUrl("about:blank"); yt.onPause(); } catch (Exception ignored) { }
     }
 
@@ -1797,7 +1814,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.70 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.71 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
