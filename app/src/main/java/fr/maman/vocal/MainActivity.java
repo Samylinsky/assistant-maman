@@ -215,9 +215,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
             return true;
         });
-        if (!getSharedPreferences("chaines", MODE_PRIVATE).getBoolean("remis173", false)) {
+        if (!getSharedPreferences("chaines", MODE_PRIVATE).getBoolean("remis174", false)) {
             Chaines.toutRemettre(this);                  // la liste a changé : on repart propre
-            getSharedPreferences("chaines", MODE_PRIVATE).edit().putBoolean("remis173", true).apply();
+            getSharedPreferences("chaines_favoris", MODE_PRIVATE).edit().clear().apply();
+            getSharedPreferences("chaines", MODE_PRIVATE).edit().putBoolean("remis174", true).apply();
         }
         AppuiWhatsApp.dzGlisse = sens -> {
             if (!modeChaines) return;
@@ -307,6 +308,17 @@ public class MainActivity extends Activity implements SensorEventListener {
             commandeEnAttente = c;
             i.removeExtra(EXTRA_COMMANDE);
         }
+    }
+
+    private void pauseTele() {
+        Chaines.pause();
+        char t = Chaines.LISTE[Chaines.courante()].type;
+        if (t == 'W' || t == 'T') arreterYoutube();
+    }
+
+    private void reprendreTele() {
+        Chaines.Chaine c = Chaines.LISTE[Chaines.courante()];
+        if (c.type == 'W' || c.type == 'T') jouerYoutube(c.adresses[0]); else Chaines.reprendre();
     }
 
     /** Commandes pendant la télé. Renvoie true si c'en était une. */
@@ -620,7 +632,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             boolean son = false;
             try { son = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); } catch (Exception ignored) { }
             if (son) { pannesDeSuite = 0; face.setEntendu("✓ " + Chaines.LISTE[k].nom); return; }
-            if (Chaines.LISTE[k].type == 'T') { face.setEntendu("TEST : pas de son sur " + Chaines.LISTE[k].nom + " (chaîne gardée)"); return; }
+            if ((Chaines.LISTE[k].type == 'T' || Chaines.LISTE[k].type == 'W') && essai == 0) { verifierSon(k, 10000, 1); return; }   // une page met du temps à démarrer
             AppuiWhatsApp sv = AppuiWhatsApp.instance;
             if (Chaines.LISTE[k].type == 'D' && sv != null) {
                 if (sv.dzNonVientDEtreClique()) {          // « NON » n'a pas suffi : la prochaine fois « OUI »
@@ -690,7 +702,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 cm.setAcceptCookie(true);
                 cm.setCookie("https://www.youtube.com", "SOCS=CAI; domain=.youtube.com; path=/");   // cookies refusés : pas de page « Avant de continuer »
                 cm.setCookie("https://m.youtube.com", "SOCS=CAI; domain=.youtube.com; path=/");
-                try (java.io.InputStream in = getAssets().open("sanspub.js")) {
+                try (java.io.InputStream in = getAssets().open("page.js")) {
                     java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream();
                     byte[] b = new byte[4096]; int n;
                     while ((n = in.read(b)) > 0) o.write(b, 0, n);
@@ -698,29 +710,29 @@ public class MainActivity extends Activity implements SensorEventListener {
                 }
                 if (androidx.webkit.WebViewFeature.isFeatureSupported(androidx.webkit.WebViewFeature.DOCUMENT_START_SCRIPT)) {
                     java.util.Set<String> regles = new java.util.HashSet<>();
-                    regles.add("https://*.youtube.com");
+                    regles.add("*");
                     androidx.webkit.WebViewCompat.addDocumentStartJavaScript(yt, sansPubJs, regles);
                 }
                 yt.setWebViewClient(new android.webkit.WebViewClient() {
                     @Override public android.webkit.WebResourceResponse shouldInterceptRequest(android.webkit.WebView v, android.webkit.WebResourceRequest r) {
-                        if (estPub(r.getUrl())) return new android.webkit.WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
+                        String h = r.getUrl().getHost() == null ? "" : r.getUrl().getHost();
+                        if (h.contains("youtube") && estPub(r.getUrl())) return new android.webkit.WebResourceResponse("text/plain", "utf-8", new java.io.ByteArrayInputStream(new byte[0]));
                         return null;
                     }
                     @Override public void onPageFinished(android.webkit.WebView v, String url) {
                         if (sansPubJs != null) v.evaluateJavascript(sansPubJs, null);   // au cas où le script du début n'a pas pu se mettre
                     }
                 });
-                // VERSION TEST : le lecteur est visible (moitié du bas de l'écran) pour voir ce qui bloque
-                android.widget.FrameLayout.LayoutParams lp = new android.widget.FrameLayout.LayoutParams(
-                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT, getResources().getDisplayMetrics().heightPixels / 2);
-                lp.gravity = android.view.Gravity.BOTTOM;
-                cadreRacine.addView(yt, lp);
+                // Derrière la dame : la page officielle est « à l'écran » (sinon le lecteur ne joue pas), mais on ne voit que la dame
+                cadreRacine.addView(yt, 0, new android.widget.FrameLayout.LayoutParams(
+                        android.widget.FrameLayout.LayoutParams.MATCH_PARENT, android.widget.FrameLayout.LayoutParams.MATCH_PARENT));
                 ytEspion();
             }
             yt.setVisibility(android.view.View.VISIBLE);
             yt.onResume();
-            String url = adresse.startsWith("@") ? "https://m.youtube.com/" + adresse + "/live"
-                                                 : "https://m.youtube.com/channel/" + adresse + "/live";
+            String url = adresse.startsWith("http") ? adresse
+                    : adresse.startsWith("@") ? "https://m.youtube.com/" + adresse + "/live"
+                    : "https://m.youtube.com/channel/" + adresse + "/live";
             yt.loadUrl(url);
         } catch (Exception e) {
             face.setEntendu("YouTube : " + e.getClass().getSimpleName());
@@ -748,7 +760,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 yt.evaluateJavascript("(function(){var v=document.querySelector('video');"
                         + "var t=(document.body?document.body.innerText:'').replace(/\\s+/g,' ').slice(0,90);"
                         + "return location.host+location.pathname.slice(0,25)+' | vidéo:'+(v?((v.paused?'pause':'joue')+(v.muted?' muet':'')+' t='+Math.round(v.currentTime)):'aucune')+' | '+t;})()",
-                        r -> face.setEntendu("TEST YouTube : " + r));
+                        r -> { if (!ecouteChaine) face.setEntendu("Page officielle : " + r); });
             }
             ytEspion();
         }, 3000);
@@ -808,7 +820,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         face.setEntendu("Chaîne → " + c.nom + (c.type == 'T' ? " (YouTube sans pub)" : "") + "  (" + (k + 1) + "/" + n + ")");
         dire(c.nom + ".", () -> {
             if (!modeChaines) return;
-            if (c.type == 'T') { jouerYoutube(c.adresses[0]); verifierSon(k, 15000); }
+            if (c.type == 'T' || c.type == 'W') { jouerYoutube(c.adresses[0]); verifierSon(k, 20000); }
             else { Chaines.jouer(this, k); verifierSon(k, 15000); }
         });
     }
@@ -903,12 +915,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (ecoute && ecouteChaine) {              // toucher encore = annuler, la chaîne reprend
             arreterEcoute();
             ecouteChaine = false;
-            Chaines.reprendre();
+            reprendreTele();
             return;
         }
         if (!ecoute && modeChaines) {              // télé : toucher = elle va dire une commande
             if (!aPermission(Manifest.permission.RECORD_AUDIO)) { arreterChaines(); dire("C'est arrêté.", null); return; }
-            Chaines.pause();                       // le micro ne doit pas entendre la télé
+            pauseTele();                           // le micro ne doit pas entendre la télé
             ecouteChaine = true;
             face.setEntendu("Télé : suivante · précédente · La Mecque · télé algérienne · stop");
             essaisMicro = 0;
@@ -1021,7 +1033,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 ecouteChaine = false;
                 ecoute = false;
                 face.setEtat(FaceView.REPOS);
-                Chaines.reprendre();
+                reprendreTele();
                 return;
             }
             ecoute = false;
@@ -1900,7 +1912,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.73 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.74 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

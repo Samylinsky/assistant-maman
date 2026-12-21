@@ -21,7 +21,7 @@ import androidx.media3.exoplayer.ExoPlayer;
  */
 class Chaines {
 
-    /** A = son direct (radio), T = direct officiel dans l'appli YouTube, D = chaîne de l'appli DZ TV. */
+    /** A = flux direct officiel (lecteur natif), W = page officielle de direct de la chaîne (son propre lecteur), D/T = anciens essais. */
     static final class Chaine {
         final char type;
         final String nom;          // dit à voix haute
@@ -57,6 +57,8 @@ class Chaines {
             new Chaine('A', "Radio Coran de Sharjah", new String[]{"sharjah", "charjah"}, "https://live.kwikmotion.com/smcquranlive/quranradiolive/playlist.m3u8"),
             new Chaine('A', "Télévision algérienne, Canal Algérie", new String[]{"algerienne", "algerien", "algerie", "canal"},
                     "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/canal_algerie/live.livx/playlist.m3u8"),
+            new Chaine('W', "Ennahar", new String[]{"ennahar", "nahar", "hanar"}, "https://www.ennaharonline.com/live/"),
+            new Chaine('W', "Echorouk", new String[]{"echorouk", "chorouk"}, "https://tv.echoroukonline.com/live"),
             new Chaine('A', "AL 24 News", new String[]{"al24", "al 24", "alg24"}, "https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/corp/66_al24_u4yga6h_240p/chunks.m3u8"),
             new Chaine('A', "El Heddaf", new String[]{"heddaf", "hadaf"}, "https://live.elheddaftv.com:8081/elheddaftv/index.m3u8"),
             new Chaine('A', "CNA", new String[]{"cna", "nord africaine"}, "https://live.creacast.com/cna/stream/playlist.m3u8",
@@ -213,6 +215,12 @@ class Chaines {
         if (testeur != null) { try { testeur.release(); } catch (Exception ignored) { } testeur = null; }
         if (testTrop != null) ui.removeCallbacks(testTrop);
         if (testI >= LISTE.length) { if (testFin != null) testFin.accept(testRapport.toString().trim()); return; }
+        if (LISTE[testI].type != 'A') {
+            testRapport.append("• ").append(LISTE[testI].nom).append(" : page officielle, vérifiée à l'écoute\n");
+            testI++; testA = 0;
+            ui.post(Chaines::testerSuivante);
+            return;
+        }
         final int i = testI, a = testA;
         try {
             testeur = new ExoPlayer.Builder(ctx).build();

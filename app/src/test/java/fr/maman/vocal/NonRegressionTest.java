@@ -34,6 +34,7 @@ public class NonRegressionTest {
         assertEquals("Médine", Chaines.LISTE[Chaines.chercher(" medine ")].nom);
         assertTrue(Chaines.LISTE[Chaines.chercher(" television algerienne ")].nom.contains("algérienne"));
         assertEquals(-1, Chaines.chercher(" appelle samy "));
+        assertEquals("Ennahar", Chaines.LISTE[Chaines.chercher(" mets ennahar ")].nom);
     }
 
     @Test public void normalisationDesPhrases() {
