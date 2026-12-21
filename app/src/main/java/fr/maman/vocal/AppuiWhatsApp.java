@@ -1004,9 +1004,23 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                     }
                     @Override public boolean onFling(android.view.MotionEvent a, android.view.MotionEvent b, float vx, float vy) {
                         if (a == null || b == null) return false;
-                        float dy = b.getY() - a.getY();
-                        if (Math.abs(dy) < 120 || Math.abs(dy) < Math.abs(b.getX() - a.getX())) return false;
-                        final int sens = dy < 0 ? 1 : -1;
+                        // L'écran peut être couché (vidéo en 16/9) alors que maman tient le téléphone droit :
+                        // on remet le geste dans le sens du téléphone. « Vers le haut » = vers le haut du téléphone.
+                        float dx = b.getX() - a.getX(), dy = b.getY() - a.getY();
+                        int rot = android.view.Surface.ROTATION_0;
+                        try { rot = ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRotation(); } catch (Exception ignored) { }
+                        float haut;                                   // > 0 : vers le haut du téléphone
+                        if (rot == android.view.Surface.ROTATION_90) haut = -dx;
+                        else if (rot == android.view.Surface.ROTATION_270) haut = dx;
+                        else if (rot == android.view.Surface.ROTATION_180) haut = dy;
+                        else haut = -dy;
+                        if (Math.max(Math.abs(dx), Math.abs(dy)) < 120) return false;
+                        if (Math.abs(haut) < 0.6f * Math.max(Math.abs(dx), Math.abs(dy))) {
+                            // geste de travers : on prend quand même le plus grand mouvement
+                            haut = Math.abs(dy) >= Math.abs(dx) ? -dy : (rot == android.view.Surface.ROTATION_270 ? dx : -dx);
+                        }
+                        final int sens = haut > 0 ? 1 : -1;
+                        info(sens > 0 ? "DZ TV : chaîne suivante" : "DZ TV : chaîne précédente");
                         if (dzGlisse != null) ui.post(() -> dzGlisse.accept(sens));
                         return true;
                     }

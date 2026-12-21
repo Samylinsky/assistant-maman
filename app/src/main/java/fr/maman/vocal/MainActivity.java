@@ -766,7 +766,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         arreterVoix();
         face.setEtat(FaceView.PARLE);
         essaisMicro = 0;
-        if (video != null) video.parler(this::ecouter); else dire("Oui ?", this::ecouter);
+        if (premierToucherDuJour()) {
+            // Une fois par jour (la journée commence à 4 h du matin) : « Salam alaikoum, al-hajja »
+            if (video != null) video.parler(this::ecouter); else dire("Oui ?", this::ecouter);
+        } else {
+            direCourt(enArabe() ? "نعم يا الحاجة؟" : "Oui, hajja ?", this::ecouter);
+        }
     }
 
     private void ecouter() {
@@ -1561,6 +1566,29 @@ public class MainActivity extends Activity implements SensorEventListener {
         return true;
     }
 
+    /** Vrai seulement au premier toucher de la journée (après 4 h du matin). Retenu même si le téléphone redémarre. */
+    private boolean premierToucherDuJour() {
+        java.util.Calendar c = java.util.Calendar.getInstance();
+        c.add(java.util.Calendar.HOUR_OF_DAY, -4);
+        String jour = c.get(java.util.Calendar.YEAR) + "-" + c.get(java.util.Calendar.DAY_OF_YEAR);
+        SharedPreferences p = getSharedPreferences("salut", MODE_PRIVATE);
+        if (jour.equals(p.getString("jour", ""))) return false;
+        p.edit().putString("jour", jour).apply();
+        return true;
+    }
+
+    /** Petite phrase avec la voix du téléphone (arabe si possible), puis la suite. */
+    private void direCourt(String texte, Runnable ensuite) {
+        if (!ttsPret) { if (ensuite != null) ensuite.run(); return; }
+        String id = "u" + (++compteur);
+        if (ensuite != null) apresParole.put(id, ensuite);
+        arreterVoix();
+        boolean ar = texte.matches(".*[\\u0600-\\u06FF].*")
+                && tts.isLanguageAvailable(new Locale("ar")) >= TextToSpeech.LANG_AVAILABLE;
+        try { tts.setLanguage(ar ? new Locale("ar") : Locale.FRANCE); } catch (Exception ignored) { }
+        tts.speak(ar || !texte.matches(".*[\\u0600-\\u06FF].*") ? texte : "Oui, hajja ?", TextToSpeech.QUEUE_FLUSH, new Bundle(), id);
+    }
+
     /** Lit la réponse de l'IA avec la voix du téléphone (arabe ou français). */
     private void direIA(String texte, boolean arabe) {
         if (!ttsPret) return;
@@ -1633,7 +1661,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.64 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.65 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
