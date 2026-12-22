@@ -64,7 +64,7 @@ public class RappelService extends Service {
             if (Build.VERSION.SDK_INT >= 29) startForeground(9, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             else startForeground(9, notification());
         } catch (Exception ignored) { }
-        if (r.quoi.isEmpty()) { finir(true); return START_NOT_STICKY; }
+        if (r.quoi.isEmpty() || (r.priere > 0 && !Prieres.preparer(r, System.currentTimeMillis()))) { finir(true); return START_NOT_STICKY; }
         if (veille == null) {
             veille = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "maman:rappel");
             veille.acquire(4 * 60_000L);
@@ -73,7 +73,7 @@ public class RappelService extends Service {
 
         final long debut = SystemClock.uptimeMillis();
         final MainActivity a = MainActivity.ecran;
-        if (a != null && a.rappelParSofia(r.quoi)) {
+        if (a != null && a.rappelParSofia(r.priere > 0 ? r.quoi : "c'est l'heure : " + r.quoi)) {
             ui.postDelayed(() -> { if (!a.sofiaAParleDepuis(debut)) sonner(); }, 10_000);
             ui.postDelayed(() -> { if (!sonne) { if (a.hajjaAParleDepuis(debut + 3000)) finir(true); else sonner(); } }, 60_000);
             return START_NOT_STICKY;
@@ -144,8 +144,8 @@ public class RappelService extends Service {
     private final Runnable tour = new Runnable() {
         @Override public void run() {
             if (!sonne) return;
-            if (tours++ >= 6) {
-                if (essai < Rappels.SONNERIES_MAX) Rappels.redire(RappelService.this, r, essai + 1, Rappels.REPETER_MIN);
+            if (tours++ >= (r.priere > 0 ? 3 : 6)) {                     // prière : dit 3 fois, sans insister
+                if (r.priere == 0 && essai < Rappels.SONNERIES_MAX) Rappels.redire(RappelService.this, r, essai + 1, Rappels.REPETER_MIN);
                 finir(false);
                 return;
             }
@@ -160,7 +160,7 @@ public class RappelService extends Service {
         if (!sonne || !ttsPret || tts == null) return;
         try {
             tts.setLanguage(Locale.FRANCE);
-            tts.speak("Hajja, c'est l'heure : " + r.quoi + ".", TextToSpeech.QUEUE_FLUSH, null, "fr");
+            tts.speak(r.priere > 0 ? "Al-Hajja, " + r.quoi + "." : "Hajja, c'est l'heure : " + r.quoi + ".", TextToSpeech.QUEUE_FLUSH, null, "fr");
             if (!r.quoiAr.isEmpty() && tts.setLanguage(new Locale("ar")) >= TextToSpeech.LANG_AVAILABLE)
                 tts.speak("يا الحاجة، " + r.quoiAr, TextToSpeech.QUEUE_ADD, null, "ar");
         } catch (Exception ignored) { }

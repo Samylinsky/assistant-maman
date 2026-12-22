@@ -1122,7 +1122,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Sofia est en conversation : c'est elle qui dit le rappel. Faux si elle n'est pas là. */
     boolean rappelParSofia(String quoi) {
         return conv != null && conv.actif() && conv.demander("RAPPEL À DIRE MAINTENANT : interromps gentiment la discussion et dis à Hajja, "
-                + "en français avec un mot algérien : « Hajja, c'est l'heure : " + quoi + " ». Demande-lui si elle a bien entendu, puis écoute-la.");
+                + "en français avec un mot algérien : « Hajja, " + quoi + " ». Demande-lui si elle a bien entendu, puis écoute-la.");
     }
     boolean sofiaAParleDepuis(long t) { return conv != null && conv.dernierSon > t; }
     boolean hajjaAParleDepuis(long t) { return conv != null && conv.hajjaAParleDepuis(t); }
@@ -1171,9 +1171,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Menu du fils : qui est Hajja, ce que Sofia a retenu, les rappels. */
     private void adminSofia() {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
-                .setItems(new String[]{"Qui est Hajja ?", "Ce que Sofia a retenu", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne",
-                        textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos"}, (d, i) -> {
-                    if (i == 0) adminProfil();
+                .setItems(new String[]{"Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne",
+                        textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos"}, (d, i0) -> {
+                    final int i = i0 - 1;
+                    if (i < 0) adminPrieres();
+                    else if (i == 0) adminProfil();
                     else if (i == 1) adminSouvenirs();
                     else if (i == 2) adminRappels();
                     else if (i == 3) {
@@ -1201,6 +1203,25 @@ public class MainActivity extends Activity implements SensorEventListener {
                         + "duix.com is licensed under the duix.com Community License, Copyright © duix.com Platforms, Inc. All Rights Reserved.\n\n"
                         + infoTechnique + "\n\n" + Avatar.diagnostic() + "\nVoix de Sofia : " + Conversation.volumeVoix(this) + " %")
                 .setPositiveButton("Fermer", null).show();
+    }
+
+    /** Heures du jour, prières à rappeler, essai. */
+    private void adminPrieres() {
+        java.time.LocalDate j = java.time.LocalDate.now(Prieres.ZONE);
+        java.time.ZonedDateTime[] t = Prieres.duJour(j);
+        String[] x = new String[6];
+        boolean[] ok = new boolean[6];
+        for (int i = 0; i < 6; i++) { x[i] = i < 5 ? Prieres.NOMS[i] + "   " + Prieres.hm(t[i]) : "Le redire à l'heure exacte"; ok[i] = Prieres.active(this, i); }
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Prières du " + j.getDayOfMonth() + "/" + j.getMonthValue() + " · Assalam Tourcoing\n" + (Prieres.exact(j) ? "Heures de la mosquée" : "Heures calculées : à comparer avec MAWAQIT"))
+                .setMultiChoiceItems(x, ok, (d, i, oui) -> { Prieres.activer(this, i, oui); Prieres.programmer(this); })
+                .setPositiveButton("Fermer", null)
+                .setNeutralButton("Essayer dans 1 minute", (d, w) -> {
+                    Rappels.R r = Prieres.rappel(System.currentTimeMillis() + 11 * 60_000L, 3);
+                    r.id = Prieres.ID + 1;
+                    boolean a = Rappels.programmerA(this, System.currentTimeMillis() + 60_000L, r);
+                    face.messageFils(a ? "Essai dans 1 minute : éteignez l'écran et posez le téléphone" : "Le téléphone refuse l'alarme : autorisez « Alarmes et rappels »");
+                }).show();
     }
 
     private void adminSouvenirs() {
@@ -1778,6 +1799,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                     rappelPrepare = null;
                     rep.accept(Rappels.ajouter(this, r) ? "Rappel enregistré : " + r.phrase() + "."
                             : "Le rappel n'a PAS pu être enregistré (heure passée, ou alarmes interdites sur ce téléphone). Dis-le à Hajja et qu'il faut demander à Kamal.");
+                    return;
+                }
+                case "heures_priere": {
+                    rep.accept(Prieres.texte(java.time.ZonedDateTime.now()));
                     return;
                 }
                 case "lister_rappels": {
@@ -2820,7 +2845,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 16 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 17 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

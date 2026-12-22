@@ -24,17 +24,18 @@ class Rappels {
     static final int REPETER_MIN = 10, SONNERIES_MAX = 3;
 
     static class R {
-        int id, h, m;
+        int id, h, m, numero;
+        long priere = 0;                // heure de la prière (ms) ; 0 = rappel ordinaire
         String quoi = "", quoiAr = "";
         String date = "";               // vide = tous les jours, sinon AAAA-MM-JJ
 
         JSONObject json() throws org.json.JSONException {
-            return new JSONObject().put("id", id).put("h", h).put("m", m).put("quoi", quoi).put("ar", quoiAr).put("date", date);
+            return new JSONObject().put("id", id).put("h", h).put("m", m).put("quoi", quoi).put("ar", quoiAr).put("date", date).put("priere", priere).put("numero", numero);
         }
         static R de(JSONObject o) {
             R r = new R();
             r.id = o.optInt("id"); r.h = o.optInt("h"); r.m = o.optInt("m");
-            r.quoi = o.optString("quoi", ""); r.quoiAr = o.optString("ar", ""); r.date = o.optString("date", "");
+            r.quoi = o.optString("quoi", ""); r.quoiAr = o.optString("ar", ""); r.date = o.optString("date", ""); r.priere = o.optLong("priere", 0); r.numero = o.optInt("numero", 0);
             return r;
         }
         String phrase() {
@@ -101,6 +102,12 @@ class Rappels {
         List<R> l = liste(c);
         l.removeIf(r -> r.id == id);
         garder(c, l);
+        annuler(c, id);
+    }
+
+    static boolean programmerA(Context c, long quand, R r) { return alarme(c, quand, intention(c, r, 1, false)); }
+
+    static void annuler(Context c, int id) {
         AlarmManager am = (AlarmManager) c.getSystemService(Context.ALARM_SERVICE);
         R vide = new R(); vide.id = id;
         am.cancel(intention(c, vide, 1, false));
@@ -109,6 +116,7 @@ class Rappels {
 
     /** Après un redémarrage, une mise à jour ou un changement d'heure : on reprogramme tout. */
     static void programmerTout(Context c) {
+        Prieres.programmer(c);
         for (R r : liste(c)) if (prochain(r, ZonedDateTime.now()) < 0) supprimer(c, r.id); else programmer(c, r);
     }
 

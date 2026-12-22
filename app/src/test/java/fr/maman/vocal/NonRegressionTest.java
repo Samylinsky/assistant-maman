@@ -134,6 +134,48 @@ public class NonRegressionTest {
         assertEquals("Son âge : 84 ans", MainActivity.profilRempli(MainActivity.PROFIL_VIDE));
     }
 
+    private static String jour(int a, int m, int j) {
+        StringBuilder s = new StringBuilder();
+        for (java.time.ZonedDateTime t : Prieres.duJour(java.time.LocalDate.of(a, m, j))) s.append(Prieres.hm(t)).append(' ');
+        return s.toString().trim();
+    }
+
+    @Test public void heuresDePriere() {
+        assertEquals("capture MAWAQIT du fils", "07:23 12:52 14:27 16:48 18:11", jour(2026, 12, 23));
+        assertEquals("07:07 13:07 15:08 17:41 18:57", jour(2027, 1, 31));
+        // le calcul de secours reste à 5 minutes au plus des heures de la mosquée
+        for (java.time.LocalDate d = java.time.LocalDate.of(2026, 12, 1); d.isBefore(java.time.LocalDate.of(2027, 2, 1)); d = d.plusDays(1)) {
+            int[] c = Prieres.calcul(d);
+            java.time.ZonedDateTime[] t = Prieres.duJour(d);
+            for (int i = 0; i < 5; i++) assertTrue(d + " " + i, Math.abs(t[i].getHour() * 60 + t[i].getMinute() - c[i]) <= 5);
+        }
+        // toute l'année : 5 heures dans l'ordre, qui changent doucement
+        java.time.ZonedDateTime[] v = null;
+        for (java.time.LocalDate d = java.time.LocalDate.of(2027, 1, 1); d.getYear() < 2029; d = d.plusDays(1)) {
+            java.time.ZonedDateTime[] t = Prieres.duJour(d);
+            for (int i = 1; i < 5; i++) assertTrue(d + "", t[i].isAfter(t[i - 1]));
+            if (v != null) for (int i = 0; i < 5; i++)
+                assertTrue(d + " saut " + i, Math.abs(java.time.Duration.between(v[i], t[i]).toMinutes() - 1440) <= 7);
+            v = t;
+        }
+    }
+
+    @Test public void rappelDePriere() {
+        boolean[] a = {true, true, true, true, true, false};
+        java.time.ZonedDateTime n = java.time.ZonedDateTime.of(2026, 12, 23, 16, 0, 0, 0, Prieres.ZONE);
+        long[] q = Prieres.prochain(n, a);
+        assertEquals(n.withMinute(38).toInstant().toEpochMilli(), q[0]);
+        assertEquals(3, q[2]);
+        assertEquals("après l'Isha : le Fajr de demain", 0, Prieres.prochain(n.withHour(22), a)[2]);
+        a[0] = false;
+        assertEquals("Fajr arrêté : Dohr", 1, Prieres.prochain(n.withHour(22), a)[2]);
+        assertNull(Prieres.prochain(n, new boolean[6]));
+        Rappels.R r = Prieres.rappel(q[1], 3);
+        assertTrue(Prieres.preparer(r, q[0]));
+        assertEquals("c'est l'heure de la prière du Maghrib dans 10 minutes", r.quoi);
+        assertFalse("trop tard : rien", Prieres.preparer(r, q[1] + 20 * 60_000L));
+    }
+
     @Test public void normalisationDesPhrases() {
         assertEquals(" television algerienne ", MainActivity.norm("Télévision Algérienne !"));
         assertEquals(" chaine suivante ", CatalogueTV.norm("Chaîne suivante"));

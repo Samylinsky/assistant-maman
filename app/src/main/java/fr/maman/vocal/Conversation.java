@@ -228,6 +228,7 @@ class Conversation {
                 new String[][]{{"action", "STRING", "plus, moins, ou niveau"},
                                {"niveau", "INTEGER", "Niveau de 0 à 100 si action = niveau"}}, new String[]{"action"}));
         f.put(outil("heure_et_date", "Donne l'heure, la date et la date de l'hégire.", new String[0][], new String[0]));
+        f.put(outil("heures_priere", "Donne les heures des 5 prières d'aujourd'hui et de demain (mosquée de Tourcoing) et la prochaine prière. N'invente jamais ces heures.", new String[0][], new String[0]));
         f.put(outil("regarder", "Allume la caméra pour décrire ce qui est devant Hajja (elle est aveugle).", new String[0][], new String[0]));
         f.put(outil("reprendre_son", "Remet la télé, la radio ou le Coran qui était en pause pendant la conversation.", new String[0][], new String[0]));
         f.put(outil("retenir_info", "Garde pour toujours une chose importante que Hajja a dite sur elle ou sa famille.",

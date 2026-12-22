@@ -12,7 +12,8 @@ public class RappelReceiver extends BroadcastReceiver {
         try {
             Rappels.R r = Rappels.R.de(new org.json.JSONObject(i.getStringExtra("rappel")));
             if (!i.getBooleanExtra("redite", false)) {
-                if (r.date.isEmpty()) Rappels.programmer(c, r);      // demain à la même heure
+                if (r.priere > 0) Prieres.programmer(c);             // la prière suivante
+                else if (r.date.isEmpty()) Rappels.programmer(c, r);      // demain à la même heure
                 else Rappels.supprimer(c, r.id);                    // une seule fois
             }
         } catch (Exception ignored) { }
