@@ -371,6 +371,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return true;
     }
 
+    @android.annotation.SuppressLint("MissingPermission")   // la permission est vérifiée juste dessous (permis)
     private void accepterTelephone() {
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26 && permis(android.Manifest.permission.ANSWER_PHONE_CALLS)) {
