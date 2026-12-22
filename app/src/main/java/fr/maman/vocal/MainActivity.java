@@ -1159,22 +1159,38 @@ public class MainActivity extends Activity implements SensorEventListener {
     private String moyenPrepare = "whatsapp";
     private long appelPrepareA = 0;
 
+    /** Prend la clé Gemini copiée (presse-papier). Vrai si elle a été trouvée et enregistrée. */
+    private boolean cleDepuisPressePapier() {
+        try {
+            android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+            if (cm == null || !cm.hasPrimaryClip() || cm.getPrimaryClip().getItemCount() == 0) return false;
+            String copie = String.valueOf(cm.getPrimaryClip().getItemAt(0).coerceToText(this)).trim();
+            if (!copie.startsWith("AIza") || copie.length() < 30 || copie.contains(" ")) return false;
+            getSharedPreferences("ia", MODE_PRIVATE).edit().putString("cle", copie).apply();
+            face.setEntendu("Clé Gemini trouvée et enregistrée ✓");
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
+    private boolean fenetreCle = false;
+    private long fenetreCleFermeeA = 0;
+
+    /** Appli de test sans clé : dès qu'elle est à l'écran, on prend la clé copiée, sinon on ouvre la fenêtre. */
+    @Override public void onWindowFocusChanged(boolean focus) {
+        super.onWindowFocusChanged(focus);
+        if (!BuildConfig.ESSAI || !focus || !cleIA().isEmpty() || fenetreCle) return;
+        if (cleDepuisPressePapier()) { dire("J'ai trouvé la clé, c'est enregistré. Touchez l'écran pour parler avec moi.", null); return; }
+        if (SystemClock.uptimeMillis() - fenetreCleFermeeA < 4000) return;
+        ui.postDelayed(() -> { if (cleIA().isEmpty() && !fenetreCle && hasWindowFocus()) demanderCleIA(); }, 500);
+    }
+
     private void demarrerConversation() { demarrerConversation(null); }
 
     /** debut : ce que Gemini doit dire en premier (null = saluer). */
     private void demarrerConversation(String debut) {
         if (!aPermission(Manifest.permission.RECORD_AUDIO)) { demanderPermissions(); return; }
         if (cleIA().isEmpty()) {
-            // La clé copiée sur aistudio.google.com est prise toute seule dans le presse-papier
-            String copie = "";
-            try {
-                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-                if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0)
-                    copie = String.valueOf(cm.getPrimaryClip().getItemAt(0).coerceToText(this)).trim();
-            } catch (Exception ignored) { }
-            if (copie.startsWith("AIza") && copie.length() >= 30 && !copie.contains(" ")) {
-                getSharedPreferences("ia", MODE_PRIVATE).edit().putString("cle", copie).apply();
-                face.setEntendu("Clé Gemini trouvée et enregistrée ✓");
+            if (cleDepuisPressePapier()) {
                 dire("J'ai trouvé la clé, c'est enregistré. Touchez l'écran pour parler avec moi.", null);
                 return;
             }
@@ -2291,6 +2307,8 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Fenêtre pour coller la clé Gemini (c'est le fils qui le fait, une seule fois). */
     private void demanderCleIA() {
+        if (fenetreCle) return;
+        fenetreCle = true;
         final android.widget.EditText champ = new android.widget.EditText(this);
         champ.setHint("Collez ici la clé Gemini (AIza…)");
         champ.setSingleLine(true);
@@ -2306,6 +2324,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                     }
                 })
                 .setNegativeButton("Annuler", null)
+                .setNeutralButton("Coller", (d, w) -> {
+                    if (cleDepuisPressePapier()) dire(BuildConfig.ESSAI ? "C'est enregistré. Touchez l'écran pour parler avec moi." : "C'est enregistré. Dites : regarde.", null);
+                    else dire("Je ne trouve pas de clé copiée. Copiez-la d'abord sur le site de Google.", null);
+                })
+                .setOnDismissListener(d -> { fenetreCle = false; fenetreCleFermeeA = SystemClock.uptimeMillis(); })
                 .show();
     }
 
@@ -2353,7 +2376,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 5 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 6 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
