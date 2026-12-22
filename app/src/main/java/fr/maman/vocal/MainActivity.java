@@ -870,55 +870,101 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .show();
     }
 
-    /** Une chaîne : source, état, droits, publicité, favori ; approuver ou retirer. */
+    /** Une chaîne : source, état, droits, publicité, favori ; approuver ou retirer. Écran simple : texte + 3 grandes cases + boutons. */
     private void adminChaine(final int i) {
         final Chaines.Chaine c = Chaines.LISTE[i];
         StringBuilder m = new StringBuilder();
         m.append("Groupe : ").append(c.groupe).append('\n');
         m.append("Flux : ").append(c.adresses.length > 0 ? c.adresses[0] : "aucun flux direct officiel connu").append('\n');
-        for (String p : c.pages) if (!p.isEmpty()) m.append("Référence : ").append(p).append('\n');
         m.append("Lecture : ").append(Chaines.lecture(this, i).isEmpty() ? "non testée" : Chaines.lecture(this, i)).append('\n');
-        m.append("Droits : ").append(Chaines.droits(this, i) ? "vérifiés" : "non vérifiés").append('\n');
-        m.append("Publicité : ").append(Chaines.sansPub(this, i) ? "aucune (vérifiée à l'écoute)" : "non vérifiée").append('\n');
-        m.append("Pour maman : ").append(Chaines.permise(this, i) ? "OUI" : "non");
+        m.append("Pour maman : ").append(Chaines.permise(this, i) ? "OUI ✅" : "non");
         if (c.entree != null && c.entree.note != null && !c.entree.note.isEmpty()) m.append("\nNote : ").append(c.entree.note);
-        final boolean[] coches = {Chaines.droits(this, i), Chaines.sansPub(this, i), Chaines.favori(this, i)};
+
+        float d = getResources().getDisplayMetrics().density;
+        android.widget.LinearLayout l = new android.widget.LinearLayout(this);
+        l.setOrientation(android.widget.LinearLayout.VERTICAL);
+        l.setPadding((int) (20 * d), (int) (8 * d), (int) (20 * d), 0);
         android.widget.TextView tv = new android.widget.TextView(this);
         tv.setText(m);
+        tv.setTextSize(15);
         tv.setTextIsSelectable(true);
-        tv.setPadding(48, 24, 48, 0);
-        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this)
-                .setTitle(c.nom)
-                .setMultiChoiceItems(new String[]{"Droits d'intégration vérifiés", "Sans publicité (je l'ai écoutée)", "Favorite de maman"},
-                        coches, (d, k, oui) -> coches[k] = oui)
-                .setPositiveButton(Chaines.approuvee(this, i) ? "Retirer pour maman" : "Approuver pour maman", (d, w) -> {
-                    Chaines.regler(this, i, coches[0], coches[1], coches[2]);
-                    if (Chaines.approuvee(this, i)) { Chaines.approuver(this, i, false); dire(c.nom + " est retirée.", null); adminTV(); return; }
+        l.addView(tv);
+        final android.widget.CheckBox cDroits = new android.widget.CheckBox(this);
+        cDroits.setText("Droits d'intégration vérifiés");
+        cDroits.setChecked(Chaines.droits(this, i));
+        final android.widget.CheckBox cPub = new android.widget.CheckBox(this);
+        cPub.setText("Sans publicité (je l'ai écoutée)");
+        cPub.setChecked(Chaines.sansPub(this, i));
+        final android.widget.CheckBox cFav = new android.widget.CheckBox(this);
+        cFav.setText("Favorite de maman");
+        cFav.setChecked(Chaines.favori(this, i));
+        for (android.widget.CheckBox cb : new android.widget.CheckBox[]{cDroits, cPub, cFav}) {
+            cb.setTextSize(17);
+            cb.setMinHeight((int) (52 * d));
+            l.addView(cb);
+        }
+        android.widget.ScrollView sc = new android.widget.ScrollView(this);
+        sc.addView(l);
+        final Runnable garder = () -> Chaines.regler(this, i, cDroits.isChecked(), cPub.isChecked(), cFav.isChecked());
+
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this).setTitle(c.nom).setView(sc);
+        if (c.type != 'A') {
+            b.setPositiveButton("Retour", (x, w) -> { garder.run(); adminTV(); });
+            if (c.perso) b.setNegativeButton("Supprimer", (x, w) -> { Chaines.retirer(this, i); adminTV(); });
+            b.show();
+            return;
+        }
+        if (Chaines.approuvee(this, i)) {
+            b.setPositiveButton("Retirer pour maman", (x, w) -> {
+                garder.run();
+                Chaines.approuver(this, i, false);
+                dire(c.nom + " est retirée.", null);
+                adminTV();
+            });
+        } else {
+            // Approuver : si elle n'a pas encore été testée, on la teste d'abord, puis on approuve si tout est bon
+            b.setPositiveButton("Approuver pour maman", (x, w) -> {
+                garder.run();
+                Runnable fin = () -> {
                     String non = Chaines.pourquoiPas(this, i);
                     if (non != null) {
                         new android.app.AlertDialog.Builder(this).setTitle("Pas encore possible").setMessage(non)
-                                .setPositiveButton("OK", (d2, w2) -> adminChaine(i)).show();
+                                .setPositiveButton("OK", (x2, w2) -> adminChaine(i)).show();
                         return;
                     }
                     Chaines.approuver(this, i, true);
                     Chaines.enlevePanne(this, i);
                     dire(c.nom + " est approuvée.", null);
                     adminTV();
-                })
-                .setNeutralButton("Tester", (d, w) -> {
-                    Chaines.regler(this, i, coches[0], coches[1], coches[2]);
-                    face.setEntendu("Test de " + c.nom + "…");
-                    Chaines.tester(this, new int[]{i}, r -> { face.setEntendu(r); adminChaine(i); });
-                })
-                .setNegativeButton(c.perso ? "Supprimer" : "Retour", (d, w) -> {
-                    Chaines.regler(this, i, coches[0], coches[1], coches[2]);
-                    if (c.perso) { Chaines.retirer(this, i); dire("Chaîne supprimée.", null); }
-                    adminTV();
-                });
-        android.app.AlertDialog dlg = b.create();
-        dlg.show();
-        // le texte (source, état…) au-dessus des cases à cocher
-        try { dlg.getListView().addHeaderView(tv, null, false); } catch (Exception ignored) { }
+                };
+                if (Chaines.lectureOk(this, i)) { fin.run(); return; }
+                face.setEntendu("Test de " + c.nom + "…");
+                Chaines.tester(this, new int[]{i}, r -> { face.setEntendu(r); fin.run(); });
+            });
+        }
+        b.setNeutralButton("Écouter", (x, w) -> {
+            garder.run();
+            ecouterAdmin(i);
+        });
+        b.setNegativeButton(c.perso ? "Supprimer" : "Retour", (x, w) -> {
+            if (c.perso) { Chaines.retirer(this, i); dire("Chaîne supprimée.", null); }
+            else garder.run();
+            adminTV();
+        });
+        b.show();
+    }
+
+    /** Le fils écoute la chaîne (pour vérifier le son et la publicité), puis revient à sa fiche. */
+    private void ecouterAdmin(final int i) {
+        Chaines.arreter();
+        Chaines.jouer(this, i);
+        face.setEntendu("Écoute de " + Chaines.LISTE[i].nom + " · touchez « Arrêter » quand c'est bon");
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Écoute : " + Chaines.LISTE[i].nom)
+                .setMessage("Écoutez quelques minutes : y a-t-il de la publicité ? Le son est-il bon ?")
+                .setCancelable(false)
+                .setPositiveButton("Arrêter", (x, w) -> { Chaines.arreter(); adminChaine(i); })
+                .show();
     }
 
     /** Ajouter une chaîne : un nom et l'adresse https d'un flux officiel (elle commence désactivée). */
@@ -2021,7 +2067,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.76 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.77 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
