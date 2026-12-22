@@ -96,10 +96,42 @@ public class NonRegressionTest {
         Set<String> noms = new HashSet<>();
         for (int i = 0; i < f.length(); i++) assertTrue(noms.add(f.getJSONObject(i).getString("name")));
         for (String n : new String[]{"appeler", "confirmer_appel", "ouvrir_application", "chercher_youtube", "mettre_chaine",
-                "lire_sourate", "regler_volume", "heure_et_date", "regarder", "terminer_conversation"})
+                "lire_sourate", "regler_volume", "heure_et_date", "regarder", "terminer_conversation",
+                "retenir_info", "oublier_info", "programmer_rappel", "confirmer_rappel", "lister_rappels", "supprimer_rappel"})
             assertTrue("outil manquant : " + n, noms.contains(n));
         assertTrue("la consigne doit interdire de faire semblant", Conversation.CONSIGNE.contains("JAMAIS semblant"));
         assertTrue(Conversation.CONSIGNE.contains("Hajja"));
+        assertTrue("qui a créé l'appli", Conversation.CONSIGNE.contains("ton fils Kamal qui a créé"));
+        assertTrue(Conversation.CONSIGNE.contains("whatsapp_video"));
+    }
+
+    @Test public void heuresDesRappels() {
+        assertArrayEquals(new int[]{16, 0}, Rappels.heure("16:00"));
+        assertArrayEquals(new int[]{16, 0}, Rappels.heure("16h"));
+        assertArrayEquals(new int[]{8, 30}, Rappels.heure("8 h 30"));
+        assertNull(Rappels.heure("25:00"));
+        assertNull(Rappels.heure("bientôt"));
+        assertNull(Rappels.heure(""));
+        java.time.ZoneId z = java.time.ZoneId.of("Europe/Paris");
+        java.time.ZonedDateTime a14h = java.time.ZonedDateTime.of(2026, 12, 22, 14, 0, 0, 0, z), a17h = a14h.withHour(17);
+        Rappels.R r = new Rappels.R(); r.h = 16;
+        assertEquals("aujourd'hui 16 h", a14h.withHour(16).toInstant().toEpochMilli(), Rappels.prochain(r, a14h));
+        assertEquals("demain 16 h", a14h.plusDays(1).withHour(16).toInstant().toEpochMilli(), Rappels.prochain(r, a17h));
+        java.time.ZonedDateTime avantEte = java.time.ZonedDateTime.of(2027, 3, 27, 17, 0, 0, 0, z);
+        assertEquals("changement d'heure", avantEte.plusDays(1).withHour(16).toInstant().toEpochMilli(), Rappels.prochain(r, avantEte));
+        r.date = "2026-12-22";
+        assertEquals("rendez-vous passé", -1, Rappels.prochain(r, a17h));
+        r.date = "n'importe quoi";
+        assertEquals(-1, Rappels.prochain(r, a14h));
+    }
+
+    @Test public void souvenirs() {
+        List<String> l = java.util.Arrays.asList("Hajja aime le couscous", "Son petit-fils Yacine habite à Lille");
+        assertEquals(1, MainActivity.trouverSouvenir(l, "Yacine habite à Lille"));
+        assertEquals(0, MainActivity.trouverSouvenir(l, "Hajja aime le couscous"));
+        assertEquals(-1, MainActivity.trouverSouvenir(l, "le médecin de mardi"));
+        assertEquals(-1, MainActivity.trouverSouvenir(l, ""));
+        assertEquals("Son âge : 84 ans", MainActivity.profilRempli(MainActivity.PROFIL_VIDE));
     }
 
     @Test public void normalisationDesPhrases() {

@@ -62,6 +62,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private ArrayList<String> commandeEnAttente = null;
     private static final String[] MOTS_RECHERCHE = {"cherche", "recherche", "chercher", "rechercher", "trouve", "montre", "moi", "ouvre", "lance", "je", "veux", "voudrais", "mets", "met", "stp", "s il te plait"};
     private static final String WA_VOIP = "vnd.android.cursor.item/vnd.com.whatsapp.voip.call";
+    private static final String WA_VIDEO = "vnd.android.cursor.item/vnd.com.whatsapp.video.call";
 
     private FaceView face;
     private TextToSpeech tts;
@@ -96,6 +97,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         String nom, cle, tel;
         boolean mobile;
         long waId = -1;
+        long waVideoId = -1;   // lien « appel vidéo WhatsApp »
         String waNum = null;   // numéro WhatsApp complet (chiffres)
         java.util.Set<String> fins = new java.util.HashSet<>();   // 9 derniers chiffres de chaque numéro
     }
@@ -143,6 +145,17 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     };
 
+    private android.view.TextureView sofiaVue = null;
+
+    /** Filme une seule fois Sofia au repos (pour TikTok), quand l'écran est calme. */
+    private final Runnable filmerSofia = new Runnable() {
+        @Override public void run() {
+            if (sofiaVue == null || !visible || Attente.pret(MainActivity.this)) return;
+            Attente.filmer(sofiaVue, () -> visible && Avatar.pret() && conv == null && !RappelService.actif());
+            ui.postDelayed(this, 4000);
+        }
+    };
+
     private void retenirEcran(boolean oui) {
         if (oui == ecranRetenu) return;
         ecranRetenu = oui;
@@ -166,6 +179,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
+        ecran = this;
+        if (BuildConfig.ESSAI) Rappels.programmerTout(this);
         // La tête jaune s'affiche directement quand on rallume l'écran avec le bouton du côté
         if (android.os.Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
@@ -196,6 +211,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (Avatar.pret()) video.setVisibility(android.view.View.GONE);
             });
             if (sofia != null) cadre.addView(sofia);
+            if (sofia instanceof android.view.TextureView) sofiaVue = (android.view.TextureView) sofia;
         }
         face.setSansVisage(true);
         cadre.addView(face);
@@ -404,13 +420,15 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onResume() {
         super.onResume();
         if (BuildConfig.ESSAI) Avatar.preparer();        // le visage attendait peut-être le Wi-Fi
-        if (BuildConfig.ESSAI && reprendreApres && conv == null && SystemClock.uptimeMillis() - actionA < 30 * 60_000L
+        if (BuildConfig.ESSAI && reprendreApres && conv == null && !RappelService.actif() && SystemClock.uptimeMillis() - actionA < 30 * 60_000L
                 && SystemClock.uptimeMillis() - actionA > 3000 && !cleIA().isEmpty()) {
             reprendreApres = false;
             ui.postDelayed(() -> { if (conv == null && visible) demarrerConversation(
                     "Hajja revient dans l'application après l'action. " + Conversation.APRES_ARRET); }, 1200);
         }
         visible = true;
+        ui.removeCallbacks(filmerSofia);
+        ui.postDelayed(filmerSofia, 3000);
         micropNeuf();
         libererGemini();
         AppuiWhatsApp sv = AppuiWhatsApp.instance;
@@ -512,6 +530,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private final Runnable ouiAuReveil = this::ouiAuReveilMaintenant;
     private void ouiAuReveilMaintenant() {
+        if (RappelService.actif()) return;                               // un rappel sonne : le micro attend
         if (!visible || ecoute) return;                                  // seulement si la tête jaune est devant
         if (CoranLecteur.existe() && CoranLecteur.enLecture()) return;   // le Coran joue : on ne coupe pas
         android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
@@ -526,10 +545,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         try { if (allumage != null) unregisterReceiver(allumage); } catch (Exception ignored) { }
         if (rec != null) rec.destroy();
         if (tts != null) tts.shutdown();
+        if (ecran == this) ecran = null;
         super.onDestroy();
     }
 
     private void accueil() {
+        if (RappelService.actif()) return;
         if (BuildConfig.ESSAI && cleIA().isEmpty()) {
             ui.postDelayed(this::demanderCleIA, 600);
             dire("Bonjour. Pour parler avec moi, collez la clé Gemini dans la fenêtre.", null);
@@ -554,6 +575,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                 Manifest.permission.READ_CONTACTS, Manifest.permission.CALL_PHONE, Manifest.permission.ANSWER_PHONE_CALLS, Manifest.permission.READ_PHONE_STATE}) {
             if (!aPermission(p)) manque.add(p);
         }
+        if (BuildConfig.ESSAI && android.os.Build.VERSION.SDK_INT >= 33 && !aPermission("android.permission.POST_NOTIFICATIONS"))
+            manque.add("android.permission.POST_NOTIFICATIONS");      // pour les rappels
         if (!manque.isEmpty()) requestPermissions(manque.toArray(new String[0]), 1);
     }
 
@@ -924,7 +947,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Chaînes de maman (" + Chaines.nbPermises(this) + " actives) · mode strict " + (Chaines.strict(this) ? "OUI" : "NON"))
                 .setItems(lignes, (d, i) -> adminChaine(i))
-                .setPositiveButton(BuildConfig.ESSAI ? "Qui est Hajja ?" : "Ajouter une chaîne", (d, w) -> { if (BuildConfig.ESSAI) adminProfil(); else adminAjouter(); })
+                .setPositiveButton(BuildConfig.ESSAI ? "Sofia et rappels" : "Ajouter une chaîne", (d, w) -> { if (BuildConfig.ESSAI) adminSofia(); else adminAjouter(); })
                 .setNeutralButton("Tester tout", (d, w) -> {
                     face.setEntendu("Test des chaînes en cours… (12 s maximum par chaîne)");
                     Chaines.testerTout(this, r -> { face.setEntendu(r); adminTV(); });
@@ -1033,13 +1056,144 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .show();
     }
 
+    static final String PROFIL_VIDE = "Son prénom : \nSon âge : 84 ans\nNée à : \nSon mari : \nSes enfants (prénom, ville) : \n"
+            + "Ses petits-enfants : \nSes frères et sœurs : \nLes défunts à respecter : \nSa santé : \nSes médicaments et les heures : \n"
+            + "Ce qu'elle aime manger : \nCe qu'elle aime écouter : \nSa journée (réveil, sieste, prières) : \nCe dont il ne faut pas parler : \n";
+
+    /** On ne garde que les lignes remplies. */
+    static String profilRempli(String s) {
+        StringBuilder b = new StringBuilder();
+        for (String l : s.split("\n")) if (!l.trim().isEmpty() && !l.trim().endsWith(":")) b.append(l.trim()).append("\n");
+        return b.toString().trim();
+    }
+
+    // ================================================================ APPLI DE TEST : souvenirs et rappels
+    static MainActivity ecran = null;           // l'écran en cours (pour les rappels)
+    private Rappels.R rappelPrepare = null;
+    private long rappelPrepareA = 0;
+
+    /** Sofia est en conversation : c'est elle qui dit le rappel. Faux si elle n'est pas là. */
+    boolean rappelParSofia(String quoi) {
+        return conv != null && conv.actif() && conv.demander("RAPPEL À DIRE MAINTENANT : interromps gentiment la discussion et dis à Hajja, "
+                + "en français avec un mot algérien : « Hajja, c'est l'heure : " + quoi + " ». Demande-lui si elle a bien entendu, puis écoute-la.");
+    }
+    boolean sofiaAParleDepuis(long t) { return conv != null && conv.dernierSon > t; }
+    boolean hajjaAParleDepuis(long t) { return conv != null && conv.hajjaAParleDepuis(t); }
+
+    /** Un rappel commence à sonner : tout le reste se tait. */
+    void rappelSonne(String quoi) {
+        if (conv != null) conv.arreter("action");
+        if (live != null && live.actif()) live.arreter("cache");
+        arreterEcoute();
+        arreterVoix();
+        face.setEntendu("⏰ Rappel : " + quoi + " · touchez l'écran");
+    }
+
+    private java.util.List<String> souvenirs() {
+        java.util.List<String> l = new ArrayList<>();
+        for (String s : getSharedPreferences("conversation", MODE_PRIVATE).getString("souvenirs", "").split("\n")) if (!s.trim().isEmpty()) l.add(s.trim());
+        return l;
+    }
+
+    private void garderSouvenirs(java.util.List<String> l) {
+        getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("souvenirs", String.join("\n", l)).apply();
+        Conversation.souvenirs = String.join("\n", l);
+    }
+
+    /** Le souvenir qui ressemble le plus à la demande (au moins 60 % des mots importants), ou -1. */
+    static int trouverSouvenir(java.util.List<String> l, String q) {
+        java.util.Set<String> mots = new java.util.HashSet<>();
+        for (String m : norm(q).trim().split(" ")) if (m.length() > 2) mots.add(m);
+        int meilleur = -1; double note = 0.6;
+        for (int i = 0; i < l.size() && !mots.isEmpty(); i++) {
+            String s = norm(l.get(i));
+            int n = 0;
+            for (String m : mots) if (s.contains(" " + m + " ")) n++;
+            double r = n / (double) mots.size();
+            if (r >= note && (meilleur < 0 || r > note)) { note = r; meilleur = i; }
+        }
+        return meilleur;
+    }
+
+    private void effacerDiscussion() {
+        memoire.clear();
+        entenduTampon.setLength(0);
+        getSharedPreferences("conversation", MODE_PRIVATE).edit().remove("memoire").apply();
+    }
+
+    /** Menu du fils : qui est Hajja, ce que Sofia a retenu, les rappels. */
+    private void adminSofia() {
+        new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
+                .setItems(new String[]{"Qui est Hajja ?", "Ce que Sofia a retenu", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne"}, (d, i) -> {
+                    if (i == 0) adminProfil();
+                    else if (i == 1) adminSouvenirs();
+                    else if (i == 2) adminRappels();
+                    else if (i == 3) {
+                        Rappels.R r = new Rappels.R();
+                        java.time.LocalDateTime t = java.time.LocalDateTime.now().plusMinutes(1).plusSeconds(20);
+                        r.h = t.getHour(); r.m = t.getMinute(); r.date = t.toLocalDate().toString();
+                        r.quoi = "ceci est un test, prends tes cachets"; r.quoiAr = "هذا تجربة، اشربي دواك";
+                        boolean ok = Rappels.ajouter(this, r);
+                        face.setEntendu(ok ? "Test à " + r.h + " h " + r.m + " : éteignez l'écran et posez le téléphone" : "Le téléphone refuse l'alarme : autorisez « Alarmes et rappels »");
+                    } else adminAjouter();
+                }).setNegativeButton("Fermer", null).show();
+    }
+
+    private void adminSouvenirs() {
+        final java.util.List<String> l = souvenirs();
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(l.isEmpty() ? "Sofia n'a encore rien retenu" : "Touchez un souvenir pour l'effacer")
+                .setItems(l.toArray(new String[0]), (d, i) -> { l.remove(i); garderSouvenirs(l); effacerDiscussion(); adminSouvenirs(); })
+                .setNegativeButton("Fermer", null).show();
+    }
+
+    private void adminRappels() {
+        final java.util.List<Rappels.R> l = Rappels.liste(this);
+        String[] x = new String[l.size()];
+        for (int i = 0; i < x.length; i++) x[i] = l.get(i).phrase();
+        android.app.NotificationManager nm = (android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        boolean permis = nm.areNotificationsEnabled() && (android.os.Build.VERSION.SDK_INT < 34 || nm.canUseFullScreenIntent());
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this)
+                .setTitle((l.isEmpty() ? "Aucun rappel" : "Touchez un rappel pour le supprimer") + (permis ? "" : "\n⚠ Notifications à autoriser"))
+                .setItems(x, (d, i) -> new android.app.AlertDialog.Builder(this).setMessage("Supprimer « " + x[i] + " » ?")
+                        .setPositiveButton("Supprimer", (e, w) -> { Rappels.supprimer(this, l.get(i).id); adminRappels(); })
+                        .setNegativeButton("Garder", (e, w) -> adminRappels()).show())
+                .setPositiveButton("Ajouter", (d, w) -> adminAjouterRappel())
+                .setNegativeButton("Fermer", null);
+        if (!permis) b.setNeutralButton("Autoriser", (d, w) -> {
+            Intent i = !nm.areNotificationsEnabled()
+                    ? new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, getPackageName())
+                    : new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", Uri.parse("package:" + getPackageName()));
+            try { startActivity(i); } catch (Exception ignored) { }
+        });
+        b.show();
+    }
+
+    /** Le fils ajoute un rappel de tous les jours : ce qu'il faut dire, puis l'heure. */
+    private void adminAjouterRappel() {
+        final android.widget.EditText t = new android.widget.EditText(this);
+        t.setHint("Exemple : prends tes cachets");
+        new android.app.AlertDialog.Builder(this).setTitle("Rappel tous les jours").setView(t)
+                .setPositiveButton("Choisir l'heure", (d, w) -> {
+                    final String quoi = t.getText().toString().trim();
+                    if (quoi.isEmpty()) return;
+                    new android.app.TimePickerDialog(this, (v, h, m) -> {
+                        Rappels.R r = new Rappels.R();
+                        r.quoi = quoi; r.h = h; r.m = m;
+                        if (!Rappels.ajouter(this, r)) face.setEntendu("Le téléphone refuse l'alarme : autorisez « Alarmes et rappels »");
+                        adminRappels();
+                    }, 16, 0, true).show();
+                }).setNegativeButton("Annuler", null).show();
+    }
+
     /** Appli de test : le fils écrit qui est Hajja, sa famille, ses habitudes — Gemini s'en sert pour discuter. */
     private void adminProfil() {
         final android.widget.EditText t = new android.widget.EditText(this);
         t.setMinLines(8);
         t.setGravity(android.view.Gravity.TOP);
-        t.setText(getSharedPreferences("conversation", MODE_PRIVATE).getString("profil", ""));
-        t.setHint("Exemple : Elle s'appelle Fatima, 72 ans, née à Sétif. Ses enfants : Samy (Tourcoing), …\n"
+        String deja = getSharedPreferences("conversation", MODE_PRIVATE).getString("profil", "");
+        t.setText(deja.isEmpty() ? PROFIL_VIDE : deja);
+        t.setHint("Exemple : Elle s'appelle Fatima, 72 ans, née à Sétif. Ses enfants : Kamal (Tourcoing), …\n"
                 + "Elle aime le couscous, les histoires des prophètes, Oum Kalthoum…\nElle prend ses médicaments à 8 h et 20 h.");
         android.widget.ScrollView sc = new android.widget.ScrollView(this);
         t.setPadding(48, 24, 48, 24);
@@ -1049,12 +1203,12 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .setMessage("Écrivez ce que la dame doit savoir pour bien discuter avec votre mère. C'est gardé dans le téléphone et envoyé à Gemini pendant les conversations.")
                 .setView(sc)
                 .setPositiveButton("Enregistrer", (d, w) -> {
-                    getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("profil", t.getText().toString().trim()).apply();
+                    getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("profil", profilRempli(t.getText().toString())).apply();
                     dire("C'est enregistré.", null);
                 })
                 .setNeutralButton("Effacer la mémoire", (d, w) -> {
-                    memoire.clear();
-                    getSharedPreferences("conversation", MODE_PRIVATE).edit().remove("memoire").apply();
+                    effacerDiscussion();
+                    garderSouvenirs(new ArrayList<>());
                     dire("La mémoire des conversations est effacée.", null);
                 })
                 .setNegativeButton("Annuler", null)
@@ -1160,6 +1314,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         AppuiWhatsApp sv = AppuiWhatsApp.instance;     // ça sonne : toucher = décrocher
         if (sv != null && sv.sonne()) { sv.decrocher(); return; }
+        if (RappelService.actif()) {                   // un rappel sonne : toucher = elle a entendu, Sofia prend la suite
+            String quoi = RappelService.texte();
+            RappelService.entendu();
+            if (!cleIA().isEmpty() && Chaines.internet(this)) demarrerConversation("Un rappel vient de sonner et Hajja a touché l'écran. Dis seulement, en français : "
+                    + "« Saha, Hajja. C'est l'heure : " + quoi + ". » Puis tais-toi et écoute-la.");
+            else face.setEntendu("Rappel entendu ✓");
+            return;
+        }
         if (ecoute && ecouteChaine) {              // toucher encore = annuler, la chaîne reprend
             arreterEcoute();
             ecouteChaine = false;
@@ -1224,8 +1386,14 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void retenir(String ligne) {
         if (ligne.length() > 300) ligne = ligne.substring(0, 300) + "…";
         memoire.addLast(ligne);
-        while (memoire.size() > 40) memoire.removeFirst();
+        while (memoire.size() > 120) memoire.removeFirst();
         getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("memoire", String.join("\n", memoire)).apply();
+    }
+
+    private final StringBuilder entenduTampon = new StringBuilder();   // Gemini envoie ses phrases en petits morceaux
+    private void viderEntendu() {
+        if (entenduTampon.length() > 0) retenir("Hajja : " + entenduTampon.toString().trim());
+        entenduTampon.setLength(0);
     }
 
     private void chargerMemoire() {
@@ -1234,6 +1402,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         for (String l : m.split("\n")) if (!l.trim().isEmpty()) memoire.addLast(l);
     }
     private Contact appelPrepare = null;
+    private boolean videoPrepare = false;
     private String moyenPrepare = "whatsapp";
     private long appelPrepareA = 0;
 
@@ -1266,6 +1435,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** debut : ce que Gemini doit dire en premier (null = saluer). */
     private void demarrerConversation(String debut) {
+        if (RappelService.actif()) RappelService.entendu();
         if (!aPermission(Manifest.permission.RECORD_AUDIO)) { demanderPermissions(); return; }
         if (cleIA().isEmpty()) {
             if (cleDepuisPressePapier()) {
@@ -1282,12 +1452,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         face.setEtat(FaceView.PARLE);
         chargerMemoire();
         Conversation.profil = getSharedPreferences("conversation", MODE_PRIVATE).getString("profil", "");
+        Conversation.souvenirs = String.join("\n", souvenirs());
         String contexte = String.join("\n", memoire);
         conv = new Conversation(this, cleIA(), contexte, debut, new Conversation.Ecouteur() {
             final StringBuilder dit = new StringBuilder();
             String etat = "";
             @Override public void etat(String t) { etat = t; face.setEntendu("[" + t + "]"); }
             @Override public void parole(String t) {
+                viderEntendu();
                 dit.append(t);
                 String d = dit.toString();
                 face.setEntendu("[" + etat + "] " + (d.length() > 160 ? d.substring(d.length() - 160) : d));
@@ -1302,10 +1474,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                     ui.postDelayed(MainActivity.this::adminTV, 500);
                     return;
                 }
-                retenir("Hajja : " + t);
+                entenduTampon.append(t);
             }
             @Override public void outil(String nom, org.json.JSONObject args, java.util.function.Consumer<String> rep) { executerOutil(nom, args, rep); }
             @Override public void fini(String raison) {
+                viderEntendu();
                 if (dit.length() > 0) retenir("La dame : " + dit);
                 conv = null;
                 EcouteService.arreter(MainActivity.this);
@@ -1367,14 +1540,18 @@ public class MainActivity extends Activity implements SensorEventListener {
             switch (nom) {
                 case "appeler": {
                     String qui = a.optString("nom", "");
-                    String moyen = a.optString("moyen", "whatsapp").toLowerCase(Locale.ROOT).contains("tel") ? "telephone" : "whatsapp";
+                    String dem = norm(a.optString("moyen", "whatsapp"));
+                    String moyen = dem.contains("tel") ? "telephone" : "whatsapp";
+                    boolean enVideo = dem.contains("video") || dem.contains("visio");
+                    if (enVideo) moyen = "whatsapp";
                     Object r = chercherContact(norm(qui), "whatsapp".equals(moyen));
                     if (r == null && "whatsapp".equals(moyen)) r = chercherContact(norm(qui), false);
                     if (r instanceof Contact) {
                         appelPrepare = (Contact) r;
                         moyenPrepare = ((Contact) r).waId < 0 ? "telephone" : moyen;
+                        videoPrepare = enVideo && ((Contact) r).waId >= 0;
                         appelPrepareA = android.os.SystemClock.uptimeMillis();
-                        rep.accept("Contact trouvé : " + appelPrepare.nom + " (" + moyenPrepare + ")"
+                        rep.accept("Contact trouvé : " + appelPrepare.nom + " (" + moyenPrepare + (videoPrepare ? " AVEC vidéo" : " sans vidéo") + ")"
                                 + (((Contact) r).waId < 0 && "whatsapp".equals(moyen) ? ", il n'a pas WhatsApp donc appel normal" : "")
                                 + ". Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui.");
                     } else if (r instanceof String) {
@@ -1391,9 +1568,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                     }
                     final Contact c = appelPrepare;
                     final boolean wa = "whatsapp".equals(moyenPrepare);
+                    final boolean vid = videoPrepare;
                     appelPrepare = null;
-                    rep.accept("Appel en cours de lancement vers " + c.nom + ".");
-                    apresConversation(() -> { if (wa) appelWhatsApp(c); else appelTelephone(c); });
+                    videoPrepare = false;
+                    rep.accept((vid ? "Appel vidéo" : "Appel") + " en cours de lancement vers " + c.nom + ".");
+                    apresConversation(() -> { if (wa) appelWhatsApp(c, vid); else appelTelephone(c); });
                     return;
                 }
                 case "ouvrir_application": {
@@ -1477,6 +1656,73 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (!sonEnPause) { rep.accept("Il n'y avait rien en pause."); return; }
                     rep.accept("Le son reprend.");
                     apresConversation(() -> reprendreSon(), false);
+                    return;
+                }
+                case "retenir_info": {
+                    String info = a.optString("info", "").replace('\n', ' ').trim();
+                    if (info.isEmpty()) { rep.accept("Il manque l'information."); return; }
+                    if (info.length() > 250) info = info.substring(0, 250);
+                    java.util.List<String> l = souvenirs();
+                    if (!l.contains(info)) l.add(info);
+                    while (l.size() > 150) l.remove(0);
+                    garderSouvenirs(l);
+                    rep.accept("Retenu pour toujours : " + info);
+                    return;
+                }
+                case "oublier_info": {
+                    java.util.List<String> l = souvenirs();
+                    int k = trouverSouvenir(l, a.optString("info", ""));
+                    String efface = k >= 0 ? l.remove(k) : null;
+                    if (k >= 0) garderSouvenirs(l);
+                    effacerDiscussion();
+                    rep.accept(efface != null ? "Effacé : " + efface + ". N'en reparle plus."
+                            : "Aucun souvenir enregistré ne correspond. Les dernières discussions sont effacées. N'en reparle plus.");
+                    return;
+                }
+                case "programmer_rappel": {
+                    Rappels.R r = new Rappels.R();
+                    r.quoi = a.optString("quoi", "").trim();
+                    r.quoiAr = a.optString("quoi_arabe", "").trim();
+                    r.date = a.optString("date", "").trim();
+                    int dans = a.optInt("dans_minutes", 0);
+                    if (dans > 0) {
+                        java.time.LocalDateTime t = java.time.LocalDateTime.now().plusMinutes(dans).plusSeconds(30);
+                        r.h = t.getHour(); r.m = t.getMinute(); r.date = t.toLocalDate().toString();
+                    } else {
+                        int[] h = Rappels.heure(a.optString("heure", ""));
+                        if (h == null) { rep.accept("Il manque l'heure. Demande à Hajja à quelle heure."); return; }
+                        r.h = h[0]; r.m = h[1];
+                    }
+                    if (r.quoi.isEmpty()) { rep.accept("Il manque ce qu'il faut rappeler."); return; }
+                    if (Rappels.prochain(r, java.time.ZonedDateTime.now()) < 0) { rep.accept("Cette date est déjà passée ou illisible. Redemande."); return; }
+                    rappelPrepare = r;
+                    rappelPrepareA = SystemClock.uptimeMillis();
+                    rep.accept("PAS ENCORE enregistré : " + r.phrase() + ". Répète-le à Hajja et demande si c'est bien ça, puis confirmer_rappel si elle dit oui.");
+                    return;
+                }
+                case "confirmer_rappel": {
+                    if (rappelPrepare == null || SystemClock.uptimeMillis() - rappelPrepareA > 120_000) { rep.accept("Aucun rappel préparé : utilise d'abord programmer_rappel."); return; }
+                    Rappels.R r = rappelPrepare;
+                    rappelPrepare = null;
+                    rep.accept(Rappels.ajouter(this, r) ? "Rappel enregistré : " + r.phrase() + "."
+                            : "Le rappel n'a PAS pu être enregistré (heure passée, ou alarmes interdites sur ce téléphone). Dis-le à Hajja et qu'il faut demander à Kamal.");
+                    return;
+                }
+                case "lister_rappels": {
+                    StringBuilder s = new StringBuilder();
+                    for (Rappels.R r : Rappels.liste(this)) s.append("n° ").append(r.id).append(" : ").append(r.phrase()).append(". ");
+                    rep.accept(s.length() == 0 ? "Aucun rappel enregistré." : s.toString());
+                    return;
+                }
+                case "supprimer_rappel": {
+                    int id = a.optInt("numero", -1);
+                    for (Rappels.R r : Rappels.liste(this)) if (r.id == id) {
+                        if (!a.optBoolean("confirme", false)) { rep.accept("PAS supprimé : demande d'abord à Hajja si elle veut vraiment supprimer « " + r.phrase() + " »."); return; }
+                        Rappels.supprimer(this, id);
+                        rep.accept("Rappel supprimé : " + r.phrase() + ".");
+                        return;
+                    }
+                    rep.accept("Ce numéro n'existe pas : utilise lister_rappels.");
                     return;
                 }
                 case "terminer_conversation": {
@@ -1845,6 +2091,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         String reste = retirer(retirer(retirer(t, MOTS_WHATSAPP), MOTS_APPEL), MOTS_VIDES);
         reste = " " + reste.trim() + " ";
 
+        // Appli de test : « WhatsApp vidéo Sabrina », « appel vidéo Sabrina »
+        boolean enVideo = BuildConfig.ESSAI && (whatsapp || appel) && (contientMot(t, "video") || contientMot(t, "visio"));
+        if (enVideo) {
+            whatsapp = true;
+            reste = " " + retirer(reste, new String[]{"video", "visio", "en"}).trim() + " ";
+        }
+
         // 1) WhatsApp + prénom
         if (whatsapp) {
             if (reste.trim().isEmpty()) {
@@ -1853,7 +2106,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             Object r = chercherContact(reste, true);
             if (r == null) r = chercherContact(reste, false);
             if (r instanceof Contact) {
-                appelWhatsApp((Contact) r);
+                appelWhatsApp((Contact) r, enVideo);
                 return true;
             }
             if (r instanceof String) { dire((String) r, null); return true; }
@@ -2082,7 +2335,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
     }
 
-    private void appelWhatsApp(Contact c) {
+    private void appelWhatsApp(Contact c, boolean enVideo) {
         face.setEntendu("WhatsApp → " + c.nom + (c.waId >= 0 ? " ✓" : " (pas de lien WhatsApp)"));
         if (c.waId < 0) {
             dire(c.nom + " n'a pas WhatsApp, ou WhatsApp ne l'a pas encore trouvé. "
@@ -2101,10 +2354,20 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         final String num = n;
         final String nom = c.nom;
-        dire("J'appelle " + nom + " sur WhatsApp.", () -> {
+        final long idVideo = c.waVideoId;
+        dire("J'appelle " + nom + (enVideo ? " en vidéo" : "") + " sur WhatsApp.", () -> {
             if (AppuiWhatsApp.enMarche && num != null && num.length() >= 8) {
                 // Méthode 2 (comme Olga) : ouvrir la discussion, le service appuie sur « Appel vocal »
-                appelParDiscussion(num, nom);
+                appelParDiscussion(num, nom, enVideo);
+                if (enVideo && idVideo >= 0) ui.postDelayed(() -> {       // bouton « Appel vidéo » pas trouvé : demande directe à WhatsApp
+                    if (AppuiWhatsApp.boutonAppui) return;
+                    AppuiWhatsApp.attendreConfirmation();
+                    appelVideoDirect(idVideo);
+                }, 7000);
+                return;
+            }
+            if (enVideo) {
+                if (idVideo < 0) dire("WhatsApp n'a pas pu lancer l'appel.", null); else appelVideoDirect(idVideo);
                 return;
             }
             // Méthode 1 : demande d'appel directe à WhatsApp
@@ -2121,12 +2384,20 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
     }
 
-    private void appelParDiscussion(String num, String nom) {
+    private void appelVideoDirect(long id) {
+        Intent i = new Intent(Intent.ACTION_VIEW);
+        i.setDataAndType(ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, id), WA_VIDEO);
+        i.setPackage("com.whatsapp");
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        try { startActivity(i); } catch (Exception e) { dire("WhatsApp n'a pas pu lancer l'appel.", null); }
+    }
+
+    private void appelParDiscussion(String num, String nom, boolean enVideo) {
         face.setEntendu("WhatsApp → " + nom + " (méthode 2)");
         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + num));
         i.setPackage("com.whatsapp");
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        AppuiWhatsApp.demander();
+        AppuiWhatsApp.demander(enVideo);
         try {
             startActivity(i);
         } catch (Exception e) {
@@ -2477,7 +2748,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 13 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 14 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
@@ -2560,12 +2831,26 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         for (Contact c : parId.values()) if (c.waId >= 0) c.waNum = numeroParWa.get(c.waId);
 
+        // Lien « appel vidéo WhatsApp » du même numéro
+        Map<String, Long> videoParNumero = new HashMap<>();
+        try (Cursor cu = getContentResolver().query(ContactsContract.Data.CONTENT_URI, col2,
+                ContactsContract.Data.MIMETYPE + "=?", new String[]{WA_VIDEO}, null)) {
+            while (cu != null && cu.moveToNext()) {
+                String f = fin9(cu.getString(3));
+                if (f != null) videoParNumero.put(f, cu.getLong(0));
+            }
+        } catch (Exception ignored) { }
+        for (Contact c : parId.values()) {
+            Long v = c.waNum == null ? null : videoParNumero.get(fin9(c.waNum));
+            if (v != null) c.waVideoId = v;
+        }
+
         // Fusion : si deux fiches ont le même nom, on garde le numéro de l'une et le WhatsApp de l'autre
         Map<String, Contact> parNom = new HashMap<>();
         for (Contact c : parId.values()) {
             Contact d = parNom.get(c.cle);
             if (d == null) { parNom.put(c.cle, c); continue; }
-            if (d.waId < 0 && c.waId >= 0) { d.waId = c.waId; d.waNum = c.waNum; }
+            if (d.waId < 0 && c.waId >= 0) { d.waId = c.waId; d.waNum = c.waNum; d.waVideoId = c.waVideoId; }
             if ((d.tel == null || d.tel.isEmpty()) && c.tel != null && !c.tel.isEmpty()) { d.tel = c.tel; d.mobile = c.mobile; }
         }
         return new ArrayList<>(parNom.values());

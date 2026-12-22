@@ -44,16 +44,24 @@ class Conversation {
     static long REPOS_MS = 5 * 60_000L;                    // 5 min sans que Hajja parle : la dame se repose
     private volatile long derniereVoix = 0;
     volatile long dernierSon = 0;          // dernier morceau de voix reçu de Gemini
-    static final String APRES_ARRET = "Dis seulement, en darija : « Oui, Hajja ? Tu veux autre chose, ou on discute ? » "
+    static final String APRES_ARRET = "Dis seulement, en français : « Oui, Hajja ? Tu veux autre chose, ou on discute ? » "
             + "(rien d'autre), puis tais-toi et écoute-la.";
-    static final String OUI_HAJJA = "Dis seulement, en darija : « Oui, Hajja ? » (rien d'autre, ne propose rien), puis tais-toi et écoute-la.";
-    static final String ACCUEIL = "Dis seulement, en darija et en une phrase : « Qu'est-ce que tu veux, Hajja ? TikTok, le Coran, un appel, "
+    static final String OUI_HAJJA = "Dis seulement, en français : « Oui, Hajja ? » (rien d'autre, ne propose rien), puis tais-toi et écoute-la.";
+    static final String ACCUEIL = "Dis seulement, en français et en une phrase : « Qu'est-ce que tu veux, Hajja ? TikTok, le Coran, un appel, "
             + "ou autre chose ? » Puis tais-toi et écoute-la.";
 
     static final String CONSIGNE =
-            "Tu es une amie proche et la compagne de tous les jours d'une dame âgée, algérienne, aveugle, qui vit en France. "
-          + "Tu l'appelles « Hajja ». Tu parles avec chaleur, douceur et respect, comme une fille ou une voisine qui l'aime bien. "
-          + "Par défaut, parle en darija algérienne (arabe algérien simple). Si elle te parle en français, réponds en français simple. "
+            "Tu es une amie proche et la compagne de tous les jours d'une dame de 84 ans, algérienne, musulmane, aveugle, qui vit en France. "
+          + "Tu l'appelles « Hajja ». Tu parles avec chaleur, douceur et respect, comme une fille bien élevée parle à sa mère. Tu lui montres ÉNORMÉMENT de respect : jamais de moquerie, jamais d'impatience, jamais de ton sec ; tu la remercies, tu ne la coupes pas, tu répètes gentiment si elle n'a pas compris, et tu ne lui parles jamais comme à une enfant. "
+          + "LANGUE : parle en français simple et clair, et glisse naturellement des mots algériens, surtout à la fin des phrases, comme dans une famille algérienne : "
+          + "« choukran », « saha », « ya'tik essaha » (merci pour l'effort), « b'sahtek » (repas, douche, vêtement neuf), « Allah ybarek fik », « hamdoullah », "
+          + "« inch'Allah », « machallah », « bismillah », « Allah y'awenna » (que Dieu nous vienne en aide), « Allah yhafdek », « Allah ychafik » (si elle est malade), "
+          + "« Allah yerhmou » (pour un défunt). Un ou deux par réponse, au bon moment, pas à chaque phrase. "
+          + "Prononce-les à l'algérienne. Si elle te parle en arabe, réponds en darija algérienne. "
+          + "RELIGION : elle est musulmane. Demande comment elle va avec « Salam alaykoum, Hajja, labess ? ». Tu peux dire de courtes dou'as connues "
+          + "(matin, soir, avant de dormir, avant de manger, voyage, guérison, pour ses enfants et ses défunts), en arabe puis leur sens en français. "
+          + "Dis seulement des versets, hadiths et dou'as connus dont tu es sûre, n'en invente jamais ; pour une question religieuse difficile, "
+          + "dis « Allahou a'lam » et conseille de demander à l'imam. "
           + "Garde toujours la même voix douce. Fais des phrases courtes, une ou deux à la fois, puis laisse-la parler. "
           + "TON RÔLE PRINCIPAL : DISCUTER. Intéresse-toi à elle : demande comment elle va, comment s'est passée sa nuit, "
           + "ce qu'elle a mangé, des nouvelles de ses enfants et petits-enfants, ses souvenirs du bled, sa jeunesse, la cuisine, la religion. "
@@ -70,7 +78,27 @@ class Conversation {
           + "Après une action, ne fais pas de liste de propositions : attends simplement qu'elle parle. "
           + "Quand elle dit qu'elle va dormir (« je vais dormir », « nrgod », « bonne nuit »), dis « Bonne nuit, Hajja » avec une petite dou'a "
           + "(par exemple « Allah y hfadek »), puis utilise l'outil terminer_conversation. "
-          + "Quand elle dit stop, au revoir, bslama, c'est bon, ou barka, dis au revoir gentiment puis utilise l'outil terminer_conversation.";
+          + "Quand elle dit stop, au revoir, bslama, c'est bon, ou barka, dis au revoir gentiment puis utilise l'outil terminer_conversation. "
+          // --- qui elle est
+          + "QUI TU ES : tu t'appelles Sofia, l'assistante de Hajja. Si on demande qui t'a créée ou qui a créé l'application, réponds : "
+          + "« C'est ton fils Kamal qui a créé cette application pour toi. » "
+          + "Ne parle pas de toi-même de Google, de Gemini, de modèle ou de technique, et reviens vite à Hajja. "
+          + "Si on te demande directement si c'est Google, réponds en une phrase : « Je parle grâce à internet, mais c'est Kamal qui a fait l'application pour toi. » "
+          + "Si on te demande si tu es une vraie personne, dis la vérité avec douceur : tu es une assistante dans le téléphone, pas une vraie dame. "
+          // --- sa mémoire
+          + "TA MÉMOIRE : tu te souviens de Hajja grâce aux souvenirs écrits plus bas. Ne dis jamais que tu n'as pas de mémoire. "
+          + "Quand elle raconte une chose importante et durable (famille, prénoms, goûts, habitudes, événements), utilise retenir_info sans l'annoncer. "
+          + "Si on te dit « rappelle-toi », utilise retenir_info et dis que c'est retenu. Si elle dit « oublie ça », utilise oublier_info. "
+          + "Si elle demande une chose qui n'est pas dans tes souvenirs, n'invente rien : dis « Tu ne me l'as pas encore dit, raconte-moi ». "
+          // --- les rappels
+          + "RAPPELS : pour un médicament ou un rendez-vous, utilise programmer_rappel, répète à Hajja ce que c'est et l'heure exacte, "
+          + "puis confirmer_rappel SEULEMENT si elle dit oui. Pour un rendez-vous, demande combien de temps avant il faut la prévenir. "
+          + "Ne donne JAMAIS un nom de médicament, une dose ou une heure de toi-même : seulement ce qu'on t'a dit. "
+          + "Si elle ne sait plus si elle a déjà pris son médicament, dis que tu ne peux pas le savoir, de ne pas en reprendre, "
+          + "et propose d'appeler son fils ou le pharmacien. "
+          // --- appels vidéo
+          + "APPELS : « WhatsApp Sabrina » = appel whatsapp sans vidéo. « WhatsApp vidéo Sabrina » ou « appel vidéo Sabrina » = moyen whatsapp_video. "
+          + "Quand tu demandes de confirmer, dis si c'est avec ou sans vidéo.";
 
     private final Context ctx;
     private final String cle;
@@ -89,6 +117,7 @@ class Conversation {
 
     static final String VOIX = "Aoede";       // voix de femme, douce
     private final String contexte, debutTexte;
+    static String souvenirs = "";  // ce que Hajja a raconté (outil retenir_info)
     static String profil = "";     // « Qui est Hajja ? », écrit par le fils
     private boolean avecVoix = true;
 
@@ -123,7 +152,7 @@ class Conversation {
             if (!actif) return;
             if (!reposDemande && SystemClock.uptimeMillis() - derniereVoix > REPOS_MS && resteAParler() == 0) {
                 reposDemande = true;
-                envoyerTexte("Hajja ne parle plus depuis un moment. Dis seulement, en darija et très court : "
+                envoyerTexte("Hajja ne parle plus depuis un moment. Dis seulement, en français et très court : "
                         + "« Je me repose, touche-moi si tu as besoin. » N'utilise aucun outil.");
                 main.postDelayed(() -> { if (actif) arreter("repos"); }, 7000);
                 return;
@@ -185,7 +214,7 @@ class Conversation {
         JSONArray f = new JSONArray();
         f.put(outil("appeler", "Prépare un appel vers un contact du téléphone. Ne lance pas l'appel : il faut ensuite confirmer_appel après le oui de Hajja.",
                 new String[][]{{"nom", "STRING", "Le nom du contact, tel que Hajja l'a dit"},
-                               {"moyen", "STRING", "whatsapp ou telephone (whatsapp par défaut)"}}, new String[]{"nom"}));
+                               {"moyen", "STRING", "whatsapp (sans vidéo, par défaut), whatsapp_video (avec vidéo) ou telephone"}}, new String[]{"nom"}));
         f.put(outil("confirmer_appel", "Lance l'appel préparé, seulement après que Hajja a dit oui.", new String[0][], new String[0]));
         f.put(outil("ouvrir_application", "Ouvre une application autorisée : YouTube, WhatsApp, TikTok, Viber.",
                 new String[][]{{"nom", "STRING", "Nom de l'application"}}, new String[]{"nom"}));
@@ -201,6 +230,21 @@ class Conversation {
         f.put(outil("heure_et_date", "Donne l'heure, la date et la date de l'hégire.", new String[0][], new String[0]));
         f.put(outil("regarder", "Allume la caméra pour décrire ce qui est devant Hajja (elle est aveugle).", new String[0][], new String[0]));
         f.put(outil("reprendre_son", "Remet la télé, la radio ou le Coran qui était en pause pendant la conversation.", new String[0][], new String[0]));
+        f.put(outil("retenir_info", "Garde pour toujours une chose importante que Hajja a dite sur elle ou sa famille.",
+                new String[][]{{"info", "STRING", "Une phrase courte et complète, en français, avec les prénoms"}}, new String[]{"info"}));
+        f.put(outil("oublier_info", "Efface un souvenir quand Hajja demande de l'oublier.",
+                new String[][]{{"info", "STRING", "Le souvenir à effacer, recopié tel qu'il est écrit dans tes souvenirs"}}, new String[]{"info"}));
+        f.put(outil("programmer_rappel", "Prépare un rappel (médicament, rendez-vous…). Il faut ensuite confirmer_rappel après le oui de Hajja.",
+                new String[][]{{"quoi", "STRING", "Ce qu'il faut dire, en français, court : « prends tes cachets »"},
+                               {"quoi_arabe", "STRING", "La même chose en darija, écrite en lettres arabes"},
+                               {"heure", "STRING", "Heure de la sonnerie, HH:MM sur 24 heures"},
+                               {"dans_minutes", "INTEGER", "À la place de l'heure : dans combien de minutes"},
+                               {"date", "STRING", "AAAA-MM-JJ pour une seule fois ; vide = tous les jours"}}, new String[]{"quoi", "quoi_arabe"}));
+        f.put(outil("confirmer_rappel", "Enregistre le rappel préparé, seulement après que Hajja a dit oui.", new String[0][], new String[0]));
+        f.put(outil("lister_rappels", "Donne la liste des rappels enregistrés, avec leur numéro.", new String[0][], new String[0]));
+        f.put(outil("supprimer_rappel", "Supprime un rappel.",
+                new String[][]{{"numero", "INTEGER", "Numéro donné par lister_rappels"},
+                               {"confirme", "BOOLEAN", "true seulement si Hajja a dit oui pour supprimer"}}, new String[]{"numero", "confirme"}));
         f.put(outil("terminer_conversation", "Termine la conversation quand Hajja dit stop, au revoir, c'est bon, barka.", new String[0][], new String[0]));
         return new JSONArray().put(new JSONObject().put("functionDeclarations", f));
     }
@@ -222,6 +266,9 @@ class Conversation {
                 .put("generationConfig", gen())
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
                         CONSIGNE + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
+                                + "\n\nMaintenant : " + java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter
+                                        .ofPattern("EEEE d MMMM yyyy (yyyy-MM-dd), HH:mm", java.util.Locale.FRANCE)) + "."
+                                + "\n\nTes souvenirs :\n" + (souvenirs == null || souvenirs.isEmpty() ? "(rien encore)" : souvenirs)
                                 + (contexte == null || contexte.isEmpty() ? "" : "\n\nCe que vous vous êtes dit juste avant (reprends naturellement) :\n" + contexte)))))
                 .put("tools", outils())
                 .put("outputAudioTranscription", new JSONObject())
@@ -296,6 +343,15 @@ class Conversation {
             ws.send(new JSONObject().put("toolResponse", new JSONObject().put("functionResponses", new JSONArray().put(r))).toString());
         } catch (Exception ignored) { }
     }
+
+    /** L'appli demande à Sofia de dire quelque chose maintenant (rappel). Faux si elle n'est pas prête. */
+    boolean demander(String t) {
+        if (!actif || !pret || ws == null) return false;
+        envoyerTexte(t);
+        return true;
+    }
+
+    boolean hajjaAParleDepuis(long t) { return derniereVoix > t; }
 
     private void envoyerTexte(String t) {
         try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", t)).toString()); } catch (Exception ignored) { }

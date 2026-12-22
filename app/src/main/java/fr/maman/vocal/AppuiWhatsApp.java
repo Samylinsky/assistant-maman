@@ -219,10 +219,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         android.widget.FrameLayout fl = new android.widget.FrameLayout(this);
         int photo = BuildConfig.ESSAI ? getResources().getIdentifier("sofia", "drawable", getPackageName()) : 0;
         if (photo != 0) {                       // appli de test : une seule dame, Sofia
-            android.widget.ImageView im = new android.widget.ImageView(this);
-            im.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            im.setImageResource(photo);
-            fl.addView(im);
+            fl.addView(new Attente(this, photo));   // elle cligne des yeux et bouge un peu, comme quelqu'un qui attend
         } else {
             teteVideo = new VisageVideo(this);
             fl.addView(teteVideo);
@@ -1722,9 +1719,21 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             "appel vocal", "appel audio", "voice call", "audio call", "appeler"};
     private static final String[] BOUTON_CONFIRMER = {"appeler", "call", "appel"};
 
-    static void demander() {
+    private static final String[] BOUTON_VIDEO = {"appel video", "video call", "appel visio"};
+    static volatile boolean avecVideo = false;
+
+    static void demander() { demander(false); }
+
+    static void demander(boolean video) {
+        avecVideo = video;
         boutonAppui = false;
         actifJusqua = SystemClock.uptimeMillis() + 12000;
+    }
+
+    /** Appel vidéo demandé directement à WhatsApp : il reste seulement une éventuelle confirmation. */
+    static void attendreConfirmation() {
+        boutonAppui = true;
+        actifJusqua = SystemClock.uptimeMillis() + 5000;
     }
 
     @Override
@@ -1779,7 +1788,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         AccessibilityNodeInfo racine = getRootInActiveWindow();
         if (racine == null) return;
         if (!boutonAppui) {
-            if (cliquer(racine, BOUTON_APPEL, true)) {
+            if (cliquer(racine, avecVideo ? BOUTON_VIDEO : BOUTON_APPEL, true)) {
                 boutonAppui = true;
                 actifJusqua = SystemClock.uptimeMillis() + 5000;   // encore 5 s pour une éventuelle confirmation
             }
