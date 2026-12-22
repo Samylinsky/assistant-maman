@@ -299,8 +299,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             reprendreApres = false;
             videoEnPause = parler;
             verifierVideoArretee(0);
-            ui.postDelayed(() -> demarrerConversation("Hajja a mis " + parler + " en pause pour te parler. Demande-lui très brièvement "
-                    + "ce qu'elle veut. Si elle veut revoir la vidéo, utilise reprendre_son."), 300);
+            ui.postDelayed(() -> demarrerConversation("Hajja a mis " + parler + " en pause pour te parler (si elle veut revoir la vidéo, "
+                    + "utilise reprendre_son). " + Conversation.OUI_HAJJA), 300);
             return;
         }
         if (BuildConfig.ESSAI && i.getBooleanExtra(EXTRA_ARRET, false) && !cleIA().isEmpty()) {   // appui long : arrêté, Gemini propose autre chose
@@ -311,8 +311,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             pauseCoran();
             prendreLeSon();
             verifierVideoArretee(0);
-            ui.postDelayed(() -> demarrerConversation("Dis à Hajja, en une phrase courte : " + (quoi == null ? "c'est arrêté" : quoi + " est arrêté")
-                    + ". Si tu veux autre chose, dis-le-moi. Puis écoute-la."), 500);
+            ui.postDelayed(() -> demarrerConversation((quoi == null ? "Tout" : quoi) + " est arrêté. " + Conversation.OUI_HAJJA), 500);
             return;
         }
         if (i.getBooleanExtra(EXTRA_ARRET, false)) {
@@ -393,7 +392,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 && SystemClock.uptimeMillis() - actionA > 3000 && !cleIA().isEmpty()) {
             reprendreApres = false;
             ui.postDelayed(() -> { if (conv == null && visible) demarrerConversation(
-                    "Hajja revient dans l'application après l'action. Reprends doucement, en une phrase courte (par exemple : on continue, Hajja ?)."); }, 1200);
+                    "Hajja revient dans l'application après l'action. " + Conversation.OUI_HAJJA); }, 1200);
         }
         visible = true;
         micropNeuf();
@@ -414,7 +413,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onStop() {
         super.onStop();
-        if (conv != null && conv.actif()) conv.arreter("action");
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        boolean ecranEteint = pm != null && !pm.isInteractive();
+        if (conv != null && conv.actif() && !(BuildConfig.ESSAI && ecranEteint)) conv.arreter("action");   // écran éteint : elle écoute encore
         // Écran éteint ou autre appli : la caméra n'est plus permise, on arrête le direct proprement
         if (live != null && live.actif()) live.arreter("cache");
     }
@@ -1129,7 +1130,10 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void toucher() {
         if (live != null && live.actif()) { live.arreter(null); return; }
-        if (conv != null && conv.actif()) { conv.arreter(null); return; }
+        if (conv != null && conv.actif()) {
+            if (BuildConfig.ESSAI) { conv.interrompre(); return; }   // appli de test : on ne recommence pas, elle écoute
+            conv.arreter(null); return;
+        }
         AppuiWhatsApp sv = AppuiWhatsApp.instance;     // ça sonne : toucher = décrocher
         if (sv != null && sv.sonne()) { sv.decrocher(); return; }
         if (ecoute && ecouteChaine) {              // toucher encore = annuler, la chaîne reprend
@@ -1145,8 +1149,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             else if (coranYaqin) Lecteur.pause(this);
             else CoranLecteur.pause();
             sonEnPause = true;
-            demarrerConversation("Hajja a mis " + quoi + " en pause pour te parler. Demande-lui très brièvement ce qu'elle veut "
-                    + "(si elle veut le réécouter, utilise reprendre_son).");
+            demarrerConversation("Hajja a mis " + quoi + " en pause pour te parler (si elle veut le réécouter, utilise reprendre_son). "
+                    + Conversation.OUI_HAJJA);
             return;
         }
         if (!ecoute && modeChaines) {              // télé : toucher = elle va dire une commande
@@ -1280,6 +1284,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             @Override public void fini(String raison) {
                 if (dit.length() > 0) retenir("La dame : " + dit);
                 conv = null;
+                EcouteService.arreter(MainActivity.this);
+                if ("duree".equals(raison)) { demarrerConversation(""); return; }   // Google coupe à 15 min : on reprend sans rien dire
+                if ("repos".equals(raison)) { face.setEntendu("La dame se repose. Touchez l'écran pour parler."); return; }
                 face.setEtat(FaceView.REPOS);
                 if (raison == null && sonEnPause) { sonEnPause = false; reprendreSon(); }   // au revoir : la télé / le Coran reprend
                 if (raison == null && videoEnPause != null) { videoEnPause = null; retourVideo(AppuiWhatsApp::reprendreVideo); }   // au revoir : la vidéo reprend
@@ -1293,6 +1300,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
         });
         conv.demarrer();
+        EcouteService.demarrer(this);
     }
 
     /** Arrête la conversation (micro libéré), puis fait l'action qui sort de l'écran ou fait du son. */
@@ -2434,7 +2442,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 8 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 9 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

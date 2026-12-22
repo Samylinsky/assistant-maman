@@ -14,6 +14,7 @@
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.KILL_BACKGROUND_PROCESSES" />
 
     <queries>
@@ -62,6 +63,10 @@
             android:noHistory="true"
             android:launchMode="singleInstance" />
 
+        <service
+            android:name=".EcouteService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
         <service
             android:name=".LecteurService"
             android:exported="false"

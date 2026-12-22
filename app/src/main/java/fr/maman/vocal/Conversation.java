@@ -40,7 +40,12 @@ class Conversation {
     }
 
     private static final String[] MODELES = {"gemini-3.8-live", "gemini-live-1", "gemini-3.1-flash-live-preview"};
-    private static final long DUREE_MAX = 15 * 60_000L;
+    private static final long DUREE_MAX = 14 * 60_000L;   // Google coupe vers 15 min : on reconnecte sans rien dire
+    static long REPOS_MS = 5 * 60_000L;                    // 5 min sans que Hajja parle : la dame se repose
+    private volatile long derniereVoix = 0;
+    static final String OUI_HAJJA = "Dis seulement, en darija : « Oui, Hajja ? » (rien d'autre, ne propose rien), puis tais-toi et écoute-la.";
+    static final String ACCUEIL = "Dis seulement, en darija et en une phrase : « Qu'est-ce que tu veux, Hajja ? TikTok, le Coran, un appel, "
+            + "ou autre chose ? » Puis tais-toi et écoute-la.";
 
     static final String CONSIGNE =
             "Tu es une amie proche et la compagne de tous les jours d'une dame âgée, algérienne, aveugle, qui vit en France. "
@@ -59,6 +64,9 @@ class Conversation {
           + "annonce-le en une phrase très courte (par exemple : « Je t'ouvre TikTok, Hajja »), puis utilise l'outil. "
           + "Si la télé, le Coran ou une vidéo est en pause pendant que vous parlez et qu'elle veut le reprendre, utilise reprendre_son. "
           + "Pour un appel : utilise d'abord l'outil appeler, puis DEMANDE à Hajja de confirmer et appelle confirmer_appel SEULEMENT si elle dit oui. "
+          + "Après une action, ne fais pas de liste de propositions : attends simplement qu'elle parle. "
+          + "Quand elle dit qu'elle va dormir (« je vais dormir », « nrgod », « bonne nuit »), dis « Bonne nuit, Hajja » avec une petite dou'a "
+          + "(par exemple « Allah y hfadek »), puis utilise l'outil terminer_conversation. "
           + "Quand elle dit stop, au revoir, bslama, c'est bon, ou barka, dis au revoir gentiment puis utilise l'outil terminer_conversation.";
 
     private final Context ctx;
@@ -102,6 +110,31 @@ class Conversation {
                 .readTimeout(0, TimeUnit.MILLISECONDS).pingInterval(20, TimeUnit.SECONDS).build();
         connecter();
         main.postDelayed(() -> { if (actif) arreter("duree"); }, DUREE_MAX);
+        derniereVoix = SystemClock.uptimeMillis();
+        main.postDelayed(surveilleRepos, 30_000);
+    }
+
+    private boolean reposDemande = false;
+    private final Runnable surveilleRepos = new Runnable() {
+        @Override public void run() {
+            if (!actif) return;
+            if (!reposDemande && SystemClock.uptimeMillis() - derniereVoix > REPOS_MS && resteAParler() == 0) {
+                reposDemande = true;
+                envoyerTexte("Hajja ne parle plus depuis un moment. Dis seulement, en darija et très court : "
+                        + "« Je me repose, touche-moi si tu as besoin. » N'utilise aucun outil.");
+                main.postDelayed(() -> { if (actif) arreter("repos"); }, 7000);
+                return;
+            }
+            main.postDelayed(this, 15_000);
+        }
+    };
+
+    /** Hajja touche la dame pendant la conversation : elle se tait tout de suite et dit « Oui, Hajja ? ». */
+    void interrompre() {
+        if (!actif || !pret) return;
+        viderHp();
+        derniereVoix = SystemClock.uptimeMillis();
+        envoyerTexte(OUI_HAJJA);
     }
 
     private void connecter() {
@@ -208,8 +241,9 @@ class Conversation {
                 pret = true;
                 etat("conversation · " + MODELES[modeleIndex].replace("gemini-", ""));
                 main.post(this::demarrerSon);
-                envoyerTexte(debutTexte != null ? debutTexte
-                        : "Salue Hajja chaleureusement en une phrase et demande-lui comment elle va, comme une amie. Ne propose rien d'autre.");
+                if (debutTexte == null) envoyerTexte(ACCUEIL);
+                else if (!debutTexte.isEmpty()) envoyerTexte(debutTexte);     // vide : on reprend sans rien dire
+
                 return;
             }
             if (m.has("goAway")) { etat("Google va couper bientôt"); return; }
@@ -221,7 +255,7 @@ class Conversation {
             JSONObject tr = sc.optJSONObject("outputTranscription");
             if (tr != null && tr.optString("text", "").length() > 0) { final String t = tr.optString("text"); main.post(() -> ec.parole(t)); }
             JSONObject in = sc.optJSONObject("inputTranscription");
-            if (in != null && in.optString("text", "").length() > 0) { final String t = in.optString("text"); main.post(() -> ec.entendu(t)); }
+            if (in != null && in.optString("text", "").length() > 0) { derniereVoix = SystemClock.uptimeMillis(); final String t = in.optString("text"); main.post(() -> ec.entendu(t)); }
             JSONObject tour = sc.optJSONObject("modelTurn");
             JSONArray parts = tour == null ? null : tour.optJSONArray("parts");
             if (parts != null) for (int i = 0; i < parts.length(); i++) {
