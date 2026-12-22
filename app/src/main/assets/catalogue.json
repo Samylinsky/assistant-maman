@@ -76,7 +76,7 @@
   },
   {
    "id": "radio_maher",
-   "nom_fr": "Radio Coran — Maher Al Mouaïqli",
+   "nom_fr": "Radio Coran Maher",
    "nom_ar": "إذاعة القرآن - ماهر المعيقلي",
    "groupe": "Radio islamique",
    "alias_vocaux": [
@@ -102,7 +102,7 @@
   },
   {
    "id": "radio_mix",
-   "nom_fr": "Radio Coran — plusieurs récitants",
+   "nom_fr": "Radio Coran plusieurs récitants",
    "nom_ar": "إذاعة القرآن - عدة قراء",
    "groupe": "Radio islamique",
    "alias_vocaux": [
@@ -128,7 +128,7 @@
   },
   {
    "id": "qatar_quran",
-   "nom_fr": "Coran — Qatar TV",
+   "nom_fr": "Coran du Qatar",
    "nom_ar": "قناة القرآن - قطر",
    "groupe": "Islam",
    "alias_vocaux": [
@@ -203,7 +203,7 @@
   },
   {
    "id": "radio_coran_sa",
-   "nom_fr": "Radio Coran — Arabie saoudite",
+   "nom_fr": "Radio Coran saoudienne",
    "nom_ar": "إذاعة القرآن الكريم - السعودية",
    "groupe": "Radio islamique",
    "alias_vocaux": [
@@ -229,7 +229,7 @@
   },
   {
    "id": "radio_sharjah",
-   "nom_fr": "Radio Coran — Sharjah",
+   "nom_fr": "Radio Coran Sharjah",
    "nom_ar": "إذاعة الشارقة للقرآن",
    "groupe": "Radio islamique",
    "alias_vocaux": [

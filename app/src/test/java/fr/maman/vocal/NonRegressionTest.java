@@ -85,6 +85,12 @@ public class NonRegressionTest {
         assertEquals(-1, CatalogueTV.prochaine(0, 1, new boolean[0]));
     }
 
+    @Test public void nomsDitsAVoixHauteTousDifferents() {
+        Set<String> noms = new HashSet<>();
+        for (CatalogueTV.Entree e : cat)
+            assertTrue("deux chaînes portent le même nom à voix haute : " + CatalogueTV.nomCourt(e.nomFr), noms.add(CatalogueTV.nomCourt(e.nomFr)));
+    }
+
     @Test public void normalisationDesPhrases() {
         assertEquals(" television algerienne ", MainActivity.norm("Télévision Algérienne !"));
         assertEquals(" chaine suivante ", CatalogueTV.norm("Chaîne suivante"));
