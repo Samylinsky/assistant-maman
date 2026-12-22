@@ -57,6 +57,7 @@ jobs:
             LX=$(ls app/build/reports/lint-results-debug.xml 2>/dev/null)
             if [ -n "$LX" ]; then
               echo "- Android Lint : $(grep -c 'severity=\"Error\"' $LX) erreurs, $(grep -c 'severity=\"Warning\"' $LX) avertissements"
+              python3 -c "import xml.etree.ElementTree as E;r=E.parse('$LX').getroot();[print('  - erreur Lint '+i.get('id')+' : '+i.get('message')[:140]+' ('+(i.find('location').get('file').split('/')[-1] if i.find('location') is not None else '')+':'+((i.find('location').get('line') or '') if i.find('location') is not None else '')+')') for i in r.iter('issue') if i.get('severity') in ('Error','Fatal')]"
             else
               echo "- Android Lint : rapport non produit"
             fi

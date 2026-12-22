@@ -7,6 +7,7 @@ import ssl
 import urllib.error
 import urllib.parse
 import urllib.request
+import http.client
 from datetime import datetime, timezone
 
 ROOT = pathlib.Path(__file__).resolve().parent
@@ -37,7 +38,7 @@ def check(item):
     except urllib.error.HTTPError as e:
         result["etat"] = "erreur_http_ou_redirection"
         result["http"] = e.code
-    except (urllib.error.URLError, OSError, ValueError) as e:
+    except (urllib.error.URLError, OSError, ValueError, http.client.HTTPException) as e:
         result["etat"] = "non_accessible"
         result["erreur"] = type(e).__name__
     return result
