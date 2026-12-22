@@ -65,6 +65,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private static final String WA_VIDEO = "vnd.android.cursor.item/vnd.com.whatsapp.video.call";
 
     private FaceView face;
+    private String infoTechnique = "";
     private TextToSpeech tts;
     private boolean ttsPret = false;
     private SpeechRecognizer rec;
@@ -207,13 +208,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         if (BuildConfig.ESSAI) {                     // appli de test : Sofia, le visage qui parle (Duix)
             android.view.View sofia = Avatar.creer(this, t -> {
-                face.setEntendu(t);
+                if (Avatar.pret()) face.setEntendu(t); else face.messageFils(t);      // téléchargement ou erreur : le fils doit le voir
                 if (Avatar.pret()) video.setVisibility(android.view.View.GONE);
             });
             if (sofia != null) cadre.addView(sofia);
             if (sofia instanceof android.view.TextureView) sofiaVue = (android.view.TextureView) sofia;
         }
         face.setSansVisage(true);
+        if (BuildConfig.ESSAI) face.setTextes(textesAffiches());
         cadre.addView(face);
         cadre.addView(boutonEcranNormal());
         setContentView(cadre);
@@ -949,8 +951,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .setItems(lignes, (d, i) -> adminChaine(i))
                 .setPositiveButton(BuildConfig.ESSAI ? "Sofia et rappels" : "Ajouter une chaîne", (d, w) -> { if (BuildConfig.ESSAI) adminSofia(); else adminAjouter(); })
                 .setNeutralButton("Tester tout", (d, w) -> {
-                    face.setEntendu("Test des chaînes en cours… (12 s maximum par chaîne)");
-                    Chaines.testerTout(this, r -> { face.setEntendu(r); adminTV(); });
+                    face.messageFils("Test des chaînes en cours… (12 s maximum par chaîne)");
+                    Chaines.testerTout(this, r -> { face.messageFils(r); adminTV(); });
                 })
                 .setNegativeButton("Mode strict : " + (Chaines.strict(this) ? "désactiver" : "activer"), (d, w) -> {
                     Chaines.setStrict(this, !Chaines.strict(this));
@@ -1027,8 +1029,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                     adminTV();
                 };
                 if (Chaines.lectureOk(this, i)) { fin.run(); return; }
-                face.setEntendu("Test de " + c.nom + "…");
-                Chaines.tester(this, new int[]{i}, r -> { face.setEntendu(r); fin.run(); });
+                face.messageFils("Test de " + c.nom + "…");
+                Chaines.tester(this, new int[]{i}, r -> { face.messageFils(r); fin.run(); });
             });
         }
         b.setNeutralButton("Écouter", (x, w) -> {
@@ -1124,7 +1126,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Menu du fils : qui est Hajja, ce que Sofia a retenu, les rappels. */
     private void adminSofia() {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
-                .setItems(new String[]{"Qui est Hajja ?", "Ce que Sofia a retenu", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne"}, (d, i) -> {
+                .setItems(new String[]{"Qui est Hajja ?", "Ce que Sofia a retenu", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne",
+                        textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos"}, (d, i) -> {
                     if (i == 0) adminProfil();
                     else if (i == 1) adminSouvenirs();
                     else if (i == 2) adminRappels();
@@ -1134,9 +1137,25 @@ public class MainActivity extends Activity implements SensorEventListener {
                         r.h = t.getHour(); r.m = t.getMinute(); r.date = t.toLocalDate().toString();
                         r.quoi = "ceci est un test, prends tes cachets"; r.quoiAr = "هذا تجربة، اشربي دواك";
                         boolean ok = Rappels.ajouter(this, r);
-                        face.setEntendu(ok ? "Test à " + r.h + " h " + r.m + " : éteignez l'écran et posez le téléphone" : "Le téléphone refuse l'alarme : autorisez « Alarmes et rappels »");
-                    } else adminAjouter();
+                        face.messageFils(ok ? "Test à " + r.h + " h " + r.m + " : éteignez l'écran et posez le téléphone" : "Le téléphone refuse l'alarme : autorisez « Alarmes et rappels »");
+                    } else if (i == 4) adminAjouter();
+                    else if (i == 5) {
+                        boolean v = !textesAffiches();
+                        getSharedPreferences("ecran", MODE_PRIVATE).edit().putBoolean("textes", v).apply();
+                        face.setTextes(v);
+                    } else adminAPropos();
                 }).setNegativeButton("Fermer", null).show();
+    }
+
+    private boolean textesAffiches() { return getSharedPreferences("ecran", MODE_PRIVATE).getBoolean("textes", false); }
+
+    /** Version, contacts, et la mention demandée par la licence de Duix. */
+    private void adminAPropos() {
+        new android.app.AlertDialog.Builder(this).setTitle("À propos")
+                .setMessage("Assistant Maman, créé par Kamal.\n\nVisage de Sofia : Powered by Duix.com\n"
+                        + "duix.com is licensed under the duix.com Community License, Copyright © duix.com Platforms, Inc. All Rights Reserved.\n\n"
+                        + infoTechnique)
+                .setPositiveButton("Fermer", null).show();
     }
 
     private void adminSouvenirs() {
@@ -1967,7 +1986,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         if ((contientMot(t, "tester") || contientMot(t, "teste")) && (t.contains(" chaine") || t.contains(" tele"))) {
             arreterChaines();
-            face.setEntendu("Test des chaînes en cours… (12 s maximum par chaîne)");
+            face.messageFils("Test des chaînes en cours… (12 s maximum par chaîne)");
             dire("Je teste les chaînes. Patientez.", () -> Chaines.testerTout(this, rapport -> {
                 face.setEntendu(rapport);
                 int ok = 0; for (String l : rapport.split("\n")) if (l.startsWith("✓")) ok++;
@@ -2748,9 +2767,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 14 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 15 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
+                infoTechnique = i;
                 face.setInfo(i);
                 if (commandeEnAttente != null) {
                     ArrayList<String> c = commandeEnAttente;

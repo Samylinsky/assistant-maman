@@ -31,6 +31,19 @@ public class FaceView extends View {
     private final Paint texte = new Paint(Paint.ANTI_ALIAS_FLAG);
     { texte.setColor(Color.WHITE); texte.setTextAlign(Paint.Align.CENTER); }
 
+    /** Écran propre pour Hajja : ni texte en haut, ni texte en bas (le fils peut les remettre dans son menu). */
+    private boolean textes = true;
+    private String pourLeFils = "";
+    private final Runnable effacer = () -> { pourLeFils = ""; invalidate(); };
+    public void setTextes(boolean v) { textes = v; invalidate(); }
+    /** Message utile au fils (téléchargement, test) : visible 20 secondes même quand l'écran est propre. */
+    public void messageFils(String m) {
+        entendu = m; pourLeFils = m;
+        removeCallbacks(effacer);
+        postDelayed(effacer, 20000);
+        invalidate();
+    }
+
     public void setInfo(String i) { info = i; invalidate(); }
     public void setEntendu(String e) { entendu = e; invalidate(); }
 
@@ -62,10 +75,12 @@ public class FaceView extends View {
                 cadre.setStrokeWidth(Math.min(w, h) * 0.03f);
                 c.drawRect(0, 0, w, h, cadre);
             }
-            texte.setTextSize(Math.min(w, h) * 0.045f);
-            c.drawText(info, cx, h * 0.07f, texte);
+            if (textes) {
+                texte.setTextSize(Math.min(w, h) * 0.045f);
+                c.drawText(info, cx, h * 0.07f, texte);
+            }
             texte.setTextSize(Math.min(w, h) * 0.055f);
-            c.drawText(entendu, cx, h * 0.94f, texte);
+            c.drawText(textes ? entendu : pourLeFils, cx, h * 0.94f, texte);
             return;
         }
 

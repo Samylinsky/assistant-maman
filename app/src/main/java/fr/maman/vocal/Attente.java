@@ -24,7 +24,7 @@ class Attente extends ImageView {
     private static final ExecutorService fil = Executors.newSingleThreadExecutor();
     private static boolean filme = false;
 
-    private static File dossier(Context c) { return new File(c.getFilesDir(), "sofia_attente_1"); }
+    private static File dossier(Context c) { return new File(c.getFilesDir(), "sofia_attente_2"); }
     static boolean pret(Context c) { return new File(dossier(c), "ok").exists(); }
 
     interface Calme { boolean oui(); }
@@ -36,6 +36,12 @@ class Attente extends ImageView {
         filme = true;
         final File d = dossier(c);
         d.mkdirs();
+        fil.execute(() -> {                      // l'ancien film (avec le texte sur l'image) ne sert plus
+            File vieux = new File(c.getFilesDir(), "sofia_attente_1");
+            File[] l0 = vieux.listFiles();
+            if (l0 != null) for (File f : l0) f.delete();
+            vieux.delete();
+        });
         final int l = 540, h = Math.round(540f * v.getHeight() / v.getWidth());
         final int[] n = {0};
         main.post(new Runnable() {
