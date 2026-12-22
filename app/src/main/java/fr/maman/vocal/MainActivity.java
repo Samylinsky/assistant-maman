@@ -298,6 +298,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             i.removeExtra(EXTRA_PARLER);
             reprendreApres = false;
             videoEnPause = parler;
+            verifierVideoArretee(0);
             ui.postDelayed(() -> demarrerConversation("Hajja a mis " + parler + " en pause pour te parler. Demande-lui très brièvement "
                     + "ce qu'elle veut. Si elle veut revoir la vidéo, utilise reprendre_son."), 300);
             return;
@@ -309,6 +310,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             videoEnPause = null;
             pauseCoran();
             prendreLeSon();
+            verifierVideoArretee(0);
             ui.postDelayed(() -> demarrerConversation("Dis à Hajja, en une phrase courte : " + (quoi == null ? "c'est arrêté" : quoi + " est arrêté")
                     + ". Si tu veux autre chose, dis-le-moi. Puis écoute-la."), 500);
             return;
@@ -1178,6 +1180,18 @@ public class MainActivity extends Activity implements SensorEventListener {
     private long actionA = 0;
     private boolean sonEnPause = false;         // télé / Coran mis en pause pour parler
     private String videoEnPause = null;         // TikTok / YouTube mis en pause pour parler
+
+    /** Vérifie qu'aucune vidéo ne joue encore derrière ; sinon on envoie « pause » (2 essais). */
+    private void verifierVideoArretee(int essai) {
+        ui.postDelayed(() -> {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null || !am.isMusicActive() || modeChaines || CoranLecteur.enLecture()) return;
+            am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
+            am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
+            face.setEntendu("Vidéo encore active : pause envoyée");
+            if (essai < 2) verifierVideoArretee(essai + 1);
+        }, 900);
+    }
 
     private void retenir(String ligne) {
         if (ligne.length() > 300) ligne = ligne.substring(0, 300) + "…";
@@ -2420,7 +2434,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 7 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 8 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

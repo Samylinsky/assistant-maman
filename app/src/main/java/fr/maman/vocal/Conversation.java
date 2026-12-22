@@ -266,13 +266,37 @@ class Conversation {
     private void etat(String t) { main.post(() -> ec.etat(t)); }
 
     // ------------------------------------------------------------------ son (même méthode que « Regarde »)
+    private int modeAvant = android.media.AudioManager.MODE_NORMAL;
+
+    /** Comme un appel en haut-parleur : le téléphone retire sa propre voix du micro. */
+    private void modeAppel(boolean oui) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
+            if (oui) {
+                modeAvant = am.getMode();
+                am.setMode(android.media.AudioManager.MODE_IN_COMMUNICATION);
+                if (android.os.Build.VERSION.SDK_INT >= 31) {
+                    for (android.media.AudioDeviceInfo d : am.getAvailableCommunicationDevices())
+                        if (d.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) { am.setCommunicationDevice(d); break; }
+                } else am.setSpeakerphoneOn(true);
+                int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_VOICE_CALL);
+                if (am.getStreamVolume(android.media.AudioManager.STREAM_VOICE_CALL) < max * 3 / 4)
+                    am.setStreamVolume(android.media.AudioManager.STREAM_VOICE_CALL, max * 3 / 4, 0);
+            } else {
+                if (android.os.Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); else am.setSpeakerphoneOn(false);
+                am.setMode(modeAvant);
+            }
+        } catch (Exception ignored) { }
+    }
+
     private void demarrerSon() {
         if (!actif) return;
+        modeAppel(true);
         try {
             int min = AudioTrack.getMinBufferSize(hpTaux, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
             hp = new AudioTrack.Builder()
                     .setAudioAttributes(new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
                     .setAudioFormat(new AudioFormat.Builder()
                             .setSampleRate(hpTaux).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -302,7 +326,7 @@ class Conversation {
                 int n = micro.read(buf, 0, buf.length);
                 if (n <= 0) continue;
                 // Pendant que l'IA parle, on envoie du silence : elle ne s'entend pas elle-même
-                byte[] envoi = SystemClock.uptimeMillis() < parleJusqua ? silence : buf;
+                byte[] envoi = buf;      // micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
                 try {
                     ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("audio", new JSONObject()
                             .put("mimeType", "audio/pcm;rate=16000")
@@ -333,7 +357,7 @@ class Conversation {
         try {
             hp = new AudioTrack.Builder()
                     .setAudioAttributes(new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
                             .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
                     .setAudioFormat(new AudioFormat.Builder()
                             .setSampleRate(hpTaux).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
@@ -358,6 +382,7 @@ class Conversation {
         micro = null;
         try { if (hp != null) { hp.stop(); hp.release(); } } catch (Exception ignored) { }
         hp = null;
+        modeAppel(false);
         try { if (ws != null) ws.close(1000, null); } catch (Exception ignored) { }
         ws = null;
         main.removeCallbacksAndMessages(null);

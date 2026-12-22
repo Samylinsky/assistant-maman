@@ -123,7 +123,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (CoranLecteur.existe()) CoranLecteur.arreter();
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
         // TikTok n'écoute pas la touche « pause » : un toucher au milieu de la vidéo la met en pause
-        if (am != null && am.isMusicActive() && estVideo(pkgCourant)) {
+        if (!BuildConfig.ESSAI && am != null && am.isMusicActive() && estVideo(pkgCourant)) {
             ui.postDelayed(this::toucherCentre, 150);
         }
         if (am != null) {
@@ -135,8 +135,12 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** Remet la vidéo mise en pause (appelé après la conversation). */
     void reprendreVideo() {
-        if (pkgCourant != null && pkgCourant.contains("youtube")) { Lecteur.pkgPrefere = pkgCourant; Lecteur.pauseOuLecture(this); }
-        else toucherCentre();
+        ui.postDelayed(() -> {
+            android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am != null && am.isMusicActive()) return;              // ça joue déjà
+            if (pkgCourant != null && pkgCourant.contains("youtube")) { Lecteur.pkgPrefere = pkgCourant; Lecteur.pauseOuLecture(this); }
+            else toucherCentre();
+        }, 1500);
     }
 
     private void retourEcranArret() {
@@ -265,16 +269,12 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (BuildConfig.ESSAI && estVideo(pkgCourant)) {          // appli de test : pause, retour à la dame, on parle à Gemini
             final String nom = pkgCourant.contains("youtube") ? "YouTube" : "TikTok";
             vibrer(this);
-            if (pkgCourant.contains("youtube")) { Lecteur.pkgPrefere = pkgCourant; Lecteur.pauseOuLecture(this); }
-            else { cacherTete(); ui.postDelayed(this::toucherCentre, 120); }
-            sansTeteJusqua = SystemClock.uptimeMillis() + 2000;
-            ui.postDelayed(() -> {
-                cacherTete();
-                Intent i = new Intent(this, MainActivity.class);
-                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-                i.putExtra(MainActivity.EXTRA_PARLER, nom);
-                startActivity(i);
-            }, 450);
+            sansTeteJusqua = SystemClock.uptimeMillis() + 2500;
+            cacherTete();
+            Intent i = new Intent(this, MainActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+            i.putExtra(MainActivity.EXTRA_PARLER, nom);
+            startActivity(i);
             return;
         }
         if ("com.google.android.youtube".equals(pkgCourant)) {     // YouTube : bouton lecture / pause
