@@ -182,10 +182,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         cadreRacine = cadre;
         video = new VisageVideo(this);
         cadre.addView(video);
+        int photoSofia = BuildConfig.ESSAI ? getResources().getIdentifier("sofia", "drawable", getPackageName()) : 0;
+        if (photoSofia != 0) {                       // appli de test : une seule dame (l'ancienne vidéo est cachée)
+            video.setVisibility(android.view.View.GONE);
+            android.widget.ImageView im = new android.widget.ImageView(this);
+            im.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            im.setImageResource(photoSofia);
+            cadre.addView(im);
+        }
         if (BuildConfig.ESSAI) {                     // appli de test : Sofia, le visage qui parle (Duix)
             android.view.View sofia = Avatar.creer(this, t -> {
                 face.setEntendu(t);
-                if (Avatar.pret()) video.setVisibility(android.view.View.INVISIBLE);
+                if (Avatar.pret()) video.setVisibility(android.view.View.GONE);
             });
             if (sofia != null) cadre.addView(sofia);
         }
@@ -558,8 +566,16 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ---------------------------------------------------------------- parole (TTS)
 
     /** Dit une phrase, puis lance « ensuite » quand elle a fini de parler. */
+    private long panneGeminiJusqua = 0;
+
+    /** Appli de test : une seule voix. Quand Gemini marche, l'ancienne voix du téléphone se tait (le texte reste affiché). */
+    private boolean voixSofia() {
+        return BuildConfig.ESSAI && !cleIA().isEmpty() && Chaines.internet(this)
+                && SystemClock.uptimeMillis() > panneGeminiJusqua;
+    }
+
     private void dire(String texte, Runnable ensuite) {
-        if (SystemClock.uptimeMillis() < silenceJusqua) {        // Gemini a déjà annoncé l'action : l'ancienne voix se tait
+        if (SystemClock.uptimeMillis() < silenceJusqua || voixSofia()) {        // Gemini a déjà annoncé l'action : l'ancienne voix se tait
             face.setEntendu("(" + texte + ")");
             if (ensuite != null) ui.post(ensuite);
             return;
@@ -1300,6 +1316,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (raison == null && videoEnPause != null) { videoEnPause = null; retourVideo(AppuiWhatsApp::reprendreVideo); }   // au revoir : la vidéo reprend
                 if (raison == null || "action".equals(raison)) return;
                 face.setEntendu("Conversation arrêtée : " + raison);
+                if (!"duree".equals(raison)) panneGeminiJusqua = SystemClock.uptimeMillis() + 60_000;   // panne : l'ancienne voix peut prévenir
                 if ("cle".equals(raison)) dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
                 else if ("duree".equals(raison)) dire("On a bien parlé, Hajja. Touchez l'écran pour reparler.", null);
                 else if (raison.startsWith("connexion") || raison.startsWith("coupure"))
@@ -2370,6 +2387,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Petite phrase avec la voix du téléphone (arabe si possible), puis la suite. */
     private void direCourt(String texte, Runnable ensuite) {
+        if (voixSofia()) { face.setEntendu("(" + texte + ")"); if (ensuite != null) ui.postDelayed(ensuite, 300); return; }
         if (!ttsPret) { if (ensuite != null) ensuite.run(); return; }
         String id = "u" + (++compteur);
         if (ensuite != null) apresParole.put(id, ensuite);
@@ -2382,7 +2400,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Lit la réponse de l'IA avec la voix du téléphone (arabe ou français). */
     private void direIA(String texte, boolean arabe) {
-        if (!ttsPret) return;
+        if (!ttsPret || voixSofia()) return;
         arreterVoix();
         try { tts.setLanguage(arabe ? new Locale("ar") : Locale.FRANCE); } catch (Exception ignored) { }
         tts.speak(texte, TextToSpeech.QUEUE_FLUSH, new Bundle(), "ia" + (++compteur));
@@ -2459,7 +2477,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 12 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 13 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

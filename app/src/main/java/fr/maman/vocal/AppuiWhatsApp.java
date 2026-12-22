@@ -217,8 +217,16 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         f.setSansVisage(true);
         f.setOnTouchListener((v, e) -> toucheTete(e));
         android.widget.FrameLayout fl = new android.widget.FrameLayout(this);
-        teteVideo = new VisageVideo(this);
-        fl.addView(teteVideo);
+        int photo = BuildConfig.ESSAI ? getResources().getIdentifier("sofia", "drawable", getPackageName()) : 0;
+        if (photo != 0) {                       // appli de test : une seule dame, Sofia
+            android.widget.ImageView im = new android.widget.ImageView(this);
+            im.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
+            im.setImageResource(photo);
+            fl.addView(im);
+        } else {
+            teteVideo = new VisageVideo(this);
+            fl.addView(teteVideo);
+        }
         fl.addView(f);
         teteFace = f;
         try { wm.addView(fl, lp); tete = fl; }
@@ -644,6 +652,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     boolean coranActif() { return coranPkg != null; }
 
     private void parler(String t) {
+        if (BuildConfig.ESSAI) { info(t); return; }      // appli de test : une seule voix (Sofia)
         if (voix == null) {
             voix = new android.speech.tts.TextToSpeech(this, st -> {
                 if (st == android.speech.tts.TextToSpeech.SUCCESS) {
