@@ -1106,7 +1106,25 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void demarrerConversation() {
         if (!aPermission(Manifest.permission.RECORD_AUDIO)) { demanderPermissions(); return; }
-        if (cleIA().isEmpty()) { demanderCleIA(); dire("Il faut d'abord la clé Gemini. Collez-la dans la fenêtre.", null); return; }
+        if (cleIA().isEmpty()) {
+            // La clé copiée sur aistudio.google.com est prise toute seule dans le presse-papier
+            String copie = "";
+            try {
+                android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                if (cm != null && cm.hasPrimaryClip() && cm.getPrimaryClip().getItemCount() > 0)
+                    copie = String.valueOf(cm.getPrimaryClip().getItemAt(0).coerceToText(this)).trim();
+            } catch (Exception ignored) { }
+            if (copie.startsWith("AIza") && copie.length() >= 30 && !copie.contains(" ")) {
+                getSharedPreferences("ia", MODE_PRIVATE).edit().putString("cle", copie).apply();
+                face.setEntendu("Clé Gemini trouvée et enregistrée ✓");
+                dire("J'ai trouvé la clé, c'est enregistré. Touchez l'écran pour parler avec moi.", null);
+                return;
+            }
+            face.setEntendu("Pas de clé : copiez-la sur aistudio.google.com/apikey (deux carrés), puis revenez ici et touchez l'écran.");
+            demanderCleIA();
+            dire("Il faut la clé Gemini. Copiez-la sur le site de Google, puis revenez ici et touchez l'écran.", null);
+            return;
+        }
         if (!Chaines.internet(this)) { dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
         arreterVoix();
         face.setEtat(FaceView.PARLE);
@@ -2237,7 +2255,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 3 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
