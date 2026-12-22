@@ -251,10 +251,11 @@ class Conversation {
             }
             if (m.has("goAway")) { etat("Google va couper bientôt"); return; }
             JSONObject tc = m.optJSONObject("toolCall");
-            if (tc != null) { appelsOutils(tc.optJSONArray("functionCalls")); return; }
+            if (tc != null) { Avatar.finir(); appelsOutils(tc.optJSONArray("functionCalls")); return; }
             JSONObject sc = m.optJSONObject("serverContent");
             if (sc == null) return;
             if (sc.optBoolean("interrupted", false)) viderHp();
+            if (sc.optBoolean("turnComplete", false) || sc.optBoolean("generationComplete", false)) Avatar.finir();
             JSONObject tr = sc.optJSONObject("outputTranscription");
             if (tr != null && tr.optString("text", "").length() > 0) { final String t = tr.optString("text"); main.post(() -> ec.parole(t)); }
             JSONObject in = sc.optJSONObject("inputTranscription");
@@ -376,6 +377,14 @@ class Conversation {
 
     private synchronized void jouer(byte[] pcm, int taux) {
         if (!actif || pcm.length == 0) return;
+        if (Avatar.pret()) {                     // appli de test : Sofia dit la phrase et bouge les lèvres
+            long ms = pcm.length * 1000L / (2L * taux);
+            long now = SystemClock.uptimeMillis();
+            dernierSon = now;
+            parleJusqua = Math.max(parleJusqua, now) + ms + (parleJusqua < now ? 1000 : 0);
+            Avatar.pousser(pcm, taux);
+            return;
+        }
         if (hp == null || taux != hpTaux) {
             hpTaux = taux;
             try { if (hp != null) hp.release(); } catch (Exception ignored) { }
@@ -407,6 +416,7 @@ class Conversation {
     }
 
     private synchronized void viderHp() {
+        Avatar.couper();
         try { if (hp != null) { hp.pause(); hp.flush(); hp.play(); } } catch (Exception ignored) { }
         parleJusqua = 0;
     }
@@ -421,6 +431,7 @@ class Conversation {
         try { if (hp != null) { hp.stop(); hp.release(); } } catch (Exception ignored) { }
         hp = null;
         modeAppel(false);
+        Avatar.couper();
         try { if (ws != null) ws.close(1000, null); } catch (Exception ignored) { }
         ws = null;
         main.removeCallbacksAndMessages(null);

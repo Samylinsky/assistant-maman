@@ -18,6 +18,15 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
         with:
           gradle-version: '8.7'
+      # 0. Visage Sofia (Duix Mobile, code source ouvert, commit fixé) pour l'appli de test
+      - name: Préparer le visage Sofia (Duix)
+        run: |
+          git clone -q https://github.com/duixcom/Duix-Mobile.git duix
+          git -C duix checkout -q 690fe81dd0bab842d6f7b033ebcefcf30e1b5111
+          NDK=$(basename "$ANDROID_NDK_LATEST_HOME")
+          echo "NDK : $NDK" ; ls "$ANDROID_HOME/cmake" || true
+          test -d "$ANDROID_HOME/cmake/3.22.1" || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1" > /dev/null
+          python3 docs/duix/preparer.py duix/duix-android/dh_aigc_android/duix-sdk "$NDK"
       # 1. Audit de non-régression : si un test échoue, on s'arrête ici, pas d'APK
       - name: Tests de non-régression
         run: gradle testDebugUnitTest --no-daemon

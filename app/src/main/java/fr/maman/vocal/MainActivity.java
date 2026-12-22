@@ -182,6 +182,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         cadreRacine = cadre;
         video = new VisageVideo(this);
         cadre.addView(video);
+        if (BuildConfig.ESSAI) {                     // appli de test : Sofia, le visage qui parle (Duix)
+            android.view.View sofia = Avatar.creer(this, t -> {
+                face.setEntendu(t);
+                if (Avatar.pret()) video.setVisibility(android.view.View.INVISIBLE);
+            });
+            if (sofia != null) cadre.addView(sofia);
+        }
         face.setSansVisage(true);
         cadre.addView(face);
         cadre.addView(boutonEcranNormal());
@@ -388,6 +395,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onResume() {
         super.onResume();
+        if (BuildConfig.ESSAI) Avatar.preparer();        // le visage attendait peut-être le Wi-Fi
         if (BuildConfig.ESSAI && reprendreApres && conv == null && SystemClock.uptimeMillis() - actionA < 30 * 60_000L
                 && SystemClock.uptimeMillis() - actionA > 3000 && !cleIA().isEmpty()) {
             reprendreApres = false;
@@ -2451,7 +2459,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 10 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 11 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
