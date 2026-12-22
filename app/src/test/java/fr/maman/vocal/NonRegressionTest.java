@@ -187,21 +187,22 @@ public class NonRegressionTest {
         assertArrayEquals(new int[][]{{3, 100}}, Tasbih.programme("Astaghfirullah", 0, 34));
         assertArrayEquals(new int[][]{{4, 50}}, Tasbih.programme("la ilaha illallah", 50, 34));
         assertArrayEquals(new int[][]{{5, 10}}, Tasbih.programme("salat sur le prophete", 0, 34));
-        // son brut : 1 s de blanc, 1 s de son, 1 s de blanc → il reste le son seul, avec un en-tête WAV
-        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(24000 * 6).order(java.nio.ByteOrder.LITTLE_ENDIAN);
-        for (int i = 0; i < 72000; i++) b.putShort((short) (i >= 24000 && i < 48000 ? (i % 2 == 0 ? 8000 : -8000) : 0));
-        byte[] w = Tasbih.nettoyer(b.array());
-        assertEquals(44 + (24000 + 1200 + 4800) * 2, w.length);
-        assertEquals("un WAV propre ne change plus de longueur", w.length, Tasbih.nettoyer(w).length);
-        // dit 3 fois avec des silences : on garde celle du milieu (la plus forte ici)
+        // le compte se fait dans le son : ici 3 phrases séparées par 1 seconde de silence
         java.nio.ByteBuffer t = java.nio.ByteBuffer.allocate(24000 * 2 * 6).order(java.nio.ByteOrder.LITTLE_ENDIAN);
         int[] force = {6000, 0, 9000, 0, 6000, 0};
         int[] duree = {24000, 24000, 30000, 24000, 24000, 18000};
         for (int k = 0; k < 6; k++) for (int i = 0; i < duree[k]; i++) t.putShort((short) (i % 2 == 0 ? force[k] : -force[k]));
-        byte[] m = Tasbih.choisir(t.array(), 3);
-        assertNotNull(m);
-        assertEquals("1,25 s + les marges", 1.25 + 0.25, (m.length - 44) / 48000.0, 0.06);
-        assertNull("pas 3 phrases : on refait", Tasbih.choisir(java.util.Arrays.copyOf(t.array(), 24000 * 2 * 3), 3));
+        assertEquals(3, Tasbih.compter(t.array(), 3));
+        assertEquals("elle n'en a dit que 2", 2, Tasbih.compter(java.util.Arrays.copyOf(t.array(), 24000 * 2 * 3), 3));
+        assertEquals("sans silence : on garde la demande", 3, Tasbih.compter(java.util.Arrays.copyOf(t.array(), 24000 * 2), 3));
+        // les paquets tombent juste : 33 = 11 x 3, 34 = 11 x 3 + 1
+        for (int total : new int[]{33, 34, 100}) {
+            int fait = 0, tours = 0;
+            while (fait < total) { fait += Tasbih.paquet(0, total - fait); tours++; }
+            assertEquals(total, fait);
+            assertEquals((total + 2) / 3, tours);
+        }
+        assertEquals(1, Tasbih.paquet(5, 10));
     }
 
     @Test public void normalisationDesPhrases() {

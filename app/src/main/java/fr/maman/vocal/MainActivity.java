@@ -51,13 +51,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     static final String EXTRA_QUOI = "quoi";
     private final Runnable arretCoran = this::arreterCoranLong;
     private void arreterCoranLong() {
-        if (Tasbih.actif()) {
-            coranLongFait = true;
-            AppuiWhatsApp.vibrer(this);
-            Tasbih.arreter();
-            dire("C'est arrêté, Hajja.", null);
-            return;
-        }
         if (!CoranLecteur.existe()) return;
         coranLongFait = true;
         AppuiWhatsApp.vibrer(this);
@@ -146,7 +139,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private final Runnable surveilleEcran = new Runnable() {
         @Override public void run() {
-            boolean occupe = ecoute || (Tasbih.actif() && !Tasbih.enPause()) || (tts != null && tts.isSpeaking());
+            boolean occupe = ecoute || (conv != null && conv.enTasbih()) || (tts != null && tts.isSpeaking());
             boolean bouge = SystemClock.uptimeMillis() - dernierMouvement < GARDE_ECRAN_MS;
             retenirEcran(occupe || bouge);
             ui.postDelayed(this, 1000);
@@ -280,7 +273,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             float seuil = getResources().getDisplayMetrics().density * 70;   // ~ 1,5 à 2 cm
             if (a == android.view.MotionEvent.ACTION_DOWN) {
                 doigtY = e.getY(); doigtX = e.getX(); glisseFait = false; coranLongFait = false;
-                if (CoranLecteur.existe() || Tasbih.actif()) ui.postDelayed(arretCoran, 1500);
+                if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
                 return true;
             }
             if (a == android.view.MotionEvent.ACTION_MOVE) {
@@ -503,7 +496,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         super.onStop();
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
         boolean ecranEteint = pm != null && !pm.isInteractive();
-        if (!ecranEteint) Tasbih.arreter();                       // elle est partie dans une autre appli
         if (conv != null && conv.actif() && !(BuildConfig.ESSAI && ecranEteint)) conv.arreter("action");   // écran éteint : elle écoute encore
         // Écran éteint ou autre appli : la caméra n'est plus permise, on arrête le direct proprement
         if (live != null && live.actif()) live.arreter("cache");
@@ -585,7 +577,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private final Runnable ouiAuReveil = this::ouiAuReveilMaintenant;
     private void ouiAuReveilMaintenant() {
-        if (RappelService.actif() || Tasbih.actif()) return;             // un rappel sonne, ou le tasbih : le micro attend
+        if (RappelService.actif()) return;                               // un rappel sonne : le micro attend
         if (!visible || ecoute) return;                                  // seulement si la tête jaune est devant
         if (CoranLecteur.existe() && CoranLecteur.enLecture()) return;   // le Coran joue : on ne coupe pas
         android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
@@ -1139,7 +1131,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     void rappelSonne(String quoi) {
         if (conv != null) conv.arreter("action");
         if (live != null && live.actif()) live.arreter("cache");
-        Tasbih.pause();
         arreterEcoute();
         arreterVoix();
         face.setEntendu("⏰ Rappel : " + quoi + " · touchez l'écran");
@@ -1180,10 +1171,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Menu du fils : qui est Hajja, ce que Sofia a retenu, les rappels. */
     private void adminSofia() {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
-                .setItems(new String[]{"Tasbih (voix de Sofia)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne",
+                .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne",
                         textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos"}, (d, i0) -> {
                     final int i = i0 - 2;
-                    if (i == -2) adminTasbih();
+                    if (i == -2) { Tasbih.takbir(this, Tasbih.takbir(this) == 34 ? 33 : 34); adminSofia(); }
                     else if (i < 0) adminPrieres();
                     else if (i == 0) adminProfil();
                     else if (i == 1) adminSouvenirs();
@@ -1213,82 +1204,6 @@ public class MainActivity extends Activity implements SensorEventListener {
                         + "duix.com is licensed under the duix.com Community License, Copyright © duix.com Platforms, Inc. All Rights Reserved.\n\n"
                         + infoTechnique + "\n\n" + Avatar.diagnostic() + "\nVoix de Sofia : " + Conversation.volumeVoix(this) + " %")
                 .setPositiveButton("Fermer", null).show();
-    }
-
-    private void lancerTasbih(int[][] p, boolean lent) {
-        arreterEcoute();
-        arreterVoix();
-        if (modeChaines) arreterChaines();
-        if (CoranLecteur.existe()) CoranLecteur.arreter();
-        Tasbih.lancer(this, p, lent, face::setEntendu, () -> {
-            if (!visible || (conv != null && conv.actif()) || RappelService.actif()) return;
-            if (!cleIA().isEmpty() && Chaines.internet(this)) demarrerConversation("Vous venez de finir le tasbih ensemble. Dis seulement : « C'est fini, Hajja. Allah yataqabbal. » Puis tais-toi et écoute-la.");
-            else dire("C'est fini, Hajja. Qu'Allah accepte.", null);
-        });
-    }
-
-    /** Le fils crée les phrases avec la voix de Sofia, les écoute et les valide une par une. */
-    private void adminTasbih() {
-        String[] x = new String[Tasbih.IDS.length + 2];
-        x[0] = "▶ Créer les phrases qui manquent";
-        boolean pret = true;
-        for (int i = 0; i < Tasbih.IDS.length; i++) {
-            x[i + 1] = Tasbih.NOMS[i] + "  ·  " + (Tasbih.valide(this, i) ? "✅ validée" : Tasbih.cree(this, i) ? "à écouter" : "pas créée");
-            if (i < 3) pret &= Tasbih.valide(this, i);
-        }
-        x[x.length - 1] = "Allahu Akbar : " + Tasbih.takbir(this) + " fois (toucher pour changer)";
-        final boolean ok = pret;
-        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this)
-                .setTitle("Tasbih avec la voix de Sofia")
-                .setItems(x, (d, k) -> {
-                    if (k == 0) creerTasbih(0);
-                    else if (k <= Tasbih.IDS.length) { if (Tasbih.cree(this, k - 1)) ecouterTasbih(k - 1); else refaireTasbih(k - 1); }
-                    else { Tasbih.takbir(this, Tasbih.takbir(this) == 34 ? 33 : 34); adminTasbih(); }
-                })
-                .setNegativeButton("Fermer", null);
-        if (ok) b.setPositiveButton("Essayer le tasbih", (d, w) -> lancerTasbih(Tasbih.programme("", 0, Tasbih.takbir(this)), false));
-        b.show();
-    }
-
-    private void creerTasbih(int i) {
-        while (i < Tasbih.IDS.length && Tasbih.cree(this, i)) i++;
-        if (i >= Tasbih.IDS.length) { face.messageFils("Les phrases sont créées : écoutez-les une par une"); adminTasbih(); return; }
-        final int k = i;
-        if (!tasbihPossible()) return;
-        face.messageFils("Création de « " + Tasbih.NOMS[k] + " »… (" + (k + 1) + " / " + Tasbih.IDS.length + ")", 70000);
-        Tasbih.creer(this, cleIA(), k, e -> {
-            if (isFinishing()) return;
-            if (e == null) ui.postDelayed(() -> creerTasbih(k + 1), 1500); else erreurTasbih(e);
-        });
-    }
-
-    private void refaireTasbih(int i) {
-        if (!tasbihPossible()) return;
-        face.messageFils("Création de « " + Tasbih.NOMS[i] + " »…", 70000);
-        Tasbih.creer(this, cleIA(), i, e -> { if (isFinishing()) return; if (e == null) { face.messageFils("C'est créé", 2000); ecouterTasbih(i); } else erreurTasbih(e); });
-    }
-
-    private boolean tasbihPossible() {
-        if (!cleIA().isEmpty() && Chaines.internet(this)) return true;
-        erreurTasbih(cleIA().isEmpty() ? "Il manque la clé Gemini." : "Il n'y a pas internet.");
-        return false;
-    }
-
-    private void erreurTasbih(String e) {
-        face.messageFils("Tasbih : pas créé", 3000);
-        new android.app.AlertDialog.Builder(this).setTitle("La phrase n'a pas pu être créée").setMessage(e)
-                .setPositiveButton("OK", (d, w) -> adminTasbih()).show();
-    }
-
-    private void ecouterTasbih(final int i) {
-        Tasbih.ecouter(this, i);
-        android.app.AlertDialog d = new android.app.AlertDialog.Builder(this).setTitle(Tasbih.NOMS[i])
-                .setMessage("Est-ce que c'est bien prononcé ?")
-                .setPositiveButton("Oui, valider", (x, w) -> { Tasbih.valider(this, i, true); adminTasbih(); })
-                .setNegativeButton("Non, refaire", (x, w) -> refaireTasbih(i))
-                .setNeutralButton("Réécouter", null).create();
-        d.show();
-        d.getButton(android.app.AlertDialog.BUTTON_NEUTRAL).setOnClickListener(v -> Tasbih.ecouter(this, i));
     }
 
     /** Heures du jour, prières à rappeler, essai. */
@@ -1447,7 +1362,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Pouce vers le haut = sourate suivante, vers le bas = précédente. */
     private void glisser(boolean versLeHaut) {
-        if (ecoute || Tasbih.actif()) return;
+        if (ecoute) return;
         if (modeChaines) {
             sensChaine = versLeHaut ? 1 : -1;
             annoncerEtJouer(Chaines.courante() + sensChaine);
@@ -1493,7 +1408,6 @@ public class MainActivity extends Activity implements SensorEventListener {
             else face.setEntendu("Rappel entendu ✓");
             return;
         }
-        if (Tasbih.actif()) { Tasbih.basculer(); return; }         // tasbih : pause / reprise
         if (ecoute && ecouteChaine) {              // toucher encore = annuler, la chaîne reprend
             arreterEcoute();
             ecouteChaine = false;
@@ -1889,11 +1803,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                     return;
                 }
                 case "tasbih": {
-                    final int[][] p = Tasbih.programme(a.optString("quoi", ""), a.optInt("nombre", 0), Tasbih.takbir(this));
-                    if (!Tasbih.pret(this, p)) { rep.accept("PAS LANCÉ : le tasbih n'est pas encore prêt, son fils Kamal doit d'abord valider la voix. Dis-le gentiment, et n'essaie pas de compter toi-même."); return; }
-                    final boolean lent = a.optBoolean("lent", false);
-                    rep.accept("Le tasbih se lance juste après ta phrase. Dis seulement : « Bismillah, on y va ensemble. »");
-                    apresConversation(() -> lancerTasbih(p, lent), false);
+                    if (conv == null) { rep.accept("Erreur : pas de conversation."); return; }
+                    boolean reprise = a.optBoolean("reprendre", false) && Conversation.tasbihAReprendre();
+                    conv.lancerTasbih(reprise ? null : Tasbih.programme(a.optString("quoi", ""), a.optInt("nombre", 0), Tasbih.takbir(this)), a.optBoolean("lent", false));
+                    rep.accept(reprise ? "On reprend où vous étiez. Dis seulement : « On continue, Hajja. » L'application te dira ensuite quoi dire."
+                            : "C'est parti. Dis seulement : « Bismillah, on y va ensemble. » L'application te dira ensuite quoi dire, et c'est elle qui compte.");
                     return;
                 }
                 case "heures_priere": {
@@ -2116,9 +2030,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
 
         if (BuildConfig.ESSAI && (contientMot(t, "tasbih") || contientMot(t, "tesbih") || contientMot(t, "dhikr") || contientMot(t, "zikr") || contientMot(t, "dikr"))) {
-            int[][] p = Tasbih.programme(t, 0, Tasbih.takbir(this));
-            if (Tasbih.pret(this, p)) lancerTasbih(p, false);
-            else dire("Le tasbih n'est pas encore prêt. Votre fils doit valider la voix.", null);
+            if (cleIA().isEmpty() || !Chaines.internet(this)) dire("Pour le tasbih avec Sofia, il faut internet.", null);
+            else demarrerConversation("Hajja vient de demander : « " + phrase + " ». Utilise tout de suite l'outil tasbih.");
             return true;
         }
 
@@ -2947,7 +2860,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 20 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 21 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

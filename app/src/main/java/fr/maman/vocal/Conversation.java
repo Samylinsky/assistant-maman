@@ -94,6 +94,7 @@ class Conversation {
           + "TASBIH : quand c'est naturel (elle vient de prier, elle s'ennuie, elle parle de religion), tu peux lui proposer avec douceur : "
           + "« Hajja, ça te dirait qu'on fasse le tasbih ensemble ? » UNE seule fois par conversation. Si elle dit oui, utilise l'outil tasbih ; "
           + "si elle dit non ou plus tard, réponds « D'accord Hajja, quand tu veux » et n'insiste pas. "
+          + "Pendant le tasbih, tu reçois des messages [TASBIH] : dis UNIQUEMENT la phrase demandée, le nombre de fois demandé, avec les silences, et rien d'autre. "
           // --- les rappels
           + "RAPPELS : pour un médicament ou un rendez-vous, utilise programmer_rappel, répète à Hajja ce que c'est et l'heure exacte, "
           + "puis confirmer_rappel SEULEMENT si elle dit oui. Pour un rendez-vous, demande combien de temps avant il faut la prévenir. "
@@ -170,6 +171,12 @@ class Conversation {
         if (!actif || !pret) return;
         viderHp();
         derniereVoix = SystemClock.uptimeMillis();
+        if (tMarche) {                                 // pendant le tasbih : pause, et elle peut parler
+            tMarche = false;
+            envoyerTexte("[FIN DU TASBIH POUR L'INSTANT] Hajja a touché l'écran. Dis seulement : « On fait une pause, Hajja. Tu veux continuer, ou on arrête ? » "
+                    + "Puis tais-toi et écoute-la. Si elle veut continuer : outil tasbih avec reprendre = true. Sinon, discutez normalement.");
+            return;
+        }
         envoyerTexte(OUI_HAJJA);
     }
 
@@ -232,10 +239,11 @@ class Conversation {
                 new String[][]{{"action", "STRING", "plus, moins, ou niveau"},
                                {"niveau", "INTEGER", "Niveau de 0 à 100 si action = niveau"}}, new String[]{"action"}));
         f.put(outil("heure_et_date", "Donne l'heure, la date et la date de l'hégire.", new String[0][], new String[0]));
-        f.put(outil("tasbih", "Fait le tasbih / dhikr AVEC Hajja : l'application dit chaque phrase, compte et vibre. À utiliser dès qu'elle accepte ou le demande. Ne compte jamais toi-même.",
+        f.put(outil("tasbih", "À utiliser dès que Hajja accepte ou demande le tasbih / dhikr : tu le dis avec elle, en direct. L'application compte et te dit quoi dire, trois phrases à la fois. Ne compte jamais toi-même.",
                 new String[][]{{"quoi", "STRING", "vide = tasbih après la prière (SubhanAllah 33, Alhamdulillah 33, Allahu Akbar) ; sinon : astaghfirullah, la ilaha illallah, salat sur le prophete, subhanallah, alhamdulillah ou allahu akbar"},
                                {"nombre", "INTEGER", "Combien de fois, seulement si elle le demande"},
-                               {"lent", "BOOLEAN", "true si elle veut plus lentement"}}, new String[0]));
+                               {"lent", "BOOLEAN", "true si elle veut plus lentement"},
+                               {"reprendre", "BOOLEAN", "true pour continuer après une pause, là où vous étiez"}}, new String[0]));
         f.put(outil("heures_priere", "Donne les heures des 5 prières d'aujourd'hui et de demain (mosquée de Tourcoing) et la prochaine prière. N'invente jamais ces heures.", new String[0][], new String[0]));
         f.put(outil("regarder", "Allume la caméra pour décrire ce qui est devant Hajja (elle est aveugle).", new String[0][], new String[0]));
         f.put(outil("reprendre_son", "Remet la télé, la radio ou le Coran qui était en pause pendant la conversation.", new String[0][], new String[0]));
@@ -300,6 +308,12 @@ class Conversation {
                 pret = true;
                 etat("conversation · " + MODELES[modeleIndex].replace("gemini-", ""));
                 main.post(this::demarrerSon);
+                if (tContinuer && tasbihAReprendre()) {          // Google a coupé (15 min) pendant le tasbih : on continue sans rien dire
+                    tContinuer = false;
+                    main.post(() -> { tMarche = true; main.postDelayed(this::paquetSuivant, 1200); });
+                    return;
+                }
+                tContinuer = false;
                 if (debutTexte == null) envoyerTexte(ACCUEIL);
                 else if (!debutTexte.isEmpty()) envoyerTexte(debutTexte);     // vide : on reprend sans rien dire
 
@@ -312,6 +326,7 @@ class Conversation {
             if (sc == null) return;
             if (sc.optBoolean("interrupted", false)) viderHp();
             if (sc.optBoolean("turnComplete", false) || sc.optBoolean("generationComplete", false)) Avatar.finir();
+            boolean tourFini = sc.optBoolean("turnComplete", false);
             JSONObject tr = sc.optJSONObject("outputTranscription");
             if (tr != null && tr.optString("text", "").length() > 0) { final String t = tr.optString("text"); main.post(() -> ec.parole(t)); }
             JSONObject in = sc.optJSONObject("inputTranscription");
@@ -326,8 +341,11 @@ class Conversation {
                 int taux = 24000;
                 int k = mime.indexOf("rate=");
                 if (k >= 0) try { taux = Integer.parseInt(mime.substring(k + 5).replaceAll("[^0-9].*", "")); } catch (Exception ignored) { }
-                jouer(Base64.decode(d.optString("data", ""), Base64.DEFAULT), taux);
+                byte[] pcm = Base64.decode(d.optString("data", ""), Base64.DEFAULT);
+                if (tMarche && tAttendFin) synchronized (tSon) { tSon.write(pcm, 0, pcm.length); }
+                jouer(pcm, taux);
             }
+            if (tourFini && tMarche) main.post(this::paquetFini);
         } catch (Exception e) {
             etat("message illisible " + e.getClass().getSimpleName());
         }
@@ -356,11 +374,94 @@ class Conversation {
     /** L'appli demande à Sofia de dire quelque chose maintenant (rappel). Faux si elle n'est pas prête. */
     boolean demander(String t) {
         if (!actif || !pret || ws == null) return false;
+        tMarche = false;                               // un rappel pendant le tasbih : pause, le compte est gardé
         envoyerTexte(t);
         return true;
     }
 
     boolean hajjaAParleDepuis(long t) { return derniereVoix > t; }
+
+    // ------------------------------------------------------------------ le tasbih en direct
+    // Sofia dit 3 phrases, Hajja les dit avec elle, l'application compte dans le son et demande les 3 suivantes.
+    private static int[][] tPlan;                      // gardé si Google coupe ou si Hajja fait une pause
+    private static int tEtape, tFait;
+    private static long tQuand;
+    private static boolean tLent, tContinuer = false;
+    private volatile boolean tMarche = false, tAttendFin = false;
+    private int tDemande = 0, tEssais = 0;
+    private final java.io.ByteArrayOutputStream tSon = new java.io.ByteArrayOutputStream();
+
+    boolean enTasbih() { return actif && tMarche; }
+    static boolean tasbihAReprendre() { return tPlan != null && SystemClock.elapsedRealtime() - tQuand < 60 * 60_000L; }
+
+    /** plan null : on reprend où on s'était arrêté. */
+    void lancerTasbih(int[][] plan, boolean lent) {
+        if (plan != null) { tPlan = plan; tEtape = 0; tFait = 0; tLent = lent; }
+        else if (lent) tLent = true;
+        tMarche = true;                                // le micro est coupé : quand Hajja dit la phrase, ça n'arrête pas Sofia
+        tAttendFin = false;
+        tEssais = 0;
+        final long debut = SystemClock.uptimeMillis();
+        main.postDelayed(new Runnable() {              // laisser Sofia finir « Bismillah, on y va ensemble »
+            @Override public void run() {
+                if (!enTasbih()) return;
+                long now = SystemClock.uptimeMillis();
+                boolean aParle = dernierSon > debut;
+                if ((aParle && resteAParler() == 0 && now - dernierSon > 900) || now - debut > 9000) paquetSuivant();
+                else main.postDelayed(this, 200);
+            }
+        }, 800);
+    }
+
+    private void paquetSuivant() {
+        if (!enTasbih() || tPlan == null) return;
+        tQuand = SystemClock.elapsedRealtime();
+        derniereVoix = SystemClock.uptimeMillis();
+        int i = tPlan[tEtape][0];
+        tDemande = Tasbih.paquet(i, tPlan[tEtape][1] - tFait);
+        synchronized (tSon) { tSon.reset(); }
+        tAttendFin = true;
+        etat(Tasbih.NOMS[i] + " " + tFait + " / " + tPlan[tEtape][1]);
+        envoyerTexte(Tasbih.ordre(i, tDemande, tLent));
+        main.removeCallbacks(tTrop);
+        main.postDelayed(tTrop, 30_000);
+    }
+
+    /** Pas de réponse en 30 secondes : on redemande, puis on s'arrête proprement. */
+    private final Runnable tTrop = () -> {
+        if (!enTasbih() || !tAttendFin) return;
+        if (++tEssais < 3) { paquetSuivant(); return; }
+        tMarche = false;
+        envoyerTexte("[FIN DU TASBIH] Dis seulement : « Pardon Hajja, internet est lent. On continue plus tard, inch'Allah. »");
+    };
+
+    /** Sofia a fini un paquet : on compte, on vibre, et on continue. */
+    private void paquetFini() {
+        if (!enTasbih() || !tAttendFin) return;
+        byte[] son;
+        synchronized (tSon) { son = tSon.toByteArray(); tSon.reset(); }
+        if (son.length < 24000) return;                // moins d'une demi-seconde : ce n'était pas le tasbih
+        tAttendFin = false;
+        tEssais = 0;
+        main.removeCallbacks(tTrop);
+        tFait += Tasbih.compter(son, tDemande);
+        final boolean serieFinie = tFait >= tPlan[tEtape][1];
+        main.postDelayed(() -> {
+            if (!enTasbih()) return;
+            if (!serieFinie) { paquetSuivant(); return; }
+            vibrer(600);
+            tFait = 0;
+            if (++tEtape < tPlan.length) { main.postDelayed(this::paquetSuivant, 1500); return; }
+            tMarche = false;
+            tPlan = null;
+            envoyerTexte("[FIN DU TASBIH] Vous avez fini ensemble. Dis seulement : « C'est fini, Hajja. Allah yataqabbal. » Puis tais-toi et écoute-la.");
+        }, resteAParler() + (tLent ? 1500 : 700));
+    }
+
+    private void vibrer(int ms) {
+        try { ((android.os.Vibrator) ctx.getSystemService(Context.VIBRATOR_SERVICE)).vibrate(android.os.VibrationEffect.createOneShot(ms, android.os.VibrationEffect.DEFAULT_AMPLITUDE)); }
+        catch (Exception ignored) { }
+    }
 
     private void envoyerTexte(String t) {
         try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", t)).toString()); } catch (Exception ignored) { }
@@ -442,7 +543,7 @@ class Conversation {
                 int n = micro.read(buf, 0, buf.length);
                 if (n <= 0) continue;
                 // Pendant que l'IA parle, on envoie du silence : elle ne s'entend pas elle-même
-                byte[] envoi = buf;      // micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
+                byte[] envoi = tMarche ? silence : buf;      // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
                 try {
                     ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("audio", new JSONObject()
                             .put("mimeType", "audio/pcm;rate=16000")
@@ -503,6 +604,8 @@ class Conversation {
 
     void arreter(String raison) {
         if (!actif) return;
+        tContinuer = tMarche && "duree".equals(raison);
+        tMarche = false;
         actif = false;
         arrete = true;
         try { if (micro != null) { micro.stop(); micro.release(); } } catch (Exception ignored) { }
