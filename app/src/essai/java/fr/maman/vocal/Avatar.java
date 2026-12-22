@@ -59,7 +59,7 @@ final class Avatar {
         boolean base = VirtualModelUtil.checkBaseConfig(app), modele = VirtualModelUtil.checkModel(app, SOFIA);
         if (base && modele) { demarrer(); return; }
         ConnectivityManager cm = (ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
-        if (cm == null || cm.isActiveNetworkMetered()) { dire("Visage de Sofia : il attend le Wi-Fi pour se télécharger (170 Mo, une seule fois)."); return; }
+        if (cm == null || cm.getActiveNetwork() == null) { dire("Visage de Sofia : pas d'internet, il se téléchargera plus tard."); return; }   // Wi-Fi, 4G ou 5G
         telechargement = true;
         VirtualModelUtil.ModelDownloadCallback cb = new VirtualModelUtil.ModelDownloadCallback() {
             long dernier = 0;
