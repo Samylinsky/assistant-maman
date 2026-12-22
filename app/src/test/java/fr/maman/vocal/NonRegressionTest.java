@@ -193,9 +193,15 @@ public class NonRegressionTest {
         byte[] w = Tasbih.nettoyer(b.array());
         assertEquals(44 + (24000 + 1200 + 4800) * 2, w.length);
         assertEquals("un WAV propre ne change plus de longueur", w.length, Tasbih.nettoyer(w).length);
-        String d = new String(new char[3000]).replace((char) 0, 'A');
-        assertEquals(d, Tasbih.son(new org.json.JSONObject("{\"steps\":[{\"content\":[{\"type\":\"audio\",\"data\":\"" + d + "\"}]}]}")));
-        assertNull(Tasbih.son(new org.json.JSONObject("{\"data\":\"court\"}")));
+        // dit 3 fois avec des silences : on garde celle du milieu (la plus forte ici)
+        java.nio.ByteBuffer t = java.nio.ByteBuffer.allocate(24000 * 2 * 6).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        int[] force = {6000, 0, 9000, 0, 6000, 0};
+        int[] duree = {24000, 24000, 30000, 24000, 24000, 18000};
+        for (int k = 0; k < 6; k++) for (int i = 0; i < duree[k]; i++) t.putShort((short) (i % 2 == 0 ? force[k] : -force[k]));
+        byte[] m = Tasbih.choisir(t.array(), 3);
+        assertNotNull(m);
+        assertEquals("1,25 s + les marges", 1.25 + 0.25, (m.length - 44) / 48000.0, 0.06);
+        assertNull("pas 3 phrases : on refait", Tasbih.choisir(java.util.Arrays.copyOf(t.array(), 24000 * 2 * 3), 3));
     }
 
     @Test public void normalisationDesPhrases() {

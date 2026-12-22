@@ -20,12 +20,17 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
-import java.io.InputStream;
-import java.net.HttpURLConnection;
-import java.net.URL;
 import java.nio.ByteBuffer;
 import java.nio.ByteOrder;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
 
 /**
  * Appli de test : le tasbih avec Sofia. Elle dit chaque phrase, Hajja la dit avec elle.
@@ -38,15 +43,16 @@ class Tasbih {
     static final String[] NOMS = {"SubhanAllah", "Alhamdulillah", "Allahu Akbar", "Astaghfirullah", "La ilaha illallah", "Salat sur le Prophète ﷺ"};
     private static final String[] TEXTES = {"سُبْحَانَ اللَّهِ", "الْحَمْدُ لِلَّهِ", "اللَّهُ أَكْبَرُ", "أَسْتَغْفِرُ اللَّهَ",
             "لَا إِلَهَ إِلَّا اللَّهُ", "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ"};
-    private static final String STYLE = "very soft, slow and reverent, like a gentle dhikr after prayer, clear classical Arabic pronunciation, no singing";
-    private static final String[] MODELES = {"gemini-3.8-flash-tts", "gemini-3.8-flash-lite-tts"};
+    /** La même Sofia que dans la discussion (même modèle, même voix) : c'est cette voix que la famille aime. */
+    private static final String CONSIGNE = "Tu es Sofia, une femme algérienne musulmane, douce et pieuse. Tu fais le tasbih à voix haute, à côté d'une dame âgée qui le dit avec toi. "
+            + "Voix douce, calme, recueillie, lente, bien articulée, prononciation arabe parfaite. Tu dis UNIQUEMENT la phrase demandée : aucun autre mot, pas de bonjour, pas de commentaire.";
 
     // ------------------------------------------------------------------ choix et réglages
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("tasbih", Context.MODE_PRIVATE); }
-    static File fichier(Context c, int i) { return new File(new File(c.getFilesDir(), "tasbih"), IDS[i] + ".wav"); }
+    static File fichier(Context c, int i) { return new File(new File(c.getFilesDir(), "tasbih_direct"), IDS[i] + ".wav"); }
     static boolean cree(Context c, int i) { return fichier(c, i).exists(); }
-    static boolean valide(Context c, int i) { return cree(c, i) && prefs(c).getBoolean("ok_" + IDS[i], false); }
-    static void valider(Context c, int i, boolean oui) { prefs(c).edit().putBoolean("ok_" + IDS[i], oui).commit(); }
+    static boolean valide(Context c, int i) { return cree(c, i) && prefs(c).getBoolean("direct_ok_" + IDS[i], false); }
+    static void valider(Context c, int i, boolean oui) { prefs(c).edit().putBoolean("direct_ok_" + IDS[i], oui).commit(); }
     static int takbir(Context c) { return prefs(c).getInt("takbir", 34); }
     static void takbir(Context c, int n) { prefs(c).edit().putInt("takbir", n).commit(); }
 
@@ -207,11 +213,11 @@ class Tasbih {
         final Context c = ctx.getApplicationContext();
         new Thread(() -> {
             String erreur = "";
-            for (String modele : MODELES) {
+            for (int k = 0; k < Conversation.MODELES.length * 2; k++) {                 // chaque modèle a 2 essais
                 try {
-                    byte[] wav = nettoyer(demander(cle, modele, TEXTES[i]));
-                    double s = (wav.length - 44) / 48000.0;
-                    if (s < 0.4 || s > 14) { erreur = "durée bizarre (" + Math.round(s * 10) / 10.0 + " s)"; continue; }
+                    byte[] wav = choisir(demander(cle, Conversation.MODELES[k / 2], TEXTES[i], i < 5 ? 3 : 1), i < 5 ? 3 : 1);
+                    double s = wav == null ? 0 : (wav.length - 44) / 48000.0;
+                    if (s < 0.5 || s > (i < 5 ? 4.5 : 9)) { erreur = "Sofia n'a pas dit seulement la phrase. Réessayez."; continue; }
                     File f = fichier(c, i), t = new File(f.getPath() + ".tmp");
                     f.getParentFile().mkdirs();
                     try (FileOutputStream o = new FileOutputStream(t)) { o.write(wav); }
@@ -226,60 +232,82 @@ class Tasbih {
         }, "tasbih").start();
     }
 
-    private static byte[] demander(String cle, String modele, String texte) throws Exception {
-        JSONObject note = new JSONObject().put("type", "speech_metadata").put("style", STYLE);
-        JSONObject contenu = new JSONObject().put("type", "text").put("text", texte).put("annotations", new JSONArray().put(note));
-        JSONObject corps = new JSONObject().put("model", modele)
-                .put("input", new JSONArray().put(new JSONObject().put("type", "user_input").put("content", new JSONArray().put(contenu))))
-                .put("response_format", new JSONObject().put("type", "audio"))
-                .put("generation_config", new JSONObject().put("speech_config", new JSONArray().put(new JSONObject().put("voice", Conversation.VOIX))));
-        HttpURLConnection h = (HttpURLConnection) new URL("https://generativelanguage.googleapis.com/v1beta/interactions").openConnection();
-        try {
-            h.setRequestMethod("POST");
-            h.setConnectTimeout(15_000);
-            h.setReadTimeout(60_000);
-            h.setDoOutput(true);
-            h.setRequestProperty("Content-Type", "application/json");
-            h.setRequestProperty("x-goog-api-key", cle);
-            h.getOutputStream().write(corps.toString().getBytes("UTF-8"));
-            int code = h.getResponseCode();
-            InputStream in = code < 400 ? h.getInputStream() : h.getErrorStream();
-            ByteArrayOutputStream b = new ByteArrayOutputStream();
-            byte[] t = new byte[16384];
-            for (int n; in != null && (n = in.read(t)) > 0; ) b.write(t, 0, n);
-            String s = b.toString("UTF-8");
-            if (code >= 400) throw new Exception(erreurGoogle(code, s));
-            String d = son(new JSONObject(s));
-            if (d == null) throw new Exception("pas de son dans la réponse");
-            return Base64.decode(d, Base64.DEFAULT);
-        } finally { h.disconnect(); }
+    /** Une petite discussion en direct avec Sofia : elle dit la phrase, on garde le son (24 kHz, mono, 16 bits). */
+    private static byte[] demander(String cle, String modele, String texte, int fois) throws Exception {
+        final ByteArrayOutputStream son = new ByteArrayOutputStream();
+        final String[] erreur = {null};
+        final CountDownLatch fin = new CountDownLatch(1);
+        final JSONObject reglage = new JSONObject().put("setup", new JSONObject()
+                .put("model", "models/" + modele)
+                .put("generationConfig", new JSONObject().put("responseModalities", new JSONArray().put("AUDIO"))
+                        .put("speechConfig", new JSONObject().put("voiceConfig", new JSONObject().put("prebuiltVoiceConfig", new JSONObject().put("voiceName", Conversation.VOIX)))))
+                .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", CONSIGNE)))));
+        final String ordre = fois == 1 ? "Dis une seule fois, lentement et d'un seul souffle : « " + texte + " ». Puis tais-toi."
+                : "Dis exactement " + fois + " fois, lentement, avec un vrai silence d'une seconde entre chaque fois, toujours sur le même ton : « " + texte + " ». Puis tais-toi.";
+        OkHttpClient http = new OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).build();
+        WebSocket ws = http.newWebSocket(new Request.Builder()
+                .url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + cle).build(), new WebSocketListener() {
+            @Override public void onOpen(WebSocket w, Response x) { w.send(reglage.toString()); }
+            @Override public void onMessage(WebSocket w, okio.ByteString b) { onMessage(w, b.utf8()); }
+            @Override public void onMessage(WebSocket w, String t) {
+                try {
+                    JSONObject m = new JSONObject(t);
+                    if (m.has("setupComplete")) { w.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", ordre)).toString()); return; }
+                    JSONObject sc = m.optJSONObject("serverContent");
+                    if (sc == null) return;
+                    JSONObject tour = sc.optJSONObject("modelTurn");
+                    JSONArray parts = tour == null ? null : tour.optJSONArray("parts");
+                    for (int i = 0; parts != null && i < parts.length(); i++) {
+                        JSONObject d = parts.getJSONObject(i).optJSONObject("inlineData");
+                        if (d != null) son.write(Base64.decode(d.getString("data"), Base64.DEFAULT));
+                    }
+                    if (sc.optBoolean("turnComplete", false)) fin.countDown();
+                } catch (Exception e) { erreur[0] = e.getClass().getSimpleName(); fin.countDown(); }
+            }
+            @Override public void onClosing(WebSocket w, int code, String raison) { w.close(1000, null); if (fin.getCount() > 0) erreur[0] = "Google a coupé : " + code + " " + raison; fin.countDown(); }
+            @Override public void onFailure(WebSocket w, Throwable e, Response x) {
+                if (fin.getCount() > 0) erreur[0] = x != null ? "Google " + x.code() + (x.code() == 429 ? " (trop de demandes : réessayez plus tard)" : "") : "connexion impossible (" + e.getClass().getSimpleName() + ")";
+                fin.countDown();
+            }
+        });
+        boolean arrive = fin.await(35, TimeUnit.SECONDS);
+        ws.close(1000, null);
+        http.dispatcher().executorService().shutdown();
+        if (erreur[0] != null) throw new Exception(erreur[0]);
+        if (!arrive) throw new Exception("Sofia n'a pas répondu à temps");
+        if (son.size() == 0) throw new Exception("pas de son dans la réponse");
+        return son.toByteArray();
     }
 
-    static String erreurGoogle(int code, String s) {
-        String m = "";
-        try { m = new JSONObject(s).getJSONObject("error").optString("message", ""); } catch (Exception ignored) { }
-        return "Google " + code + (code == 429 ? " (trop de demandes : réessayez plus tard)" : "") + (m.isEmpty() ? "" : " : " + m.substring(0, Math.min(140, m.length())));
-    }
-
-    /** Cherche le son (texte base64 le plus long nommé « data »), où qu'il soit dans la réponse. */
-    static String son(Object o) {
-        String r = null;
-        if (o instanceof JSONObject) {
-            JSONObject j = (JSONObject) o;
-            for (java.util.Iterator<String> k = j.keys(); k.hasNext(); ) {
-                String n = k.next();
-                Object v = j.opt(n);
-                String x = v instanceof String ? ("data".equals(n) && ((String) v).length() > 2000 ? (String) v : null) : son(v);
-                if (x != null && (r == null || x.length() > r.length())) r = x;
-            }
-        } else if (o instanceof JSONArray) {
-            JSONArray a = (JSONArray) o;
-            for (int i = 0; i < a.length(); i++) {
-                String x = son(a.opt(i));
-                if (x != null && (r == null || x.length() > r.length())) r = x;
-            }
+    /** Elle l'a dit plusieurs fois : on garde celle du milieu, la plus naturelle. null si on ne retrouve pas le bon nombre. */
+    static byte[] choisir(byte[] pcm, int fois) {
+        if (fois == 1) return nettoyer(pcm);
+        short[] s = new short[pcm.length / 2];
+        ByteBuffer.wrap(pcm).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().get(s);
+        final int bloc = 480;                                      // 20 ms
+        int n = s.length / bloc;
+        double[] e = new double[n];
+        double max = 1;
+        for (int i = 0; i < n; i++) {
+            double x = 0;
+            for (int k = 0; k < bloc; k++) x += (double) s[i * bloc + k] * s[i * bloc + k];
+            e[i] = Math.sqrt(x / bloc);
+            max = Math.max(max, e[i]);
         }
-        return r;
+        java.util.List<int[]> l = new java.util.ArrayList<>();
+        int debut = -1, dernier = -1;
+        for (int i = 0; i < n; i++) {
+            if (e[i] < max * 0.04) continue;
+            if (debut >= 0 && i - dernier > 17) { l.add(new int[]{debut, dernier}); debut = -1; }        // 350 ms de silence : phrase suivante
+            if (debut < 0) debut = i;
+            dernier = i;
+        }
+        if (debut >= 0) l.add(new int[]{debut, dernier});
+        l.removeIf(x -> x[1] - x[0] < 15);                          // un souffle, un petit bruit
+        if (l.size() != fois) return null;
+        int[] x = l.get(fois / 2);
+        int a = Math.max(0, x[0] - 4) * bloc, z = Math.min(n, x[1] + 12) * bloc;
+        return nettoyer(java.util.Arrays.copyOfRange(pcm, a * 2, z * 2));
     }
 
     /** WAV ou son brut (24 kHz, mono, 16 bits) → WAV sans blanc au début et à la fin, volume égal pour toutes les phrases. */

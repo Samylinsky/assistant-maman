@@ -39,7 +39,7 @@ class Conversation {
         void fini(String raison);
     }
 
-    private static final String[] MODELES = {"gemini-3.8-live", "gemini-live-1", "gemini-3.1-flash-live-preview"};
+    static final String[] MODELES = {"gemini-3.8-live", "gemini-live-1", "gemini-3.1-flash-live-preview"};
     private static final long DUREE_MAX = 14 * 60_000L;   // Google coupe vers 15 min : on reconnecte sans rien dire
     static long REPOS_MS = 5 * 60_000L;                    // 5 min sans que Hajja parle : la dame se repose
     private volatile long derniereVoix = 0;
