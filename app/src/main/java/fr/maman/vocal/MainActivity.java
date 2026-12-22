@@ -483,6 +483,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void accueil() {
+        if (BuildConfig.ESSAI && cleIA().isEmpty()) {
+            ui.postDelayed(this::demanderCleIA, 600);
+            dire("Bonjour. Pour parler avec moi, collez la clé Gemini dans la fenêtre.", null);
+            return;
+        }
         if (!aPermission(Manifest.permission.RECORD_AUDIO)) {
             dire("Bonjour. Il faut autoriser le micro.", null);
         } else {
@@ -1101,7 +1106,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void demarrerConversation() {
         if (!aPermission(Manifest.permission.RECORD_AUDIO)) { demanderPermissions(); return; }
-        if (cleIA().isEmpty()) { dire("Il faut d'abord la clé Gemini. Collez-la dans la fenêtre.", this::demanderCleIA); return; }
+        if (cleIA().isEmpty()) { demanderCleIA(); dire("Il faut d'abord la clé Gemini. Collez-la dans la fenêtre.", null); return; }
         if (!Chaines.internet(this)) { dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
         arreterVoix();
         face.setEtat(FaceView.PARLE);
@@ -2174,8 +2179,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         champ.setHint("Collez ici la clé Gemini (AIza…)");
         champ.setSingleLine(true);
         new android.app.AlertDialog.Builder(this)
-                .setTitle("Clé Gemini pour « Regarde »")
-                .setMessage("Créez la clé sur aistudio.google.com (Get API key), puis collez-la ici.")
+                .setTitle(BuildConfig.ESSAI ? "Clé Gemini pour parler avec la dame" : "Clé Gemini pour « Regarde »")
+                .setMessage("Sur aistudio.google.com/apikey, appuyez sur les deux carrés à côté de la clé (copier), puis appuyez longtemps ici et choisissez Coller.")
                 .setView(champ)
                 .setPositiveButton("Enregistrer", (d, w) -> {
                     String c = champ.getText().toString().trim();
