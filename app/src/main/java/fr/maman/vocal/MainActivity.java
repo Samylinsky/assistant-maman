@@ -384,6 +384,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onStop() {
         super.onStop();
+        if (conv != null && conv.actif()) conv.arreter("action");
         // Écran éteint ou autre appli : la caméra n'est plus permise, on arrête le direct proprement
         if (live != null && live.actif()) live.arreter("cache");
     }
@@ -1060,6 +1061,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void toucher() {
         if (live != null && live.actif()) { live.arreter(null); return; }
+        if (conv != null && conv.actif()) { conv.arreter(null); return; }
         AppuiWhatsApp sv = AppuiWhatsApp.instance;     // ça sonne : toucher = décrocher
         if (sv != null && sv.sonne()) { sv.decrocher(); return; }
         if (ecoute && ecouteChaine) {              // toucher encore = annuler, la chaîne reprend
@@ -1087,7 +1089,170 @@ public class MainActivity extends Activity implements SensorEventListener {
             else CoranLecteur.reprendre();
             return;
         }
+        if (BuildConfig.ESSAI && !ecoute) { demarrerConversation(); return; }   // appli de test : on discute avec Gemini
         ecouterMaintenant();
+    }
+
+    // ================================================================ APPLI DE TEST : conversation avec Gemini
+    private Conversation conv;
+    private Contact appelPrepare = null;
+    private String moyenPrepare = "whatsapp";
+    private long appelPrepareA = 0;
+
+    private void demarrerConversation() {
+        if (!aPermission(Manifest.permission.RECORD_AUDIO)) { demanderPermissions(); return; }
+        if (cleIA().isEmpty()) { dire("Il faut d'abord la clé Gemini. Dites : clé Gemini.", null); return; }
+        if (!Chaines.internet(this)) { dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
+        arreterVoix();
+        face.setEtat(FaceView.PARLE);
+        conv = new Conversation(this, cleIA(), new Conversation.Ecouteur() {
+            final StringBuilder dit = new StringBuilder();
+            String etat = "";
+            @Override public void etat(String t) { etat = t; face.setEntendu("[" + t + "]"); }
+            @Override public void parole(String t) {
+                dit.append(t);
+                String d = dit.toString();
+                face.setEntendu("[" + etat + "] " + (d.length() > 160 ? d.substring(d.length() - 160) : d));
+            }
+            @Override public void entendu(String t) { dit.setLength(0); face.setEntendu("[" + etat + "] Hajja : " + t); }
+            @Override public void outil(String nom, org.json.JSONObject args, java.util.function.Consumer<String> rep) { executerOutil(nom, args, rep); }
+            @Override public void fini(String raison) {
+                conv = null;
+                face.setEtat(FaceView.REPOS);
+                if (raison == null || "action".equals(raison)) return;
+                face.setEntendu("Conversation arrêtée : " + raison);
+                if ("cle".equals(raison)) dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
+                else if ("duree".equals(raison)) dire("On a bien parlé, Hajja. Touchez l'écran pour reparler.", null);
+                else if (raison.startsWith("connexion") || raison.startsWith("coupure"))
+                    dire("La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.", MainActivity.this::ecouterMaintenant);
+                else dire("La conversation s'est arrêtée.", null);
+            }
+        });
+        conv.demarrer();
+    }
+
+    /** Arrête la conversation (micro libéré), puis fait l'action qui sort de l'écran ou fait du son. */
+    private void apresConversation(Runnable action) {
+        if (conv != null) conv.arreter("action");
+        ui.postDelayed(action, 700);
+    }
+
+    /** Exécute VRAIMENT l'outil demandé par Gemini, vérifie, et renvoie le vrai résultat. */
+    private void executerOutil(String nom, org.json.JSONObject a, java.util.function.Consumer<String> rep) {
+        face.setEntendu("Outil → " + nom + " " + a);
+        try {
+            switch (nom) {
+                case "appeler": {
+                    String qui = a.optString("nom", "");
+                    String moyen = a.optString("moyen", "whatsapp").toLowerCase(Locale.ROOT).contains("tel") ? "telephone" : "whatsapp";
+                    Object r = chercherContact(norm(qui), "whatsapp".equals(moyen));
+                    if (r == null && "whatsapp".equals(moyen)) r = chercherContact(norm(qui), false);
+                    if (r instanceof Contact) {
+                        appelPrepare = (Contact) r;
+                        moyenPrepare = ((Contact) r).waId < 0 ? "telephone" : moyen;
+                        appelPrepareA = android.os.SystemClock.uptimeMillis();
+                        rep.accept("Contact trouvé : " + appelPrepare.nom + " (" + moyenPrepare + ")"
+                                + (((Contact) r).waId < 0 && "whatsapp".equals(moyen) ? ", il n'a pas WhatsApp donc appel normal" : "")
+                                + ". Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui.");
+                    } else if (r instanceof String) {
+                        rep.accept("Plusieurs contacts possibles : " + r + " Demande à Hajja lequel.");
+                    } else {
+                        rep.accept("Aucun contact « " + qui + " » dans le téléphone. Demande à Hajja de redire le nom.");
+                    }
+                    return;
+                }
+                case "confirmer_appel": {
+                    if (appelPrepare == null || android.os.SystemClock.uptimeMillis() - appelPrepareA > 120_000) {
+                        rep.accept("Aucun appel préparé : utilise d'abord l'outil appeler.");
+                        return;
+                    }
+                    final Contact c = appelPrepare;
+                    final boolean wa = "whatsapp".equals(moyenPrepare);
+                    appelPrepare = null;
+                    rep.accept("Appel en cours de lancement vers " + c.nom + ".");
+                    apresConversation(() -> { if (wa) appelWhatsApp(c); else appelTelephone(c); });
+                    return;
+                }
+                case "ouvrir_application": {
+                    String n = norm(a.optString("nom", ""));
+                    String[][] permis = {{"youtube", "com.google.android.youtube", "YouTube"}, {"whatsapp", "com.whatsapp", "WhatsApp"},
+                            {"tiktok", "com.zhiliaoapp.musically", "TikTok"}, {"viber", "com.viber.voip", "Viber"}};
+                    for (String[] x : permis) if (n.contains(x[0]) || n.replace(" ", "").contains(x[0])) {
+                        if (getPackageManager().getLaunchIntentForPackage(x[1]) == null) { rep.accept(x[2] + " n'est pas installé sur ce téléphone."); return; }
+                        rep.accept(x[2] + " est en train de s'ouvrir.");
+                        apresConversation(() -> ouvrirAppli(x[1], x[2]));
+                        return;
+                    }
+                    rep.accept("Cette application n'est pas autorisée. Autorisées : YouTube, WhatsApp, TikTok, Viber.");
+                    return;
+                }
+                case "chercher_youtube": {
+                    final String q = a.optString("recherche", "").trim();
+                    if (q.isEmpty()) { rep.accept("Il manque ce qu'il faut chercher."); return; }
+                    if (getPackageManager().getLaunchIntentForPackage("com.google.android.youtube") == null) { rep.accept("YouTube n'est pas installé."); return; }
+                    rep.accept("Recherche YouTube lancée : " + q + ".");
+                    apresConversation(() -> rechercher("youtube", q));
+                    return;
+                }
+                case "mettre_chaine": {
+                    String q = a.optString("nom", "");
+                    if (Chaines.nbPermises(this) == 0) { rep.accept("Aucune chaîne n'est encore choisie par son fils."); return; }
+                    int ch = q.isEmpty() ? Chaines.derniere(this) : Chaines.chercher(this, q);
+                    if (ch >= 0 && !Chaines.permise(this, ch)) { rep.accept(Chaines.LISTE[ch].nom + " n'est pas disponible. Propose une autre chaîne."); return; }
+                    final int k = ch >= 0 ? ch : Chaines.derniere(this);
+                    rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance.");
+                    apresConversation(() -> ouvrirChaine(k));
+                    return;
+                }
+                case "lire_sourate": {
+                    final int n = a.optInt("numero", 0);
+                    if (n < 1 || n > 114) { rep.accept("Numéro de sourate invalide (1 à 114)."); return; }
+                    rep.accept("La sourate " + CoranLecteur.nom(n) + " se lance.");
+                    apresConversation(() -> lireSourate(n));
+                    return;
+                }
+                case "regler_volume": {
+                    android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+                    int max = am.getStreamMaxVolume(android.media.AudioManager.STREAM_MUSIC);
+                    String act = a.optString("action", "").toLowerCase(Locale.ROOT);
+                    int cible;
+                    int avant = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);
+                    if (act.startsWith("plus")) cible = Math.min(max, avant + Math.max(1, max / 5));
+                    else if (act.startsWith("moins")) cible = Math.max(1, avant - Math.max(1, max / 5));
+                    else cible = Math.max(1, Math.min(max, Math.round(a.optInt("niveau", 50) * max / 100f)));
+                    am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, cible, 0);
+                    int apres = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);   // on relit : vrai résultat
+                    rep.accept("Volume réglé à " + Math.round(apres * 100f / max) + " pour cent (avant : " + Math.round(avant * 100f / max) + ").");
+                    return;
+                }
+                case "heure_et_date": {
+                    java.time.ZonedDateTime z = java.time.ZonedDateTime.now();
+                    String d = z.format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM yyyy, HH 'heures' mm", Locale.FRANCE));
+                    String h = "";
+                    try {
+                        java.time.chrono.HijrahDate hd = java.time.chrono.HijrahDate.now();
+                        h = " Date de l'hégire : " + hd.get(java.time.temporal.ChronoField.DAY_OF_MONTH) + " du mois "
+                                + hd.get(java.time.temporal.ChronoField.MONTH_OF_YEAR) + ", année " + hd.get(java.time.temporal.ChronoField.YEAR) + ".";
+                    } catch (Exception ignored) { }
+                    rep.accept("Nous sommes le " + d + "." + h);
+                    return;
+                }
+                case "regarder": {
+                    rep.accept("La caméra s'allume.");
+                    apresConversation(this::regarder);
+                    return;
+                }
+                case "terminer_conversation": {
+                    rep.accept("Conversation terminée.");
+                    ui.postDelayed(() -> { if (conv != null) conv.arreter(null); }, 3500);   // le temps de dire au revoir
+                    return;
+                }
+                default:
+                    rep.accept("Outil inconnu.");
+            }
+        } catch (Exception e) {
+            rep.accept("Erreur : " + e.getClass().getSimpleName() + ". Dis à Hajja que ça n'a pas marché.");
+        }
     }
 
     /** Rouvre TikTok / YouTube (si elle l'avait lancé par la voix) puis fait l'action. */
@@ -2067,7 +2232,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);

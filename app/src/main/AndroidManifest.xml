@@ -34,7 +34,7 @@
     </queries>
 
     <application
-        android:label="@string/app_name"
+        android:label="${nomAppli}"
         android:icon="@android:drawable/sym_action_call"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
         <activity
@@ -69,7 +69,7 @@
         <service
             android:name=".AppuiWhatsApp"
             android:exported="false"
-            android:label="Assistant Maman - appel WhatsApp"
+            android:label="${nomAppli} - appel WhatsApp"
             android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
             <intent-filter>
                 <action android:name="android.accessibilityservice.AccessibilityService" />
@@ -81,7 +81,7 @@
         <service
             android:name=".Notifs"
             android:exported="true"
-            android:label="Assistant Maman - lecteur"
+            android:label="${nomAppli} - lecteur"
             android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
             <intent-filter>
                 <action android:name="android.service.notification.NotificationListenerService" />

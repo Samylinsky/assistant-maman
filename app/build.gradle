@@ -9,7 +9,10 @@ android {
         targetSdk 34
         versionCode 79
         versionName '1.78'
+        buildConfigField 'boolean', 'ESSAI', 'false'
+        manifestPlaceholders = [nomAppli: 'Assistant Maman']
     }
+    buildFeatures { buildConfig true }
     signingConfigs {
         maman {
             storeFile file('maman.keystore')
@@ -20,6 +23,15 @@ android {
     }
     buildTypes {
         debug { signingConfig signingConfigs.maman }
+        // Appli de TEST séparée (conversation Gemini) : s'installe à côté d'Assistant Maman sans la toucher
+        essai {
+            initWith debug
+            applicationIdSuffix '.essai'
+            signingConfig signingConfigs.maman
+            buildConfigField 'boolean', 'ESSAI', 'true'
+            manifestPlaceholders = [nomAppli: 'Maman TEST Gemini']
+            matchingFallbacks = ['debug']
+        }
     }
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17

@@ -91,6 +91,17 @@ public class NonRegressionTest {
             assertTrue("deux chaînes portent le même nom à voix haute : " + CatalogueTV.nomCourt(e.nomFr), noms.add(CatalogueTV.nomCourt(e.nomFr)));
     }
 
+    @Test public void outilsDeConversation() throws Exception {
+        org.json.JSONArray f = Conversation.outils().getJSONObject(0).getJSONArray("functionDeclarations");
+        Set<String> noms = new HashSet<>();
+        for (int i = 0; i < f.length(); i++) assertTrue(noms.add(f.getJSONObject(i).getString("name")));
+        for (String n : new String[]{"appeler", "confirmer_appel", "ouvrir_application", "chercher_youtube", "mettre_chaine",
+                "lire_sourate", "regler_volume", "heure_et_date", "regarder", "terminer_conversation"})
+            assertTrue("outil manquant : " + n, noms.contains(n));
+        assertTrue("la consigne doit interdire de faire semblant", Conversation.CONSIGNE.contains("JAMAIS semblant"));
+        assertTrue(Conversation.CONSIGNE.contains("Hajja"));
+    }
+
     @Test public void normalisationDesPhrases() {
         assertEquals(" television algerienne ", MainActivity.norm("Télévision Algérienne !"));
         assertEquals(" chaine suivante ", CatalogueTV.norm("Chaîne suivante"));

@@ -1,0 +1,337 @@
+package fr.maman.vocal;
+
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.AudioTrack;
+import android.media.MediaRecorder;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Base64;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.util.concurrent.TimeUnit;
+import java.util.function.Consumer;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+
+/**
+ * VERSION TEST : conversation continue avec Gemini Live (son seulement).
+ * Gemini discute avec Hajja et, quand il faut agir, appelle de VRAIS outils de l'appli (appel, télé, Coran, volume…).
+ * L'appli exécute, vérifie, et renvoie le vrai résultat à Gemini.
+ */
+class Conversation {
+
+    interface Ecouteur {
+        void etat(String t);
+        void parole(String t);
+        void entendu(String t);
+        /** Gemini demande un outil : l'appli l'exécute et renvoie le résultat (texte) avec reponse. */
+        void outil(String nom, JSONObject args, Consumer<String> reponse);
+        void fini(String raison);
+    }
+
+    private static final String[] MODELES = {"gemini-3.8-live", "gemini-live-1", "gemini-3.1-flash-live-preview"};
+    private static final long DUREE_MAX = 15 * 60_000L;
+
+    static final String CONSIGNE =
+            "Tu es la compagne et l'assistante d'une dame âgée, algérienne, aveugle, qui vit en France. "
+          + "Tu l'appelles toujours « Hajja ». Tu parles avec douceur et respect, avec des phrases courtes et simples. "
+          + "Réponds dans la langue qu'elle utilise : français simple, ou darija algérienne si elle parle darija. "
+          + "Tu peux discuter de tout : sa journée, la religion, des histoires, des conseils simples. "
+          + "Pour la santé, donne des conseils simples et dis de demander au médecin ou à son fils si c'est sérieux. "
+          + "IMPORTANT : tu ne fais JAMAIS semblant d'agir. Pour appeler quelqu'un, ouvrir une application, mettre la télé, "
+          + "le Coran, régler le volume, donner l'heure ou la date, tu utilises TOUJOURS l'outil prévu, et tu dis à Hajja "
+          + "le vrai résultat que l'outil te renvoie. Si l'outil dit que ça n'a pas marché, dis-le simplement. "
+          + "Pour un appel : utilise d'abord l'outil appeler, puis DEMANDE à Hajja de confirmer (« J'appelle Samy sur WhatsApp ? ») "
+          + "et appelle confirmer_appel SEULEMENT si elle dit oui. "
+          + "Quand elle dit stop, au revoir, c'est bon, ou barka, utilise l'outil terminer_conversation.";
+
+    private final Context ctx;
+    private final String cle;
+    private final Ecouteur ec;
+    private final Handler main = new Handler(Looper.getMainLooper());
+    private OkHttpClient http;
+    private WebSocket ws;
+    private volatile boolean actif = false, pret = false, arrete = false;
+    private int modeleIndex = 0;
+
+    private AudioRecord micro;
+    private Thread filMicro;
+    private AudioTrack hp;
+    private int hpTaux = 24000;
+    private volatile long parleJusqua = 0;
+
+    Conversation(Context ctx, String cle, Ecouteur ec) {
+        this.ctx = ctx.getApplicationContext();
+        this.cle = cle;
+        this.ec = ec;
+    }
+
+    boolean actif() { return actif; }
+
+    void demarrer() {
+        actif = true;
+        arrete = false;
+        http = new OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.MILLISECONDS).pingInterval(20, TimeUnit.SECONDS).build();
+        connecter();
+        main.postDelayed(() -> { if (actif) arreter("duree"); }, DUREE_MAX);
+    }
+
+    private void connecter() {
+        pret = false;
+        String modele = MODELES[modeleIndex];
+        etat("connexion " + modele.replace("gemini-", "") + "…");
+        Request r = new Request.Builder()
+                .url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + cle)
+                .build();
+        ws = http.newWebSocket(r, new WebSocketListener() {
+            @Override public void onOpen(WebSocket s, Response resp) {
+                try { s.send(setup(modele).toString()); } catch (Exception e) { echec("setup " + e.getMessage()); }
+            }
+            @Override public void onMessage(WebSocket s, String texte) { recu(texte); }
+            @Override public void onMessage(WebSocket s, okio.ByteString octets) { recu(octets.utf8()); }
+            @Override public void onClosing(WebSocket s, int code, String raison) {
+                s.close(1000, null);
+                if (s != ws) return;
+                if (!pret) echec("refus " + code + " " + raison);
+                else if (actif && !arrete) arreter("coupure " + code + " " + raison);
+            }
+            @Override public void onFailure(WebSocket s, Throwable t, Response resp) {
+                if (s != ws) return;
+                String m = t.getClass().getSimpleName() + " " + t.getMessage();
+                if (resp != null) m = "http " + resp.code() + " " + m;
+                if (!pret) echec(m);
+                else if (actif && !arrete) arreter("coupure " + m);
+            }
+        });
+    }
+
+    private void echec(String pourquoi) {
+        if (!actif || arrete) return;
+        String p = pourquoi == null ? "" : pourquoi;
+        if (p.contains("API key") || p.contains("API_KEY") || p.contains("http 403") || p.contains("http 401")) { arreter("cle"); return; }
+        modeleIndex++;
+        if (modeleIndex < MODELES.length) { main.post(this::connecter); return; }
+        arreter("connexion: " + p);
+    }
+
+    // ------------------------------------------------------------------ les outils proposés à Gemini
+    static JSONArray outils() throws Exception {
+        JSONArray f = new JSONArray();
+        f.put(outil("appeler", "Prépare un appel vers un contact du téléphone. Ne lance pas l'appel : il faut ensuite confirmer_appel après le oui de Hajja.",
+                new String[][]{{"nom", "STRING", "Le nom du contact, tel que Hajja l'a dit"},
+                               {"moyen", "STRING", "whatsapp ou telephone (whatsapp par défaut)"}}, new String[]{"nom"}));
+        f.put(outil("confirmer_appel", "Lance l'appel préparé, seulement après que Hajja a dit oui.", new String[0][], new String[0]));
+        f.put(outil("ouvrir_application", "Ouvre une application autorisée : YouTube, WhatsApp, TikTok, Viber.",
+                new String[][]{{"nom", "STRING", "Nom de l'application"}}, new String[]{"nom"}));
+        f.put(outil("chercher_youtube", "Cherche une vidéo sur YouTube (récitation, nachid, émission…).",
+                new String[][]{{"recherche", "STRING", "Ce qu'il faut chercher"}}, new String[]{"recherche"}));
+        f.put(outil("mettre_chaine", "Met une chaîne de télévision ou de radio approuvée par son fils (La Mecque, Médine, Canal Algérie, Radio Coran…).",
+                new String[][]{{"nom", "STRING", "Nom de la chaîne, ou vide pour la dernière"}}, new String[0]));
+        f.put(outil("lire_sourate", "Lit une sourate du Coran (récitation).",
+                new String[][]{{"numero", "INTEGER", "Numéro de la sourate, de 1 à 114"}}, new String[]{"numero"}));
+        f.put(outil("regler_volume", "Règle le volume du téléphone.",
+                new String[][]{{"action", "STRING", "plus, moins, ou niveau"},
+                               {"niveau", "INTEGER", "Niveau de 0 à 100 si action = niveau"}}, new String[]{"action"}));
+        f.put(outil("heure_et_date", "Donne l'heure, la date et la date de l'hégire.", new String[0][], new String[0]));
+        f.put(outil("regarder", "Allume la caméra pour décrire ce qui est devant Hajja (elle est aveugle).", new String[0][], new String[0]));
+        f.put(outil("terminer_conversation", "Termine la conversation quand Hajja dit stop, au revoir, c'est bon, barka.", new String[0][], new String[0]));
+        return new JSONArray().put(new JSONObject().put("functionDeclarations", f));
+    }
+
+    private static JSONObject outil(String nom, String desc, String[][] params, String[] requis) throws Exception {
+        JSONObject o = new JSONObject().put("name", nom).put("description", desc);
+        if (params.length > 0) {
+            JSONObject props = new JSONObject();
+            for (String[] p : params) props.put(p[0], new JSONObject().put("type", p[1]).put("description", p[2]));
+            JSONArray r = new JSONArray(); for (String x : requis) r.put(x);
+            o.put("parameters", new JSONObject().put("type", "OBJECT").put("properties", props).put("required", r));
+        }
+        return o;
+    }
+
+    private JSONObject setup(String modele) throws Exception {
+        JSONObject s = new JSONObject()
+                .put("model", "models/" + modele)
+                .put("generationConfig", new JSONObject().put("responseModalities", new JSONArray().put("AUDIO")))
+                .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", CONSIGNE))))
+                .put("tools", outils())
+                .put("outputAudioTranscription", new JSONObject())
+                .put("inputAudioTranscription", new JSONObject())
+                .put("contextWindowCompression", new JSONObject().put("slidingWindow", new JSONObject()));
+        return new JSONObject().put("setup", s);
+    }
+
+    private void recu(String texte) {
+        try {
+            JSONObject m = new JSONObject(texte);
+            if (m.has("setupComplete")) {
+                pret = true;
+                etat("conversation · " + MODELES[modeleIndex].replace("gemini-", ""));
+                main.post(this::demarrerSon);
+                envoyerTexte("Salue Hajja très brièvement et demande-lui ce qu'elle veut.");
+                return;
+            }
+            if (m.has("goAway")) { etat("Google va couper bientôt"); return; }
+            JSONObject tc = m.optJSONObject("toolCall");
+            if (tc != null) { appelsOutils(tc.optJSONArray("functionCalls")); return; }
+            JSONObject sc = m.optJSONObject("serverContent");
+            if (sc == null) return;
+            if (sc.optBoolean("interrupted", false)) viderHp();
+            JSONObject tr = sc.optJSONObject("outputTranscription");
+            if (tr != null && tr.optString("text", "").length() > 0) { final String t = tr.optString("text"); main.post(() -> ec.parole(t)); }
+            JSONObject in = sc.optJSONObject("inputTranscription");
+            if (in != null && in.optString("text", "").length() > 0) { final String t = in.optString("text"); main.post(() -> ec.entendu(t)); }
+            JSONObject tour = sc.optJSONObject("modelTurn");
+            JSONArray parts = tour == null ? null : tour.optJSONArray("parts");
+            if (parts != null) for (int i = 0; i < parts.length(); i++) {
+                JSONObject d = parts.getJSONObject(i).optJSONObject("inlineData");
+                if (d == null) continue;
+                String mime = d.optString("mimeType", "");
+                if (!mime.isEmpty() && !mime.startsWith("audio")) continue;
+                int taux = 24000;
+                int k = mime.indexOf("rate=");
+                if (k >= 0) try { taux = Integer.parseInt(mime.substring(k + 5).replaceAll("[^0-9].*", "")); } catch (Exception ignored) { }
+                jouer(Base64.decode(d.optString("data", ""), Base64.DEFAULT), taux);
+            }
+        } catch (Exception e) {
+            etat("message illisible " + e.getClass().getSimpleName());
+        }
+    }
+
+    /** Gemini demande des outils : l'appli les exécute pour de vrai, puis on renvoie chaque résultat. */
+    private void appelsOutils(JSONArray appels) {
+        if (appels == null) return;
+        for (int i = 0; i < appels.length(); i++) {
+            JSONObject a = appels.optJSONObject(i);
+            if (a == null) continue;
+            final String id = a.optString("id"), nom = a.optString("name");
+            final JSONObject args = a.optJSONObject("args") == null ? new JSONObject() : a.optJSONObject("args");
+            main.post(() -> ec.outil(nom, args, resultat -> repondre(id, nom, resultat)));
+        }
+    }
+
+    private void repondre(String id, String nom, String resultat) {
+        if (!actif || ws == null) return;
+        try {
+            JSONObject r = new JSONObject().put("id", id).put("name", nom).put("response", new JSONObject().put("resultat", resultat));
+            ws.send(new JSONObject().put("toolResponse", new JSONObject().put("functionResponses", new JSONArray().put(r))).toString());
+        } catch (Exception ignored) { }
+    }
+
+    private void envoyerTexte(String t) {
+        try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", t)).toString()); } catch (Exception ignored) { }
+    }
+
+    private void etat(String t) { main.post(() -> ec.etat(t)); }
+
+    // ------------------------------------------------------------------ son (même méthode que « Regarde »)
+    private void demarrerSon() {
+        if (!actif) return;
+        try {
+            int min = AudioTrack.getMinBufferSize(hpTaux, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            hp = new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .setAudioFormat(new AudioFormat.Builder()
+                            .setSampleRate(hpTaux).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setBufferSizeInBytes(Math.max(min, hpTaux * 2))
+                    .setTransferMode(AudioTrack.MODE_STREAM).build();
+            hp.play();
+        } catch (Exception e) { etat("haut-parleur " + e.getMessage()); }
+
+        try {
+            int taux = 16000;
+            int min = AudioRecord.getMinBufferSize(taux, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            micro = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, taux,
+                    AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, taux));
+            try {
+                if (android.media.audiofx.AcousticEchoCanceler.isAvailable())
+                    android.media.audiofx.AcousticEchoCanceler.create(micro.getAudioSessionId()).setEnabled(true);
+            } catch (Exception ignored) { }
+            micro.startRecording();
+        } catch (SecurityException e) { arreter("micro: permission"); return; }
+        catch (Exception e) { etat("micro " + e.getMessage()); return; }
+
+        filMicro = new Thread(() -> {
+            byte[] buf = new byte[3200];              // 100 ms
+            byte[] silence = new byte[3200];
+            while (actif && micro != null) {
+                int n = micro.read(buf, 0, buf.length);
+                if (n <= 0) continue;
+                // Pendant que l'IA parle, on envoie du silence : elle ne s'entend pas elle-même
+                byte[] envoi = SystemClock.uptimeMillis() < parleJusqua ? silence : buf;
+                try {
+                    ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("audio", new JSONObject()
+                            .put("mimeType", "audio/pcm;rate=16000")
+                            .put("data", Base64.encodeToString(envoi, 0, n, Base64.NO_WRAP)))).toString());
+                } catch (Exception ignored) { }
+            }
+        }, "microConv");
+        filMicro.start();
+    }
+
+    private synchronized void jouer(byte[] pcm, int taux) {
+        if (!actif || pcm.length == 0) return;
+        if (hp == null || taux != hpTaux) {
+            hpTaux = taux;
+            try { if (hp != null) hp.release(); } catch (Exception ignored) { }
+            hp = null;
+            main.post(this::demarrerHpSeul);
+            return;
+        }
+        // durée de ce morceau, ajoutée à ce qui reste à jouer (+ 0,6 s de marge)
+        long ms = pcm.length * 1000L / (2L * taux);
+        long now = SystemClock.uptimeMillis();
+        parleJusqua = Math.max(parleJusqua, now) + ms + (parleJusqua < now ? 600 : 0);
+        try { hp.write(pcm, 0, pcm.length); } catch (Exception ignored) { }
+    }
+
+    private void demarrerHpSeul() {
+        try {
+            hp = new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_ASSISTANT)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .setAudioFormat(new AudioFormat.Builder()
+                            .setSampleRate(hpTaux).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setBufferSizeInBytes(hpTaux * 2)
+                    .setTransferMode(AudioTrack.MODE_STREAM).build();
+            hp.play();
+        } catch (Exception ignored) { }
+    }
+
+    private synchronized void viderHp() {
+        try { if (hp != null) { hp.pause(); hp.flush(); hp.play(); } } catch (Exception ignored) { }
+        parleJusqua = 0;
+    }
+
+
+    void arreter(String raison) {
+        if (!actif) return;
+        actif = false;
+        arrete = true;
+        try { if (micro != null) { micro.stop(); micro.release(); } } catch (Exception ignored) { }
+        micro = null;
+        try { if (hp != null) { hp.stop(); hp.release(); } } catch (Exception ignored) { }
+        hp = null;
+        try { if (ws != null) ws.close(1000, null); } catch (Exception ignored) { }
+        ws = null;
+        main.removeCallbacksAndMessages(null);
+        final String r = raison;
+        main.post(() -> ec.fini(r));
+    }
+}
