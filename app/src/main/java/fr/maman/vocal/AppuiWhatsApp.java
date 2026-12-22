@@ -133,10 +133,17 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         ui.postDelayed(this::retourEcranArret, 600);
     }
 
+    /** Remet la vidéo mise en pause (appelé après la conversation). */
+    void reprendreVideo() {
+        if (pkgCourant != null && pkgCourant.contains("youtube")) { Lecteur.pkgPrefere = pkgCourant; Lecteur.pauseOuLecture(this); }
+        else toucherCentre();
+    }
+
     private void retourEcranArret() {
         Intent i = new Intent(this, MainActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
         i.putExtra(MainActivity.EXTRA_ARRET, true);
+        if (dernierVideo != null) i.putExtra(MainActivity.EXTRA_QUOI, dernierVideo.contains("youtube") ? "YouTube" : "TikTok");
         startActivity(i);
     }
 
@@ -226,7 +233,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         switch (e.getActionMasked()) {
             case android.view.MotionEvent.ACTION_DOWN:
                 tY = e.getY(); tX = e.getX(); tDebut = SystemClock.uptimeMillis(); tGlisse = false;
-                ui.postDelayed(tAppuiLong, 1500);
+                ui.postDelayed(tAppuiLong, BuildConfig.ESSAI ? 2000 : 1500);
                 return true;
             case android.view.MotionEvent.ACTION_MOVE: {
                 float dy = e.getY() - tY, dx = e.getX() - tX;
@@ -255,6 +262,21 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (repondre) { decrocher(); return; }
         if (enAppel()) { raccrocher(); return; }
         if (sonne()) { decrocher(); return; }
+        if (BuildConfig.ESSAI && estVideo(pkgCourant)) {          // appli de test : pause, retour à la dame, on parle à Gemini
+            final String nom = pkgCourant.contains("youtube") ? "YouTube" : "TikTok";
+            vibrer(this);
+            if (pkgCourant.contains("youtube")) { Lecteur.pkgPrefere = pkgCourant; Lecteur.pauseOuLecture(this); }
+            else { cacherTete(); ui.postDelayed(this::toucherCentre, 120); }
+            sansTeteJusqua = SystemClock.uptimeMillis() + 2000;
+            ui.postDelayed(() -> {
+                cacherTete();
+                Intent i = new Intent(this, MainActivity.class);
+                i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+                i.putExtra(MainActivity.EXTRA_PARLER, nom);
+                startActivity(i);
+            }, 450);
+            return;
+        }
         if ("com.google.android.youtube".equals(pkgCourant)) {     // YouTube : bouton lecture / pause
             Lecteur.pkgPrefere = pkgCourant;
             Lecteur.pauseOuLecture(this);

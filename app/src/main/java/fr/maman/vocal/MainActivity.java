@@ -47,6 +47,8 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     static final String EXTRA_COMMANDE = "commande";
     static final String EXTRA_ARRET = "arret";
+    static final String EXTRA_PARLER = "parler";   // appli de test : la dame a été touchée par-dessus TikTok / YouTube
+    static final String EXTRA_QUOI = "quoi";
     private final Runnable arretCoran = this::arreterCoranLong;
     private void arreterCoranLong() {
         if (!CoranLecteur.existe()) return;
@@ -291,6 +293,26 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Une phrase dite par-dessus une autre appli (appui long sur volume +). */
     private void prendreCommande(Intent i) {
         if (i == null) return;
+        String parler = i.getStringExtra(EXTRA_PARLER);
+        if (BuildConfig.ESSAI && parler != null) {          // pause de la vidéo : on parle à Gemini
+            i.removeExtra(EXTRA_PARLER);
+            reprendreApres = false;
+            videoEnPause = parler;
+            ui.postDelayed(() -> demarrerConversation("Hajja a mis " + parler + " en pause pour te parler. Demande-lui très brièvement "
+                    + "ce qu'elle veut. Si elle veut revoir la vidéo, utilise reprendre_son."), 300);
+            return;
+        }
+        if (BuildConfig.ESSAI && i.getBooleanExtra(EXTRA_ARRET, false) && !cleIA().isEmpty()) {   // appui long : arrêté, Gemini propose autre chose
+            i.removeExtra(EXTRA_ARRET);
+            String quoi = i.getStringExtra(EXTRA_QUOI);
+            reprendreApres = false;
+            videoEnPause = null;
+            pauseCoran();
+            prendreLeSon();
+            ui.postDelayed(() -> demarrerConversation("Dis à Hajja, en une phrase courte : " + (quoi == null ? "c'est arrêté" : quoi + " est arrêté")
+                    + ". Si tu veux autre chose, dis-le-moi. Puis écoute-la."), 500);
+            return;
+        }
         if (i.getBooleanExtra(EXTRA_ARRET, false)) {
             i.removeExtra(EXTRA_ARRET);
             pauseCoran();
@@ -1127,6 +1149,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private boolean reprendreApres = false;     // une action a fait sortir de l'appli : on reprendra en revenant
     private long actionA = 0;
     private boolean sonEnPause = false;         // télé / Coran mis en pause pour parler
+    private String videoEnPause = null;         // TikTok / YouTube mis en pause pour parler
 
     private void retenir(String ligne) {
         memoire.addLast(ligne);
@@ -1185,6 +1208,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 conv = null;
                 face.setEtat(FaceView.REPOS);
                 if (raison == null && sonEnPause) { sonEnPause = false; reprendreSon(); }   // au revoir : la télé / le Coran reprend
+                if (raison == null && videoEnPause != null) { videoEnPause = null; retourVideo(AppuiWhatsApp::reprendreVideo); }   // au revoir : la vidéo reprend
                 if (raison == null || "action".equals(raison)) return;
                 face.setEntendu("Conversation arrêtée : " + raison);
                 if ("cle".equals(raison)) dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
@@ -1263,7 +1287,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                     for (String[] x : permis) if (n.contains(x[0]) || n.replace(" ", "").contains(x[0])) {
                         if (getPackageManager().getLaunchIntentForPackage(x[1]) == null) { rep.accept(x[2] + " n'est pas installé sur ce téléphone."); return; }
                         rep.accept(x[2] + " est en train de s'ouvrir.");
-                        apresConversation(() -> ouvrirAppli(x[1], x[2]));
+                        boolean video = x[0].equals("youtube") || x[0].equals("tiktok");
+                        apresConversation(() -> ouvrirAppli(x[1], x[2]), !video);
                         return;
                     }
                     rep.accept("Cette application n'est pas autorisée. Autorisées : YouTube, WhatsApp, TikTok, Viber.");
@@ -1274,7 +1299,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (q.isEmpty()) { rep.accept("Il manque ce qu'il faut chercher."); return; }
                     if (getPackageManager().getLaunchIntentForPackage("com.google.android.youtube") == null) { rep.accept("YouTube n'est pas installé."); return; }
                     rep.accept("Recherche YouTube lancée : " + q + ".");
-                    apresConversation(() -> rechercher("youtube", q));
+                    apresConversation(() -> rechercher("youtube", q), false);
                     return;
                 }
                 case "mettre_chaine": {
@@ -1326,6 +1351,13 @@ public class MainActivity extends Activity implements SensorEventListener {
                     return;
                 }
                 case "reprendre_son": {
+                    if (videoEnPause != null) {
+                        final String v = videoEnPause;
+                        videoEnPause = null;
+                        rep.accept(v + " reprend.");
+                        apresConversation(() -> { if (!retourVideo(AppuiWhatsApp::reprendreVideo)) dire(v + " ne peut pas reprendre.", null); }, false);
+                        return;
+                    }
                     if (!sonEnPause) { rep.accept("Il n'y avait rien en pause."); return; }
                     rep.accept("Le son reprend.");
                     apresConversation(() -> reprendreSon(), false);
@@ -2321,7 +2353,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 4 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 5 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
