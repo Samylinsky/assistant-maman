@@ -157,6 +157,49 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     };
 
+    /** Sofia figée : elle se relance toute seule. */
+    private final Runnable surveilleSofia = new Runnable() {
+        @Override public void run() {
+            if (!visible) return;
+            Avatar.surveiller(sofiaVue);
+            ui.postDelayed(this, 4000);
+        }
+    };
+
+    /** Boutons volume : pendant qu'on parle avec Sofia (ou devant son écran), ils règlent SA voix. false = comportement normal. */
+    static boolean volumeSofia(boolean plus) {
+        MainActivity m = ecran;
+        if (!BuildConfig.ESSAI || m == null) return false;
+        android.media.AudioManager am = (android.media.AudioManager) m.getSystemService(AUDIO_SERVICE);
+        boolean parle = m.conv != null && m.conv.actif();
+        if (!parle && (!visible || am == null || am.isMusicActive() || am.getMode() != android.media.AudioManager.MODE_NORMAL || RappelService.actif())) return false;
+        m.changerVoix(plus ? 10 : -10, am);
+        if (!parle) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
+                plus ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER, 0);
+        return true;
+    }
+
+    private int changerVoix(int pas, android.media.AudioManager am) {
+        int avant = Conversation.volumeVoix(this);
+        if (pas > 0 && avant >= 100 && am != null)            // déjà au maximum : on monte aussi le son d'appel du téléphone
+            try { am.adjustStreamVolume(android.media.AudioManager.STREAM_VOICE_CALL, android.media.AudioManager.ADJUST_RAISE, 0); } catch (Exception ignored) { }
+        int p = Conversation.reglerVoix(this, avant + pas, conv);
+        face.messageFils("Voix de Sofia : " + p + " %", 3000);
+        return p;
+    }
+
+    /** Sans le service d'accessibilité, les boutons volume arrivent ici. */
+    @Override
+    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
+        int k = e.getKeyCode();
+        if (BuildConfig.ESSAI && (k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || k == android.view.KeyEvent.KEYCODE_VOLUME_UP)
+                && conv != null && conv.actif()) {
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) volumeSofia(k == android.view.KeyEvent.KEYCODE_VOLUME_UP);
+            return true;
+        }
+        return super.dispatchKeyEvent(e);
+    }
+
     private void retenirEcran(boolean oui) {
         if (oui == ecranRetenu) return;
         ecranRetenu = oui;
@@ -431,6 +474,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         visible = true;
         ui.removeCallbacks(filmerSofia);
         ui.postDelayed(filmerSofia, 3000);
+        ui.removeCallbacks(surveilleSofia);
+        if (BuildConfig.ESSAI) ui.postDelayed(surveilleSofia, 4000);
         micropNeuf();
         libererGemini();
         AppuiWhatsApp sv = AppuiWhatsApp.instance;
@@ -1154,7 +1199,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         new android.app.AlertDialog.Builder(this).setTitle("À propos")
                 .setMessage("Assistant Maman, créé par Kamal.\n\nVisage de Sofia : Powered by Duix.com\n"
                         + "duix.com is licensed under the duix.com Community License, Copyright © duix.com Platforms, Inc. All Rights Reserved.\n\n"
-                        + infoTechnique)
+                        + infoTechnique + "\n\n" + Avatar.diagnostic() + "\nVoix de Sofia : " + Conversation.volumeVoix(this) + " %")
                 .setPositiveButton("Fermer", null).show();
     }
 
@@ -1644,6 +1689,14 @@ public class MainActivity extends Activity implements SensorEventListener {
                     else cible = Math.max(1, Math.min(max, Math.round(a.optInt("niveau", 50) * max / 100f)));
                     am.setStreamVolume(android.media.AudioManager.STREAM_MUSIC, cible, 0);
                     int apres = am.getStreamVolume(android.media.AudioManager.STREAM_MUSIC);   // on relit : vrai résultat
+                    if (BuildConfig.ESSAI) {                    // la voix de Sofia change aussi, tout de suite
+                        int v0 = Conversation.volumeVoix(this);
+                        int v1 = act.startsWith("plus") ? changerVoix(20, am) : act.startsWith("moins") ? changerVoix(-20, am)
+                                : changerVoix(a.optInt("niveau", 50) - v0, null);
+                        rep.accept("Ta voix est réglée à " + v1 + " pour cent (avant : " + v0 + "). Vidéos et Coran : " + Math.round(apres * 100f / max) + " pour cent."
+                                + (v1 == v0 ? " C'est déjà la limite." : ""));
+                        return;
+                    }
                     rep.accept("Volume réglé à " + Math.round(apres * 100f / max) + " pour cent (avant : " + Math.round(avant * 100f / max) + ").");
                     return;
                 }
@@ -2767,7 +2820,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 15 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 16 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

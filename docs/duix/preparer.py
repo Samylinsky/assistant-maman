@@ -50,6 +50,10 @@ void main() {
 d = sdk / "src/main/java/ai/guiji/duix/sdk/client/render/ImageDrawer.java"; u = d.read_text()
 java = " +\n            ".join('"%s\\n"' % l for l in SHADER.strip().split("\n"))
 u, n = re.subn(r'(fragmentShaderCode =\n).*?;\n(?=\n\n)', lambda m: m.group(1) + "            " + java + ";\n", u, count=1, flags=re.S)
+SIMPLE = "precision mediump float;varying vec2 textureCoordinate;uniform sampler2D inputImageTexture;uniform sampler2D inputImageTexture2;void main(){vec3 c=texture2D(inputImageTexture,textureCoordinate).rgb;vec3 k=texture2D(inputImageTexture2,textureCoordinate).rgb;gl_FragColor=vec4(c.b,c.g,c.r,(k.r+k.g+k.b)/3.0);}"
+L = "        mProgram = OpenGLUtil.createProgram(vertexShaderCode, fragmentShaderCode);\n"
+assert u.count(L) == 1
+u = u.replace(L, L + '        if (mProgram <= 0) mProgram = OpenGLUtil.createProgram(vertexShaderCode, "%s");   // secours : dessin simple\n' % SIMPLE)
 assert n == 1 and "vec3 mur" in u and "maskColor" not in u and "vertexData" in u
 d.write_text(u)
 print("duix-sdk prêt")

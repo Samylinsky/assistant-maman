@@ -37,10 +37,11 @@ public class FaceView extends View {
     private final Runnable effacer = () -> { pourLeFils = ""; invalidate(); };
     public void setTextes(boolean v) { textes = v; invalidate(); }
     /** Message utile au fils (téléchargement, test) : visible 20 secondes même quand l'écran est propre. */
-    public void messageFils(String m) {
+    public void messageFils(String m) { messageFils(m, 20000); }
+    public void messageFils(String m, long ms) {
         entendu = m; pourLeFils = m;
         removeCallbacks(effacer);
-        postDelayed(effacer, 20000);
+        postDelayed(effacer, ms);
         invalidate();
     }
 

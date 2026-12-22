@@ -383,6 +383,18 @@ class Conversation {
         } catch (Exception ignored) { }
     }
 
+    /** Volume de la voix de Sofia (20 à 100 %), réglé par les boutons ou à la voix, et gardé pour les fois suivantes. */
+    static int volumeVoix(Context c) { return c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getInt("volume_voix", 100); }
+    static float gain(Context c) { return (float) Math.pow(volumeVoix(c) / 100.0, 1.7); }
+    static int reglerVoix(Context c, int pourcent, Conversation conv) {
+        int p = Math.max(20, Math.min(100, pourcent));
+        c.getSharedPreferences("conversation", Context.MODE_PRIVATE).edit().putInt("volume_voix", p).apply();
+        Avatar.volume(gain(c));
+        AudioTrack h = conv == null ? null : conv.hp;
+        try { if (h != null) h.setVolume(gain(c)); } catch (Exception ignored) { }
+        return p;
+    }
+
     private void demarrerSon() {
         if (!actif) return;
         modeAppel(true);
@@ -397,6 +409,7 @@ class Conversation {
                             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                     .setBufferSizeInBytes(Math.max(min, hpTaux * 2))
                     .setTransferMode(AudioTrack.MODE_STREAM).build();
+            if (BuildConfig.ESSAI) { hp.setVolume(gain(ctx)); Avatar.volume(gain(ctx)); }
             hp.play();
         } catch (Exception e) { etat("haut-parleur " + e.getMessage()); }
 
@@ -467,6 +480,7 @@ class Conversation {
                             .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                     .setBufferSizeInBytes(hpTaux * 2)
                     .setTransferMode(AudioTrack.MODE_STREAM).build();
+            if (BuildConfig.ESSAI) hp.setVolume(gain(ctx));
             hp.play();
         } catch (Exception ignored) { }
     }

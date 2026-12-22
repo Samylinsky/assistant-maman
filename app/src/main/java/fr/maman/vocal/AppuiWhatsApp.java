@@ -63,7 +63,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             }
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 ui.removeCallbacks(appuiLongBas);
-                if (!appuiLongBasFait) {
+                if (!appuiLongBasFait && !MainActivity.volumeSofia(false)) {
                     AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
                     if (am != null) am.adjustSuggestedStreamVolume(AudioManager.ADJUST_LOWER,
                             AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
@@ -82,7 +82,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         if (e.getAction() == KeyEvent.ACTION_UP) {
             ui.removeCallbacks(appuiLong);
-            if (!appuiLongFait) {
+            if (!appuiLongFait && !MainActivity.volumeSofia(true)) {
                 AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
                 if (am != null) am.adjustSuggestedStreamVolume(AudioManager.ADJUST_RAISE,
                         AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);

@@ -9,4 +9,7 @@ final class Avatar {
     static void pousser(byte[] pcm, int taux) { }
     static void finir() { }
     static void couper() { }
+    static void volume(float v) { }
+    static String diagnostic() { return ""; }
+    static void surveiller(android.view.TextureView v) { }
 }

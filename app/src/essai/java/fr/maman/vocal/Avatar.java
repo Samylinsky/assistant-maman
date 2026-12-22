@@ -28,7 +28,12 @@ final class Avatar {
 
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static DUIX duix;
-    private static DUIXRenderer rendu;
+    private static volatile DUIXRenderer rendu;       // toujours celui de l'écran ouvert maintenant
+    private static volatile long images = 0;
+    private static long vues = -1;
+    private static int mauvais = 0, relances = 0;
+    private static float volume = 1f;
+    private static String derniereErreur = "aucune";
     private static volatile boolean pret = false;
     private static boolean enCours = false, telechargement = false;
     private static long octets = 0;
@@ -87,12 +92,58 @@ final class Avatar {
     private static void demarrer() {
         main.post(() -> {
             if (duix != null) return;
-            duix = new DUIX(app, SOFIA, rendu, (ev, msg, info) -> {
+            // L'écran peut être fermé puis rouvert : les images vont toujours vers l'écran actuel
+            duix = new DUIX(app, SOFIA, f -> {
+                images++;
+                DUIXRenderer r = rendu;
+                if (r != null) r.onVideoFrame(f);
+            }, (ev, msg, info) -> {
                 if (Constant.CALLBACK_EVENT_INIT_READY.equals(ev)) { pret = true; dire("Sofia est prête."); }
-                else if (Constant.CALLBACK_EVENT_INIT_ERROR.equals(ev)) { pret = false; dire("Visage de Sofia : erreur (" + msg + ")"); }
+                else if (Constant.CALLBACK_EVENT_INIT_ERROR.equals(ev)) { pret = false; derniereErreur = msg; dire("Visage de Sofia : erreur (" + msg + ")"); }
             });
+            duix.setVolume(volume);
             duix.init();
         });
+    }
+
+    static void volume(float v) { volume = v; if (duix != null) duix.setVolume(v); }
+
+    static String diagnostic() {
+        return "Visage : " + (pret ? "prêt" : "pas prêt") + " · images " + images + " · relances " + relances + " · erreur : " + derniereErreur;
+    }
+
+    /** Toutes les 4 secondes, écran ouvert : si Sofia est figée 8 secondes, on la relance toute seule (4 fois au maximum). */
+    static void surveiller(android.view.TextureView v) {
+        if (!pret || duix == null || v == null) { vues = -1; mauvais = 0; return; }
+        boolean avance = images != vues;
+        vues = images;
+        boolean vide = false;
+        if (avance && v.isAvailable() && v.getWidth() > 0) {
+            try {
+                android.graphics.Bitmap b = v.getBitmap(8, 8);
+                if (b != null) { vide = (b.getPixel(4, 4) >>> 24) < 200; b.recycle(); }
+            } catch (Throwable ignored) { }
+        }
+        if (avance && !vide) { mauvais = 0; return; }
+        if (++mauvais < 2 || relances >= 4) return;
+        mauvais = 0;
+        relances++;
+        if (avance) {                                  // les images arrivent mais rien ne se dessine : on refait la surface
+            android.view.ViewGroup p = (android.view.ViewGroup) v.getParent();
+            if (p == null) return;
+            int i = p.indexOfChild(v);
+            p.removeView(v);
+            p.addView(v, i);
+            return;
+        }
+        synchronized (Avatar.class) {                  // plus d'images : on relance le visage
+            pret = false;
+            enCours = false;
+            DUIX d = duix;
+            duix = null;
+            d.release();
+        }
+        main.postDelayed(Avatar::demarrer, 1500);
     }
 
     /** Un morceau de voix de Gemini : Sofia le dit en bougeant les lèvres. */
