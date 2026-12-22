@@ -1101,7 +1101,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void demarrerConversation() {
         if (!aPermission(Manifest.permission.RECORD_AUDIO)) { demanderPermissions(); return; }
-        if (cleIA().isEmpty()) { dire("Il faut d'abord la clé Gemini. Dites : clé Gemini.", null); return; }
+        if (cleIA().isEmpty()) { dire("Il faut d'abord la clé Gemini. Collez-la dans la fenêtre.", this::demanderCleIA); return; }
         if (!Chaines.internet(this)) { dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
         arreterVoix();
         face.setEtat(FaceView.PARLE);
@@ -2181,7 +2181,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     String c = champ.getText().toString().trim();
                     if (!c.isEmpty()) {
                         getSharedPreferences("ia", MODE_PRIVATE).edit().putString("cle", c).apply();
-                        dire("C'est enregistré. Dites : regarde.", null);
+                        dire(BuildConfig.ESSAI ? "C'est enregistré. Touchez l'écran pour parler avec moi." : "C'est enregistré. Dites : regarde.", null);
                     }
                 })
                 .setNegativeButton("Annuler", null)

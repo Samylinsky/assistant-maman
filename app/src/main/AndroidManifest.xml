@@ -35,7 +35,7 @@
 
     <application
         android:label="${nomAppli}"
-        android:icon="@android:drawable/sym_action_call"
+        android:icon="${iconeAppli}"
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
         <activity
             android:name=".MainActivity"

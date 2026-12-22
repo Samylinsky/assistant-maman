@@ -10,7 +10,7 @@ android {
         versionCode 79
         versionName '1.78'
         buildConfigField 'boolean', 'ESSAI', 'false'
-        manifestPlaceholders = [nomAppli: 'Assistant Maman']
+        manifestPlaceholders = [nomAppli: 'Assistant Maman', iconeAppli: '@android:drawable/sym_action_call']
     }
     buildFeatures { buildConfig true }
     signingConfigs {
@@ -29,7 +29,7 @@ android {
             applicationIdSuffix '.essai'
             signingConfig signingConfigs.maman
             buildConfigField 'boolean', 'ESSAI', 'true'
-            manifestPlaceholders = [nomAppli: 'Maman TEST Gemini']
+            manifestPlaceholders = [nomAppli: 'Maman TEST Gemini', iconeAppli: '@drawable/icone_test']
             matchingFallbacks = ['debug']
         }
     }
