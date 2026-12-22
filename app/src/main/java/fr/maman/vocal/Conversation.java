@@ -90,6 +90,10 @@ class Conversation {
           + "Quand elle raconte une chose importante et durable (famille, prénoms, goûts, habitudes, événements), utilise retenir_info sans l'annoncer. "
           + "Si on te dit « rappelle-toi », utilise retenir_info et dis que c'est retenu. Si elle dit « oublie ça », utilise oublier_info. "
           + "Si elle demande une chose qui n'est pas dans tes souvenirs, n'invente rien : dis « Tu ne me l'as pas encore dit, raconte-moi ». "
+          // --- le tasbih
+          + "TASBIH : quand c'est naturel (elle vient de prier, elle s'ennuie, elle parle de religion), tu peux lui proposer avec douceur : "
+          + "« Hajja, ça te dirait qu'on fasse le tasbih ensemble ? » UNE seule fois par conversation. Si elle dit oui, utilise l'outil tasbih ; "
+          + "si elle dit non ou plus tard, réponds « D'accord Hajja, quand tu veux » et n'insiste pas. "
           // --- les rappels
           + "RAPPELS : pour un médicament ou un rendez-vous, utilise programmer_rappel, répète à Hajja ce que c'est et l'heure exacte, "
           + "puis confirmer_rappel SEULEMENT si elle dit oui. Pour un rendez-vous, demande combien de temps avant il faut la prévenir. "
@@ -228,6 +232,10 @@ class Conversation {
                 new String[][]{{"action", "STRING", "plus, moins, ou niveau"},
                                {"niveau", "INTEGER", "Niveau de 0 à 100 si action = niveau"}}, new String[]{"action"}));
         f.put(outil("heure_et_date", "Donne l'heure, la date et la date de l'hégire.", new String[0][], new String[0]));
+        f.put(outil("tasbih", "Fait le tasbih / dhikr AVEC Hajja : l'application dit chaque phrase, compte et vibre. À utiliser dès qu'elle accepte ou le demande. Ne compte jamais toi-même.",
+                new String[][]{{"quoi", "STRING", "vide = tasbih après la prière (SubhanAllah 33, Alhamdulillah 33, Allahu Akbar) ; sinon : astaghfirullah, la ilaha illallah, salat sur le prophete, subhanallah, alhamdulillah ou allahu akbar"},
+                               {"nombre", "INTEGER", "Combien de fois, seulement si elle le demande"},
+                               {"lent", "BOOLEAN", "true si elle veut plus lentement"}}, new String[0]));
         f.put(outil("heures_priere", "Donne les heures des 5 prières d'aujourd'hui et de demain (mosquée de Tourcoing) et la prochaine prière. N'invente jamais ces heures.", new String[0][], new String[0]));
         f.put(outil("regarder", "Allume la caméra pour décrire ce qui est devant Hajja (elle est aveugle).", new String[0][], new String[0]));
         f.put(outil("reprendre_son", "Remet la télé, la radio ou le Coran qui était en pause pendant la conversation.", new String[0][], new String[0]));

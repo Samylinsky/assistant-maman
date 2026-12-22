@@ -181,6 +181,23 @@ public class NonRegressionTest {
         assertFalse("trop tard : rien", Prieres.preparer(r, q[1] + 20 * 60_000L));
     }
 
+    @Test public void tasbih() throws Exception {
+        assertArrayEquals(new int[][]{{0, 33}, {1, 33}, {2, 34}}, Tasbih.programme("", 0, 34));
+        assertArrayEquals(new int[][]{{0, 33}, {1, 33}, {2, 33}}, Tasbih.programme(" on fait le tasbih ", 0, 33));
+        assertArrayEquals(new int[][]{{3, 100}}, Tasbih.programme("Astaghfirullah", 0, 34));
+        assertArrayEquals(new int[][]{{4, 50}}, Tasbih.programme("la ilaha illallah", 50, 34));
+        assertArrayEquals(new int[][]{{5, 10}}, Tasbih.programme("salat sur le prophete", 0, 34));
+        // son brut : 1 s de blanc, 1 s de son, 1 s de blanc → il reste le son seul, avec un en-tête WAV
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.allocate(24000 * 6).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        for (int i = 0; i < 72000; i++) b.putShort((short) (i >= 24000 && i < 48000 ? (i % 2 == 0 ? 8000 : -8000) : 0));
+        byte[] w = Tasbih.nettoyer(b.array());
+        assertEquals(44 + (24000 + 1200 + 4800) * 2, w.length);
+        assertEquals("un WAV propre ne change plus de longueur", w.length, Tasbih.nettoyer(w).length);
+        String d = new String(new char[3000]).replace((char) 0, 'A');
+        assertEquals(d, Tasbih.son(new org.json.JSONObject("{\"steps\":[{\"content\":[{\"type\":\"audio\",\"data\":\"" + d + "\"}]}]}")));
+        assertNull(Tasbih.son(new org.json.JSONObject("{\"data\":\"court\"}")));
+    }
+
     @Test public void normalisationDesPhrases() {
         assertEquals(" television algerienne ", MainActivity.norm("Télévision Algérienne !"));
         assertEquals(" chaine suivante ", CatalogueTV.norm("Chaîne suivante"));
