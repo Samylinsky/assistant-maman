@@ -143,19 +143,24 @@ public class NonRegressionTest {
     @Test public void heuresDePriere() {
         assertEquals("capture MAWAQIT du fils", "07:23 12:52 14:27 16:48 18:11", jour(2026, 12, 23));
         assertEquals("07:07 13:07 15:08 17:41 18:57", jour(2027, 1, 31));
-        // le calcul de secours reste à 5 minutes au plus des heures de la mosquée
-        for (java.time.LocalDate d = java.time.LocalDate.of(2026, 12, 1); d.isBefore(java.time.LocalDate.of(2027, 2, 1)); d = d.plusDays(1)) {
-            int[] c = Prieres.calcul(d);
-            java.time.ZonedDateTime[] t = Prieres.duJour(d);
-            for (int i = 0; i < 5; i++) assertTrue(d + " " + i, Math.abs(t[i].getHour() * 60 + t[i].getMinute() - c[i]) <= 5);
-        }
+        // relevé sur les pages du calendrier 2026 (heure d'hiver et heure d'été)
+        assertEquals("07:05 13:07 15:10 17:42 18:58", jour(2026, 2, 1));
+        assertEquals("05:17 12:58 16:17 19:16 20:30", jour(2026, 3, 28));
+        assertEquals("06:15 13:58 17:18 20:18 21:32", jour(2026, 3, 29));
+        assertEquals("04:00 13:55 18:09 22:07 00:04", jour(2026, 6, 22));
+        assertEquals("04:39 14:00 18:01 21:36 23:08", jour(2026, 8, 1));
+        assertEquals("07:10 13:37 16:07 18:40 19:53", jour(2026, 10, 24));
+        assertEquals("06:11 12:37 15:06 17:38 18:51", jour(2026, 10, 25));
+        assertEquals("06:42 12:38 14:40 17:05 18:22", jour(2026, 11, 14));
+        assertEquals("changement d'heure 2027 : le 28 mars", "06:17 13:58 17:17 20:16 21:30", jour(2027, 3, 28));
+        assertEquals("année bissextile", 5, Prieres.duJour(java.time.LocalDate.of(2028, 2, 29)).length);
         // toute l'année : 5 heures dans l'ordre, qui changent doucement
         java.time.ZonedDateTime[] v = null;
-        for (java.time.LocalDate d = java.time.LocalDate.of(2027, 1, 1); d.getYear() < 2029; d = d.plusDays(1)) {
+        for (java.time.LocalDate d = java.time.LocalDate.of(2027, 1, 1); d.getYear() < 2033; d = d.plusDays(1)) {
             java.time.ZonedDateTime[] t = Prieres.duJour(d);
             for (int i = 1; i < 5; i++) assertTrue(d + "", t[i].isAfter(t[i - 1]));
             if (v != null) for (int i = 0; i < 5; i++)
-                assertTrue(d + " saut " + i, Math.abs(java.time.Duration.between(v[i], t[i]).toMinutes() - 1440) <= 7);
+                assertTrue(d + " saut " + i, Math.abs(java.time.Duration.between(v[i], t[i]).toMinutes() - 1440) <= 4);
             v = t;
         }
     }

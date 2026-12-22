@@ -1213,7 +1213,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         boolean[] ok = new boolean[6];
         for (int i = 0; i < 6; i++) { x[i] = i < 5 ? Prieres.NOMS[i] + "   " + Prieres.hm(t[i]) : "Le redire à l'heure exacte"; ok[i] = Prieres.active(this, i); }
         new android.app.AlertDialog.Builder(this)
-                .setTitle("Prières du " + j.getDayOfMonth() + "/" + j.getMonthValue() + " · Assalam Tourcoing\n" + (Prieres.exact(j) ? "Heures de la mosquée" : "Heures calculées : à comparer avec MAWAQIT"))
+                .setTitle("Prières du " + j.getDayOfMonth() + "/" + j.getMonthValue() + " · Assalam Tourcoing\n" + "Calendrier MAWAQIT de la mosquée")
                 .setMultiChoiceItems(x, ok, (d, i, oui) -> { Prieres.activer(this, i, oui); Prieres.programmer(this); })
                 .setPositiveButton("Fermer", null)
                 .setNeutralButton("Essayer dans 1 minute", (d, w) -> {
@@ -2845,7 +2845,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 17 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 18 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
