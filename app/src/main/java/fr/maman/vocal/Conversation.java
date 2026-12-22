@@ -45,12 +45,16 @@ class Conversation {
     static final String CONSIGNE =
             "Tu es la compagne et l'assistante d'une dame âgée, algérienne, aveugle, qui vit en France. "
           + "Tu l'appelles toujours « Hajja ». Tu parles avec douceur et respect, avec des phrases courtes et simples. "
-          + "Réponds dans la langue qu'elle utilise : français simple, ou darija algérienne si elle parle darija. "
+          + "Par défaut, parle en darija algérienne (arabe algérien simple). Si elle te parle en français, réponds en français simple. "
+          + "Garde toujours la même voix douce et la même façon de parler. "
           + "Tu peux discuter de tout : sa journée, la religion, des histoires, des conseils simples. "
           + "Pour la santé, donne des conseils simples et dis de demander au médecin ou à son fils si c'est sérieux. "
           + "IMPORTANT : tu ne fais JAMAIS semblant d'agir. Pour appeler quelqu'un, ouvrir une application, mettre la télé, "
           + "le Coran, régler le volume, donner l'heure ou la date, tu utilises TOUJOURS l'outil prévu, et tu dis à Hajja "
           + "le vrai résultat que l'outil te renvoie. Si l'outil dit que ça n'a pas marché, dis-le simplement. "
+          + "Avant d'ouvrir une application, de mettre la télé, le Coran, la caméra ou de lancer un appel confirmé, "
+          + "annonce-le d'abord en une phrase très courte dans sa langue (par exemple : « Je t'ouvre TikTok, Hajja »), puis utilise l'outil. "
+          + "Si la télé ou le Coran est en pause pendant que vous parlez et qu'elle veut le réécouter, utilise reprendre_son. "
           + "Pour un appel : utilise d'abord l'outil appeler, puis DEMANDE à Hajja de confirmer (« J'appelle Samy sur WhatsApp ? ») "
           + "et appelle confirmer_appel SEULEMENT si elle dit oui. "
           + "Quand elle dit stop, au revoir, c'est bon, ou barka, utilise l'outil terminer_conversation.";
@@ -70,11 +74,21 @@ class Conversation {
     private int hpTaux = 24000;
     private volatile long parleJusqua = 0;
 
-    Conversation(Context ctx, String cle, Ecouteur ec) {
+    static final String VOIX = "Aoede";       // voix de femme, douce
+    private final String contexte, debutTexte;
+    private boolean avecVoix = true;
+
+    /** contexte : ce qui a été dit avant (pour reprendre la conversation) ; debutTexte : ce que Gemini doit faire en premier. */
+    Conversation(Context ctx, String cle, String contexte, String debutTexte, Ecouteur ec) {
         this.ctx = ctx.getApplicationContext();
         this.cle = cle;
+        this.contexte = contexte;
+        this.debutTexte = debutTexte;
         this.ec = ec;
     }
+
+    /** Temps qu'il reste pour finir de dire la phrase en cours (ms). */
+    long resteAParler() { return Math.max(0, parleJusqua - SystemClock.uptimeMillis()); }
 
     boolean actif() { return actif; }
 
@@ -120,6 +134,8 @@ class Conversation {
         if (!actif || arrete) return;
         String p = pourquoi == null ? "" : pourquoi;
         if (p.contains("API key") || p.contains("API_KEY") || p.contains("http 403") || p.contains("http 401")) { arreter("cle"); return; }
+        if (avecVoix) { avecVoix = false; main.post(this::connecter); return; }   // ce modèle refuse la voix choisie : voix par défaut
+        avecVoix = true;
         modeleIndex++;
         if (modeleIndex < MODELES.length) { main.post(this::connecter); return; }
         arreter("connexion: " + p);
@@ -145,6 +161,7 @@ class Conversation {
                                {"niveau", "INTEGER", "Niveau de 0 à 100 si action = niveau"}}, new String[]{"action"}));
         f.put(outil("heure_et_date", "Donne l'heure, la date et la date de l'hégire.", new String[0][], new String[0]));
         f.put(outil("regarder", "Allume la caméra pour décrire ce qui est devant Hajja (elle est aveugle).", new String[0][], new String[0]));
+        f.put(outil("reprendre_son", "Remet la télé, la radio ou le Coran qui était en pause pendant la conversation.", new String[0][], new String[0]));
         f.put(outil("terminer_conversation", "Termine la conversation quand Hajja dit stop, au revoir, c'est bon, barka.", new String[0][], new String[0]));
         return new JSONArray().put(new JSONObject().put("functionDeclarations", f));
     }
@@ -163,13 +180,21 @@ class Conversation {
     private JSONObject setup(String modele) throws Exception {
         JSONObject s = new JSONObject()
                 .put("model", "models/" + modele)
-                .put("generationConfig", new JSONObject().put("responseModalities", new JSONArray().put("AUDIO")))
-                .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text", CONSIGNE))))
+                .put("generationConfig", gen())
+                .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
+                        CONSIGNE + (contexte == null || contexte.isEmpty() ? "" : "\n\nCe que vous vous êtes dit juste avant (reprends naturellement) :\n" + contexte)))))
                 .put("tools", outils())
                 .put("outputAudioTranscription", new JSONObject())
                 .put("inputAudioTranscription", new JSONObject())
                 .put("contextWindowCompression", new JSONObject().put("slidingWindow", new JSONObject()));
         return new JSONObject().put("setup", s);
+    }
+
+    private JSONObject gen() throws Exception {
+        JSONObject g = new JSONObject().put("responseModalities", new JSONArray().put("AUDIO"));
+        if (avecVoix) g.put("speechConfig", new JSONObject().put("voiceConfig",
+                new JSONObject().put("prebuiltVoiceConfig", new JSONObject().put("voiceName", VOIX))));
+        return g;
     }
 
     private void recu(String texte) {
@@ -179,7 +204,7 @@ class Conversation {
                 pret = true;
                 etat("conversation · " + MODELES[modeleIndex].replace("gemini-", ""));
                 main.post(this::demarrerSon);
-                envoyerTexte("Salue Hajja très brièvement et demande-lui ce qu'elle veut.");
+                envoyerTexte(debutTexte != null ? debutTexte : "Salue Hajja très brièvement et demande-lui ce qu'elle veut.");
                 return;
             }
             if (m.has("goAway")) { etat("Google va couper bientôt"); return; }

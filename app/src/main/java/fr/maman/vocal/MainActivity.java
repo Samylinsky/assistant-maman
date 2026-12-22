@@ -365,6 +365,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onResume() {
         super.onResume();
+        if (BuildConfig.ESSAI && reprendreApres && conv == null && SystemClock.uptimeMillis() - actionA < 30 * 60_000L
+                && SystemClock.uptimeMillis() - actionA > 3000 && !cleIA().isEmpty()) {
+            reprendreApres = false;
+            ui.postDelayed(() -> { if (conv == null && visible) demarrerConversation(
+                    "Hajja revient dans l'application après l'action. Reprends doucement, en une phrase courte (par exemple : on continue, Hajja ?)."); }, 1200);
+        }
         visible = true;
         micropNeuf();
         libererGemini();
@@ -520,6 +526,11 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Dit une phrase, puis lance « ensuite » quand elle a fini de parler. */
     private void dire(String texte, Runnable ensuite) {
+        if (SystemClock.uptimeMillis() < silenceJusqua) {        // Gemini a déjà annoncé l'action : l'ancienne voix se tait
+            face.setEntendu("(" + texte + ")");
+            if (ensuite != null) ui.post(ensuite);
+            return;
+        }
         String id = "u" + (++compteur);
         if (ensuite != null) apresParole.put(id, ensuite);
         arreterVoix();
@@ -1075,6 +1086,17 @@ public class MainActivity extends Activity implements SensorEventListener {
             reprendreTele();
             return;
         }
+        if (BuildConfig.ESSAI && !ecoute && !cleIA().isEmpty() && Chaines.internet(this)
+                && (modeChaines || coranYaqin || CoranLecteur.existe())) {   // appli de test : pause, et on parle à Gemini
+            String quoi = modeChaines ? "la chaîne " + Chaines.LISTE[Chaines.courante()].nom : "le Coran";
+            if (modeChaines) pauseTele();
+            else if (coranYaqin) Lecteur.pause(this);
+            else CoranLecteur.pause();
+            sonEnPause = true;
+            demarrerConversation("Hajja a mis " + quoi + " en pause pour te parler. Demande-lui très brièvement ce qu'elle veut "
+                    + "(si elle veut le réécouter, utilise reprendre_son).");
+            return;
+        }
         if (!ecoute && modeChaines) {              // télé : toucher = elle va dire une commande
             if (!aPermission(Manifest.permission.RECORD_AUDIO)) { arreterChaines(); dire("C'est arrêté.", null); return; }
             pauseTele();                           // le micro ne doit pas entendre la télé
@@ -1100,11 +1122,24 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     // ================================================================ APPLI DE TEST : conversation avec Gemini
     private Conversation conv;
+    private long silenceJusqua = 0;
+    private final java.util.ArrayDeque<String> memoire = new java.util.ArrayDeque<>();   // dernières phrases échangées
+    private boolean reprendreApres = false;     // une action a fait sortir de l'appli : on reprendra en revenant
+    private long actionA = 0;
+    private boolean sonEnPause = false;         // télé / Coran mis en pause pour parler
+
+    private void retenir(String ligne) {
+        memoire.addLast(ligne);
+        while (memoire.size() > 12) memoire.removeFirst();
+    }
     private Contact appelPrepare = null;
     private String moyenPrepare = "whatsapp";
     private long appelPrepareA = 0;
 
-    private void demarrerConversation() {
+    private void demarrerConversation() { demarrerConversation(null); }
+
+    /** debut : ce que Gemini doit dire en premier (null = saluer). */
+    private void demarrerConversation(String debut) {
         if (!aPermission(Manifest.permission.RECORD_AUDIO)) { demanderPermissions(); return; }
         if (cleIA().isEmpty()) {
             // La clé copiée sur aistudio.google.com est prise toute seule dans le presse-papier
@@ -1128,7 +1163,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!Chaines.internet(this)) { dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
         arreterVoix();
         face.setEtat(FaceView.PARLE);
-        conv = new Conversation(this, cleIA(), new Conversation.Ecouteur() {
+        String contexte = String.join("\n", memoire);
+        conv = new Conversation(this, cleIA(), contexte, debut, new Conversation.Ecouteur() {
             final StringBuilder dit = new StringBuilder();
             String etat = "";
             @Override public void etat(String t) { etat = t; face.setEntendu("[" + t + "]"); }
@@ -1137,11 +1173,18 @@ public class MainActivity extends Activity implements SensorEventListener {
                 String d = dit.toString();
                 face.setEntendu("[" + etat + "] " + (d.length() > 160 ? d.substring(d.length() - 160) : d));
             }
-            @Override public void entendu(String t) { dit.setLength(0); face.setEntendu("[" + etat + "] Hajja : " + t); }
+            @Override public void entendu(String t) {
+                if (dit.length() > 0) retenir("La dame : " + dit);
+                dit.setLength(0);
+                retenir("Hajja : " + t);
+                face.setEntendu("[" + etat + "] Hajja : " + t);
+            }
             @Override public void outil(String nom, org.json.JSONObject args, java.util.function.Consumer<String> rep) { executerOutil(nom, args, rep); }
             @Override public void fini(String raison) {
+                if (dit.length() > 0) retenir("La dame : " + dit);
                 conv = null;
                 face.setEtat(FaceView.REPOS);
+                if (raison == null && sonEnPause) { sonEnPause = false; reprendreSon(); }   // au revoir : la télé / le Coran reprend
                 if (raison == null || "action".equals(raison)) return;
                 face.setEntendu("Conversation arrêtée : " + raison);
                 if ("cle".equals(raison)) dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
@@ -1155,9 +1198,26 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     /** Arrête la conversation (micro libéré), puis fait l'action qui sort de l'écran ou fait du son. */
-    private void apresConversation(Runnable action) {
-        if (conv != null) conv.arreter("action");
-        ui.postDelayed(action, 700);
+    private void apresConversation(Runnable action) { apresConversation(action, true); }
+
+    /** sortDeLAppli : TikTok, YouTube, appel… → on reprendra la conversation quand elle revient. */
+    private void apresConversation(Runnable action, boolean sortDeLAppli) {
+        long attente = 700 + (conv != null ? conv.resteAParler() : 0);   // laisser Gemini finir sa phrase
+        ui.postDelayed(() -> {
+            if (conv != null) conv.arreter("action");
+            sonEnPause = false;
+            silenceJusqua = SystemClock.uptimeMillis() + 8000;
+            reprendreApres = sortDeLAppli;
+            actionA = SystemClock.uptimeMillis();
+            action.run();
+        }, attente);
+    }
+
+    /** Remet la télé / la radio / le Coran mis en pause pour parler. */
+    private void reprendreSon() {
+        if (modeChaines) reprendreTele();
+        else if (coranYaqin) Lecteur.pauseOuLecture(this);
+        else if (CoranLecteur.existe()) CoranLecteur.reprendre();
     }
 
     /** Exécute VRAIMENT l'outil demandé par Gemini, vérifie, et renvoie le vrai résultat. */
@@ -1224,14 +1284,14 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (ch >= 0 && !Chaines.permise(this, ch)) { rep.accept(Chaines.LISTE[ch].nom + " n'est pas disponible. Propose une autre chaîne."); return; }
                     final int k = ch >= 0 ? ch : Chaines.derniere(this);
                     rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance.");
-                    apresConversation(() -> ouvrirChaine(k));
+                    apresConversation(() -> ouvrirChaine(k), false);
                     return;
                 }
                 case "lire_sourate": {
                     final int n = a.optInt("numero", 0);
                     if (n < 1 || n > 114) { rep.accept("Numéro de sourate invalide (1 à 114)."); return; }
                     rep.accept("La sourate " + CoranLecteur.nom(n) + " se lance.");
-                    apresConversation(() -> lireSourate(n));
+                    apresConversation(() -> lireSourate(n), false);
                     return;
                 }
                 case "regler_volume": {
@@ -1262,7 +1322,13 @@ public class MainActivity extends Activity implements SensorEventListener {
                 }
                 case "regarder": {
                     rep.accept("La caméra s'allume.");
-                    apresConversation(this::regarder);
+                    apresConversation(this::regarder, false);
+                    return;
+                }
+                case "reprendre_son": {
+                    if (!sonEnPause) { rep.accept("Il n'y avait rien en pause."); return; }
+                    rep.accept("Le son reprend.");
+                    apresConversation(() -> reprendreSon(), false);
                     return;
                 }
                 case "terminer_conversation": {
@@ -2255,7 +2321,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 3 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 4 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
