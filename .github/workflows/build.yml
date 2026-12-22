@@ -23,9 +23,11 @@ jobs:
         run: |
           git clone -q https://github.com/duixcom/Duix-Mobile.git duix
           git -C duix checkout -q 690fe81dd0bab842d6f7b033ebcefcf30e1b5111
-          NDK=$(basename "$ANDROID_NDK_LATEST_HOME")
-          echo "NDK : $NDK" ; ls "$ANDROID_HOME/cmake" || true
-          test -d "$ANDROID_HOME/cmake/3.22.1" || yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "cmake;3.22.1" > /dev/null
+          ls "$ANDROID_HOME/ndk" "$ANDROID_HOME/cmake" || true
+          NDK=$(ls "$ANDROID_HOME/ndk" | grep '^27\.' | sort -V | tail -1)
+          test -n "$NDK" || NDK=$(basename "$ANDROID_NDK_LATEST_HOME")
+          echo "NDK : $NDK"
+          test -d "$ANDROID_HOME/cmake/3.31.5"
           python3 docs/duix/preparer.py duix/duix-android/dh_aigc_android/duix-sdk "$NDK"
       # 1. Audit de non-régression : si un test échoue, on s'arrête ici, pas d'APK
       - name: Tests de non-régression
