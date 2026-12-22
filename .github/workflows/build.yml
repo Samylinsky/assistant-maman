@@ -21,7 +21,15 @@ jobs:
       # 1. Audit de non-régression : si un test échoue, on s'arrête ici, pas d'APK
       - name: Tests de non-régression
         run: gradle testDebugUnitTest --no-daemon
-      # 2. Fabrication
+      # 2. Android Lint (rapport ; les erreurs sont comptées dans le rapport)
+      - name: Android Lint
+        continue-on-error: true
+        run: gradle lintDebug --no-daemon
+      # 3. Vérification des flux du catalogue (réponse HTTPS + manifeste HLS ; serveur GitHub, pas la France)
+      - name: Vérifier les flux du catalogue
+        continue-on-error: true
+        run: python3 docs/pack-tv/verifier_flux.py
+      # 4. Fabrication
       - run: gradle assembleDebug --no-daemon
       - run: cp app/build/outputs/apk/debug/app-debug.apk Assistant-Maman.apk
       - uses: actions/upload-artifact@v5
@@ -46,6 +54,29 @@ jobs:
             echo "### Audit de non-régression"
             echo "- Tests automatiques : $TESTS lancés, $FAIL en échec"
             echo "- Taille de l'APK : ${TAILLE} Ko"
+            LX=$(ls app/build/reports/lint-results-debug.xml 2>/dev/null)
+            if [ -n "$LX" ]; then
+              echo "- Android Lint : $(grep -c 'severity=\"Error\"' $LX) erreurs, $(grep -c 'severity=\"Warning\"' $LX) avertissements"
+            else
+              echo "- Android Lint : rapport non produit"
+            fi
+            echo ""
+            echo "### Flux du catalogue (test HTTPS depuis un serveur GitHub aux États-Unis, pas depuis la France)"
+            if [ -f docs/pack-tv/rapport-flux.json ]; then
+              python3 -c "import json;r=json.load(open('docs/pack-tv/rapport-flux.json'));[print('- '+x['nom']+' : '+x['etat']) for x in r['resultats']]"
+            else
+              echo "- non vérifiés"
+            fi
+            echo "- Lecture réelle, droits et absence de publicité : à vérifier sur le téléphone (mode administrateur). Aucune chaîne n'est activée automatiquement."
+            echo ""
+            echo "### Parcours testés automatiquement"
+            echo "- Catalogue complet (EPTV TV1 à TV9, La Mecque, Médine, AL24, Radio Coran), identifiants uniques"
+            echo "- Flux : https seulement, pas d'adresse IP nue, pas de relais d'origine inconnue, pas de flux pour les chaînes sans source officielle"
+            echo "- Commandes vocales : La Mecque, Médine, Canal Algérie, télévision algérienne, حطيلي مكة, حطيلي المدينة"
+            echo "- 100 changements de chaîne simulés : jamais de chaîne non approuvée, jamais de boucle sans fin"
+            echo ""
+            echo "### Parcours NON testés automatiquement (à faire sur le Samsung)"
+            echo "- Son réel de chaque chaîne, écran éteint, réseau coupé, appel entrant, Stop, retour à la dame, TalkBack, micro"
             echo "- À tester sur le vrai téléphone : appels, WhatsApp, micro, chaînes (dire « tester les chaînes »)"
             if [ -n "$PREV" ]; then
               PSHA=$(git rev-list -n 1 "$PREV" 2>/dev/null || echo "")

@@ -1,0 +1,795 @@
+{
+ "version": "1.0",
+ "date_recherche": "2026-12-22",
+ "mode_sans_publicite_strict": true,
+ "publicite_ajoutee": false,
+ "politique": "Ne jamais activer une chaîne tant que droits, lecture et absence de publicité n’ont pas été contrôlés. Aucun contournement, aucune promesse de fonctionnement permanent.",
+ "chaines": [
+  {
+   "id": "makkah",
+   "nom_fr": "La Mecque — Saudi Quran TV",
+   "nom_ar": "مكة المكرمة - قناة القرآن الكريم",
+   "groupe": "Islam",
+   "alias_vocaux": [
+    "La Mecque",
+    "Makkah",
+    "Mecque",
+    "مكة",
+    "حطيلي مكة",
+    "Mekka",
+    "Makka",
+    "hatili Mekka"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://aloula.sba.sa/en/live/quran"
+    },
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://github.com/iptv-org/iptv/issues/19152"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://cdn-globecast.akamaized.net/live/eds/saudi_quran/hls_roku/index.m3u8"
+    }
+   ],
+   "note": "Priorité ; flux CDN public à vérifier."
+  },
+  {
+   "id": "madinah",
+   "nom_fr": "Médine — Saudi Sunnah TV",
+   "nom_ar": "المدينة المنورة - قناة السنة النبوية",
+   "groupe": "Islam",
+   "alias_vocaux": [
+    "Médine",
+    "Medina",
+    "Madinah",
+    "المدينة",
+    "حطيلي المدينة",
+    "Madina",
+    "hatili Madina"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://www.youtube.com/channel/UCROKYPep-UuODNwyipe6JMw"
+    },
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://publiciptv.com/channels/alsunnahalnabawiyahtvsa"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://cdn-globecast.akamaized.net/live/eds/saudi_sunnah/hls_roku/index.m3u8"
+    }
+   ],
+   "note": "Le lien YouTube est une référence officielle, pas un fallback sans publicité. Le CDN a besoin de tests."
+  },
+  {
+   "id": "radio_maher",
+   "nom_fr": "Radio Coran — Maher Al Mouaïqli",
+   "nom_ar": "إذاعة القرآن - ماهر المعيقلي",
+   "groupe": "Radio islamique",
+   "alias_vocaux": [
+    "Maher",
+    "Radio Maher",
+    "ماهر"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://mp3quran.net"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://backup.qurango.net/radio/maher"
+    }
+   ],
+   "note": "Ajout Assistant Maman : radio mp3quran, testée lisible le 21/12/2026."
+  },
+  {
+   "id": "radio_mix",
+   "nom_fr": "Radio Coran — plusieurs récitants",
+   "nom_ar": "إذاعة القرآن - عدة قراء",
+   "groupe": "Radio islamique",
+   "alias_vocaux": [
+    "plusieurs récitants",
+    "récitants",
+    "قراء"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://mp3quran.net"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://backup.qurango.net/radio/mix"
+    }
+   ],
+   "note": "Ajout Assistant Maman : radio mp3quran."
+  },
+  {
+   "id": "qatar_quran",
+   "nom_fr": "Coran — Qatar TV",
+   "nom_ar": "قناة القرآن - قطر",
+   "groupe": "Islam",
+   "alias_vocaux": [
+    "Qatar",
+    "قطر"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/qa.m3u"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://qatartv.akamaized.net/hls/live/20000612/qtvquran/master.m3u8"
+    }
+   ],
+   "note": "Ajout Assistant Maman : CDN Qatar TV."
+  },
+  {
+   "id": "iqraa_quran",
+   "nom_fr": "Iqraa Coran",
+   "nom_ar": "اقرأ القرآن",
+   "groupe": "Islam",
+   "alias_vocaux": [
+    "Iqraa Coran",
+    "اقرأ القرآن"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/sa.m3u"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv2/playlist.m3u8"
+    }
+   ],
+   "note": "Ajout Assistant Maman : distribution FAST, publicité à vérifier."
+  },
+  {
+   "id": "iqraa",
+   "nom_fr": "Iqraa",
+   "nom_ar": "اقرأ",
+   "groupe": "Islam",
+   "alias_vocaux": [
+    "Iqraa",
+    "اقرأ"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/sa.m3u"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://playlist.fasttvcdn.com/pl/dlkqw1ftuvuuzkcb4pxdcg/Iqraafasttv1/playlist.m3u8"
+    }
+   ],
+   "note": "Ajout Assistant Maman : distribution FAST, publicité à vérifier."
+  },
+  {
+   "id": "radio_coran_sa",
+   "nom_fr": "Radio Coran — Arabie saoudite",
+   "nom_ar": "إذاعة القرآن الكريم - السعودية",
+   "groupe": "Radio islamique",
+   "alias_vocaux": [
+    "Radio Coran saoudienne",
+    "saoudite",
+    "إذاعة القرآن السعودية"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://sba.sa/TvChannel.aspx"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://live.kwikmotion.com/sbrksaquranradiolive/srpksaquranradio/playlist.m3u8"
+    }
+   ],
+   "note": "Ajout Assistant Maman : CDN SBA."
+  },
+  {
+   "id": "radio_sharjah",
+   "nom_fr": "Radio Coran — Sharjah",
+   "nom_ar": "إذاعة الشارقة للقرآن",
+   "groupe": "Radio islamique",
+   "alias_vocaux": [
+    "Sharjah",
+    "الشارقة"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/ae.m3u"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://live.kwikmotion.com/smcquranlive/quranradiolive/playlist.m3u8"
+    }
+   ],
+   "note": "Ajout Assistant Maman."
+  },
+  {
+   "id": "radio_coran_dz",
+   "nom_fr": "Radio Coran Algérie",
+   "nom_ar": "إذاعة القرآن الكريم الجزائرية",
+   "groupe": "Radio islamique",
+   "alias_vocaux": [
+    "Radio Coran",
+    "راديو القرآن",
+    "إذاعة القرآن"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://radioalgerie.dz/news/fr/chaine/coran"
+    },
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://algerianmediagateway.dz/radio/2001?lang=fr"
+    }
+   ],
+   "note": "Page officielle de radio; rechercher un flux audio autorisé."
+  },
+  {
+   "id": "tv1",
+   "nom_fr": "TV1 — Algérie Première",
+   "nom_ar": "الجزائرية الأولى",
+   "groupe": "Algérie publique",
+   "alias_vocaux": [
+    "TV1",
+    "Algérie une",
+    "الجزائرية الأولى",
+    "الأرضية"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://iptv-org.github.io/?q=owner%3AEPTV"
+    },
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://www.entv.dz/ar/tv1"
+    }
+   ],
+   "note": "Chaîne EPTV. Vérifier le flux officiel autorisé ; si absent, laisser désactivée."
+  },
+  {
+   "id": "tv2",
+   "nom_fr": "TV2 — Canal Algérie",
+   "nom_ar": "كنال ألجيري",
+   "groupe": "Algérie publique",
+   "alias_vocaux": [
+    "Canal Algérie",
+    "TV2",
+    "كنال ألجيري",
+    "الجزائرية الثانية"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://iptv-org.github.io/?q=owner%3AEPTV"
+    },
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://r.eu.cdn-redge.media/livehls/oeu/mt/live/canal_algerie/live.livx/playlist.m3u8"
+    }
+   ],
+   "note": "Chaîne EPTV. Vérifier le flux officiel autorisé ; si absent, laisser désactivée."
+  },
+  {
+   "id": "tv3",
+   "nom_fr": "TV3 — Algérie 3 / information",
+   "nom_ar": "الجزائرية الثالثة الإخبارية",
+   "groupe": "Algérie publique",
+   "alias_vocaux": [
+    "Algérie 3",
+    "TV3",
+    "A3",
+    "الإخبارية"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://iptv-org.github.io/?q=owner%3AEPTV"
+    },
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    }
+   ],
+   "note": "Chaîne EPTV. Vérifier le flux officiel autorisé ; si absent, laisser désactivée."
+  },
+  {
+   "id": "tv4",
+   "nom_fr": "TV4 — Tamazight",
+   "nom_ar": "تمازيغت - الجزائرية الرابعة",
+   "groupe": "Algérie publique",
+   "alias_vocaux": [
+    "Tamazight",
+    "TV4",
+    "تمازيغت",
+    "الرابعة"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://iptv-org.github.io/?q=owner%3AEPTV"
+    }
+   ],
+   "note": "Chaîne EPTV. Vérifier le flux officiel autorisé ; si absent, laisser désactivée."
+  },
+  {
+   "id": "tv5",
+   "nom_fr": "TV5 — Coran TV Algérie",
+   "nom_ar": "قناة القرآن الكريم الجزائرية",
+   "groupe": "Algérie publique",
+   "alias_vocaux": [
+    "Coran TV Algérie",
+    "TV5",
+    "القرآن الجزائري",
+    "قناة القرآن الجزائرية"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://iptv-org.github.io/?q=owner%3AEPTV"
+    },
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://www.entv.dz/ar/tv5"
+    }
+   ],
+   "note": "Chaîne EPTV. Vérifier le flux officiel autorisé ; si absent, laisser désactivée."
+  },
+  {
+   "id": "tv6",
+   "nom_fr": "TV6 — Jeunesse",
+   "nom_ar": "الجزائرية السادسة - الشبابية",
+   "groupe": "Algérie publique",
+   "alias_vocaux": [
+    "Jeunesse",
+    "TV6",
+    "الشبابية"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://iptv-org.github.io/?q=owner%3AEPTV"
+    }
+   ],
+   "note": "Chaîne EPTV. Vérifier le flux officiel autorisé ; si absent, laisser désactivée."
+  },
+  {
+   "id": "tv7",
+   "nom_fr": "TV7 — El Maarifa",
+   "nom_ar": "المعرفة - الجزائرية السابعة",
+   "groupe": "Algérie publique",
+   "alias_vocaux": [
+    "El Maarifa",
+    "TV7",
+    "المعرفة"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://iptv-org.github.io/?q=owner%3AEPTV"
+    }
+   ],
+   "note": "Chaîne EPTV. Vérifier le flux officiel autorisé ; si absent, laisser désactivée."
+  },
+  {
+   "id": "tv8",
+   "nom_fr": "TV8 — El Dhakira",
+   "nom_ar": "الذاكرة - الجزائرية الثامنة",
+   "groupe": "Algérie publique",
+   "alias_vocaux": [
+    "El Dhakira",
+    "TV8",
+    "الذاكرة"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://iptv-org.github.io/?q=owner%3AEPTV"
+    }
+   ],
+   "note": "Chaîne EPTV. Vérifier le flux officiel autorisé ; si absent, laisser désactivée."
+  },
+  {
+   "id": "tv9",
+   "nom_fr": "TV9 — El Barlamaniya",
+   "nom_ar": "البرلمانية",
+   "groupe": "Algérie publique",
+   "alias_vocaux": [
+    "Parlementaire",
+    "TV9",
+    "البرلمانية"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://iptv-org.github.io/?q=owner%3AEPTV"
+    }
+   ],
+   "note": "Chaîne EPTV. Vérifier le flux officiel autorisé ; si absent, laisser désactivée."
+  },
+  {
+   "id": "al24",
+   "nom_fr": "AL24 News",
+   "nom_ar": "الجزائر الدولية",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "AL24",
+    "الجزائر الدولية"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://al24news.dz/en/live/"
+    },
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://cdn.live.easybroadcast.io/abr_corp/66_al24_u4yga6h/corp/66_al24_u4yga6h_240p/chunks.m3u8"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "echorouk",
+   "nom_fr": "Echorouk TV",
+   "nom_ar": "الشروق تي في",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "Echorouk",
+    "الشروق"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "echorouk_news",
+   "nom_fr": "Echorouk News",
+   "nom_ar": "الشروق نيوز",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "Echorouk News",
+    "الشروق نيوز"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "ennahar",
+   "nom_fr": "Ennahar TV",
+   "nom_ar": "النهار تي في",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "Ennahar",
+    "النهار"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "elbilad",
+   "nom_fr": "El Bilad TV",
+   "nom_ar": "البلاد",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "El Bilad",
+    "البلاد"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "elheddaf",
+   "nom_fr": "El Heddaf TV",
+   "nom_ar": "الهداف",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "El Heddaf",
+    "الهداف"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://live.elheddaftv.com:8081/elheddaftv/index.m3u8"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "elhayat",
+   "nom_fr": "El Hayat TV",
+   "nom_ar": "الحياة",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "El Hayat",
+    "الحياة"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "elwatania",
+   "nom_fr": "Elwatania TV",
+   "nom_ar": "الوطنية",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "Elwatania",
+    "الوطنية"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "bahia",
+   "nom_fr": "Bahia TV",
+   "nom_ar": "الباهية",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "Bahia",
+    "الباهية"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "one",
+   "nom_fr": "One TV",
+   "nom_ar": "وان تي في",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "One TV",
+    "وان"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "amouyazid",
+   "nom_fr": "Amou Yazid TV",
+   "nom_ar": "عمو يزيد",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "Amou Yazid",
+    "عمو يزيد"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "4kids",
+   "nom_fr": "4Kids TV",
+   "nom_ar": "فور كيدز",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "4Kids",
+    "فور كيدز"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    }
+   ],
+   "note": "Annuaire public: sélectionner uniquement un flux officiel HTTPS autorisé et sans publicité vérifiée. Aucun lien HTTP non chiffré importé."
+  },
+  {
+   "id": "cna",
+   "nom_fr": "CNA — Chaîne Nord Africaine",
+   "nom_ar": "القناة الشمال إفريقية",
+   "groupe": "Algérie autres chaînes",
+   "alias_vocaux": [
+    "CNA",
+    "Nord Africaine"
+   ],
+   "active": false,
+   "lecture": "non_testee",
+   "droits": "non_verifies",
+   "publicite": "non_verifiee",
+   "sources": [
+    {
+     "type": "page_ou_catalogue_reference",
+     "url": "https://raw.githubusercontent.com/iptv-org/iptv/master/streams/dz.m3u"
+    },
+    {
+     "type": "hls_candidat_https",
+     "url": "https://live.creacast.com/cna/stream/playlist.m3u8"
+    }
+   ],
+   "note": "Ajout Assistant Maman : pas 24h/24."
+  }
+ ],
+ "note_assistant_maman": "Catalogue du Pack TV + 8 entrées ajoutées (toutes désactivées). Une chaîne ne joue pour maman qu'après approbation dans le mode administrateur."
+}

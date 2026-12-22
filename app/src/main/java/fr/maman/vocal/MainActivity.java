@@ -215,11 +215,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
             return true;
         });
-        if (!getSharedPreferences("chaines", MODE_PRIVATE).getBoolean("remis174", false)) {
-            Chaines.toutRemettre(this);                  // la liste a changé : on repart propre
-            getSharedPreferences("chaines_favoris", MODE_PRIVATE).edit().clear().apply();
-            getSharedPreferences("chaines", MODE_PRIVATE).edit().putBoolean("remis174", true).apply();
-        }
+        Chaines.charger(this);                         // catalogue Pack TV + chaînes ajoutées par le fils
         AppuiWhatsApp.dzGlisse = sens -> {
             if (!modeChaines) return;
             sensChaine = sens;
@@ -326,19 +322,23 @@ public class MainActivity extends Activity implements SensorEventListener {
         for (String phrase : res) {
             String t = norm(phrase);
             if (contientMot(t, "stop") || contientMot(t, "arrete") || contientMot(t, "arreter") || contientMot(t, "barka")
-                    || contientMot(t, "safi") || contientMot(t, "khlas") || contientMot(t, "sors") || contientMot(t, "ferme")) {
+                    || contientMot(t, "safi") || contientMot(t, "khlas") || contientMot(t, "sors") || contientMot(t, "ferme")
+                    || contientMot(t, "habsi") || contientMot(t, "hbsi") || contientMot(t, "hbes")
+                    || phrase.contains("حبسي") || phrase.contains("حبس") || phrase.contains("وقف") || phrase.contains("بركة")) {
                 arreterChaines();
                 dire("C'est arrêté.", null);
                 return true;
             }
-            if (t.contains(" suivant") || contientMot(t, "apres") || contientMot(t, "next") || contientMot(t, "autre")) {
+            if (t.contains(" suivant") || contientMot(t, "apres") || contientMot(t, "next") || contientMot(t, "autre")
+                    || contientMot(t, "baadha") || contientMot(t, "ba3dha") || phrase.contains("بعدها") || phrase.contains("التالية")) {
                 sensChaine = 1; annoncerEtJouer(Chaines.courante() + 1); return true;
             }
-            if (t.contains(" precedent") || contientMot(t, "avant") || contientMot(t, "derniere")) {
+            if (t.contains(" precedent") || contientMot(t, "avant") || contientMot(t, "derniere")
+                    || contientMot(t, "9belha") || contientMot(t, "qbelha") || phrase.contains("قبلها") || phrase.contains("السابقة")) {
                 sensChaine = -1; annoncerEtJouer(Chaines.courante() - 1); return true;
             }
-            int ch = Chaines.chercher(t);
-            if (ch >= 0) { sensChaine = 1; annoncerEtJouer(ch); return true; }
+            int ch = Chaines.chercher(this, phrase);
+            if (ch >= 0) { sensChaine = 1; demanderChaine(ch); return true; }
         }
         return false;
     }
@@ -653,14 +653,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         jetonChaine++;
         if (!Chaines.internet(this)) { sansInternet(); return; }   // pas la faute de la chaîne : on ne l'enlève pas
         Chaines.mettreEnPanne(this, k, raison);
-        face.setEntendu("✗ " + Chaines.LISTE[k].nom + " enlevée : " + raison);
-        if (++pannesDeSuite >= 3) {                                   // trop de pannes : on s'arrête, pas de boucle
+        face.setEntendu("✗ " + Chaines.LISTE[k].nom + " indisponible : " + raison);
+        final String nom = Chaines.LISTE[k].nom;
+        if (++pannesDeSuite >= 3 || Chaines.nbPermises(this) == 0) {   // trop de pannes : on s'arrête, pas de boucle sans fin
             pannesDeSuite = 0;
             arreterChaines();
-            dire("La télé ne marche pas pour le moment.", null);
+            dire(nom + " n'est pas disponible. La télé ne marche pas pour le moment.", null);
             return;
         }
-        annoncerEtJouer(k + sensChaine);
+        dire(nom + " n'est pas disponible pour le moment. Je mets la suivante.", () -> { if (modeChaines) annoncerEtJouer(k + sensChaine); });
     }
 
     /** L'appli DZ TV installée (trouvée par son nom). */
@@ -778,11 +779,26 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (CoranLecteur.existe()) CoranLecteur.arreter();
         Chaines.arreter();
         if (!Chaines.internet(this)) { sansInternet(); return; }
+        if (Chaines.nbPermises(this) == 0) {
+            dire("Aucune chaîne n'est encore choisie. Votre fils doit les choisir dans le mode administrateur.", null);
+            return;
+        }
         modeChaines = true;
         LecteurService.demarrer(this);
         sensChaine = 1;
         chainesSautees = 0;
         pannesDeSuite = 0;
+        demanderChaine(i);
+    }
+
+    /** Elle a demandé une chaîne précise : si elle n'est pas disponible, on le dit et on met la suivante. */
+    private void demanderChaine(int i) {
+        if (i >= 0 && i < Chaines.LISTE.length && !Chaines.permise(this, i)) {
+            final int k = i;
+            dire(Chaines.LISTE[i].nom + " n'est pas disponible pour le moment. Je mets la suivante.",
+                    () -> { if (modeChaines) annoncerEtJouer(k + 1); });
+            return;
+        }
         annoncerEtJouer(i);
     }
 
@@ -793,7 +809,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         final int k = Chaines.prochaineQuiMarche(this, i, sensChaine);
         if (k < 0) {
             arreterChaines();
-            dire("Aucune chaîne ne marche pour le moment.", null);
+            dire("Aucune chaîne n'est disponible pour le moment.", null);
             return;
         }
         final Chaines.Chaine c = Chaines.LISTE[k];
@@ -817,30 +833,118 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         chainesSautees = 0;
         if (sv != null && sv.dzActif()) sv.dzQuitter();       // Brave ou une autre appli devant : retour à la dame
-        face.setEntendu("Chaîne → " + c.nom + (c.type == 'T' ? " (YouTube sans pub)" : "") + "  (" + (k + 1) + "/" + n + ")");
-        dire(c.nom + ".", () -> {
+        face.setEntendu("Chaîne → " + c.nom + "  (" + (k + 1) + "/" + n + ")");
+        String annonce = enArabe() && c.nomAr != null && !c.nomAr.isEmpty() ? c.nomAr.split(" - ")[0] : c.nom;
+        dire(annonce + ".", () -> {
             if (!modeChaines) return;
             if (c.type == 'T' || c.type == 'W') { jouerYoutube(c.adresses[0]); verifierSon(k, 20000); }
             else { Chaines.jouer(this, k); verifierSon(k, 15000); }
         });
     }
 
-    /** Mode administrateur : le fils coche les chaînes que maman peut écouter. */
-    private void choisirFavoris() {
+    // ================================================================ MODE ADMINISTRATEUR (le fils)
+    /** Liste de toutes les chaînes : état, source, droits, publicité. Toucher une chaîne pour la régler. */
+    private void adminTV() {
         int n = Chaines.LISTE.length;
-        String[] noms = new String[n];
-        boolean[] coches = new boolean[n];
+        String[] lignes = new String[n];
         for (int i = 0; i < n; i++) {
-            noms[i] = Chaines.LISTE[i].nom + (Chaines.enPanne(this, i) ? "  (en panne)" : "");
-            coches[i] = Chaines.favori(this, i);
+            Chaines.Chaine c = Chaines.LISTE[i];
+            String etat = c.type != 'A' ? "pas de flux officiel"
+                    : Chaines.permise(this, i) ? "✅ pour maman"
+                    : Chaines.approuvee(this, i) ? "approuvée, " + (Chaines.enPanne(this, i) ? "en panne" : "pas favorite / pub")
+                    : Chaines.lecture(this, i).isEmpty() ? "non testée" : Chaines.lecture(this, i).startsWith("✓") ? "lisible, à approuver" : "ne marche pas";
+            lignes[i] = c.nom + "  ·  " + etat;
         }
         new android.app.AlertDialog.Builder(this)
-                .setTitle("Chaînes favorites de maman")
-                .setMultiChoiceItems(noms, coches, (dlg, i, oui) -> Chaines.setFavori(this, i, oui))
-                .setPositiveButton("OK", (dlg, w) -> dire("C'est enregistré.", null))
-                .setNeutralButton("Tester les chaînes", (dlg, w) -> {
-                    ArrayList<String> r = new ArrayList<>(); r.add("tester les chaines"); traiterListe(r);
+                .setTitle("Chaînes de maman (" + Chaines.nbPermises(this) + " actives) · mode strict " + (Chaines.strict(this) ? "OUI" : "NON"))
+                .setItems(lignes, (d, i) -> adminChaine(i))
+                .setPositiveButton("Ajouter une chaîne", (d, w) -> adminAjouter())
+                .setNeutralButton("Tester tout", (d, w) -> {
+                    face.setEntendu("Test des chaînes en cours… (12 s maximum par chaîne)");
+                    Chaines.testerTout(this, r -> { face.setEntendu(r); adminTV(); });
                 })
+                .setNegativeButton("Mode strict : " + (Chaines.strict(this) ? "désactiver" : "activer"), (d, w) -> {
+                    Chaines.setStrict(this, !Chaines.strict(this));
+                    adminTV();
+                })
+                .show();
+    }
+
+    /** Une chaîne : source, état, droits, publicité, favori ; approuver ou retirer. */
+    private void adminChaine(final int i) {
+        final Chaines.Chaine c = Chaines.LISTE[i];
+        StringBuilder m = new StringBuilder();
+        m.append("Groupe : ").append(c.groupe).append('\n');
+        m.append("Flux : ").append(c.adresses.length > 0 ? c.adresses[0] : "aucun flux direct officiel connu").append('\n');
+        for (String p : c.pages) if (!p.isEmpty()) m.append("Référence : ").append(p).append('\n');
+        m.append("Lecture : ").append(Chaines.lecture(this, i).isEmpty() ? "non testée" : Chaines.lecture(this, i)).append('\n');
+        m.append("Droits : ").append(Chaines.droits(this, i) ? "vérifiés" : "non vérifiés").append('\n');
+        m.append("Publicité : ").append(Chaines.sansPub(this, i) ? "aucune (vérifiée à l'écoute)" : "non vérifiée").append('\n');
+        m.append("Pour maman : ").append(Chaines.permise(this, i) ? "OUI" : "non");
+        if (c.entree != null && c.entree.note != null && !c.entree.note.isEmpty()) m.append("\nNote : ").append(c.entree.note);
+        final boolean[] coches = {Chaines.droits(this, i), Chaines.sansPub(this, i), Chaines.favori(this, i)};
+        android.widget.TextView tv = new android.widget.TextView(this);
+        tv.setText(m);
+        tv.setTextIsSelectable(true);
+        tv.setPadding(48, 24, 48, 0);
+        android.app.AlertDialog.Builder b = new android.app.AlertDialog.Builder(this)
+                .setTitle(c.nom)
+                .setMultiChoiceItems(new String[]{"Droits d'intégration vérifiés", "Sans publicité (je l'ai écoutée)", "Favorite de maman"},
+                        coches, (d, k, oui) -> coches[k] = oui)
+                .setPositiveButton(Chaines.approuvee(this, i) ? "Retirer pour maman" : "Approuver pour maman", (d, w) -> {
+                    Chaines.regler(this, i, coches[0], coches[1], coches[2]);
+                    if (Chaines.approuvee(this, i)) { Chaines.approuver(this, i, false); dire(c.nom + " est retirée.", null); adminTV(); return; }
+                    String non = Chaines.pourquoiPas(this, i);
+                    if (non != null) {
+                        new android.app.AlertDialog.Builder(this).setTitle("Pas encore possible").setMessage(non)
+                                .setPositiveButton("OK", (d2, w2) -> adminChaine(i)).show();
+                        return;
+                    }
+                    Chaines.approuver(this, i, true);
+                    Chaines.enlevePanne(this, i);
+                    dire(c.nom + " est approuvée.", null);
+                    adminTV();
+                })
+                .setNeutralButton("Tester", (d, w) -> {
+                    Chaines.regler(this, i, coches[0], coches[1], coches[2]);
+                    face.setEntendu("Test de " + c.nom + "…");
+                    Chaines.tester(this, new int[]{i}, r -> { face.setEntendu(r); adminChaine(i); });
+                })
+                .setNegativeButton(c.perso ? "Supprimer" : "Retour", (d, w) -> {
+                    Chaines.regler(this, i, coches[0], coches[1], coches[2]);
+                    if (c.perso) { Chaines.retirer(this, i); dire("Chaîne supprimée.", null); }
+                    adminTV();
+                });
+        android.app.AlertDialog dlg = b.create();
+        dlg.show();
+        // le texte (source, état…) au-dessus des cases à cocher
+        try { dlg.getListView().addHeaderView(tv, null, false); } catch (Exception ignored) { }
+    }
+
+    /** Ajouter une chaîne : un nom et l'adresse https d'un flux officiel (elle commence désactivée). */
+    private void adminAjouter() {
+        android.widget.LinearLayout l = new android.widget.LinearLayout(this);
+        l.setOrientation(android.widget.LinearLayout.VERTICAL);
+        l.setPadding(48, 16, 48, 0);
+        final android.widget.EditText nom = new android.widget.EditText(this);
+        nom.setHint("Nom (dit à voix haute)");
+        final android.widget.EditText url = new android.widget.EditText(this);
+        url.setHint("https://…/playlist.m3u8 (flux officiel)");
+        url.setInputType(android.text.InputType.TYPE_TEXT_VARIATION_URI);
+        l.addView(nom); l.addView(url);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Ajouter une chaîne")
+                .setMessage("Seulement un flux officiel en https. Pas de flux pirate. Elle reste désactivée jusqu'à son approbation.")
+                .setView(l)
+                .setPositiveButton("Ajouter", (d, w) -> {
+                    if (Chaines.ajouter(this, nom.getText().toString(), url.getText().toString().trim())) {
+                        dire("Chaîne ajoutée. Testez-la puis approuvez-la.", null);
+                    } else {
+                        dire("Adresse refusée : il faut un nom et une adresse https d'un flux officiel.", null);
+                    }
+                    adminTV();
+                })
+                .setNegativeButton("Annuler", (d, w) -> adminTV())
                 .show();
     }
 
@@ -1163,7 +1267,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (contientMot(t, "administrateur") || contientMot(t, "admin")
                 || ((contientMot(t, "reglage") || contientMot(t, "reglages") || contientMot(t, "favorites") || contientMot(t, "favoris"))
                     && (t.contains(" chaine") || t.contains(" tele")))) {
-            choisirFavoris();
+            arreterChaines();
+            adminTV();
             return true;
         }
         if ((contientMot(t, "tester") || contientMot(t, "teste")) && (t.contains(" chaine") || t.contains(" tele"))) {
@@ -1172,7 +1277,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             dire("Je teste les chaînes. Patientez.", () -> Chaines.testerTout(this, rapport -> {
                 face.setEntendu(rapport);
                 int ok = 0; for (String l : rapport.split("\n")) if (l.startsWith("✓")) ok++;
-                dire(ok + " chaînes marchent sur " + Chaines.LISTE.length + ". La liste est écrite à l'écran.", null);
+                int avecFlux = 0; for (Chaines.Chaine c : Chaines.LISTE) if (c.type == 'A') avecFlux++;
+                dire(ok + " chaînes lisibles sur " + avecFlux + ". Rien n'est activé : choisissez-les dans le mode administrateur.", null);
             }));
             return true;
         }
@@ -1182,7 +1288,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             String b = Chaines.bilan(this);
             face.setEntendu(b);
             int nb = Chaines.nbEnPanne(this);
-            dire(nb == 0 ? "Toutes les chaînes marchent." : nb + " chaînes enlevées. La liste est écrite à l'écran.", null);
+            dire(Chaines.nbPermises(this) + " chaînes disponibles pour maman" + (nb > 0 ? ", " + nb + " en panne aujourd'hui" : "") + ". La liste est écrite à l'écran.", null);
             return true;
         }
         if (contientMot(t, "remettre") && (t.contains(" chaine") || t.contains(" tele") || t.contains(" radio"))) {
@@ -1195,10 +1301,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         {
             boolean motChaine = contientMot(t, "division") || contientMot(t, "radio") || contientMot(t, "radyo") || contientMot(t, "tele") || contientMot(t, "television")
                     || contientMot(t, "tv") || contientMot(t, "tele") || contientMot(t, "chaine") || contientMot(t, "chaines")
-                    || contientMot(t, "tilifizion") || contientMot(t, "telfaza") || contientMot(t, "tlfaza");
-            int ch = Chaines.chercher(t);
+                    || contientMot(t, "tilifizion") || contientMot(t, "telfaza") || contientMot(t, "tlfaza")
+                    || contientMot(t, "hatili") || contientMot(t, "mets") && Chaines.chercher(this, phrase) >= 0
+                    || phrase.contains("تلفزيون") || phrase.contains("التلفزة") || phrase.contains("قناة") || phrase.contains("حطيلي");
+            int ch = Chaines.chercher(this, phrase);
             boolean appel = t.contains(" appel") || t.contains(" whatsapp") || t.contains(" telephone") || t.contains(" message");
-            boolean lieuSaint = (ch == 0 || ch == 1) && !appel;    // La Mecque, Médine : pas besoin de dire « télé »
+            String chId = ch >= 0 ? Chaines.LISTE[ch].id : "";
+            boolean lieuSaint = ("makkah".equals(chId) || "madinah".equals(chId)) && !appel;   // La Mecque, Médine : pas besoin de dire « télé »
             if (motChaine || lieuSaint) {
                 ouvrirChaine(ch >= 0 ? ch : Chaines.derniere(this));
                 return true;
@@ -1912,7 +2021,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = "v1.74 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = "v1.75 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
