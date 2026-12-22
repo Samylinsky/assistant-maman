@@ -43,6 +43,9 @@ class Conversation {
     private static final long DUREE_MAX = 14 * 60_000L;   // Google coupe vers 15 min : on reconnecte sans rien dire
     static long REPOS_MS = 5 * 60_000L;                    // 5 min sans que Hajja parle : la dame se repose
     private volatile long derniereVoix = 0;
+    volatile long dernierSon = 0;          // dernier morceau de voix reçu de Gemini
+    static final String APRES_ARRET = "Dis seulement, en darija : « Oui, Hajja ? Tu veux autre chose, ou on discute ? » "
+            + "(rien d'autre), puis tais-toi et écoute-la.";
     static final String OUI_HAJJA = "Dis seulement, en darija : « Oui, Hajja ? » (rien d'autre, ne propose rien), puis tais-toi et écoute-la.";
     static final String ACCUEIL = "Dis seulement, en darija et en une phrase : « Qu'est-ce que tu veux, Hajja ? TikTok, le Coran, un appel, "
             + "ou autre chose ? » Puis tais-toi et écoute-la.";
@@ -383,6 +386,7 @@ class Conversation {
         // durée de ce morceau, ajoutée à ce qui reste à jouer (+ 0,6 s de marge)
         long ms = pcm.length * 1000L / (2L * taux);
         long now = SystemClock.uptimeMillis();
+        dernierSon = now;
         parleJusqua = Math.max(parleJusqua, now) + ms + (parleJusqua < now ? 600 : 0);
         try { hp.write(pcm, 0, pcm.length); } catch (Exception ignored) { }
     }

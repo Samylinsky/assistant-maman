@@ -300,7 +300,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             videoEnPause = parler;
             verifierVideoArretee(0);
             ui.postDelayed(() -> demarrerConversation("Hajja a mis " + parler + " en pause pour te parler (si elle veut revoir la vidéo, "
-                    + "utilise reprendre_son). " + Conversation.OUI_HAJJA), 300);
+                    + "utilise reprendre_son). " + Conversation.APRES_ARRET), 300);
             return;
         }
         if (BuildConfig.ESSAI && i.getBooleanExtra(EXTRA_ARRET, false) && !cleIA().isEmpty()) {   // appui long : arrêté, Gemini propose autre chose
@@ -311,7 +311,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             pauseCoran();
             prendreLeSon();
             verifierVideoArretee(0);
-            ui.postDelayed(() -> demarrerConversation((quoi == null ? "Tout" : quoi) + " est arrêté. " + Conversation.OUI_HAJJA), 500);
+            ui.postDelayed(() -> demarrerConversation((quoi == null ? "Tout" : quoi) + " est arrêté. " + Conversation.APRES_ARRET), 500);
             return;
         }
         if (i.getBooleanExtra(EXTRA_ARRET, false)) {
@@ -392,7 +392,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 && SystemClock.uptimeMillis() - actionA > 3000 && !cleIA().isEmpty()) {
             reprendreApres = false;
             ui.postDelayed(() -> { if (conv == null && visible) demarrerConversation(
-                    "Hajja revient dans l'application après l'action. " + Conversation.OUI_HAJJA); }, 1200);
+                    "Hajja revient dans l'application après l'action. " + Conversation.APRES_ARRET); }, 1200);
         }
         visible = true;
         micropNeuf();
@@ -1150,7 +1150,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             else CoranLecteur.pause();
             sonEnPause = true;
             demarrerConversation("Hajja a mis " + quoi + " en pause pour te parler (si elle veut le réécouter, utilise reprendre_son). "
-                    + Conversation.OUI_HAJJA);
+                    + Conversation.APRES_ARRET);
             return;
         }
         if (!ecoute && modeChaines) {              // télé : toucher = elle va dire une commande
@@ -1308,15 +1308,24 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** sortDeLAppli : TikTok, YouTube, appel… → on reprendra la conversation quand elle revient. */
     private void apresConversation(Runnable action, boolean sortDeLAppli) {
-        long attente = 700 + (conv != null ? conv.resteAParler() : 0);   // laisser Gemini finir sa phrase
-        ui.postDelayed(() -> {
+        final long debut = SystemClock.uptimeMillis();
+        final long[] calme = {0};
+        final Runnable[] attendre = new Runnable[1];
+        attendre[0] = () -> {                                 // laisser Gemini finir sa phrase (« Voilà, je t'ouvre TikTok »)
+            long now = SystemClock.uptimeMillis();
+            boolean parle = conv != null && conv.resteAParler() > 0;
+            boolean aParle = conv != null && conv.dernierSon > debut - 2000;
+            if (parle) calme[0] = 0; else if (calme[0] == 0) calme[0] = now;
+            boolean fini = (aParle && !parle && now - calme[0] > 600) || now - debut > 5000 || conv == null;
+            if (!fini) { ui.postDelayed(attendre[0], 150); return; }
             if (conv != null) conv.arreter("action");
             sonEnPause = false;
             silenceJusqua = SystemClock.uptimeMillis() + 8000;
             reprendreApres = sortDeLAppli;
             actionA = SystemClock.uptimeMillis();
             action.run();
-        }, attente);
+        };
+        ui.postDelayed(attendre[0], 400);
     }
 
     /** Remet la télé / la radio / le Coran mis en pause pour parler. */
@@ -2442,7 +2451,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 9 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 10 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
