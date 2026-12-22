@@ -897,7 +897,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Chaînes de maman (" + Chaines.nbPermises(this) + " actives) · mode strict " + (Chaines.strict(this) ? "OUI" : "NON"))
                 .setItems(lignes, (d, i) -> adminChaine(i))
-                .setPositiveButton("Ajouter une chaîne", (d, w) -> adminAjouter())
+                .setPositiveButton(BuildConfig.ESSAI ? "Qui est Hajja ?" : "Ajouter une chaîne", (d, w) -> { if (BuildConfig.ESSAI) adminProfil(); else adminAjouter(); })
                 .setNeutralButton("Tester tout", (d, w) -> {
                     face.setEntendu("Test des chaînes en cours… (12 s maximum par chaîne)");
                     Chaines.testerTout(this, r -> { face.setEntendu(r); adminTV(); });
@@ -1003,6 +1003,34 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .setMessage("Écoutez quelques minutes : y a-t-il de la publicité ? Le son est-il bon ?")
                 .setCancelable(false)
                 .setPositiveButton("Arrêter", (x, w) -> { Chaines.arreter(); adminChaine(i); })
+                .show();
+    }
+
+    /** Appli de test : le fils écrit qui est Hajja, sa famille, ses habitudes — Gemini s'en sert pour discuter. */
+    private void adminProfil() {
+        final android.widget.EditText t = new android.widget.EditText(this);
+        t.setMinLines(8);
+        t.setGravity(android.view.Gravity.TOP);
+        t.setText(getSharedPreferences("conversation", MODE_PRIVATE).getString("profil", ""));
+        t.setHint("Exemple : Elle s'appelle Fatima, 72 ans, née à Sétif. Ses enfants : Samy (Tourcoing), …\n"
+                + "Elle aime le couscous, les histoires des prophètes, Oum Kalthoum…\nElle prend ses médicaments à 8 h et 20 h.");
+        android.widget.ScrollView sc = new android.widget.ScrollView(this);
+        t.setPadding(48, 24, 48, 24);
+        sc.addView(t);
+        new android.app.AlertDialog.Builder(this)
+                .setTitle("Qui est Hajja ?")
+                .setMessage("Écrivez ce que la dame doit savoir pour bien discuter avec votre mère. C'est gardé dans le téléphone et envoyé à Gemini pendant les conversations.")
+                .setView(sc)
+                .setPositiveButton("Enregistrer", (d, w) -> {
+                    getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("profil", t.getText().toString().trim()).apply();
+                    dire("C'est enregistré.", null);
+                })
+                .setNeutralButton("Effacer la mémoire", (d, w) -> {
+                    memoire.clear();
+                    getSharedPreferences("conversation", MODE_PRIVATE).edit().remove("memoire").apply();
+                    dire("La mémoire des conversations est effacée.", null);
+                })
+                .setNegativeButton("Annuler", null)
                 .show();
     }
 
@@ -1152,8 +1180,16 @@ public class MainActivity extends Activity implements SensorEventListener {
     private String videoEnPause = null;         // TikTok / YouTube mis en pause pour parler
 
     private void retenir(String ligne) {
+        if (ligne.length() > 300) ligne = ligne.substring(0, 300) + "…";
         memoire.addLast(ligne);
-        while (memoire.size() > 12) memoire.removeFirst();
+        while (memoire.size() > 40) memoire.removeFirst();
+        getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("memoire", String.join("\n", memoire)).apply();
+    }
+
+    private void chargerMemoire() {
+        if (!memoire.isEmpty()) return;
+        String m = getSharedPreferences("conversation", MODE_PRIVATE).getString("memoire", "");
+        for (String l : m.split("\n")) if (!l.trim().isEmpty()) memoire.addLast(l);
     }
     private Contact appelPrepare = null;
     private String moyenPrepare = "whatsapp";
@@ -1202,6 +1238,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!Chaines.internet(this)) { dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
         arreterVoix();
         face.setEtat(FaceView.PARLE);
+        chargerMemoire();
+        Conversation.profil = getSharedPreferences("conversation", MODE_PRIVATE).getString("profil", "");
         String contexte = String.join("\n", memoire);
         conv = new Conversation(this, cleIA(), contexte, debut, new Conversation.Ecouteur() {
             final StringBuilder dit = new StringBuilder();
@@ -1215,8 +1253,14 @@ public class MainActivity extends Activity implements SensorEventListener {
             @Override public void entendu(String t) {
                 if (dit.length() > 0) retenir("La dame : " + dit);
                 dit.setLength(0);
-                retenir("Hajja : " + t);
                 face.setEntendu("[" + etat + "] Hajja : " + t);
+                String n = norm(t);
+                if (n.contains(" administrateur ") || n.contains(" mode admin ")) {   // le fils : réglages (jamais via Gemini)
+                    if (conv != null) conv.arreter("action");
+                    ui.postDelayed(MainActivity.this::adminTV, 500);
+                    return;
+                }
+                retenir("Hajja : " + t);
             }
             @Override public void outil(String nom, org.json.JSONObject args, java.util.function.Consumer<String> rep) { executerOutil(nom, args, rep); }
             @Override public void fini(String raison) {
@@ -2376,7 +2420,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 6 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 7 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 face.setInfo(i);
