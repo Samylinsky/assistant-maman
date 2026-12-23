@@ -56,6 +56,10 @@ def verifier(c, ident, titre, preuve): note(ident, titre, 'OK' if c else 'BUG', 
 
 def plantages(m, ident):
     v = [x[1][-260:] for x in log.depuis(m, r'FATAL EXCEPTION|ANR in fr\.maman|am_crash.*fr\.maman|am_anr.*fr\.maman|>>> fr\.maman')]
+    if v:
+        os.makedirs(f'{OUT}/anr', exist_ok=True)
+        for f in sh('ls -t /data/anr | head -4').split():
+            x = sh(f'cat /data/anr/{f}'); i = x.find('fr.maman'); j = x.find('"main" prio', max(0, i)); open(f'{OUT}/anr/{SUITE}-{f}.txt', 'w').write(x[:300] + '\n...\n' + x[max(0, i - 200):i + 400] + '\n...\n' + x[j:j + 6000])
     if v: note(ident + '-plantage', 'Plantage ou blocage pendant ' + ident, 'BUG', v[:4])
     return v
 
@@ -94,7 +98,7 @@ def modeson(): m = re.search(r'(?:mMode|Mode|mode)\s*[:=]\s*(MODE_\w+)', sh('dum
 def tel(): m = re.search(r'mCallState=(\d)', sh('dumpsys telephony.registry')); return {'0': 'libre', '1': 'sonne', '2': 'en appel'}.get(m.group(1) if m else '', '?')
 def appels(): return re.findall(r'tel:[^\s,\]]*', sh('dumpsys telecom'))[:4]
 def couches(pkg):  # fenêtres posées par-dessus les autres applis par le service d'accessibilité
-    return len(re.findall(r'ty=ACCESSIBILITY_OVERLAY', sh('dumpsys window windows')))
+    return len([b for b in sh('dumpsys window windows').split('  Window #')[1:] if 'package=fr.maman' in b and 'ty=BASE_APPLICATION' not in b and 'mHasSurface=true' in b])
 def ecran(on): 
     e = 'mWakefulness=Awake' in sh('dumpsys power | grep mWakefulness=')
     if e != on: sh('input keyevent POWER')
@@ -113,8 +117,8 @@ def micro(**k):
     s = 'am broadcast -n fr.audit.banc/fr.audit.Commandes -a fr.audit.MICRO'
     for a, v in k.items(): s += f' --ez {a} true' if v is True else f' --ei {a} {v}' if isinstance(v, int) else f' --es {a} {q(v)}'
     sh(s)
-def dz(attente=0, play=0, pub=False, silence=1500): sh(f'am broadcast -n dz.audit.faux/fr.audit.Reglage -a fr.audit.DZ --ei attente {attente} --ei play {play} --ez pub {str(pub).lower()} --ei silence {silence}')
-def wa(mode): sh(f'am broadcast -n com.whatsapp/fr.audit.Reglage -a fr.audit.WA --es mode {mode}')
+def dz(attente=0, play=0, pub=False, silence=1500): sh(f'am broadcast --include-stopped-packages -n dz.audit.faux/fr.audit.Reglage -a fr.audit.DZ --ei attente {attente} --ei play {play} --ez pub {str(pub).lower()} --ei silence {silence}')
+def wa(mode): sh(f'am broadcast --include-stopped-packages -n com.whatsapp/fr.audit.Reglage -a fr.audit.WA --es mode {mode}')
 def prefs(pkg, nom, d):  # écrit un réglage de l'appli (elle doit être arrêtée)
     x = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n'
     for k, v in d.items():

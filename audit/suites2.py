@@ -48,7 +48,7 @@ def s_prieres():
 def s_veille():
     """Veille profonde, vrai redémarrage, pas d'internet, ne pas déranger, Coran en cours."""
     neuf(T, cle=True); sh('settings put global auto_time 0'); 
-    r, t = rappel_prefs(T, 130, 'prends tes cachets'); poser(T, [r]); accueil(); ecran(False); sh('dumpsys battery unplug; dumpsys deviceidle enable; dumpsys deviceidle force-idle'); etat = sh('dumpsys deviceidle get deep').strip(); m = L().m(); L().attendre('VOIX .*cachets', 170, m); v = L().audit(m, 'VOIX .*cachets'); note('veille', 'Rappel en veille profonde (téléphone posé la nuit)', 'OK' if v and v[0][0] - t < 20 else 'BUG', dict(etat=etat, retard_s=round(v[0][0] - t, 1) if v else None)); sh('dumpsys deviceidle unforce; dumpsys battery reset'); ecran(True); toucher(); time.sleep(3); [G().fermer(1000, '') for _ in range(1) if G().vivant()]
+    r, t = rappel_prefs(T, 130, 'prends tes cachets'); poser(T, [r]); accueil(); ecran(False); time.sleep(4); sh('dumpsys battery unplug; dumpsys deviceidle enable'); time.sleep(1); etat = sh('dumpsys deviceidle force-idle deep').strip() + ' / ' + sh('dumpsys deviceidle get deep').strip(); m = L().m(); L().attendre('VOIX .*cachets', 170, m); v = L().audit(m, 'VOIX .*cachets'); note('veille', 'Rappel en veille profonde (téléphone posé la nuit)', 'OK' if v and v[0][0] - t < 20 else 'BUG', dict(etat=etat, retard_s=round(v[0][0] - t, 1) if v else None)); sh('dumpsys deviceidle unforce; dumpsys battery reset'); ecran(True); toucher(); time.sleep(3); [G().fermer(1000, '') for _ in range(1) if G().vivant()]
     # pas d'internet du tout
     r, t = rappel_prefs(T, 70, 'prends tes cachets'); poser(T, [r]); sh('svc wifi disable; svc data disable'); accueil(); ecran(False); m = L().m(); x = L().attendre('VOIX .*cachets', 110, m); note('sans-internet', 'Rappel sans internet : la voix du téléphone le dit', 'OK' if x else 'BUG', L().voix(m)[:2]); time.sleep(1); toucher(); time.sleep(3); sh('svc wifi enable; svc data enable'); time.sleep(6)
     # mode « ne pas déranger »
@@ -61,20 +61,23 @@ def s_veille():
     # vrai redémarrage du téléphone
     r, t = rappel_prefs(T, 420, 'prends tes cachets', unique=False); poser(T, [r]); a0 = [hm(x) for x in alarmes(T)]; adb('reboot'); time.sleep(20); adb('wait-for-device', timeout=200); attendre(lambda: sh('getprop sys.boot_completed').strip() == '1', 200, 2); time.sleep(45); adb('root'); time.sleep(5); adb('wait-for-device'); a1 = [hm(x) for x in alarmes(T)]; note('redemarrage', 'Après un vrai redémarrage, sans ouvrir l’appli : les rappels sont reprogrammés', 'OK' if hm(t) in a1 else 'BUG', dict(avant=a0, apres=a1, attendu=hm(t)))
 
-def mp(pkg=T): return any(x[0] == 'MediaPlayer' and x[1] == 'started' for x in joueurs(pkg))
+def mp(pkg=T): return any(x[0] == 'MediaPlayer' and x[1] == 'started' and x[2] == 'USAGE_MEDIA' for x in joueurs(pkg))      # le Coran (la vidéo muette de la dame n'a pas ce type)
+def numero(pkg): s = re.search(r'sourate" value="(\d+)"', lire_prefs(pkg, 'coran')); return int(s.group(1)) if s else None
 def s_coran():
     for pkg, nom in [(N, 'Assistant Maman'), (T, 'Maman TEST Gemini')]:
         neuf(pkg, cle=pkg == T); contacts(); ouvrir(pkg); time.sleep(6)
         for ph, num in [('coran', 1), ('coran yassine', 36), ('coran 112', 112), ('coran al baqara', 2), ('sourate yassine', 36), ('coran ayat el kursi', 2)]:
-            ouvrir(pkg); m = L().m(); cmd(pkg, ph); j = attendre(lambda: mp(pkg), 14); s = re.search(r'sourate" value="(\d+)"', lire_prefs(pkg, 'coran')); s = int(s.group(1)) if s else None; note(f'{nom} : {ph}', f'{nom} : « {ph} » lit la sourate {num}', 'OK' if j and s == num else 'BUG', dict(joue=bool(j), sourate=s, voix=L().voix(m))); cmd(pkg, 'stop'); time.sleep(2)
-        cmd(pkg, 'coran 112'); attendre(lambda: mp(pkg), 14); z = [];
+            cmd(pkg, 'stop'); time.sleep(4); m = L().m(); cmd(pkg, ph); j = attendre(lambda: numero(pkg) == num and mp(pkg), 16); s = numero(pkg); note(f'{nom} : {ph}', f'{nom} : « {ph} » lit la sourate {num}', 'OK' if j and s == num else 'BUG', dict(joue=bool(j), sourate=s, voix=L().voix(m)))
+        cmd(pkg, 'coran 112'); attendre(lambda: numero(pkg) == 112 and mp(pkg), 14); z = [];
         for i in range(3): glisser(True); time.sleep(5); s = re.search(r'sourate" value="(\d+)"', lire_prefs(pkg, 'coran')); z.append((s and s.group(1), mp(pkg)))
         note(f'{nom} : pouce', f'{nom} : pouce vers le haut = sourate suivante (jusqu’à 114)', 'OK' if z[:2] == [('113', True), ('114', True)] else 'BUG', z)
         appui(2000); time.sleep(3); note(f'{nom} : appui long', f'{nom} : appui long arrête le Coran', 'OK' if not mp(pkg) else 'BUG', joueurs(pkg)); v = G().vivant(); v and G().fermer(1000, '')
         # internet lent : elle touche pour mettre en pause pendant le chargement
         stop(pkg); ouvrir(pkg); time.sleep(5); sh('iptables -I OUTPUT -p tcp --dport 443 -d 10.0.2.2 -j ACCEPT; iptables -I OUTPUT 2 -p tcp --dport 443 -j DROP'); cmd(pkg, 'coran 2'); time.sleep(5); toucher(); time.sleep(3); sh('iptables -F OUTPUT'); j = attendre(lambda: mp(pkg), 40); note(f'{nom} : pause pendant chargement', f'{nom} : internet lent, elle touche pour arrêter pendant le chargement : le Coran ne démarre pas tout seul après', 'BUG' if j else 'OK', dict(coran_demarre_quand_meme=bool(j), discussion_en_cours=bool(G().vivant()))); stop(pkg); time.sleep(1); v = G().vivant()
         # la sourate ne se charge pas (site en panne)
-        ouvrir(pkg); time.sleep(5); banc.hotes(extra='127.0.0.1 cdn.mp3quran.net\n'); m = L().m(); cmd(pkg, 'coran 36'); time.sleep(15); v = L().voix(m); note(f'{nom} : site en panne', f'{nom} : le site du Coran est en panne : la dame le dit', 'OK' if any('charge pas' in x for x in v) else 'BUG', dict(voix=v or 'silence pendant 15 s')); banc.hotes(); stop(pkg)
+        ouvrir(pkg); time.sleep(5); banc.hotes(extra='127.0.0.1 cdn.mp3quran.net\n'); m = L().m(); cmd(pkg, 'coran 36'); fin = time.time() + 18; e = []
+        while time.time() < fin: e.append(any(x[0] == 'MediaPlayer' and x[1] == 'started' and x[2] != 'USAGE_MEDIA' for x in joueurs(pkg))); time.sleep(0.4)
+        v = L().voix(m); note(f'{nom} : site en panne', f'{nom} : le site du Coran est en panne : la dame le dit', 'OK' if any('charge pas' in x for x in v) else 'BUG', dict(voix=v or 'aucune voix du téléphone pendant 18 s', enregistrement_de_la_dame=e.count(True))); banc.hotes(); stop(pkg)
         # appel entrant pendant le Coran
         ouvrir(pkg); time.sleep(5); cmd(pkg, 'coran 2'); a = attendre(lambda: mp(pkg), 20); adb('emu', 'gsm', 'call', '0639980001'); attendre(lambda: tel() == 'sonne', 8); time.sleep(3); s1 = mp(pkg); sh('input keyevent CALL'); d = attendre(lambda: tel() == 'en appel', 8); time.sleep(4); s2 = mp(pkg); note(f'{nom} : appel pendant Coran', f'{nom} : le téléphone sonne pendant le Coran : la récitation se tait', 'BUG' if s1 or s2 else 'OK' if a else 'NON TESTE', dict(coran_jouait=bool(a), joue_pendant_la_sonnerie=s1, joue_pendant_l_appel=s2, decroche=bool(d))); adb('emu', 'gsm', 'cancel', '0639980001'); raccrocher(); stop(pkg); time.sleep(3)
         # écran éteint

@@ -67,7 +67,7 @@ public class EcransTest {
         for (String x : new String[]{"Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Ajouter une chaîne", "À propos"}) {
             try {
                 onView(withText("Sofia et rappels")).inRoot(isDialog()).perform(click()); Thread.sleep(700); if (x.startsWith("Heures")) controlerDialogue("menu Sofia");
-                onData(org.hamcrest.Matchers.is(x)).inRoot(isDialog()).perform(click()); Thread.sleep(900); controlerDialogue(x); log("MENU " + x + " ok"); pressBack(); Thread.sleep(500);
+                onData(org.hamcrest.Matchers.is(x)).inRoot(isDialog()).perform(click()); Thread.sleep(900); controlerDialogue(x); log("MENU " + x + " ok"); androidx.test.espresso.Espresso.pressBack(); Thread.sleep(500);
             } catch (Throwable e) { log("MENU " + x + " ECHEC " + e.getClass().getSimpleName() + " " + String.valueOf(e.getMessage()).split("\n")[0]); }
             commande("administrateur");
         }

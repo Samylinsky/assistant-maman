@@ -1,11 +1,16 @@
 commandes
-appels+micro
+appels
+micro
 sofia
 actions
 imprevus
 ecran
 prieres
 tele
+coran
+charge
 espresso
 talkback
 maestro
+commandes@v83
+appels@v83
