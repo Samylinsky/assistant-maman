@@ -1,6 +1,5 @@
-decroche~17
-decroche#2~17
-decroche
 eteint
 eteint~17
 micro~17
+tele~17
+arabe

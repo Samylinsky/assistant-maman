@@ -113,7 +113,7 @@ def lecteurs_depuis(pkg, t):
     """Heure exacte de chaque son commencé par l'appli (journal d'Android)."""
     u = uid(pkg); x = sh('dumpsys audio'); o = []; info = {}; an = time.localtime().tm_year
     for l in x.split('\n'):
-        m = re.match(r'(\d\d)-(\d\d) (\d\d:\d\d:\d\d):(\d+) new player piid:(\d+) uid/pid:(\d+)/\d+ type:(\S+) attr:AudioAttributes: usage=(\w+)', l)
+        m = re.match(r'(\d\d)-(\d\d) (\d\d:\d\d:\d\d):(\d+) new player piid:(\d+) uid/pid:(\d+)/\d+ (?:package:\S+ )?type:(\S+) attr:AudioAttributes: usage=(\w+)', l)
         if m and m.group(6) == u: info[m.group(5)] = (m.group(7).split('.')[-1], m.group(8))
         m = re.match(r'(\d\d)-(\d\d) (\d\d:\d\d:\d\d):(\d+) player piid:(\d+) state:started', l) or re.match(r'(\d\d)-(\d\d) (\d\d:\d\d:\d\d):(\d+) player piid:(\d+) new state:started', l)
         if m and m.group(5) in info: o.append((m.group(3) + '.' + m.group(4)[:3], *info[m.group(5)]))

@@ -10,7 +10,7 @@ def nouveaux_sons(pkg, t):
     """Sons d'un lecteur créé après l'heure t (phrases enregistrées de la dame) ; le Coran et la télé sont à part."""
     u = uid(pkg); o = {}
     for l in sh('dumpsys audio').split('\n'):
-        m = re.match(r'\d\d-\d\d (\d\d:\d\d:\d\d):\d+ new player piid:(\d+) uid/pid:(\d+)/\d+ type:(\S+) attr:AudioAttributes: usage=(\w+)', l)
+        m = re.match(r'\d\d-\d\d (\d\d:\d\d:\d\d):\d+ new player piid:(\d+) uid/pid:(\d+)/\d+ (?:package:\S+ )?type:(\S+) attr:AudioAttributes: usage=(\w+)', l)
         if m and m.group(3) == u and m.group(1) >= t: o[m.group(2)] = (m.group(1), m.group(4).split('.')[-1], m.group(5))
     return [x for x in o.values() if x[1] == 'MediaPlayer' and x[2] != 'USAGE_MEDIA']
 def dit(pkg, action, attente=8):
@@ -102,7 +102,7 @@ def s_fond():
 
 def s_eteint():
     """Le téléphone est vraiment éteint (redémarrage) au moment du rendez-vous, puis il se rallume."""
-    neuf(T, cle=True); sh('settings put global auto_time 0; setprop persist.sys.timezone Europe/Paris'); time.sleep(1)
+    sh('settings put global auto_time 0; settings put global auto_time_zone 0; setprop persist.sys.timezone Europe/Paris; service call alarm 3 s16 Europe/Paris >/dev/null; cmd alarm set-timezone Europe/Paris'); time.sleep(3); neuf(T, cle=True); note('fuseau', 'Fuseau', 'INFO', sh('date').strip())
     while maintenant() % 60 > 12: time.sleep(1)
     r, t = rappel_prefs(T, 60, 'rendez-vous chez le cardiologue'); r2, _ = rappel_prefs(T, 60, 'prends tes cachets', unique=False, ident=2); poser(T, [r, r2]); a0 = [hm(x) for x in alarmes(T)]; av = [x['quoi'] for x in json.loads(re.sub('&quot;', '"', re.search(r'name="liste">(.*?)</string>', lire_prefs(T, 'rappels'), re.S).group(1)))]
     while maintenant() < t - 9: time.sleep(0.5)
