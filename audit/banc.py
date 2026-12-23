@@ -98,7 +98,7 @@ ACCES = None
 def stop(pkg, remettre=True):
     sh(f'am force-stop {pkg}')                       # Android coupe aussi l'accessibilité : on la remet, comme sur le vrai téléphone
     if remettre and ACCES == pkg: accessibilite(pkg)
-def uid(pkg): m = re.search(r'userId=(\d+)', sh(f'dumpsys package {pkg} | grep userId=')); return m.group(1) if m else '?'
+def uid(pkg): m = re.search(r'(?:userId|appId)=(\d+)', sh(f'dumpsys package {pkg} | grep -E "userId=|appId="')); return m.group(1) if m else '?'
 def joueurs(pkg=None):
     o = []; u = uid(pkg) if pkg else None
     for x in sh('dumpsys audio').split('\n'):
