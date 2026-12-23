@@ -62,7 +62,7 @@ final class Batterie extends BroadcastReceiver {
         regarder();
     }
 
-    private final Runnable brancheSur = () -> { if (branche != null && branche && active(service)) dire(EN_CHARGE, 0); };
+    private final Runnable brancheSur = new Runnable() { @Override public void run() { if (branche != null && branche && active(service)) dire(EN_CHARGE, 0); } };
 
     private void regarder() {
         if (branche == null || !active(service)) return;

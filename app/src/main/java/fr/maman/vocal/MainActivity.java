@@ -1784,7 +1784,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (!"duree".equals(raison)) panneGeminiJusqua = SystemClock.uptimeMillis() + 60_000;   // panne : l'ancienne voix peut prévenir
                 if ("cle".equals(raison)) dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
                 else if (raison.startsWith("micro")) dire("Je n'arrive pas à vous entendre, le micro ne marche pas. Touchez l'écran pour réessayer.", null);
-                else if ("duree".equals(raison)) dire("On a bien parlé, Hajja. Touchez l'écran pour reparler.", null);
+                else if ("duree".equals(raison)) dire("On a bien parlé. Touchez l'écran pour reparler.", null);
                 else if (raison.startsWith("connexion") || raison.startsWith("coupure"))
                     dire("La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.", MainActivity.this::ecouterMaintenant);
                 else dire("La conversation s'est arrêtée.", null);
