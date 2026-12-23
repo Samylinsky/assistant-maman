@@ -1847,7 +1847,9 @@ public class MainActivity extends Activity implements SensorEventListener {
                     SharedPreferences pr = getSharedPreferences("ia", MODE_PRIVATE);
                     boolean premiere = !pr.getBoolean("averti", false);
                     if (premiere) pr.edit().putBoolean("averti", true).apply();
-                    conv.ouvrirYeux(a.optString("quoi", ""), a.optBoolean("guider", false));
+                    final boolean deja = conv.regarde();
+                    conv.ouvrirYeux(a.optString("quoi", ""), a.optString("cherche", ""), a.optBoolean("guider", false));
+                    if (deja) { rep.accept("La caméra est déjà ouverte, tu continues de regarder. Dis seulement « D'accord, je regarde. », puis attends le message [YEUX]."); return; }
                     rep.accept("La caméra s'ouvre. Dis seulement : « Je regarde, Hajja. »" + (premiere ? " Ajoute : « Je peux me tromper, garde ta canne. »" : "")
                             + " Ne décris RIEN avant le message [YEUX] : tu ne vois pas encore.");
                     return;
@@ -2998,7 +3000,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 25 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 26 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

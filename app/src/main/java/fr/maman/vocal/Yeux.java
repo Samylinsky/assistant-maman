@@ -140,6 +140,22 @@ class Yeux {
         return g;
     }
 
+    /** Comme ecart, mais une lumière qui monte ou baisse partout ne compte pas : seulement ce qui a bougé. */
+    static int change(int[] a, int[] b) {
+        int ma = 0, mb = 0, s = 0;
+        for (int i = 0; i < a.length; i++) { ma += a[i]; mb += b[i]; }
+        ma /= a.length; mb /= b.length;
+        for (int i = 0; i < a.length; i++) s += Math.abs((a[i] - ma) - (b[i] - mb));
+        return s / a.length;
+    }
+
+    static final int BOUGE = 6, NOUVEAU = 9;
+    /** Faut-il dire ce qu'il y a de nouveau ? L'endroit a changé depuis la dernière description, et la caméra s'est
+     *  posée (image nette), ou elle bouge depuis plus de 3 secondes. */
+    static boolean nouveau(int depuisDit, int bouge, long msMouvement) {
+        return depuisDit >= NOUVEAU && (bouge < BOUGE || msMouvement > 3000);
+    }
+
     static int ecart(int[] a, int[] b) {
         int s = 0;
         for (int i = 0; i < a.length; i++) s += Math.abs(a[i] - b[i]);

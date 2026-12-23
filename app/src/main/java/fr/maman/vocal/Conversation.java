@@ -257,6 +257,7 @@ class Conversation {
         f.put(outil("heures_priere", "Donne les heures des 5 prières d'aujourd'hui et de demain (mosquée de Tourcoing) et la prochaine prière. N'invente jamais ces heures.", new String[0][], new String[0]));
         f.put(outil("regarder", "Ouvre la caméra : TU vois ce qui est devant Hajja (elle est aveugle) et tu le lui dis toi-même. Pour « regarde », « c'est quoi », « qu'est-ce qu'il y a sur la table », « lis-moi ça », « chouf », « guide-moi ».",
                 new String[][]{{"quoi", "STRING", "Ce qu'elle veut savoir, avec ses mots : « ce qu'il y a sur la table »"},
+                               {"cherche", "STRING", "L'objet que Hajja cherche, si elle cherche quelque chose (« mes clés ») ; sinon vide. Rappelle l'outil dès qu'elle dit ce qu'elle cherche."},
                                {"guider", "BOOLEAN", "true seulement si elle marche et veut être guidée en continu"}}, new String[]{"quoi"}));
         f.put(outil("arreter_regarder", "Ferme la caméra quand elle n'en a plus besoin, ou dit stop.", new String[0][], new String[0]));
         f.put(outil("reprendre_son", "Remet la télé, la radio ou le Coran qui était en pause pendant la conversation.", new String[0][], new String[0]));
@@ -404,7 +405,12 @@ class Conversation {
     static final String REGLES_YEUX = "Réponds à SA question d'abord, en une ou deux phrases courtes, avec ta voix et ta façon de parler habituelles. "
             + "S'il y a un danger (objet par terre, marche, coin, eau, feu, couteau, verre), dis-le en premier. Donne la place : devant toi, à gauche, à droite, près ou loin. "
             + "Dis seulement ce que tu vois vraiment ; si c'est flou, sombre ou mal cadré, dis comment bouger le téléphone (plus haut, plus loin, à gauche). "
-            + "N'invente rien ; si tu n'es pas sûre, dis-le. Pour un médicament : lis le nom si tu le vois, mais dis de faire vérifier par quelqu'un, jamais de dose.";
+            + "N'invente rien ; si tu n'es pas sûre, dis-le. Pour un médicament : lis le nom si tu le vois, mais dis de faire vérifier par quelqu'un, jamais de dose. "
+            + "PERSONNES : si tu vois quelqu'un, dis-le (une dame, un homme, un enfant), où il est et comment il est habillé. Ne dis JAMAIS que c'est telle personne d'après son visage : "
+            + "tu peux te tromper. Demande gentiment à la personne de dire son prénom. Si on te dit qui c'est, tu peux l'appeler par ce prénom.";
+    private volatile String cherche = "";
+    private volatile long actifYeux = 0, bougeDepuis = 0;
+    private int nouveautes = 0;
     private volatile Yeux yeux;
     private volatile boolean guider = false;
     private int imagesEnvoyees = 0;
@@ -413,8 +419,12 @@ class Conversation {
 
     boolean regarde() { return actif && yeux != null; }
 
-    void ouvrirYeux(String quoi, boolean g) {
+    void ouvrirYeux(String quoi, String objet, boolean g) {
         guider = g;
+        cherche = objet == null ? "" : objet.trim();
+        nouveautes = 0;
+        bougeDepuis = 0;
+        actifYeux = SystemClock.uptimeMillis();
         yeuxDepuis = SystemClock.uptimeMillis();
         final long demande = yeuxDepuis;
         grilleDite = null;
@@ -437,7 +447,9 @@ class Conversation {
                 if ((imagesEnvoyees >= 2 && resteAParler() == 0 && now - dernierSon > 500) || (imagesEnvoyees >= 1 && now - demande > 6000)) {
                     derniereQuestion = now;
                     grilleDite = grilleAvant;
-                    envoyerTexte("[YEUX] Regarde l'image de la caméra maintenant. Hajja veut savoir : « " + q + " ». " + REGLES_YEUX);
+                    envoyerTexte("[YEUX] Regarde l'image de la caméra maintenant. Hajja veut savoir : « " + q + " ». " + REGLES_YEUX
+                            + (cherche.isEmpty() ? guider ? "" : " Finis par : « Tu cherches quelque chose, Hajja ? Tu peux bouger le téléphone, je continue de regarder. »"
+                                    : " Elle cherche : « " + cherche + " ». Si tu le vois, dis où, précisément. Sinon, dis-lui de bouger doucement le téléphone."));
                 } else if (now - demande < 12000) main.postDelayed(this, 250);
                 else { fermerYeux(); envoyerTexte("[YEUX] La caméra n'envoie pas d'image. Dis-le simplement. Ne décris rien."); }
             }
@@ -452,7 +464,7 @@ class Conversation {
                     .put("mimeType", "image/jpeg").put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP)))).toString());
             imagesEnvoyees++;
         } catch (Exception ignored) { }
-        int bouge = grilleAvant == null ? 0 : Yeux.ecart(g, grilleAvant);
+        int bouge = grilleAvant == null ? 0 : guider ? Yeux.ecart(g, grilleAvant) : Yeux.change(g, grilleAvant);
         grilleAvant = g;
         if (guider) {                              // elle marche : on dit seulement ce qui est nouveau
             derniereVoix = now;
@@ -463,7 +475,25 @@ class Conversation {
                 grilleDite = g;
                 main.post(() -> { if (regarde()) envoyerTexte("[YEUX] L'image a changé. Dis en UNE phrase courte seulement ce qui est nouveau, danger en premier. Si rien n'est important, ne dis rien."); });
             }
-        } else if (now - Math.max(yeuxDepuis, Math.max(derniereVoixReelle, dernierSon)) > 60_000L) finYeux();   // 1 minute sans question : la caméra se ferme
+        } else continu(g, bouge, now);
+    }
+
+    /** Sofia regarde sans arrêt : quand Hajja bouge le téléphone, elle dit ce qu'il y a de nouveau. */
+    private void continu(int[] g, int bougeBrut, long now) {
+        derniereVoix = now;                            // elle est occupée à regarder : pas de « je me repose »
+        if (bougeBrut >= Yeux.BOUGE) { if (bougeDepuis == 0) bougeDepuis = now; actifYeux = now; } else bougeDepuis = 0;
+        if (now - Math.max(actifYeux, Math.max(derniereVoixReelle, derniereQuestion)) > 2 * 60_000L || now - yeuxDepuis > 12 * 60_000L) { finYeux(); return; }   // 2 minutes sans rien
+        if (grilleDite == null || resteAParler() > 0) return;                     // première réponse pas encore donnée, ou elle parle
+        if (now - dernierSon < 800 || now - derniereVoixReelle < 2500 || now - derniereQuestion < 3500) return;
+        if (!Yeux.nouveau(Yeux.change(g, grilleDite), bougeBrut, bougeDepuis == 0 ? 0 : now - bougeDepuis)) return;
+        derniereQuestion = now;
+        grilleDite = g;
+        final boolean demander = cherche.isEmpty() && ++nouveautes % 3 == 0;       // pas à chaque fois : ce serait fatigant
+        final String o = cherche;
+        main.post(() -> { if (regarde()) envoyerTexte("[YEUX] Hajja a bougé le téléphone. Regarde la nouvelle image et dis en UNE phrase courte seulement ce qui est NOUVEAU, avec la place ; danger en premier. "
+                + "Ne répète pas ce que tu as déjà dit. Si c'est flou, dis juste de bouger plus doucement. "
+                + (o.isEmpty() ? "" : "Elle cherche : « " + o + " ». Si tu le vois, commence par « C'est bon, je le vois » et guide sa main ; sinon dis en trois mots que ce n'est pas là. N'invente pas. ")
+                + (demander ? "Puis demande : « Tu cherches quelque chose, Hajja ? »" : "")); });
     }
 
     private void finYeux() {

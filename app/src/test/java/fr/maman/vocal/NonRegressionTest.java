@@ -95,6 +95,18 @@ public class NonRegressionTest {
         assertTrue(SofiaDit.bonne(SofiaDit.ENCORE, "Encore un petit peu, Hajja, ça arrive.", 2.5));
     }
 
+    @Test public void yeuxEnContinu() {
+        int[] a = new int[64], lumiere = new int[64], autre = new int[64];
+        for (int i = 0; i < 64; i++) { a[i] = 40 + (i % 8) * 20; lumiere[i] = a[i] + 30; autre[i] = 40 + ((i + 4) % 8) * 20; }
+        assertEquals("même endroit", 0, Yeux.change(a, a));
+        assertTrue("la lumière seule ne compte pas", Yeux.change(a, lumiere) < Yeux.NOUVEAU);
+        assertTrue("la caméra a tourné", Yeux.change(a, autre) >= Yeux.NOUVEAU);
+        assertTrue("posée ailleurs", Yeux.nouveau(20, 1, 0));
+        assertFalse("en plein mouvement : flou", Yeux.nouveau(20, 20, 1000));
+        assertTrue("bouge longtemps : elle parle quand même", Yeux.nouveau(20, 20, 3500));
+        assertFalse("rien de nouveau", Yeux.nouveau(3, 1, 0));
+    }
+
     @Test public void dzTv() {
         java.util.List<CatalogueTV.Entree> l = new java.util.ArrayList<>(cat);
         DzTv.completer(l);
