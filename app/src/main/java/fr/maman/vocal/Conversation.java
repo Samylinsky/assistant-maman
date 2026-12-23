@@ -1,10 +1,8 @@
 package fr.maman.vocal;
 
 import android.content.Context;
-import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioRecord;
-import android.media.AudioTrack;
 import android.media.MediaRecorder;
 import android.os.Handler;
 import android.os.Looper;
@@ -126,7 +124,7 @@ class Conversation {
 
     private AudioRecord micro;
     private Thread filMicro;
-    private AudioTrack hp;
+    private volatile VoixSortie hp;
     private int hpTaux = 24000;
     private volatile long parleJusqua = 0;
 
@@ -150,6 +148,7 @@ class Conversation {
     long resteAParler() { return Math.max(0, parleJusqua - SystemClock.uptimeMillis()); }
 
     boolean actif() { return actif; }
+    boolean prete() { return actif && pret; }
 
     void demarrer() {
         actif = true;
@@ -343,11 +342,10 @@ class Conversation {
             }
             if (m.has("goAway")) { etat("Google va couper bientôt"); return; }
             JSONObject tc = m.optJSONObject("toolCall");
-            if (tc != null) { Avatar.finir(); appelsOutils(tc.optJSONArray("functionCalls")); return; }
+            if (tc != null) { appelsOutils(tc.optJSONArray("functionCalls")); return; }
             JSONObject sc = m.optJSONObject("serverContent");
             if (sc == null) return;
             if (sc.optBoolean("interrupted", false)) viderHp();
-            if (sc.optBoolean("turnComplete", false) || sc.optBoolean("generationComplete", false)) Avatar.finir();
             boolean tourFini = sc.optBoolean("turnComplete", false);
             JSONObject tr = sc.optJSONObject("outputTranscription");
             if (tr != null && tr.optString("text", "").length() > 0) { final String t = tr.optString("text"); main.post(() -> ec.parole(t)); }
@@ -628,29 +626,19 @@ class Conversation {
     static int reglerVoix(Context c, int pourcent, Conversation conv) {
         int p = Math.max(20, Math.min(100, pourcent));
         c.getSharedPreferences("conversation", Context.MODE_PRIVATE).edit().putInt("volume_voix", p).apply();
-        Avatar.volume(gain(c));
-        AudioTrack h = conv == null ? null : conv.hp;
-        try { if (h != null) h.setVolume(gain(c)); } catch (Exception ignored) { }
+        VoixSortie h = conv == null ? null : conv.hp;
+        if (h != null) h.volume(gain(c));
         return p;
     }
 
     private void demarrerSon() {
         if (!actif) return;
         modeAppel(true);
-        try {
-            int min = AudioTrack.getMinBufferSize(hpTaux, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
-            hp = new AudioTrack.Builder()
-                    .setAudioAttributes(new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                    .setAudioFormat(new AudioFormat.Builder()
-                            .setSampleRate(hpTaux).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                    .setBufferSizeInBytes(Math.max(min, hpTaux * 2))
-                    .setTransferMode(AudioTrack.MODE_STREAM).build();
-            if (BuildConfig.ESSAI) { hp.setVolume(gain(ctx)); Avatar.volume(gain(ctx)); }
-            hp.play();
-        } catch (Exception e) { etat("haut-parleur " + e.getMessage()); }
+        synchronized (this) {                        // sa voix est peut-être déjà arrivée : un seul haut-parleur
+            if (!actif) return;
+            try { if (hp == null) hp = new VoixSortie(hpTaux, BuildConfig.ESSAI ? gain(ctx) : 1f); }
+            catch (Exception e) { etat("haut-parleur " + e.getMessage()); }
+        }
 
         try {
             int taux = 16000;
@@ -666,6 +654,7 @@ class Conversation {
         catch (Exception e) { etat("micro " + e.getMessage()); return; }
 
         filMicro = new Thread(() -> {
+            try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) { }      // entendre Hajja passe avant tout le reste
             byte[] buf = new byte[3200];              // 100 ms
             byte[] silence = new byte[3200];
             while (actif && micro != null) {
@@ -685,48 +674,25 @@ class Conversation {
 
     private synchronized void jouer(byte[] pcm, int taux) {
         if (!actif || pcm.length == 0) return;
-        if (Avatar.pret()) {                     // appli de test : Sofia dit la phrase et bouge les lèvres
-            long ms = pcm.length * 1000L / (2L * taux);
-            long now = SystemClock.uptimeMillis();
-            dernierSon = now;
-            parleJusqua = Math.max(parleJusqua, now) + ms + (parleJusqua < now ? 1000 : 0);
-            Avatar.pousser(pcm, taux);
-            return;
-        }
-        if (hp == null || taux != hpTaux) {
-            hpTaux = taux;
-            try { if (hp != null) hp.release(); } catch (Exception ignored) { }
-            hp = null;
-            main.post(this::demarrerHpSeul);
-            return;
-        }
         // durée de ce morceau, ajoutée à ce qui reste à jouer (+ 0,6 s de marge)
         long ms = pcm.length * 1000L / (2L * taux);
         long now = SystemClock.uptimeMillis();
         dernierSon = now;
         parleJusqua = Math.max(parleJusqua, now) + ms + (parleJusqua < now ? 600 : 0);
-        try { hp.write(pcm, 0, pcm.length); } catch (Exception ignored) { }
-    }
-
-    private void demarrerHpSeul() {
         try {
-            hp = new AudioTrack.Builder()
-                    .setAudioAttributes(new AudioAttributes.Builder()
-                            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                            .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build())
-                    .setAudioFormat(new AudioFormat.Builder()
-                            .setSampleRate(hpTaux).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                    .setBufferSizeInBytes(hpTaux * 2)
-                    .setTransferMode(AudioTrack.MODE_STREAM).build();
-            if (BuildConfig.ESSAI) hp.setVolume(gain(ctx));
-            hp.play();
-        } catch (Exception ignored) { }
+            if (hp == null || hp.taux != taux) {
+                if (hp != null) hp.fermer();
+                hp = null;
+                hpTaux = taux;
+                hp = new VoixSortie(taux, BuildConfig.ESSAI ? gain(ctx) : 1f);
+            }
+            hp.ecrire(pcm);                      // une file : ni Google ni l'écran n'attendent la fin de la phrase
+        } catch (Exception e) { etat("haut-parleur " + e.getMessage()); }
     }
 
     private synchronized void viderHp() {
-        Avatar.couper();
-        try { if (hp != null) { hp.pause(); hp.flush(); hp.play(); } } catch (Exception ignored) { }
+        VoixSortie h = hp;
+        if (h != null) h.vider();
         parleJusqua = 0;
     }
 
@@ -740,10 +706,8 @@ class Conversation {
         arrete = true;
         try { if (micro != null) { micro.stop(); micro.release(); } } catch (Exception ignored) { }
         micro = null;
-        try { if (hp != null) { hp.stop(); hp.release(); } } catch (Exception ignored) { }
-        hp = null;
+        synchronized (this) { if (hp != null) hp.fermer(); hp = null; }
         modeAppel(false);
-        Avatar.couper();
         try { if (ws != null) ws.close(1000, null); } catch (Exception ignored) { }
         ws = null;
         main.removeCallbacksAndMessages(null);

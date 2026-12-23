@@ -146,26 +146,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     };
 
-    private android.view.TextureView sofiaVue = null;
-
-    /** Filme une seule fois Sofia au repos (pour TikTok), quand l'écran est calme. */
-    private final Runnable filmerSofia = new Runnable() {
-        @Override public void run() {
-            if (sofiaVue == null || !visible || Attente.pret(MainActivity.this)) return;
-            Attente.filmer(sofiaVue, () -> visible && Avatar.pret() && conv == null && !RappelService.actif());
-            ui.postDelayed(this, 4000);
-        }
-    };
-
-    /** Sofia figée : elle se relance toute seule. */
-    private final Runnable surveilleSofia = new Runnable() {
-        @Override public void run() {
-            if (!visible) return;
-            Avatar.surveiller(sofiaVue);
-            ui.postDelayed(this, 4000);
-        }
-    };
-
     /** Boutons volume : pendant qu'on parle avec Sofia (ou devant son écran), ils règlent SA voix. false = comportement normal. */
     static boolean volumeSofia(boolean plus) {
         MainActivity m = ecran;
@@ -241,21 +221,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         cadreRacine = cadre;
         video = new VisageVideo(this);
         cadre.addView(video);
-        int photoSofia = BuildConfig.ESSAI ? getResources().getIdentifier("sofia", "drawable", getPackageName()) : 0;
-        if (photoSofia != 0) {                       // appli de test : une seule dame (l'ancienne vidéo est cachée)
+        logo = BuildConfig.ESSAI ? Avatar.creer(this, false) : null;
+        if (logo != null) {                          // appli de test : le logo vivant, l'ancienne vidéo est cachée
             video.setVisibility(android.view.View.GONE);
-            android.widget.ImageView im = new android.widget.ImageView(this);
-            im.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            im.setImageResource(photoSofia);
-            cadre.addView(im);
-        }
-        if (BuildConfig.ESSAI) {                     // appli de test : Sofia, le visage qui parle (Duix)
-            android.view.View sofia = Avatar.creer(this, t -> {
-                if (Avatar.pret()) face.setEntendu(t); else face.messageFils(t);      // téléchargement ou erreur : le fils doit le voir
-                if (Avatar.pret()) video.setVisibility(android.view.View.GONE);
-            });
-            if (sofia != null) cadre.addView(sofia);
-            if (sofia instanceof android.view.TextureView) sofiaVue = (android.view.TextureView) sofia;
+            cadre.addView(logo);
         }
         face.setSansVisage(true);
         if (BuildConfig.ESSAI) face.setTextes(textesAffiches());
@@ -274,7 +243,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             int a = e.getActionMasked();
             float seuil = getResources().getDisplayMetrics().density * 70;   // ~ 1,5 à 2 cm
             if (a == android.view.MotionEvent.ACTION_DOWN) {
-                doigtY = e.getY(); doigtX = e.getX(); glisseFait = false; coranLongFait = false;
+                doigtY = e.getY(); doigtX = e.getX(); doigtA = e.getDownTime(); glisseFait = false; coranLongFait = false;
                 if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
                 return true;
             }
@@ -474,7 +443,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onResume() {
         super.onResume();
-        if (BuildConfig.ESSAI) Avatar.preparer();        // le visage attendait peut-être le Wi-Fi
         if (BuildConfig.ESSAI && reprendreApres && conv == null && !RappelService.actif() && SystemClock.uptimeMillis() - actionA < 30 * 60_000L
                 && SystemClock.uptimeMillis() - actionA > 3000 && !cleIA().isEmpty()) {
             reprendreApres = false;
@@ -482,10 +450,6 @@ public class MainActivity extends Activity implements SensorEventListener {
                     "Hajja revient dans l'application après l'action. " + Conversation.APRES_ARRET); }, 1200);
         }
         visible = true;
-        ui.removeCallbacks(filmerSofia);
-        ui.postDelayed(filmerSofia, 3000);
-        ui.removeCallbacks(surveilleSofia);
-        if (BuildConfig.ESSAI) ui.postDelayed(surveilleSofia, 4000);
         micropNeuf();
         libererGemini();
         AppuiWhatsApp sv = AppuiWhatsApp.instance;
@@ -1191,6 +1155,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                 + "en français avec un mot algérien : « Hajja, " + quoi + " ». Demande-lui si elle a bien entendu, puis écoute-la.");
     }
     boolean discute() { return conv != null && conv.actif(); }
+    /** La discussion est ouverte et elle peut entendre : le logo le montre. */
+    boolean entend() { Conversation c = conv; return c != null && c.prete(); }
     boolean sofiaAParleDepuis(long t) { return conv != null && conv.dernierSon > t; }
     boolean hajjaAParleDepuis(long t) { return conv != null && conv.hajjaAParleDepuis(t); }
 
@@ -1267,7 +1233,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void adminSofia() {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
                 .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
-                        textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos"}, (d, i0) -> {
+                        textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos",
+                        "Logo : " + (Avatar.fixe(this) ? "sans mouvement" : "animé") + " (changer)"}, (d, i0) -> {
+                    if (i0 == 11) { Avatar.changer(this, logo); adminSofia(); return; }
                     if (i0 == 4) { adminCorrections(); return; }
                     if (i0 == 8) { Chaines.setDzActivee(this, !Chaines.dzActivee(this)); dzBloqueJusqua = 0; majDz(); adminSofia(); return; }
                     final int i = (i0 > 8 ? i0 - 2 : i0 > 4 ? i0 - 1 : i0) - 2;
@@ -1292,13 +1260,14 @@ public class MainActivity extends Activity implements SensorEventListener {
                 }).setNegativeButton("Fermer", null).show();
     }
 
+    private android.view.View logo;                    // appli de test : le logo vivant
+
     private boolean textesAffiches() { return getSharedPreferences("ecran", MODE_PRIVATE).getBoolean("textes", false); }
 
-    /** Version, contacts, et la mention demandée par la licence de Duix. */
+    /** Version, contacts et mesures du logo. */
     private void adminAPropos() {
         new android.app.AlertDialog.Builder(this).setTitle("À propos")
-                .setMessage("Assistant Maman, créé par Kamal.\n\nVisage de Sofia : Powered by Duix.com\n"
-                        + "duix.com is licensed under the duix.com Community License, Copyright © duix.com Platforms, Inc. All Rights Reserved.\n\n"
+                .setMessage("Assistant Maman, créé par Kamal.\n\n"
                         + infoTechnique + "\n\n" + Avatar.diagnostic() + "\nVoix de Sofia : " + Conversation.volumeVoix(this) + " %")
                 .setPositiveButton("Fermer", null).show();
     }
@@ -1523,7 +1492,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void toucher() {
         AppuiWhatsApp tel = AppuiWhatsApp.instance;
         if (BuildConfig.ESSAI && tel != null) {                      // appli de test : un appel passe avant tout, même si Sofia parle
-            if (tel.vientDeRepondre()) return;                       // deux touchers de suite : on ne raccroche pas
+            if (tel.vientDeRepondre(doigtA)) return;                 // deux touchers de suite : on ne raccroche pas
             if (tel.sonne()) { couperPourAppel(); tel.decrocher(); return; }
             if (tel.etatAppel() == AppelVue.APPEL) { tel.raccrocher(); return; }
         }
@@ -1583,7 +1552,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     // ================================================================ APPLI DE TEST : conversation avec Gemini
-    private Conversation conv;
+    private volatile Conversation conv;                // lue aussi par le logo animé, dans son fil à lui
     private long silenceJusqua = 0;
     private final java.util.ArrayDeque<String> memoire = new java.util.ArrayDeque<>();   // dernières phrases échangées
     private boolean reprendreApres = false;     // une action a fait sortir de l'appli : on reprendra en revenant
@@ -2675,7 +2644,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             i.setPackage("com.whatsapp");
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try {
-                startActivity(i);
+                startActivity(unique(i));
             } catch (ActivityNotFoundException e) {
                 dire("WhatsApp n'a pas pu lancer l'appel.", null);
             }
@@ -2688,7 +2657,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         i.setDataAndType(ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, id), WA_VIDEO);
         i.setPackage("com.whatsapp");
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try { startActivity(i); } catch (Exception e) { dire("WhatsApp n'a pas pu lancer l'appel.", null); }
+        try { startActivity(unique(i)); } catch (Exception e) { dire("WhatsApp n'a pas pu lancer l'appel.", null); }
+    }
+
+    /** Appeler Samia, puis Hocine, puis encore Samia : pour une demande déjà faite, Android remontre seulement WhatsApp comme il était,
+     *  donc la discussion de Hocine, et on appuierait sur SON bouton d'appel. Chaque demande est donc rendue unique. */
+    private static Intent unique(Intent i) {
+        if (android.os.Build.VERSION.SDK_INT >= 29) i.setIdentifier("maman-" + SystemClock.elapsedRealtimeNanos());
+        return i;
     }
 
     private void appelParDiscussion(String num, String nom, boolean enVideo) {
@@ -2698,7 +2674,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         AppuiWhatsApp.demander(enVideo);
         try {
-            startActivity(i);
+            startActivity(unique(i));
         } catch (Exception e) {
             dire("WhatsApp ne s'ouvre pas.", null);
         }
@@ -2715,6 +2691,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private float doigtY, doigtX;
+    private long doigtA;                               // quand le doigt s'est posé
     private boolean glisseFait = false;
     /** Vrai si la dernière phrase était une commande du Coran (reprends, suivante, Coran…). */
     private boolean commandeCoran = false;
@@ -3051,7 +3028,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 26 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 30 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

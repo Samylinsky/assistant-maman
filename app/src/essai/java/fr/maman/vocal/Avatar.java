@@ -1,190 +1,143 @@
 package fr.maman.vocal;
 
-import android.app.Activity;
 import android.content.Context;
-import android.net.ConnectivityManager;
-import android.opengl.GLSurfaceView;
-import android.os.Handler;
-import android.os.Looper;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.os.SystemClock;
 import android.view.View;
+import android.widget.FrameLayout;
 
 import java.io.File;
+import java.io.InputStream;
 
-import ai.guiji.duix.sdk.client.Constant;
-import ai.guiji.duix.sdk.client.DUIX;
-import ai.guiji.duix.sdk.client.VirtualModelUtil;
-import ai.guiji.duix.sdk.client.render.DUIXRenderer;
-import ai.guiji.duix.sdk.client.render.DUIXTextureView;
-
-/**
- * Appli de test : Sofia, visage réaliste Duix qui tourne dans le téléphone.
- * La voix de Gemini (24 kHz) est convertie en 16 kHz et envoyée à Duix, qui la joue et bouge les lèvres en même temps.
- */
+/** Appli de test : le logo Nour vivant, à la place du visage. Il suit la vraie voix de l'assistante (Niveau). */
 final class Avatar {
-    interface Etat { void texte(String t); }
+    private Avatar() { }
 
-    static final String BASE = "https://github.com/duixcom/Duix-Mobile/releases/download/v1.0.0/gj_dh_res.zip";
-    static final String SOFIA = "https://github.com/duixcom/Duix-Mobile/releases/download/v2.0.1/Sofia.zip";
+    static final int VIVANT = 0, FIXE = 1;              // pour les essais : 2 = même sans carte graphique, 100 et plus = finesse imposée
+    private static final int PLANTAGES_MAX = 2;
 
-    private static final Handler main = new Handler(Looper.getMainLooper());
-    private static DUIX duix;
-    private static volatile DUIXRenderer rendu;       // toujours celui de l'écran ouvert maintenant
-    private static volatile long images = 0;
-    private static long vues = -1;
-    private static int mauvais = 0, relances = 0;
-    private static float volume = 1f;
-    private static String derniereErreur = "aucune";
-    private static volatile boolean pret = false;
-    private static boolean enCours = false, telechargement = false;
-    private static long octets = 0;
-    private static Etat etat;
-    private static Context app;
+    private static int mode(Context c) { return c.getSharedPreferences("logo", Context.MODE_PRIVATE).getInt("mode", VIVANT); }
+    /** Sans mouvement : choisi dans le menu, ou parce que le préparer a déjà fait planter l'appli. */
+    static boolean fixe(Context c) { return mode(c) == FIXE || LogoVue.departs(c) >= PLANTAGES_MAX; }
 
-    static View creer(Activity a, Etat e) {
-        etat = e;
-        app = a.getApplicationContext();
-        DUIXTextureView vue = new DUIXTextureView(a);
-        vue.setEGLContextClientVersion(2);
-        vue.setEGLConfigChooser(8, 8, 8, 8, 16, 0);
-        vue.setOpaque(false);
-        rendu = new DUIXRenderer(a, vue);
-        vue.setRenderer(rendu);
-        vue.setRenderMode(GLSurfaceView.RENDERMODE_WHEN_DIRTY);
-        preparer();
-        return vue;
+    /** Menu du fils : le logo bouge, ou reste sans mouvement. */
+    static void changer(Context c, View logo) {
+        boolean rallume = fixe(c);
+        c.getSharedPreferences("logo", Context.MODE_PRIVATE).edit().putInt("mode", rallume ? VIVANT : FIXE).putInt("departs", 0).apply();
+        if (rallume) LogoVue.rythme.recommencer();
+        if (logo instanceof Cadre) ((Cadre) logo).appliquer();
     }
 
-    static boolean pret() { return pret; }
+    /** Le logo en plein écran. calme : par-dessus une vidéo ou un appel, il travaille moins. */
+    static View creer(Context c, boolean calme) { menage(c.getApplicationContext()); return new Cadre(c, calme); }
 
-    private static void dire(String t) { main.post(() -> { if (etat != null) etat.texte(t); }); }
+    static Bitmap dessin(Context c, String fichier) {
+        BitmapFactory.Options o = new BitmapFactory.Options();
+        o.inScaled = false;
+        o.inPremultiplied = false;
+        try (InputStream i = c.getAssets().open("logo/" + fichier)) { return BitmapFactory.decodeStream(i, null, o); }
+        catch (Exception e) { return null; }
+    }
 
-    /** Télécharge le visage une seule fois (environ 170 Mo), en Wi-Fi seulement. */
-    static void preparer() {
-        if (pret || telechargement || app == null) return;
-        boolean base = VirtualModelUtil.checkBaseConfig(app), modele = VirtualModelUtil.checkModel(app, SOFIA);
-        if (base && modele) { demarrer(); return; }
-        ConnectivityManager cm = (ConnectivityManager) app.getSystemService(Context.CONNECTIVITY_SERVICE);
-        if (cm == null || cm.getActiveNetwork() == null) { dire("Visage de Sofia : pas d'internet, il se téléchargera plus tard."); return; }   // Wi-Fi, 4G ou 5G
-        telechargement = true;
-        VirtualModelUtil.ModelDownloadCallback cb = new VirtualModelUtil.ModelDownloadCallback() {
-            long dernier = 0;
-            @Override public void onDownloadProgress(String url, long cur, long total) {
-                long now = System.currentTimeMillis();
-                if (now - dernier < 1500 || total <= 0) return;
-                dernier = now;
-                dire("Téléchargement du visage de Sofia : " + (url.contains("Sofia") ? "2/2 " : "1/2 ") + (cur * 100 / total) + " %");
+    static String diagnostic() { return "Logo : " + LogoVue.mesure; }
+
+    /** Le logo sans mouvement est devant au début : pas d'écran noir, et il reste là si l'animation ne peut pas marcher. */
+    private static final class Cadre extends FrameLayout implements LogoVue.Suite {
+        private final boolean calme;
+        private final Fixe fixe;
+        private LogoVue vivant;
+
+        Cadre(Context c, boolean calme) {
+            super(c);
+            this.calme = calme;
+            setBackgroundColor(Color.BLACK);
+            fixe = new Fixe(c);
+            addView(fixe);
+            appliquer();
+        }
+
+        void appliquer() {
+            int m = mode(getContext());
+            boolean plante = vivant == null && LogoVue.departs(getContext()) >= PLANTAGES_MAX;
+            boolean veut = m != FIXE && !plante && (m >= 100 || LogoVue.rythme.reessayer(SystemClock.elapsedRealtime()));
+            if (veut && vivant == null) {
+                vivant = new LogoVue(getContext(), calme, m, () -> MainActivity.ecran != null && MainActivity.ecran.entend(), this);
+                addView(vivant, 0);                    // derrière le logo fixe, jusqu'à ce qu'il soit prêt
+            } else if (!veut) {
+                if (m == FIXE) LogoVue.mesure = "sans mouvement (choisi dans le menu)";
+                else if (plante) LogoVue.mesure = "sans mouvement (l'appli s'est arrêtée deux fois en le préparant)";
+                fixe();
             }
-            @Override public void onUnzipProgress(String url, long cur, long total) { }
-            @Override public void onDownloadComplete(String url, File dir) {
-                if (!VirtualModelUtil.checkModel(app, SOFIA)) { VirtualModelUtil.modelDownload(app, SOFIA, this); return; }
-                telechargement = false;
-                demarrer();
-            }
-            @Override public void onDownloadFail(String url, int code, String msg) {
-                telechargement = false;
-                dire("Le visage de Sofia n'a pas pu se télécharger (" + code + "). Il réessaiera plus tard.");
-            }
-        };
-        if (!base) VirtualModelUtil.baseConfigDownload(app, BASE, cb);
-        else VirtualModelUtil.modelDownload(app, SOFIA, cb);
-    }
-
-    private static void demarrer() {
-        main.post(() -> {
-            if (duix != null) return;
-            // L'écran peut être fermé puis rouvert : les images vont toujours vers l'écran actuel
-            duix = new DUIX(app, SOFIA, f -> {
-                images++;
-                DUIXRenderer r = rendu;
-                if (r != null) r.onVideoFrame(f);
-            }, (ev, msg, info) -> {
-                if (Constant.CALLBACK_EVENT_INIT_READY.equals(ev)) { pret = true; dire("Sofia est prête."); }
-                else if (Constant.CALLBACK_EVENT_INIT_ERROR.equals(ev)) { pret = false; derniereErreur = msg; dire("Visage de Sofia : erreur (" + msg + ")"); }
-            });
-            duix.setVolume(volume);
-            duix.init();
-        });
-    }
-
-    static void volume(float v) { volume = v; if (duix != null) duix.setVolume(v); }
-
-    static String diagnostic() {
-        return "Visage : " + (pret ? "prêt" : "pas prêt") + " · images " + images + " · relances " + relances + " · erreur : " + derniereErreur;
-    }
-
-    /** Toutes les 4 secondes, écran ouvert : si Sofia est figée 8 secondes, on la relance toute seule (4 fois au maximum). */
-    static void surveiller(android.view.TextureView v) {
-        if (!pret || duix == null || v == null) { vues = -1; mauvais = 0; return; }
-        boolean avance = images != vues;
-        vues = images;
-        boolean vide = false;
-        if (avance && v.isAvailable() && v.getWidth() > 0) {
-            try {
-                android.graphics.Bitmap b = v.getBitmap(8, 8);
-                if (b != null) { vide = (b.getPixel(4, 4) >>> 24) < 200; b.recycle(); }
-            } catch (Throwable ignored) { }
         }
-        if (avance && !vide) { mauvais = 0; return; }
-        if (++mauvais < 2 || relances >= 4) return;
-        mauvais = 0;
-        relances++;
-        if (avance) {                                  // les images arrivent mais rien ne se dessine : on refait la surface
-            android.view.ViewGroup p = (android.view.ViewGroup) v.getParent();
-            if (p == null) return;
-            int i = p.indexOfChild(v);
-            p.removeView(v);
-            p.addView(v, i);
-            return;
+
+        @Override public void vivant() {
+            if (vivant != null) fixe.animate().alpha(0f).setDuration(350).withEndAction(() -> { if (vivant != null) fixe.montrer(false); }).start();
         }
-        synchronized (Avatar.class) {                  // plus d'images : on relance le visage
-            pret = false;
-            enCours = false;
-            DUIX d = duix;
-            duix = null;
-            d.release();
+        @Override public void fixe() {
+            fixe.animate().cancel();
+            fixe.setAlpha(1f);
+            fixe.montrer(true);
+            LogoVue v = vivant;
+            vivant = null;
+            if (v != null) removeView(v);
         }
-        main.postDelayed(Avatar::demarrer, 1500);
-    }
 
-    /** Un morceau de voix de Gemini : Sofia le dit en bougeant les lèvres. */
-    static synchronized void pousser(byte[] pcm, int taux) {
-        if (!pret || duix == null || pcm.length < 2) return;
-        byte[] p = taux == 16000 ? pcm : en16k(pcm, taux);
-        if (!enCours) { duix.startPush(); enCours = true; octets = 0; }
-        duix.pushPcm(p);
-        octets += p.length;
-    }
-
-    /** Fin d'une phrase de Gemini (Duix veut au moins 1 seconde par morceau : on complète avec du silence). */
-    static synchronized void finir() {
-        if (!enCours || duix == null) return;
-        if (octets < 32000) duix.pushPcm(new byte[(int) (32000 - octets) & ~1]);
-        duix.stopPush();
-        enCours = false;
-    }
-
-    /** Hajja coupe la parole : Sofia se tait tout de suite. */
-    static synchronized void couper() {
-        if (duix != null && pret) { if (enCours) duix.stopPush(); duix.stopAudio(); }
-        enCours = false;
-    }
-
-    /** 24 kHz → 16 kHz (interpolation linéaire, mono 16 bits). */
-    static byte[] en16k(byte[] in, int taux) {
-        int n = in.length / 2;
-        int m = (int) ((long) n * 16000 / taux);
-        byte[] out = new byte[m * 2];
-        double pas = taux / 16000.0;
-        for (int i = 0; i < m; i++) {
-            double x = i * pas;
-            int k = (int) x;
-            double f = x - k;
-            int a = (short) ((in[2 * k] & 0xff) | (in[2 * k + 1] << 8));
-            int b = k + 1 < n ? (short) ((in[2 * k + 2] & 0xff) | (in[2 * k + 3] << 8)) : a;
-            int v = (int) Math.round(a + (b - a) * f);
-            out[2 * i] = (byte) v;
-            out[2 * i + 1] = (byte) (v >> 8);
+        @Override protected void onWindowVisibilityChanged(int v) {
+            super.onWindowVisibilityChanged(v);
+            if (v == VISIBLE && vivant == null && fixe != null) post(this::appliquer);     // le téléphone était trop occupé : on réessaie plus tard
         }
-        return out;
+    }
+
+    /** Le dessin d'origine, à la même place et à la même taille que le logo vivant. */
+    private static final class Fixe extends View {
+        private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final RectF place = new RectF();
+        private Bitmap image;
+
+        Fixe(Context c) { super(c); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); montrer(true); }
+
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); if (getVisibility() == VISIBLE) montrer(true); }
+        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); image = null; }      // un ancien écran ne garde pas l'image en mémoire
+
+        void montrer(boolean oui) {
+            if (oui && image == null) image = dessin(getContext(), "fixe.jpg");
+            if (!oui) image = null;                    // 4 Mo rendus tant que le logo vivant est là
+            setVisibility(oui ? VISIBLE : GONE);
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            if (image == null) return;
+            float demi = 625 * Math.min(getWidth(), getHeight() * 0.8f) / 1290f, x = getWidth() / 2f, y = getHeight() * 0.46f;
+            place.set(x - demi, y - demi, x + demi, y + demi);
+            c.drawBitmap(image, null, place, p);
+        }
+    }
+
+    private static boolean range = false;
+
+    /** L'ancien visage (Duix) ne sert plus : ses fichiers téléchargés et son petit film rendent leur place. */
+    private static void menage(Context c) {
+        if (range) return;
+        range = true;
+        Thread t = new Thread(() -> {
+            File ext = c.getExternalFilesDir(null);
+            if (ext != null) effacer(new File(ext, "duix"));
+            effacer(new File(c.getFilesDir(), "sofia_attente_1"));
+            effacer(new File(c.getFilesDir(), "sofia_attente_2"));
+        }, "menage");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
+    private static void effacer(File f) {
+        File[] l = f.listFiles();
+        if (l != null) for (File x : l) effacer(x);
+        f.delete();
     }
 }
