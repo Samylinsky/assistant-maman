@@ -19,7 +19,7 @@ def s_logo():
     d = attendre(lambda: [x for x in mesures(m) if 'pas de carte graphique' in x], 40, .2); note('sans-carte', 'Pas de carte graphique : logo sans mouvement, tout de suite', 'OK' if d and time.time() - t < 12 else 'BUG', dict(secondes=round(time.time() - t, 1), journal=mesures(m)[-4:])); time.sleep(1); photo('1-repos')
     t = time.time(); c = discuter(); note('ouverture', 'Toucher : la discussion s’ouvre', 'OK' if c else 'BUG', dict(secondes=round(time.time() - t, 2)))
     n = len(c['textes']); G().dire('Bonjour Hajja', 9000); time.sleep(2.5); a0 = c['audio']; time.sleep(2); note('micro', 'Le micro continue pendant qu’elle parle', 'OK' if c['audio'] - a0 >= 17 else 'BUG', dict(morceaux_en_2_s=c['audio'] - a0))
-    t = time.time(); toucher(); d = attendre(lambda: any('Oui' in y and x > t for x, y in c['textes'][n:]), 6, .02); note('toucher', 'Toucher pendant qu’elle parle : elle se tait et écoute', 'OK' if d and time.time() - t < 1.5 else 'BUG', dict(secondes=round(time.time() - t, 2)))
+    t = time.time(); toucher(); mb = L().m(); d = L().attendre('SonsNour.*parle', 6, mb); note('toucher', 'Toucher pendant qu’elle parle : elle se tait et écoute', 'OK' if d and time.time() - t < 1.5 else 'BUG', dict(secondes=round(time.time() - t, 2)))
     for k in range(12): G().dire('phrase', 4000); time.sleep(.4); toucher(); time.sleep(.3)
     time.sleep(3); note('coupures', 'Douze coupures de parole de suite', 'OK' if G().vivant() else 'BUG', dict(vivant=bool(G().vivant())))
     fils = sh(f'ps -T -p {pid(T)} | grep -c voixSortie').strip(); note('un-seul-son', 'Un seul haut-parleur ouvert', 'OK' if fils == '1' else 'BUG', fils)
@@ -59,12 +59,14 @@ def s_personne():
         n, d = appel('Samia', 'muet'); note(f'{nom} : discussion muette', f'{nom} : WhatsApp affiche ses boutons tard et sans le signaler : l’appel part quand même', 'OK' if n == '33639980001' else 'BUG', dict(appele=n, secondes=d)); stop(pkg, False)
 
 def s_repete():
-    """Version 31 : toucher plusieurs fois sans parler, elle ne répète pas « Oui, Hajja ? »."""
-    prete(); c = discuter(); time.sleep(3); oui = lambda: sum('Oui' in y and 'une seule fois' in y for _, y in c['textes'])
-    a = oui()
+    """Version 33 : toucher = seulement un bip. Aucune phrase d'accueil."""
+    prete(); m = L().m(); c = discuter(); time.sleep(3); note('accueil', 'Toucher pour parler : aucune phrase, seulement le bip', 'OK' if not c['textes'] and sons(m) == ['parle'] else 'BUG', dict(textes=[y[:80] for _, y in c['textes']], sons=sons(m)))
+    m = L().m()
     for k in range(5): toucher(); time.sleep(2.2)
-    b = oui(); note('repete', 'Cinq touchers sans parler : « Oui, Hajja ? » une seule fois', 'OK' if b - a == 1 and c['fini'] is None else 'BUG', dict(fois=b - a, discussion=c['fini'] is None))
-    G().dire('Une longue phrase', 9000); time.sleep(2); a = oui(); toucher(); time.sleep(1.5); note('coupe', 'Toucher pendant une longue phrase : elle se tait et écoute', 'OK' if oui() - a == 1 else 'BUG', oui() - a); photo('barre')
+    note('repete', 'Cinq touchers : cinq bips, aucune phrase', 'OK' if not c['textes'] and sons(m) == ['parle'] * 5 and c['fini'] is None else 'BUG', dict(sons=sons(m), textes=len(c['textes'])))
+    m = L().m(); G().dire('Une longue phrase', 9000); time.sleep(2); toucher(); time.sleep(3); note('coupe', 'Toucher pendant une longue phrase : elle se tait, un seul bip', 'OK' if sons(m) == ['parle'] else 'BUG', sons(m))
+    m = L().m(); G().entendu('TikTok'); G().outil('ouvrir_application', nom='TikTok'); x = L().attendre('TIKTOK devant', 15, m); note('tiktok', 'Puis « TikTok » : TikTok s’ouvre', 'OK' if x else 'BUG', bool(x)); time.sleep(5)
+    m = L().m(); n = len(G().c); toucher(); c = G().attendre(n, 12); time.sleep(2.5); s_ = json.dumps(c['setup'], ensure_ascii=False) if c else ''; note('pause', 'Toucher sur TikTok : pause et bip, elle sait que TikTok est en pause', 'OK' if c and not c['textes'] and sons(m) == ['parle'] and 'TikTok en pause' in s_ else 'BUG', dict(textes=c and [y[:80] for _, y in c['textes']], sons=sons(m)))
 
 def sons(m): return [re.sub(r'^.*?SonsNour\s*:\s*', '', x[1])[:60] for x in L().depuis(m, 'SonsNour')]
 def double_bas():
@@ -85,3 +87,13 @@ def s_quitter():
     ouvrir(T); time.sleep(1); adb('emu', 'gsm', 'call', N1); attends_sonne(); time.sleep(2.5); toucher(); attendre(lambda: tel() == 'en appel', 9); time.sleep(4); double_bas(); time.sleep(3); note('appel', 'Pendant un appel, volume bas deux fois ne raccroche pas', 'OK' if tel() == 'en appel' else 'BUG', tel()); raccrocher(); time.sleep(4)
     neuf(T, cle=True, plus={'conversation': {'silence_s': 10}}); contacts(); ouvrir(T); time.sleep(6); m = L().m(); t = time.time(); c = discuter(); f = attendre(lambda: c['fini'], 90); x = [y[:70] for _, y in c['textes']]; time.sleep(2); note('silence', 'Silence : elle demande une fois, puis se ferme', 'OK' if f and sum('toujours là' in y for _, y in c['textes']) == 1 and sons(m)[-1:] == ['fin'] else 'BUG', dict(secondes=round(time.time() - t), textes=x, sons=sons(m)))
     c = reparler(); attendre(lambda: any('toujours là' in y for _, y in c['textes']), 30); time.sleep(3); G().entendu('oui je suis là'); time.sleep(8); note('silence-reponse', 'Elle répond « oui » : la discussion continue', 'OK' if c['fini'] is None else 'BUG', c['fini'] is None)
+
+def s_tv():
+    """Version 33 : elle finit sa phrase avant d'ouvrir la télé, la page PLAY TV est cachée, puis elle dit « c'est bon »."""
+    import suites2; prete(); rid = lambda: 'rideau' in sh('dumpsys window windows')
+    G().apres_ms = 9000; suites2.dz(attente=12000, play=2000); c = discuter(); time.sleep(3); m = L().m(); t = horloge(); G().outil('mettre_chaine', nom='Canal Algérie')
+    o = L().attendre('DZTV ouverte', 25, m); note('phrase', 'Phrase de 9 secondes : dite en entier avant d’ouvrir la télé', 'OK' if o and 9 <= o[0] - t <= 13 else 'BUG', dict(ouverte_apres_s=o and round(o[0] - t, 1)))
+    p = L().attendre('bouton PLAY TV affiche', 15, m); time.sleep(.2); r1 = rid(); photo('1-play-tv'); a = L().attendre('DZTV PLAY TV', 10, m); time.sleep(2); r2 = rid(); photo('2-liste'); note('cache', 'La page PLAY TV et la liste sont cachées par le logo', 'OK' if r1 and r2 else 'BUG', dict(pendant=[r1, r2], appui_apres_s=p and a and round(a[0] - p[0], 1)))
+    x = L().attendre('image et son partis', 60, m); time.sleep(3.5); r3 = rid(); photo('3-chaine'); foc = [y for y in L().depuis(m, 'requestAudioFocus.*USAGE_MEDIA/CONTENT_TYPE_SPEECH') if x and y[0] > x[0] - 1.5]; note('ouvert', 'La chaîne part, le logo s’enlève, elle dit « c’est bon »', 'OK' if x and not r3 and foc else 'BUG', dict(rideau=r3, dit_apres_s=foc and round(foc[-1][0] - x[0], 1), total_s=x and round(x[0] - t, 1)))
+    time.sleep(3); n = len(G().c); toucher(); c = G().attendre(n, 12); note('toucher-tv', 'Un toucher : la télé s’arrête, elle revient', 'OK' if c and T in haut() and not rid() else 'BUG', haut())
+    G().apres_ms = 900; suites2.dz(attente=999999); c = reparler(); m = L().m(); G().outil('mettre_chaine', nom='Samira'); L().attendre('PLAY TV affiche', 20, m); time.sleep(4); r = rid(); adb('emu', 'gsm', 'call', N1); attends_sonne(); time.sleep(3); r1 = rid(); photo('4-sonne'); note('appel-tv', 'Ça sonne pendant l’attente : le logo de la télé s’enlève', 'OK' if r and not r1 else 'BUG', dict(avant=r, pendant=r1)); adb('emu', 'gsm', 'cancel', N1); time.sleep(3); accueil(); time.sleep(3); note('parti', 'Bouton rond : plus rien par-dessus l’écran', 'OK' if not rid() else 'BUG', rid()); suites2.dz()

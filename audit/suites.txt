@@ -1,9 +1,13 @@
 tv
 tv~17
+repete
+repete~17
 tele
-tele~17
 actions
 quitter
+logo
 sofia
+ecran
 personne
+imprevus
 coran

@@ -219,7 +219,7 @@ class Gemini:
                             asyncio.ensure_future(s.parler_(c, r['text'][6:] if dis else 'réponse à : ' + r['text'][:40], 2500 if dis else s.dit_ms))
                 elif 'toolResponse' in m:
                     for f in m['toolResponse']['functionResponses']: s.rep.put((time.time(), f['id'], f['name'], f['response'].get('resultat', '')))
-                    if s.auto: asyncio.ensure_future(s.parler_(c, 'D’accord Hajja', 900))
+                    if s.auto: asyncio.ensure_future(s.parler_(c, 'D’accord Hajja', getattr(s, 'apres_ms', 900)))
         except Exception as e: c['erreur'] = repr(e)
         c['fini'] = time.time(); c['code'] = ws.close_code
     async def env(s, c, o): await c['ws'].send(json.dumps(o).encode())

@@ -1712,6 +1712,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         if (!Chaines.internet(this)) { dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
+        String aSavoir = "";
+        if (BuildConfig.ESSAI && debut != null && debut.contains(Conversation.APRES_ARRET)) {      // pas de phrase : elle le sait, un bip, et elle écoute
+            aSavoir = debut.replace(Conversation.APRES_ARRET, "").trim();
+            debut = null;
+            if (conv != null && conv.actif()) { conv.interrompre(); return; }
+        }
         if (BuildConfig.ESSAI && conv != null && conv.actif()) {      // jamais deux à la fois : c'est la même discussion qui continue
             if (debut != null && !debut.isEmpty() && !conv.demander(debut)) conv.commencerPar(debut);
             return;
@@ -1723,7 +1729,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         Conversation.profil = getSharedPreferences("conversation", MODE_PRIVATE).getString("profil", "");
         Conversation.souvenirs = String.join("\n", souvenirs());
         Conversation.parler = String.join("\n", corrections());
-        String contexte = String.join("\n", memoire);
+        String contexte = String.join("\n", memoire) + (aSavoir.isEmpty() ? "" : "\n(À savoir, n'en parle pas de toi-même : " + aSavoir + ")");
         final Conversation[] moi = new Conversation[1];
         moi[0] = conv = new Conversation(this, cleIA(), contexte, debut, new Conversation.Ecouteur() {
             final StringBuilder dit = new StringBuilder();

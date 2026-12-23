@@ -459,13 +459,8 @@ public class NonRegressionTest {
         assertTrue("trop de changements : " + changements, changements <= 10);
     }
 
-    /** Toucher plusieurs fois sans rien dire : « Oui, Hajja ? » une seule fois. */
-    @Test public void ouiUneSeuleFois() {
-        assertFalse(Conversation.dejaDit(50_000, 0, 0, 0));              // premier toucher
-        assertTrue(Conversation.dejaDit(52_000, 50_000, 40_000, 0));     // deuxième, personne n'a parlé
-        assertFalse(Conversation.dejaDit(55_000, 50_000, 53_000, 0));    // elle a parlé entre les deux
-        assertFalse(Conversation.dejaDit(52_000, 50_000, 40_000, 5000)); // une longue phrase : on la coupe
-        assertFalse(Conversation.dejaDit(75_000, 50_000, 40_000, 0));    // longtemps après
+    /** Le bip ne revient pas dans le micro ; une vraie voix passe. */
+    @Test public void echoDuBip() {
         assertTrue(Conversation.echo(ton(1600, 300), 3200));
         assertFalse(Conversation.echo(ton(1600, 6000), 3200));
     }
@@ -484,5 +479,17 @@ public class NonRegressionTest {
             assertEquals(0, avant);
         }
         assertTrue(Conversation.toutFerme());
+    }
+
+    /** Avant la télé, TikTok ou un appel : elle finit toujours sa phrase. */
+    @Test public void elleFinitSaPhrase() {
+        assertFalse(Conversation.annonceFinie(6000, 1500, 2000, 4000, 0));       // longue phrase, après 6 secondes : on attend encore
+        assertTrue(Conversation.annonceFinie(9000, 1500, 2000, 0, 100));         // finie
+        assertFalse(Conversation.annonceFinie(3000, 1500, -200, 0, 800));        // petit trou au milieu
+        assertTrue(Conversation.annonceFinie(6000, 1500, -200, 0, 3000));        // Google n'a pas dit « fini »
+        assertFalse(Conversation.annonceFinie(1000, -500, -200, 0, 1000));       // elle n'a pas encore commencé
+        assertTrue(Conversation.annonceFinie(5000, -500, -200, 0, 4500));        // elle ne dira rien
+        assertTrue(Conversation.annonceFinie(31000, 1500, -1, 5000, 0));         // jamais bloqué
+        assertTrue(SofiaDit.bonne(SofiaDit.prete("Canal Algérie"), "C'est bon Hajja, c'est ouvert. Voilà Canal Algérie, tu peux écouter.", 4));
     }
 }
