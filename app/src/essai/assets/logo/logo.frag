@@ -177,6 +177,9 @@ void main() {
   float vague = dot(exp(-rr * rr), max(vec4(0.0), 1.0 - ond / 1.25));
   c += c * vague * 0.7 + mix(T, O, 0.5 + 0.5 * sin(g * 2.0 + rot)) * vague * 0.03 * ss(640.0, 560.0, d);
 
+  // entre deux phrases, le prénom encore affiché : le logo garde la lumière du repos
+  c *= 1.0 + 0.22 * p * (1.0 - smoothstep(0.0, 0.25, m));
+
   // les couleurs du dessin restent exactes ; une lumière trop forte tire vers le blanc sans changer la teinte de l'or
   float mx = max(max(c.r, c.g), max(c.b, 0.001)), mm = min(mx, 0.9) + 0.1 * (1.0 - exp(-max(mx - 0.9, 0.0) / 0.3));
   gl_FragColor = vec4(mix(c * (mm / mx), vec3(mm), clamp((mx - 1.0) * 0.42, 0.0, 0.75)), 1.0);

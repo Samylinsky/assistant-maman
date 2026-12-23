@@ -458,4 +458,15 @@ public class NonRegressionTest {
         for (int k = 0; k < 40; k++) { images(r, k % 2 == 0 ? 14f : 6f, 700); if (r.finesse() != avant) { changements++; avant = r.finesse(); } }
         assertTrue("trop de changements : " + changements, changements <= 10);
     }
+
+    /** Toucher plusieurs fois sans rien dire : « Oui, Hajja ? » une seule fois. */
+    @Test public void ouiUneSeuleFois() {
+        assertFalse(Conversation.dejaDit(50_000, 0, 0, 0));              // premier toucher
+        assertTrue(Conversation.dejaDit(52_000, 50_000, 40_000, 0));     // deuxième, personne n'a parlé
+        assertFalse(Conversation.dejaDit(55_000, 50_000, 53_000, 0));    // elle a parlé entre les deux
+        assertFalse(Conversation.dejaDit(52_000, 50_000, 40_000, 5000)); // une longue phrase : on la coupe
+        assertFalse(Conversation.dejaDit(75_000, 50_000, 40_000, 0));    // longtemps après
+        assertTrue(Conversation.echo(ton(1600, 300), 3200));
+        assertFalse(Conversation.echo(ton(1600, 6000), 3200));
+    }
 }
