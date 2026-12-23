@@ -185,7 +185,7 @@ class Gemini:
         s.b = asyncio.new_event_loop(); ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain(cert, cle)
         one = [int(900 * math.sin(i * 0.12)) for i in range(24000)]; s.pcm = struct.pack('<24000h', *one)
         async def go():
-            s.srv = await serve(s.traiter, '0.0.0.0', port, ssl=ctx, process_request=s.porte, max_size=None, ping_interval=None)
+            s.srv = await serve(s.traiter, '127.0.0.1', port, ssl=ctx, process_request=s.porte, max_size=None, ping_interval=None)
         threading.Thread(target=s.b.run_forever, daemon=True).start(); asyncio.run_coroutine_threadsafe(go(), s.b).result(10)
     async def porte(s, cx, rq):
         s.portes = getattr(s, 'portes', 0) + 1; log and log.f.write(f'  SERVEUR porte {s.portes} {time.time():.2f}\n')
