@@ -1,0 +1,16 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== talkback
+Performing Streamed Install
+Success
+
+[INFO] talkback-ouverture TalkBack (code source de Google, version 16.2) : ce qu’on entend à l’ouverture :: {"paquet": "package:com.android.talkback", "etat": "attributes:{id=0, touchExplorationEnabled=true, serviceHandlesDoubleTap=false, requestMultiFingerGestures=true, requestTwoFingerPassthrough=true, sendMotionEventsEnabledfalse, displayMagnificationEnabled=false, autoclickEnabled=false, nonInteractiveUiTimeout=0, interactiveUiTimeout=10000, installedS", "voix": []}
+[OK] talkback-un TalkBack : un toucher lit l’écran, sans rien lancer :: {"voix": ["VOIX [eng]"], "micro": []}
+[OK] talkback-deux TalkBack : deux touchers = parler :: {"voix": ["[fra] Il est 2 heures 58."], "micro": ["MICRO ecoute fr-FR", "MICRO rend [quelle heure est-il]"]}
+[BUG] talkback-glisser TalkBack : glisser un doigt change de sourate :: {"coran_joue": true, "avant": ["112"], "apres": ["112"], "note": "TalkBack garde ce geste pour lui ; à deux doigts, il le laisse passer"}
+[BUG] talkback-pause TalkBack : deux touchers = pause du Coran :: [["MediaPlayer", "started", "USAGE_UNKNOWN"], ["MediaPlayer", "paused", "USAGE_MEDIA"]]
+[BUG] talkback-tiktok TalkBack : deux touchers par-dessus TikTok = pause :: {"couches": 1, "journal": []}
+[BUG] talkback-decrocher TalkBack : deux touchers = décrocher :: {"telephone": "sonne", "devant": "com.android.dialer/com.android.incallui.InCallActivity"}
+[BUG] talkback-raccrocher TalkBack : deux touchers = raccrocher :: sonne
+[OK] talkback-sofia TalkBack : deux touchers = parler avec Sofia :: {"devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "conversation": true, "voix_de_talkback_en_meme_temps": ["VOIX [eng]", "[eng] Touchez l'écran pour parler"]}
+
+FIN talkback : 10 resultats, 5 BUG

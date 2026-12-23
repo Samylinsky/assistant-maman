@@ -1,0 +1,8 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== charge
+[OK] 2000-contacts 2 000 contacts : le bon est trouvé, et vite :: {"secondes": 0.27, "reponse": "Contact trouvé : Personne Numero1234 (telephone sans vidéo). Demande à Hajja de confirmer, puis appelle confirmer_appel ", "dans_le_telephone": "2000", "existe": "1", "memoire": {"mo": 79, "activites": 1, "vues": 11}}
+[OK] 25-discussions 25 discussions de suite : toutes démarrent, la mémoire ne gonfle pas :: {"avant": {"mo": 157, "activites": 1, "vues": 11}, "apres": {"mo": 74, "activites": 1, "vues": 11}, "discussions": 26, "encore_ouvertes": 0}
+[INFO] processeur fr.maman.vocal Processeur au repos (écran de la dame / en arrière-plan) :: {"pour_cent_d_un_coeur_devant": ["60.4"], "arriere_plan": ["0.8"], "cpuinfo": ""}
+[INFO] processeur fr.maman.vocal.essai Processeur au repos (écran de la dame / en arrière-plan) :: {"pour_cent_d_un_coeur_devant": ["0.6"], "arriere_plan": ["0.2"], "cpuinfo": "+0% 8241/fr.maman.vocal.essai: 0% user + 0% kernel"}
+
+FIN charge : 5 resultats, 0 BUG

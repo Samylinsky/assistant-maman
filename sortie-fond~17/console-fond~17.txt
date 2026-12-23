@@ -1,0 +1,10 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== fond
+[NON TESTE] Assistant Maman : coran bouton-rond Assistant Maman : pendant le Coran, elle appuie sur le bouton rond : on l’entend toujours :: {"joue": false, "son_coupe_par_android": [], "lecteurs": []}
+[NON TESTE] Assistant Maman : coran ecran-eteint Assistant Maman : pendant le Coran, l’écran s’éteint : on l’entend toujours :: {"joue": false, "son_coupe_par_android": [], "lecteurs": []}
+[NON TESTE] Maman TEST Gemini : coran bouton-rond Maman TEST Gemini : pendant le Coran, elle appuie sur le bouton rond : on l’entend toujours :: {"joue": false, "son_coupe_par_android": [], "lecteurs": []}
+[NON TESTE] Maman TEST Gemini : coran ecran-eteint Maman TEST Gemini : pendant le Coran, l’écran s’éteint : on l’entend toujours :: {"joue": false, "son_coupe_par_android": [], "lecteurs": []}
+[OK] sofia-ecran-eteint Écran éteint pendant la discussion : on entend toujours Sofia :: {"son_coupe_par_android": [], "lecteurs": [], "micro_recu": 103}
+[OK] rappel-fond Rappel écran éteint, appli fermée : bips et voix passent :: {"dit": true, "son_coupe_par_android": [], "volume_alarme": "[V] volume is 6 in range [1..7]"}
+
+FIN fond~17 : 7 resultats, 0 BUG

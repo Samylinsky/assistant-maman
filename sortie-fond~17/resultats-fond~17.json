@@ -1,0 +1,51 @@
+[
+ {
+  "suite": "fond~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "Assistant Maman : coran bouton-rond",
+  "titre": "Assistant Maman : pendant le Coran, elle appuie sur le bouton rond : on l’entend toujours",
+  "statut": "NON TESTE",
+  "preuve": "{\"joue\": false, \"son_coupe_par_android\": [], \"lecteurs\": []}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "Assistant Maman : coran ecran-eteint",
+  "titre": "Assistant Maman : pendant le Coran, l’écran s’éteint : on l’entend toujours",
+  "statut": "NON TESTE",
+  "preuve": "{\"joue\": false, \"son_coupe_par_android\": [], \"lecteurs\": []}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "Maman TEST Gemini : coran bouton-rond",
+  "titre": "Maman TEST Gemini : pendant le Coran, elle appuie sur le bouton rond : on l’entend toujours",
+  "statut": "NON TESTE",
+  "preuve": "{\"joue\": false, \"son_coupe_par_android\": [], \"lecteurs\": []}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "Maman TEST Gemini : coran ecran-eteint",
+  "titre": "Maman TEST Gemini : pendant le Coran, l’écran s’éteint : on l’entend toujours",
+  "statut": "NON TESTE",
+  "preuve": "{\"joue\": false, \"son_coupe_par_android\": [], \"lecteurs\": []}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "sofia-ecran-eteint",
+  "titre": "Écran éteint pendant la discussion : on entend toujours Sofia",
+  "statut": "OK",
+  "preuve": "{\"son_coupe_par_android\": [], \"lecteurs\": [], \"micro_recu\": 103}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "rappel-fond",
+  "titre": "Rappel écran éteint, appli fermée : bips et voix passent",
+  "statut": "OK",
+  "preuve": "{\"dit\": true, \"son_coupe_par_android\": [], \"volume_alarme\": \"[V] volume is 6 in range [1..7]\"}"
+ }
+]

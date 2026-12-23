@@ -1,0 +1,13 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== rappels
+[INFO] fuseau Fuseau de l’émulateur :: Wed Dec 23 03:57:27 CET 2026
+[OK] alarme-posee Le rappel est bien programmé dans Android :: {"prevu": "03:59:00", "alarmes": ["03:59:00", "07:13:00"]}
+[OK] ecran-eteint Rappel médicament : écran éteint, appli fermée : il sonne à l’heure :: {"appli_tuee_avant": false, "retard_s": 1.9, "voix": ["VOIX [fra] Hajja, c'est l'heure : prends tes cachets."]}
+[OK] ecran-rallume L’écran s’allume et Sofia est devant :: {"ecran": "mWakefulness=Awake\nmWakefulness=1", "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+[OK] rappel-toucher Toucher l’écran : le rappel se tait et Sofia répond :: {"parle_encore": [], "sofia": true}
+[OK] rappel-repete Personne ne répond : il répète, puis redit 10 minutes plus tard :: {"repetitions_s": [2, 15, 28, 41, 54, 67], "prochaines": ["04:11:18", "07:13:00"], "notification": 1}
+[OK] eteint-a-l-heure Téléphone éteint à l’heure du rendez-vous : au rallumage, le rappel manqué est dit :: {"voix": ["[fra] Hajja, c'est l'heure : rendez-vous chez le cardiologue."], "rappel_encore_dans_la_liste": false}
+[OK] deux-rappels Deux rappels à la même minute : les deux sont dits :: [[2, "eure : le cachet bleu."], [122, "ure : le cachet rouge."], [135, "ure : le cachet rouge."], [148, "ure : le cachet rouge."]]
+[OK] pendant-appel Pendant un appel : il ne coupe pas, il redit après :: {"voix": [], "redit_a": ["04:09:00", "07:13:00"]}
+
+FIN rappels~17 : 10 resultats, 0 BUG

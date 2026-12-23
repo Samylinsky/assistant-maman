@@ -1,0 +1,86 @@
+[
+ {
+  "suite": "tele~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-attente",
+  "titre": "DZ TV fait attendre 12 s : la chaîne s’ouvre toute seule",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"La chaîne Ennahar TV se prépare, elle n'est PAS encore prête. Dis seulement, tout de suite : « Patiente un petit peu, Hajja, il y en a pour 10 à 15 se\", \"devant\": [[0.4, \"fr.maman.vocal.essai\"], [3.2, \"dz.audit.faux\"], [22.3, \"\"], [22.8, \"dz.audit.faux\"]], \"journal\": [[3.2, \"DZTV ouverte\"], [5.8, \"DZTV bouton PLAY TV affiche\"], [6.6, \"DZTV PLAY TV\"], [6.7, \"DZTV liste\"], [9.1, \"DZTV Hanar : pas encore (5917 ms)\"], [14.8, \"DZTV Hanar : pas encore (11567 ms)\"], [22.2, \"DZTV chaine Hanar (19017 ms)\"], [22.8, \"DZTV lecteur Hanar\"], [24.3, \"DZTV image et son partis Hanar\"], [24.4, \"DZTV son joue\"]], \"sofia_dit_c_est_bon\": [], \"dis\": [], \"son_coupe_par_android\": []}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-c-est-bon",
+  "titre": "« C’est bon, tu peux écouter » arrive juste après le son",
+  "statut": "BUG",
+  "preuve": "{\"son_a\": [\"02:58:04.751\"], \"sofia_a\": [], \"retard_s\": null, \"son_coupe_par_android\": []}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-retour-parasite",
+  "titre": "Pendant l’attente, notre appli ne repasse pas devant DZ TV",
+  "statut": "OK",
+  "preuve": "{\"devant\": [[0.4, \"fr.maman.vocal.essai\"], [3.2, \"dz.audit.faux\"], [22.3, \"\"], [22.8, \"dz.audit.faux\"]], \"dz_ouverte\": 1}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-couche",
+  "titre": "La vitre invisible de Hajja est bien posée sur la télé",
+  "statut": "OK",
+  "preuve": "{\"couches\": 1, \"ecran_couche\": \"1\", \"fenetres\": [\"Window #2 Window{7e9a9d u0 fr.maman.vocal.essai}:\", \"Window #12 Window{215118c u0 fr.maman.vocal.essai/fr.maman.vocal.MainActivity}:\", \"5 visible windows: [stylus-handwriting-event-receiver-0, frame=[Rect(-1260, 0 - 1080, 1080)], touchableRegion=SkRegion((-1260,0,1080,1080)), scaleFactor=1.0, tr\", \"Display #0: [stylus-handwriting-event-receiver-0, frame=[Rect(-1260, 0 - 1080, 1080)], touchableRegion=SkRegion((-1260,0,1080,1080)), scaleFactor=1.0, transform\"]}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-pouce",
+  "titre": "Pouce vers le haut : chaîne suivante",
+  "statut": "OK",
+  "preuve": "[\"DZTV son en pause (fermé)\", \"DZTV lecteur ferme\", \"DZTV chaine elbiladtv (31505 ms)\", \"DZTV lecteur elbiladtv\", \"DZTV image et son partis elbiladtv\", \"DZTV son joue\"]"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-toucher",
+  "titre": "Toucher : la télé s’arrête et Sofia revient",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"sofia\": true, \"dit\": [\"Hajja a arrêté la télé en touchant l'écran. Dis seulement, en français : « Oui, \"], \"journal\": [\"DZTV son en pause (fermé)\", \"DZTV lecteur ferme\"]}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-pub",
+  "titre": "DZ TV demande une pub : refusée, Sofia l’explique",
+  "statut": "OK",
+  "preuve": "{\"journal\": [\"DZTV PLAY TV\", \"DZTV liste\", \"DZTV demande une pub\", \"DZTV pub NON\"], \"sofia\": [\"La télévision n'a pas marché (l'application de télé demande de regarder une publicité). Dis-le à Hajja en une phrase simple et douce, sans détail technique, et propose-lui autre chose, par exemple du \"]}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-jamais",
+  "titre": "DZ TV ne marche jamais : après 1 minute, Sofia l’explique",
+  "statut": "OK",
+  "preuve": "{\"apres_s\": 66, \"sofia\": [\"La télévision n'a pas marché (DZ TV n'a pas lancé la chaîne après une minute d'attente). Dis-le à Hajja en une phrase simple et douce, sans détail technique, et propose-lui autre chose, par exemple du Coran, ou de réessa\"], \"appuis\": 6}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "mecque",
+  "titre": "La Mecque en direct (vrai flux, depuis les États-Unis)",
+  "statut": "INFO",
+  "preuve": "{\"reponse\": \"La chaîne La Mecque se lance.\", \"son\": null}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "mecque-toucher",
+  "titre": "Toucher : pause et Sofia",
+  "statut": "OK",
+  "preuve": "{\"sofia\": true, \"son\": []}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "mecque-reprendre",
+  "titre": "Reprendre la chaîne",
+  "statut": "BUG",
+  "preuve": "Le son reprend."
+ }
+]

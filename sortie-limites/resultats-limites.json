@@ -1,0 +1,86 @@
+[
+ {
+  "suite": "limites",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "limites",
+  "id": "double-appel",
+  "titre": "Pendant un appel, un deuxième appel arrive et elle touche l’écran",
+  "statut": "INFO",
+  "preuve": "{\"premier_decroche\": true, \"avant\": [[\"TC@1\", \"ACTIVE\"], [\"TC@1\", \"ACTIVE\"], \"OK\", \"OK\"], \"apres_1_toucher\": [], \"apres_2_touchers\": []}"
+ },
+ {
+  "suite": "limites",
+  "id": "volume-zero",
+  "titre": "Volume du téléphone à zéro (boutons appuyés par erreur) : la dame redevient audible",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] Il est 2 heures 57.\"], \"volume\": \"[V] volume is 0 in range [0..15]\"}"
+ },
+ {
+  "suite": "limites",
+  "id": "volume-zero-coran",
+  "titre": "Volume à zéro : le Coran joue sans qu’on l’entende",
+  "statut": "INFO",
+  "preuve": "{\"joue\": true, \"volume\": \"[V] volume is 0 in range [0..15]\"}"
+ },
+ {
+  "suite": "limites",
+  "id": "volume-sofia-bas",
+  "titre": "12 appuis sur volume − pendant qu’elle parle avec Sofia, puis on relance l’appli",
+  "statut": "INFO",
+  "preuve": "{\"volume_voix\": 20, \"apres_relance\": \"20\", \"force_reelle_pourcent\": 6.5}"
+ },
+ {
+  "suite": "limites",
+  "id": "internet-lent",
+  "titre": "Internet très lent (2G) : la discussion démarre ou une voix prévient",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 0.8, \"connectee\": true, \"voix\": []}"
+ },
+ {
+  "suite": "limites",
+  "id": "internet-lent-2",
+  "titre": "Internet très lent : réponse de l’appli à une demande",
+  "statut": "INFO",
+  "preuve": "{\"secondes\": 0.0, \"reponse\": \"Nous sommes le mercredi 23 décembre 2026, 02 heures 59. Date\", \"morceaux_micro_en_attente\": 28}"
+ },
+ {
+  "suite": "limites",
+  "id": "economie-energie",
+  "titre": "Batterie à 9 % et économie d’énergie, écran éteint : le rappel sonne à l’heure",
+  "statut": "OK",
+  "preuve": "{\"economie\": \"1\", \"retard_s\": 1.8}"
+ },
+ {
+  "suite": "limites",
+  "id": "rappel-tiktok",
+  "titre": "Rappel pendant TikTok : il se fait entendre, un toucher l’arrête et Sofia répond",
+  "statut": "OK",
+  "preuve": "{\"avant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"pendant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"dit\": true, \"sofia\": true, \"parle_encore\": []}"
+ },
+ {
+  "suite": "limites",
+  "id": "appli-tuee",
+  "titre": "L’appli s’arrête d’un coup pendant la discussion : elle revient toute seule",
+  "statut": "BUG",
+  "preuve": "{\"devant_apres_2s\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"devant_apres_15s\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"accessibilite_revenue\": true, \"un_toucher_suffit\": false}"
+ },
+ {
+  "suite": "limites",
+  "id": "telephone-plein",
+  "titre": "Mémoire du téléphone pleine : la discussion marche, et ce que Sofia dit avoir enregistré l’est vraiment",
+  "statut": "BUG",
+  "preuve": "{\"libre_avant_ko\": 7591176, \"libre_pendant_ko\": \"16384\", \"discussion\": true, \"rappel_reponse\": \"Rappel enregistré : prends tes cachets, tous les jours à 16 h 00.\", \"rappel_garde\": false, \"info_reponse\": \"Retenu pour toujours : Hajja aime le couscous\", \"info_gardee\": false}"
+ },
+ {
+  "suite": "limites",
+  "id": "telephone-plein-apres",
+  "titre": "Après avoir fait de la place : réglages et clé toujours là",
+  "statut": "OK",
+  "preuve": "{\"cle\": true, \"rappel\": false, \"info\": true}"
+ }
+]

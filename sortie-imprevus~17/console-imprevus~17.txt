@@ -1,0 +1,16 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== imprevus
+[BUG] appel-pendant-sofia Le téléphone sonne pendant la discussion : toucher l’écran décroche :: {"sonne": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "decroche": false, "sofia_a_recu": ["Dis seulement, en français : « Oui, Hajja ? » (rien d'autre, ne propose rien), p"], "discussion_continue": true}
+[BUG] appel-pendant-sofia-2 Deuxième toucher :: {"decroche": false, "tel": "sonne"}
+[OK] couper-parole Toucher pour couper la parole : Sofia s’arrête en moins de 1,5 s :: {"secondes": 0.35, "message": "Dis seulement, en français : « Oui, Hajja ? » (rien d'autre,", "note": "sans le visage animé (pas encore téléchargé)"}
+[BUG] sourde sans toucher Pendant une longue phrase (sans toucher) : l’appli réagit tout de suite à la suite :: {"delai_s": 9.3, "note": "sans le visage animé : tant que ce délai dure, l’ancienne phrase continue dans le haut-parleur"}
+[BUG] sourde après avoir touché Pendant une longue phrase (après avoir touché) : l’appli réagit tout de suite à la suite :: {"delai_s": 8.4, "note": "sans le visage animé : tant que ce délai dure, l’ancienne phrase continue dans le haut-parleur"}
+[BUG] google-muet Google accepte la connexion mais ne répond jamais : la dame le dit :: {"premiere_parole": "silence total pendant 75 s"}
+[OK] cle-refusee Clé Gemini refusée : la dame le dit, la clé reste :: {"voix": [[0.7, "VOIX [fra] La clé Gemini ne marche pas. Demandez à votre fils."]], "cle_gardee": true}
+[OK] quota Limite gratuite de Google atteinte : la dame le dit :: {"voix": [[3.2, "VOIX [fra] La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples."]]}
+[BUG] wifi-sans-internet Wi-Fi allumé mais internet en panne (box) : la dame le dit vite :: {"premiere_parole": [[85.2, "VOIX [fra] La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples."]]}
+[OK] sans-reseau Aucun réseau : la dame le dit tout de suite :: {"voix": [[0.1, "VOIX [fra] Il n'y a pas internet. Je vous écoute pour les ordres simples."], [2.9, "VOIX [fra] نعم يا الحاجة؟"]]}
+[OK] reseau-coupe Internet coupé pendant la discussion : la dame le dit :: {"voix": [[0.5, "VOIX [fra] La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples."]]}
+[OK] google-coupe Google coupe la discussion d’un coup : la dame le dit :: {"discussion_vivante_avant": true, "voix": ["[fra] La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.", "[fra] نعم يا الحاجة؟"]}
+
+FIN imprevus~17 : 13 resultats, 6 BUG

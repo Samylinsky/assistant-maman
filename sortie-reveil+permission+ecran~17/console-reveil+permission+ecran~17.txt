@@ -1,0 +1,20 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== reveil
+[BUG] reveil Rallumer l’écran puis toucher UNE fois : Sofia répond (3 essais) :: [{"ancienne_ecoute": [], "apres_1_toucher": true, "apres_2_touchers": true, "micro": []}, {"ancienne_ecoute": ["MICRO ecoute fr-FR"], "apres_1_toucher": false, "apres_2_touchers": true, "micro": ["MICRO ecoute fr-FR", "MICRO annule"]}, {"ancienne_ecoute": ["MICRO ecoute fr-FR"], "apres_1_toucher": false, "apres_2_touchers": true, "micro": ["MICRO ecoute fr-FR", "MICRO annule"]}]
+[BUG] reveil-ordre Rallumer l’écran et parler tout de suite (l’ancienne écoute) : une voix répond :: {"micro": ["MICRO ecoute fr-FR", "MICRO rend [quelle heure est-il]"], "voix": "silence"}
+==================== permission
+[BUG] mode-appel Android accepte le réglage « comme un appel » (haut-parleur, écho retiré) :: {"refus": ["         1797994772.400   667  1483 W AS.AudioService: Audio Settings Permission Denial: setMode() from pid=5867, uid=10239", "         1797994772.400   667  1483 W AS.AudioService: Missing permission for setMode()"], "etat": "  AudioPlaybackConfiguration piid:159 deviceIds:[2] type:android.media.AudioTrack u/pid:10239/5867 state:started attr:AudioAttributes: usage=USAGE_VOICE_COMMUNICATION content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC)  tags= bundle=null sessionId:169 mutedState:none  FormatInfo{isSpatialized=false, channelMask=0x1, sampleRate=24000}\n12-23 02:58:01:231 new player piid:87 uid/pid:10239/3611 package:fr.maman.vocal.essai type:android.media.AudioTrack at
+==================== ecran
+[OK] rallumer Rallumer l’écran puis toucher UNE fois : Sofia répond :: {"ancienne_ecoute_lancee": ["MICRO ecoute fr-FR"], "conversation_apres_1_toucher": true, "verrou": "isKeyguardShowing=false"}
+[INFO] ecran-eteint-detail Micro envoyé chaque seconde après l’extinction de l’écran :: {"avant_en_2_s": 20, "chaque_seconde": [11, 9, 11, 9, 11, 9, 11, 9, 11, 9, 11, 9], "verrous": "emulator_wake_lock", "service": ["isForeground=true foregroundId=8 types=0x00000080 foregroundNoti=Notification(channel=ecoute shortcut=null contentView=null vibrate=null sound=null defaults=0 flags=ONGOING_EVENT|NO_CLEAR|FOREGROUND_SERVICE color=0x00000000 vis=PRIVATE)"], "permission": "Uid mode: RECORD_AUDIO: foreground\nRECORD_AUDIO: allow; time=+11s251ms ago (running)", "enregistrement": "12-23 02:59:36:016 rec update riid:167 uid:10239 session:177 src:VOICE_COMMUNICATION silenced pack:fr.maman.vocal.essai\n12-23 02:59:36:026 rec release riid:167 uid:10239 session:177 src:VOICE_COMMUNICATION si
+[OK] ecran-eteint L’écran s’éteint pendant la discussion : Sofia écoute encore :: {"vivante": true, "micro": 31}
+[BUG] mode-sombre Le téléphone passe en mode sombre écran éteint : une seule Sofia après :: {"discussions_avant": 1, "apres_un_toucher": 2, "nouvelles": 1}
+[OK] dix-touchers Dix touchers d’affilée : une seule discussion :: {"ouvertes": 1, "vivantes": 1}
+[BUG] deux-sofia Deux demandes rapprochées : une seule Sofia parle :: {"ouvertes": 2, "vivantes_en_meme_temps": 2}
+[OK] bouton-rond Bouton rond pendant la discussion : le micro se coupe :: {"coupee": true}
+[OK] retour Retour dans l’appli : un toucher et elle répond :: true
+[OK] volume-touches Bouton volume − pendant la discussion : la voix baisse :: {"avant": null, "apres": "80"}
+[OK] volume-long-sofia Appui long volume + pendant la discussion : rien de bizarre :: {"vivante": true, "sofia_a_recu": [], "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+[BUG] intent-appel Une autre appli du téléphone peut-elle lancer un appel à travers Assistant Maman ? :: {"appel_parti": "en appel", "journal": []}
+
+FIN reveil+permission+ecran~17 : 15 resultats, 6 BUG
