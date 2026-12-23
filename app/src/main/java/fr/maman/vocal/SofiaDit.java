@@ -61,6 +61,8 @@ final class SofiaDit {
         return new File(d, Conversation.VOIX + "_" + Integer.toHexString(t.hashCode()) + ".pcm");
     }
 
+    static boolean gardee(Context c, String t) { return fichier(c, t).exists(); }
+
     /** Prépare les phrases qui manquent (fil principal). */
     static void preparer(Context ctx, String cle, String... textes) {
         final Context c = ctx.getApplicationContext();

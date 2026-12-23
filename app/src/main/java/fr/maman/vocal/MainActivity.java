@@ -159,6 +159,60 @@ public class MainActivity extends Activity implements SensorEventListener {
         return true;
     }
 
+    private long basA = 0;
+    private int voixAvantBas = 100;
+
+    /** Volume bas appuyé deux fois vite pendant une discussion : tout s'arrête. Un seul appui baisse la voix, comme avant. */
+    static boolean doubleBas(long quand) {
+        MainActivity m = ecran;
+        if (!BuildConfig.ESSAI || m == null || m.conv == null || !m.conv.actif()) return false;
+        if (quand - m.basA < 600) {
+            m.basA = 0;
+            Conversation.reglerVoix(m, m.voixAvantBas, m.conv);     // le premier appui avait baissé la voix : on la remet
+            return quitterSiDiscute();
+        }
+        m.basA = quand;
+        m.voixAvantBas = Conversation.volumeVoix(m);
+        return false;
+    }
+
+    static boolean quitterSiDiscute() {
+        MainActivity m = ecran;
+        if (!BuildConfig.ESSAI || m == null || m.conv == null || !m.conv.actif()) return false;
+        m.reprendreApres = false;
+        m.sonEnPause = false;
+        m.videoEnPause = null;
+        m.conv.arreter("quitte");
+        return true;
+    }
+
+    static final String RETOUR = "Retour à l'accueil, Hajja.";
+
+    /** Discussion finie : on vérifie que le micro, la caméra et Google sont vraiment fermés, et seulement après on le dit. */
+    private void verifierFermeture(final String phrase, final int essai) {
+        ui.postDelayed(() -> {
+            if (conv != null) return;                  // une autre discussion a commencé
+            if (Conversation.toutFerme()) {
+                Sons.fin(this);
+                if (phrase != null) ui.postDelayed(() -> { if (conv == null) direVite(phrase); }, 500);
+                return;
+            }
+            if (essai == 5) Conversation.couperLiens();
+            if (essai < 16) { verifierFermeture(phrase, essai + 1); return; }
+            android.util.Log.w("SonsNour", "pas ferme : " + Conversation.ouvert());
+            Sons.erreur(this);
+            ui.postDelayed(() -> direVite("Attention, Hajja. Je n'ai pas réussi à tout fermer. Je t'entends peut-être encore."), 700);
+        }, 250);
+    }
+
+    /** Une petite phrase hors discussion : avec sa vraie voix si elle est déjà gardée dans le téléphone, sinon la voix du téléphone. */
+    private void direVite(String t) {
+        face.setEntendu(t);
+        if (SofiaDit.gardee(this, t)) { SofiaDit.dire(this, t, 1000, () -> conv == null); return; }
+        if (ttsPret) try { tts.setLanguage(Locale.FRANCE); tts.speak(t, TextToSpeech.QUEUE_FLUSH, new Bundle(), "vite"); } catch (Exception ignored) { }
+        ui.postDelayed(() -> { if (conv == null && visible && !cleIA().isEmpty()) SofiaDit.preparer(this, cleIA(), t); }, 6000);      // la prochaine fois, ce sera la sienne
+    }
+
     private int changerVoix(int pas, android.media.AudioManager am) {
         int avant = Conversation.volumeVoix(this);
         if (pas > 0 && avant >= 100 && am != null)            // déjà au maximum : on monte aussi le son d'appel du téléphone
@@ -174,7 +228,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         int k = e.getKeyCode();
         if (BuildConfig.ESSAI && (k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || k == android.view.KeyEvent.KEYCODE_VOLUME_UP)
                 && conv != null && conv.actif()) {
-            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN) volumeSofia(k == android.view.KeyEvent.KEYCODE_VOLUME_UP);
+            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN
+                    && !(k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN && e.getRepeatCount() == 0 && doubleBas(e.getEventTime())))
+                volumeSofia(k == android.view.KeyEvent.KEYCODE_VOLUME_UP);
             return true;
         }
         return super.dispatchKeyEvent(e);
@@ -571,6 +627,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onDestroy() {
         try { if (allumage != null) unregisterReceiver(allumage); } catch (Exception ignored) { }
         if (rec != null) rec.destroy();
+        if (conv != null && conv.actif()) conv.arreter("action");      // jamais une discussion oubliée derrière
         if (tts != null) tts.shutdown();
         if (ecran == this) ecran = null;
         super.onDestroy();
@@ -1239,7 +1296,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
                 .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
                         textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos",
-                        "Logo : " + (Avatar.fixe(this) ? "sans mouvement" : "animé") + " (changer)"}, (d, i0) -> {
+                        "Logo : " + (Avatar.fixe(this) ? "sans mouvement" : "animé") + " (changer)",
+                        "Silence avant de s'arrêter : " + (Conversation.silenceS(this) == 0 ? "jamais" : Conversation.silenceS(this) / 60 + " min") + " (changer)"}, (d, i0) -> {
+                    if (i0 == 12) {
+                        int s = Conversation.silenceS(this);
+                        getSharedPreferences("conversation", MODE_PRIVATE).edit().putInt("silence_s", s == 0 ? 60 : s < 120 ? 120 : s < 300 ? 300 : 0).apply();
+                        adminSofia();
+                        return;
+                    }
                     if (i0 == 11) { Avatar.changer(this, logo); adminSofia(); return; }
                     if (i0 == 4) { adminCorrections(); return; }
                     if (i0 == 8) { Chaines.setDzActivee(this, !Chaines.dzActivee(this)); dzBloqueJusqua = 0; majDz(); adminSofia(); return; }
@@ -1643,6 +1707,11 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         if (!Chaines.internet(this)) { dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
+        if (BuildConfig.ESSAI && conv != null && conv.actif()) {      // jamais deux à la fois : c'est la même discussion qui continue
+            if (debut != null && !debut.isEmpty() && !conv.demander(debut)) conv.commencerPar(debut);
+            return;
+        }
+        SofiaDit.arreter();
         arreterVoix();
         face.setEtat(FaceView.PARLE);
         chargerMemoire();
@@ -1650,7 +1719,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         Conversation.souvenirs = String.join("\n", souvenirs());
         Conversation.parler = String.join("\n", corrections());
         String contexte = String.join("\n", memoire);
-        conv = new Conversation(this, cleIA(), contexte, debut, new Conversation.Ecouteur() {
+        final Conversation[] moi = new Conversation[1];
+        moi[0] = conv = new Conversation(this, cleIA(), contexte, debut, new Conversation.Ecouteur() {
             final StringBuilder dit = new StringBuilder();
             String etat = "";
             @Override public void etat(String t) { etat = t; face.setEntendu("[" + t + "]"); }
@@ -1676,18 +1746,23 @@ public class MainActivity extends Activity implements SensorEventListener {
             @Override public void fini(String raison) {
                 viderEntendu();
                 if (dit.length() > 0) retenir("La dame : " + dit);
+                if (conv != null && conv != moi[0]) return;             // une autre discussion a déjà pris la suite
                 if (!"duree".equals(raison)) QuiParle.retourHajja();      // prochaine discussion : Hajja, douce et respectueuse
                 conv = null;
                 EcouteService.arreter(MainActivity.this);
                 if ("duree".equals(raison)) { demarrerConversation(""); return; }   // Google coupe à 15 min : on reprend sans rien dire
-                if ("repos".equals(raison)) { face.setEntendu("La dame se repose. Touchez l'écran pour parler."); return; }
+                if ("repos".equals(raison)) { face.setEntendu("La dame se repose. Touchez l'écran pour parler."); if (BuildConfig.ESSAI) verifierFermeture(null, 0); return; }
                 face.setEtat(FaceView.REPOS);
+                if ("quitte".equals(raison)) { verifierFermeture(RETOUR, 0); return; }
+                if (raison == null && BuildConfig.ESSAI && !sonEnPause && videoEnPause == null) verifierFermeture(null, 0);
                 if (raison == null && sonEnPause) { sonEnPause = false; reprendreSon(); }   // au revoir : la télé / le Coran reprend
                 if (raison == null && videoEnPause != null) { videoEnPause = null; retourVideo(AppuiWhatsApp::reprendreVideo); }   // au revoir : la vidéo reprend
                 if (raison == null || "action".equals(raison)) return;
                 face.setEntendu("Conversation arrêtée : " + raison);
+                if (BuildConfig.ESSAI) Sons.erreur(MainActivity.this);
                 if (!"duree".equals(raison)) panneGeminiJusqua = SystemClock.uptimeMillis() + 60_000;   // panne : l'ancienne voix peut prévenir
                 if ("cle".equals(raison)) dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
+                else if (raison.startsWith("micro")) dire("Je n'arrive pas à vous entendre, le micro ne marche pas. Touchez l'écran pour réessayer.", null);
                 else if ("duree".equals(raison)) dire("On a bien parlé, Hajja. Touchez l'écran pour reparler.", null);
                 else if (raison.startsWith("connexion") || raison.startsWith("coupure"))
                     dire("La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.", MainActivity.this::ecouterMaintenant);
@@ -1703,6 +1778,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** sortDeLAppli : TikTok, YouTube, appel… → on reprendra la conversation quand elle revient. */
     private void apresConversation(Runnable action, boolean sortDeLAppli) {
+        if (conv != null) conv.bientotFini();
         final long debut = SystemClock.uptimeMillis();
         final long[] calme = {0};
         final Runnable[] attendre = new Runnable[1];
@@ -1981,6 +2057,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     return;
                 }
                 case "terminer_conversation": {
+                    if (conv != null) conv.bientotFini();
                     rep.accept("Conversation terminée.");
                     ui.postDelayed(() -> { if (conv != null) conv.arreter(null); }, 3500);   // le temps de dire au revoir
                     return;
@@ -3033,7 +3110,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 31 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 32 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

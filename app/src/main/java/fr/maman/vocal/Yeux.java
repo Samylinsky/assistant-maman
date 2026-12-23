@@ -37,6 +37,8 @@ class Yeux {
     private HandlerThread camFil;
     private Handler camH;
     private volatile CameraDevice cam;
+    static final java.util.concurrent.atomic.AtomicInteger ouvertes = new java.util.concurrent.atomic.AtomicInteger();
+    private boolean comptee = false;                   // dans le fil de la caméra
     private ImageReader lecteur;
     private int rotation = 90;
     private long dernierEnvoi = 0;
@@ -69,6 +71,7 @@ class Yeux {
                 @Override public void onOpened(CameraDevice d) {
                     cam = d;
                     if (!actif) { d.close(); return; }
+                    if (!comptee) { comptee = true; ouvertes.incrementAndGet(); }
                     try {
                         d.createCaptureSession(Arrays.asList(lecteur.getSurface()), new CameraCaptureSession.StateCallback() {
                             @Override public void onConfigured(CameraCaptureSession s) {
@@ -213,7 +216,7 @@ class Yeux {
         camH = null;
         if (h == null) return;
         h.post(() -> {
-            try { if (cam != null) cam.close(); } catch (Exception ignored) { }
+            try { if (cam != null) cam.close(); if (comptee) { comptee = false; ouvertes.decrementAndGet(); } } catch (Exception ignored) { }
             try { if (lecteur != null) lecteur.close(); } catch (Exception ignored) { }
             f.quitSafely();
         });

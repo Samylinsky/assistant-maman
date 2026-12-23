@@ -40,6 +40,7 @@
         android:theme="@android:style/Theme.Black.NoTitleBar.Fullscreen">
         <activity
             android:name=".MainActivity"
+            android:configChanges="uiMode|keyboard|keyboardHidden|navigation"
             android:exported="true"
             android:screenOrientation="portrait"
             android:launchMode="singleTask">

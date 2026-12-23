@@ -469,4 +469,20 @@ public class NonRegressionTest {
         assertTrue(Conversation.echo(ton(1600, 300), 3200));
         assertFalse(Conversation.echo(ton(1600, 6000), 3200));
     }
+
+    /** Les petits sons : courts, sans clic, jamais trop forts. */
+    @Test public void petitsSons() {
+        for (double[] n : new double[][]{Sons.PARLE, Sons.FIN, Sons.ERREUR}) {
+            byte[] b = Sons.notes(n, 100);
+            int max = 0, avant = 0, saut = 0;
+            for (int i = 0; i < b.length; i += 2) {
+                int v = (short) ((b[i] & 0xff) | (b[i + 1] << 8));
+                max = Math.max(max, Math.abs(v)); saut = Math.max(saut, Math.abs(v - avant)); avant = v;
+            }
+            assertTrue(max > 5000 && max < 14000);
+            assertTrue("clic " + saut, saut < 5000);
+            assertEquals(0, avant);
+        }
+        assertTrue(Conversation.toutFerme());
+    }
 }

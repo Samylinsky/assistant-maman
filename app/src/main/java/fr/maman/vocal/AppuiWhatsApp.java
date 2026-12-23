@@ -51,6 +51,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean appuiLongBasFait = false;
     private final Runnable appuiLongBas = () -> {
         appuiLongBasFait = true;
+        if (MainActivity.quitterSiDiscute()) return;     // pendant une discussion : elle se ferme
         if (enAppel() || sonne()) return;          // pendant un appel : rien de spécial
         tkEtape = 0; jouerJusqua = 0; actifJusqua = 0;   // on annule les actions automatiques en cours
         arreterTout();
@@ -68,7 +69,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             }
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 ui.removeCallbacks(appuiLongBas);
-                if (!appuiLongBasFait && !MainActivity.volumeSofia(false)) {
+                if (!appuiLongBasFait && !MainActivity.doubleBas(e.getEventTime()) && !MainActivity.volumeSofia(false)) {
                     AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
                     if (am != null) am.adjustSuggestedStreamVolume(AudioManager.ADJUST_LOWER,
                             AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
