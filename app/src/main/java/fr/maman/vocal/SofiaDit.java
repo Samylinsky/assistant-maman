@@ -35,7 +35,7 @@ import okhttp3.WebSocketListener;
 final class SofiaDit {
     private SofiaDit() { }
 
-    static String prete(String chaine) { return "C'est bon, Hajja ! Voilà " + chaine + ", tu peux écouter."; }
+    static String prete(String chaine) { return "C'est bon, Hajja, c'est ouvert ! Voilà " + chaine + ", tu peux écouter."; }
     static final String ENCORE = "Encore un petit peu, Hajja, ça arrive.";
 
     private static final int TAUX = 24000;

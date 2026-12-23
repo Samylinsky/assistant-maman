@@ -171,6 +171,19 @@ class Conversation {
 
     void bientotFini() { finit = true; }
 
+    private volatile long tourFiniA = 0;
+
+    /** Une action a été demandée à « depuis » : a-t-elle fini de l'annoncer ? Jamais au milieu d'une phrase. */
+    boolean annonceFinie(long depuis, long now) { return annonceFinie(now - depuis, dernierSon - depuis, tourFiniA - depuis, resteAParler(), now - Math.max(depuis, Math.max(dernierSon, parleJusqua))); }
+
+    /** Temps en ms depuis la demande ; sonA et tourA : négatif si c'était avant. calme : depuis combien de temps elle se tait. */
+    static boolean annonceFinie(long passe, long sonA, long tourA, long reste, long calme) {
+        if (passe > 30_000) return true;               // sécurité : jamais bloqué
+        if (reste > 200) return false;                 // elle parle encore
+        if (sonA > 0) return tourA >= sonA || calme > 2500;       // annonce dite en entier (ou Google a oublié de dire « fini »)
+        return tourA > 0 && passe > 1500 || calme > 4000;         // rien à ajouter : elle avait annoncé avant
+    }
+
     private final Runnable surveilleRepos = new Runnable() {
         @Override public void run() {
             if (!actif) return;
@@ -455,6 +468,7 @@ class Conversation {
                 jouer(pcm, taux);
             }
             if (tourFini && tMarche) main.post(this::paquetFini);
+            if (tourFini) tourFiniA = SystemClock.uptimeMillis();
             if (tourFini && BuildConfig.ESSAI) { final long d = dernierSon; main.post(() -> bipQuandFini(d, 0)); }
         } catch (Exception e) {
             etat("message illisible " + e.getClass().getSimpleName());

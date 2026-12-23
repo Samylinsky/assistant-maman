@@ -1,4 +1,9 @@
+tv
+tv~17
+tele
+tele~17
+actions
 quitter
-quitter~17
-apercu28~17
-dessin
+sofia
+personne
+coran
