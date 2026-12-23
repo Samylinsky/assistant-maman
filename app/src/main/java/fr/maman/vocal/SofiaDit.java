@@ -1,0 +1,211 @@
+package fr.maman.vocal;
+
+import android.content.Context;
+import android.media.AudioAttributes;
+import android.media.AudioFocusRequest;
+import android.media.AudioFormat;
+import android.media.AudioManager;
+import android.media.AudioTrack;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.util.Base64;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.FileOutputStream;
+import java.util.ArrayDeque;
+import java.util.concurrent.TimeUnit;
+
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.WebSocket;
+import okhttp3.WebSocketListener;
+
+/**
+ * Appli de test : de petites phrases dites avec la VRAIE voix de Sofia (la même que dans la discussion) quand la
+ * discussion est arrêtée et qu'une autre appli est devant (télé). La phrase est préparée pendant l'attente, puis gardée
+ * dans le téléphone : elle part au bon moment, sans délai et sans micro.
+ */
+final class SofiaDit {
+    private SofiaDit() { }
+
+    static String prete(String chaine) { return "C'est bon, Hajja ! Voilà " + chaine + ", tu peux écouter."; }
+    static final String ENCORE = "Encore un petit peu, Hajja, ça arrive.";
+
+    private static final int TAUX = 24000;
+    private static final Handler main = new Handler(Looper.getMainLooper());
+    private static final ArrayDeque<String> file = new ArrayDeque<>();
+    private static WebSocket ws;
+    private static OkHttpClient http;
+    private static int modele = 0;
+    private static boolean pret = false;
+    private static final ByteArrayOutputStream son = new ByteArrayOutputStream();
+    private static final StringBuilder dit = new StringBuilder();
+    private static AudioTrack piste;
+    private static volatile long parleJusqua = 0;
+    private static int demande = 0;
+
+    /** Vrai pendant (et juste après) une phrase : ce son n'est pas celui de la chaîne. */
+    static boolean parle() { return SystemClock.uptimeMillis() < parleJusqua + 700; }
+
+    private static File fichier(Context c, String t) {
+        File d = new File(c.getFilesDir(), "sofia_dit");
+        d.mkdirs();
+        return new File(d, Conversation.VOIX + "_" + Integer.toHexString(t.hashCode()) + ".pcm");
+    }
+
+    /** Prépare les phrases qui manquent (fil principal). */
+    static void preparer(Context ctx, String cle, String... textes) {
+        final Context c = ctx.getApplicationContext();
+        for (String t : textes) if (!fichier(c, t).exists() && !file.contains(t)) file.add(t);
+        if (file.isEmpty() || ws != null || cle == null || cle.isEmpty()) return;
+        modele = 0;
+        connecter(c, cle);
+    }
+
+    private static void connecter(final Context c, final String cle) {
+        pret = false;
+        if (http == null) http = new OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).build();
+        final WebSocket[] moi = new WebSocket[1];
+        moi[0] = ws = http.newWebSocket(new Request.Builder()
+                .url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + cle)
+                .build(), new WebSocketListener() {
+            @Override public void onOpen(WebSocket s, Response r) {
+                try {
+                    s.send(new JSONObject().put("setup", new JSONObject()
+                            .put("model", "models/" + Conversation.MODELES[modele])
+                            .put("generationConfig", new JSONObject().put("responseModalities", new JSONArray().put("AUDIO"))
+                                    .put("speechConfig", new JSONObject().put("voiceConfig", new JSONObject().put("prebuiltVoiceConfig",
+                                            new JSONObject().put("voiceName", Conversation.VOIX)))))
+                            .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
+                                    "Tu es Sofia, une dame algérienne douce et chaleureuse qui s'occupe de Hajja, une dame âgée. Tu parles français avec un léger accent algérien naturel. "
+                                            + "Quand tu reçois [DIS] suivi d'une phrase, dis cette phrase exactement, une seule fois, avec le sourire, et rien d'autre."))))
+                            .put("outputAudioTranscription", new JSONObject())).toString());
+                } catch (Exception e) { main.post(() -> panne(c, cle, s)); }
+            }
+            @Override public void onMessage(WebSocket s, String t) { main.post(() -> recu(c, s, t)); }
+            @Override public void onMessage(WebSocket s, okio.ByteString o) { final String t = o.utf8(); main.post(() -> recu(c, s, t)); }
+            @Override public void onClosing(WebSocket s, int code, String r) { s.close(1000, null); main.post(() -> panne(c, cle, s)); }
+            @Override public void onFailure(WebSocket s, Throwable t, Response r) { main.post(() -> panne(c, cle, s)); }
+        });
+        main.postDelayed(() -> { if (ws == moi[0]) fermer(); }, 30_000);       // jamais une connexion oubliée
+    }
+
+    private static void panne(Context c, String cle, WebSocket s) {
+        if (s != ws) return;
+        boolean etaitPret = pret;
+        ws = null;
+        if (!etaitPret && ++modele < Conversation.MODELES.length) connecter(c, cle);
+        else fermer();
+    }
+
+    private static void fermer() {
+        WebSocket s = ws;
+        ws = null; pret = false;
+        file.clear();
+        if (s != null) try { s.close(1000, null); } catch (Exception ignored) { }
+    }
+
+    private static void suivante() {
+        son.reset(); dit.setLength(0);
+        if (file.isEmpty() || ws == null) { fermer(); return; }
+        try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", "[DIS] " + file.peek())).toString()); }
+        catch (Exception e) { fermer(); }
+    }
+
+    private static void recu(Context c, WebSocket s, String t) {
+        if (s != ws) return;
+        try {
+            JSONObject m = new JSONObject(t);
+            if (m.has("setupComplete")) { pret = true; suivante(); return; }
+            JSONObject sc = m.optJSONObject("serverContent");
+            if (sc == null) return;
+            JSONObject tr = sc.optJSONObject("outputTranscription");
+            if (tr != null) dit.append(tr.optString("text", ""));
+            JSONObject tour = sc.optJSONObject("modelTurn");
+            JSONArray p = tour == null ? null : tour.optJSONArray("parts");
+            if (p != null) for (int i = 0; i < p.length(); i++) {
+                JSONObject d = p.getJSONObject(i).optJSONObject("inlineData");
+                if (d == null || !d.optString("mimeType", "audio").startsWith("audio")) continue;
+                byte[] b = Base64.decode(d.optString("data", ""), Base64.DEFAULT);
+                son.write(b, 0, b.length);
+            }
+            if (sc.optBoolean("turnComplete", false) && !file.isEmpty()) {
+                String voulu = file.poll();
+                byte[] pcm = son.toByteArray();
+                if (bonne(voulu, dit.toString(), pcm.length / (2.0 * TAUX))) {
+                    File f = fichier(c, voulu), tmp = new File(f.getPath() + ".tmp");
+                    try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(pcm); }
+                    tmp.renameTo(f);
+                }
+                suivante();
+            }
+        } catch (Exception ignored) { }
+    }
+
+    /** A-t-elle dit la phrase, et rien de plus ? (la transcription peut écrire les noms autrement) */
+    static boolean bonne(String voulu, String entendu, double secondes) {
+        if (secondes < 0.8 || secondes > 12) return false;
+        String v = CatalogueTV.norm(voulu).trim(), e = CatalogueTV.norm(entendu).trim();
+        if (e.isEmpty()) return true;                  // pas de transcription : la durée suffit
+        if (e.length() > v.length() * 1.6 + 10) return false;
+        String fin = v.substring(v.lastIndexOf(' ') + 1);
+        return e.contains(fin) && e.contains("ha");
+    }
+
+    /** Dit la phrase dès qu'elle est prête (attend au plus maxMs), si c'est encore utile. */
+    static void dire(Context ctx, String texte, long maxMs, java.util.function.BooleanSupplier utile) {
+        dire(ctx.getApplicationContext(), texte, SystemClock.uptimeMillis() + maxMs, utile, ++demande);
+    }
+
+    private static void dire(Context c, String texte, long limite, java.util.function.BooleanSupplier utile, int n) {
+        if (n != demande || !utile.getAsBoolean()) return;
+        File f = fichier(c, texte);
+        if (f.exists() && !parle()) { jouer(c, f); return; }
+        if (SystemClock.uptimeMillis() < limite) main.postDelayed(() -> dire(c, texte, limite, utile, n), 150);
+    }
+
+    private static void jouer(Context c, File f) {
+        try {
+            byte[] pcm = new byte[(int) (f.length() / 2 * 2)];
+            try (java.io.DataInputStream i = new java.io.DataInputStream(new FileInputStream(f))) { i.readFully(pcm); }
+            taire();
+            final AudioAttributes a = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+            final AudioTrack p = new AudioTrack.Builder().setAudioAttributes(a)
+                    .setAudioFormat(new AudioFormat.Builder().setSampleRate(TAUX).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setBufferSizeInBytes(pcm.length).setTransferMode(AudioTrack.MODE_STATIC).build();
+            p.write(pcm, 0, pcm.length);
+            p.setVolume(Conversation.gain(c));
+            // la télé baisse pendant que Sofia parle, puis remonte toute seule
+            final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            final AudioFocusRequest q = android.os.Build.VERSION.SDK_INT >= 26 ? new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(a).build() : null;
+            if (q != null) am.requestAudioFocus(q);
+            piste = p;
+            long ms = pcm.length * 1000L / (2 * TAUX);
+            parleJusqua = SystemClock.uptimeMillis() + ms;
+            p.play();
+            main.postDelayed(() -> {
+                if (q != null) am.abandonAudioFocusRequest(q);
+                if (piste == p) taire();
+            }, ms + 150);
+        } catch (Exception ignored) { }
+    }
+
+    /** Se tait tout de suite, et oublie ce qui attendait. */
+    static void arreter() { demande++; taire(); }
+
+    private static void taire() {
+        AudioTrack p = piste;
+        piste = null;
+        if (p == null) return;
+        parleJusqua = Math.min(parleJusqua, SystemClock.uptimeMillis());
+        try { p.stop(); } catch (Exception ignored) { }
+        try { p.release(); } catch (Exception ignored) { }
+    }
+}

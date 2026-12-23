@@ -321,7 +321,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (BuildConfig.ESSAI) { telePasPrete("l'application de télé demande de regarder une publicité", "DZ TV demande une publicité : refusée. Chaînes DZ TV arrêtées pendant 1 heure."); return; }
             annoncerEtJouer(Chaines.courante() + sensChaine);
         };
-        AppuiWhatsApp.dzJoue = () -> { if (modeChaines) verifierSon(Chaines.courante(), 15000); };
+        AppuiWhatsApp.dzJoue = () -> {
+            if (!modeChaines) return;
+            final int k = Chaines.courante();
+            verifierSon(k, 15000);
+            if (BuildConfig.ESSAI) annoncerQuandSon(k, jetonChaine, SystemClock.uptimeMillis() + 24000, 0);
+        };
         AppuiWhatsApp.dzParti = () -> {                               // on a quitté DZ TV soi-même : tout s'arrête
             if (!modeChaines) return;
             modeChaines = false;
@@ -804,6 +809,29 @@ public class MainActivity extends Activity implements SensorEventListener {
         dire(nom + " n'est pas disponible pour le moment. Je mets la suivante.", () -> { if (modeChaines) annoncerEtJouer(k + sensChaine); });
     }
 
+    /** « C'est bon, tu peux écouter » : seulement quand le son de la chaîne est vraiment parti (0,5 s de suite). */
+    private void annoncerQuandSon(final int k, final int jeton, final long limite, final int deSuite) {
+        AppuiWhatsApp sv = AppuiWhatsApp.instance;
+        if (!modeChaines || jeton != jetonChaine || sv == null || SystemClock.uptimeMillis() > limite) return;
+        final int n = sv.sonActif() ? deSuite + 1 : 0;
+        if (n >= 3) {
+            SofiaDit.dire(this, SofiaDit.prete(Chaines.LISTE[k].nom), 6000, () -> modeChaines && jeton == jetonChaine);
+            return;
+        }
+        ui.postDelayed(() -> annoncerQuandSon(k, jeton, limite, n), 250);
+    }
+
+    /** Pendant l'attente : on prépare les phrases, et si c'est plus long que prévu Sofia rassure Hajja. */
+    private void patienterDz(final int k, final int jeton) {
+        if (!BuildConfig.ESSAI) return;
+        SofiaDit.preparer(this, cleIA(), SofiaDit.prete(Chaines.LISTE[k].nom), SofiaDit.ENCORE);
+        for (long d : new long[]{18000, 34000, 50000}) ui.postDelayed(() -> {
+            AppuiWhatsApp sv = AppuiWhatsApp.instance;
+            if (modeChaines && jeton == jetonChaine && sv != null && sv.dzOccupe())
+                SofiaDit.dire(this, SofiaDit.ENCORE, 1500, () -> modeChaines && jeton == jetonChaine && sv.dzOccupe());
+        }, d);
+    }
+
     /** La télé n'a pas marché : on ferme DZ TV et Sofia l'explique elle-même (jamais un silence). */
     private void telePasPrete(String raison, String pourLeFils) {
         pannesDeSuite = 0;
@@ -972,6 +1000,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void annoncerEtJouer(int i) {
         final int n = Chaines.LISTE.length;
         jetonChaine++;
+        SofiaDit.arreter();
         majDz();
         final int k = Chaines.prochaineQuiMarche(this, i, sensChaine);
         if (k < 0) {
@@ -995,7 +1024,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             chainesSautees = 0;
             face.setEntendu("Chaîne → " + c.nom + " (DZ TV)  (" + (k + 1) + "/" + n + ")");
-            dire(c.nom + ".", () -> { if (modeChaines) sv.dzJouer(pkg, DzTv.bouton(c.id)); });
+            final int jeton = jetonChaine;
+            dire(c.nom + ".", () -> { if (modeChaines) { sv.dzJouer(pkg, DzTv.bouton(c.id)); patienterDz(k, jeton); } });
             return;
         }
         chainesSautees = 0;
@@ -1397,6 +1427,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         modeChaines = false;
         ecouteChaine = false;
         LecteurService.arreter(this);
+        SofiaDit.arreter();
         jetonChaine++;
         Chaines.arreter();
         arreterYoutube();
@@ -1758,8 +1789,9 @@ public class MainActivity extends Activity implements SensorEventListener {
                     int ch = q.isEmpty() ? Chaines.derniere(this) : Chaines.chercher(this, q);
                     if (ch >= 0 && !Chaines.permise(this, ch)) { rep.accept(Chaines.LISTE[ch].nom + " n'est pas disponible. Propose une autre chaîne."); return; }
                     final int k = ch >= 0 ? ch : Chaines.derniere(this);
-                    if (Chaines.parDz(this, k)) rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se prépare : c'est un peu long, 10 à 30 secondes. "
-                            + "Dis en une phrase courte à Hajja d'attendre un petit peu, que le téléphone vibre doucement pendant l'attente, et qu'elle touche l'écran pour arrêter.");
+                    if (Chaines.parDz(this, k)) rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se prépare, elle n'est PAS encore prête. "
+                            + "Dis seulement, tout de suite : « Patiente un petit peu, Hajja, il y en a pour 10 à 15 secondes. » "
+                            + "Ne dis pas que c'est prêt : l'application le dira avec ta voix quand la chaîne démarrera.");
                     else rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance.");
                     apresConversation(() -> ouvrirChaine(k), false);
                     return;
@@ -2966,7 +2998,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 24 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 25 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

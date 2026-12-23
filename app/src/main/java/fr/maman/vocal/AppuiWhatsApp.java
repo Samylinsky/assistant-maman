@@ -979,7 +979,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (dzCouche == null && SystemClock.uptimeMillis() > dzCoucheApres && pkgDevant(dzPkg)) mettreDzCouche();
         if (SystemClock.uptimeMillis() - dzVibreA > 4000) { dzVibreA = SystemClock.uptimeMillis(); vibrerDoux(); }   // « ça arrive »
         dzEtape();
-        if (gen == dzGen && dzEtapeN != 0 && dzPkg != null) ui.postDelayed(() -> dzBoucle(gen), 900);
+        if (gen == dzGen && dzEtapeN != 0 && dzPkg != null) ui.postDelayed(() -> dzBoucle(gen), dzCliqueA > 0 ? 400 : 900);
     }
 
     private void dzOuvrir() {
@@ -1116,7 +1116,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return k;
     }
 
-    private boolean sonActif() {
+    boolean sonActif() {
+        if (SofiaDit.parle()) return false;                    // c'est Sofia, pas la chaîne
         try { return ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); } catch (Exception e) { return false; }
     }
 

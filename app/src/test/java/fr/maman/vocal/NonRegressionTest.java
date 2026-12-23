@@ -85,6 +85,16 @@ public class NonRegressionTest {
         assertEquals(-1, CatalogueTV.prochaine(0, 1, new boolean[0]));
     }
 
+    @Test public void phrasesDeSofia() {
+        String p = SofiaDit.prete("Ennahar");
+        assertTrue(SofiaDit.bonne(p, "C'est bon Hadja, voilà Enahar, tu peux écouter.", 3.2));
+        assertTrue(SofiaDit.bonne(p, "", 3.2));
+        assertFalse("coupée", SofiaDit.bonne(p, "C'est bon Hajja", 1.0));
+        assertFalse("vide", SofiaDit.bonne(p, "", 0.2));
+        assertFalse("bavarde", SofiaDit.bonne(p, "D'accord, je vais dire la phrase que tu m'as demandée. C'est bon Hajja, voilà Ennahar, tu peux écouter. Autre chose ?", 9));
+        assertTrue(SofiaDit.bonne(SofiaDit.ENCORE, "Encore un petit peu, Hajja, ça arrive.", 2.5));
+    }
+
     @Test public void dzTv() {
         java.util.List<CatalogueTV.Entree> l = new java.util.ArrayList<>(cat);
         DzTv.completer(l);
