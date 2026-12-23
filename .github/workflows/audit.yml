@@ -91,7 +91,7 @@ jobs:
           openssl x509 -req -in srv.csr -CA ca.pem -CAkey ca.key -CAcreateserial -days 30 -out srv.pem -extfile ext.txt 2>/dev/null
       - uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 31
+          api-level: ${{ contains(matrix.suite, '~') && '37.0' || '31' }}
           target: google_apis
           arch: x86_64
           profile: pixel_5

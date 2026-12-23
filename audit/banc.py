@@ -15,7 +15,7 @@ def q(s): return shlex.quote(s)
 
 # ---------------------------------------------------------------- journal du téléphone
 class Log:
-    GARDE = re.compile(r'AUDIT|setMode|MODIFY_AUDIO|fr\.maman|AndroidRuntime|am_|DEBUG  |libc    |ANR|ForegroundService|AlarmManager.*maman|BackgroundActivity|FATAL|TalkBack|chromium.*maman')
+    GARDE = re.compile(r'AUDIT|AudioHardening|MemoryLimit|BackgroundStart|Background activity|setMode|MODIFY_AUDIO|fr\.maman|AndroidRuntime|am_|DEBUG  |libc    |ANR|ForegroundService|AlarmManager.*maman|BackgroundActivity|FATAL|TalkBack|chromium.*maman')
     def __init__(s): s.l = []; s.f = open(f'{OUT}/journal-{SUITE}.txt', 'w'); s.vivant = True; s.lancer()
     def lancer(s):
         s.p = subprocess.Popen(['adb', 'logcat', '-v', 'epoch', '-b', 'main,system,crash,events', '-T', '1'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -82,8 +82,12 @@ def haut():
     m = re.search(r'(?:topResumedActivity|mResumedActivity)[=:]\s*ActivityRecord\{\S+ \S+ (\S+)', sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"')); return m.group(1) if m else ''
 def cmd(pkg, phrase): return sh(f'am start -n {pkg}/fr.maman.vocal.MainActivity --esal commande {q(phrase.replace(",", " "))}')
 def ouvrir(pkg): return sh(f'am start -n {pkg}/fr.maman.vocal.MainActivity')
-def couche_ecran(): m = re.search(r'SurfaceOrientation:\s*(\d)', sh('dumpsys input | grep SurfaceOrientation')); return m and m.group(1) in '13' and m.group(1)
-def toucher(x=540, y=1300): sh(f'input tap {x} {y}' if not couche_ecran() else 'input tap 1200 540')
+def couche_ecran():
+    """Vidéo couchée ? Rend 1 (gauche) ou 3 (droite), sinon None."""
+    x = sh('dumpsys window displays'); c = re.search(r'cur=(\d+)x(\d+)', x); r = re.search(r'mCurrentRotation=ROTATION_(\d+)|mRotation=(\d)', x)
+    if not c or int(c.group(1)) < int(c.group(2)): return None
+    r = (r.group(1) or r.group(2)) if r else '90'; return '3' if r in ('270', '3') else '1'
+def toucher(x=540, y=1300): sh(f'input tap {x} {y}' if not couche_ecran() else 'input tap 1170 540')
 def glisser(haut_=True):
     o = couche_ecran()          # vidéo couchée : le pouce de maman bouge toujours vers le haut DU TÉLÉPHONE
     if o: a, b = (1700, 600) if (o == '1') == haut_ else (600, 1700); sh(f'input swipe {a} 540 {b} 540 200')
@@ -115,6 +119,9 @@ def lecteurs_depuis(pkg, t):
         if m and m.group(5) in info: o.append((m.group(3) + '.' + m.group(4)[:3], *info[m.group(5)]))
     return [y for y in o if y[0] >= t]
 def heure(): return sh('date +%H:%M:%S').strip()
+def durci(m):
+    """Android 17 : sons coupés parce que l'appli n'est pas à l'écran (journal « AudioHardening »)."""
+    return [x[1][-260:] for x in log.depuis(m, r'AudioHardening.*fr\.maman')][:4]
 def bouge(nom=None):
     """Le visage bouge-t-il ? Compare deux photos d'écran à 1,2 s d'écart (0 = figé)."""
     from PIL import Image, ImageChops, ImageStat; import io
@@ -149,7 +156,7 @@ def prefs(pkg, nom, d):  # écrit un réglage de l'appli (elle doit être arrêt
     b = base64.b64encode((x + '</map>\n').encode()).decode(); sh(f'run-as {pkg} sh -c "mkdir -p shared_prefs; echo {b} | base64 -d > shared_prefs/{nom}.xml"')
 def lire_prefs(pkg, nom): return sh(f'run-as {pkg} cat shared_prefs/{nom}.xml')
 CLE = 'AIzaFAUSSE_CLE_DE_TEST_AUDIT_0000000000'
-PERMS = ['RECORD_AUDIO', 'READ_CONTACTS', 'CALL_PHONE', 'ANSWER_PHONE_CALLS', 'READ_PHONE_STATE', 'CAMERA']
+PERMS = ['POST_NOTIFICATIONS', 'RECORD_AUDIO', 'READ_CONTACTS', 'CALL_PHONE', 'ANSWER_PHONE_CALLS', 'READ_PHONE_STATE', 'CAMERA']
 def accessibilite(pkg):
     global ACCES; ACCES = pkg
     for k in range(5):
@@ -264,9 +271,12 @@ def branchement():
     ca = os.environ['CA']; h = subprocess.run(['openssl', 'x509', '-inform', 'PEM', '-subject_hash_old', '-noout', '-in', ca], capture_output=True, text=True).stdout.strip()
     adb('push', ca, f'/data/local/tmp/{h}.0')
     sh(f'mkdir -p -m 700 /data/local/tmp/ca && cp /system/etc/security/cacerts/* /data/local/tmp/ca/ && mount -t tmpfs tmpfs /system/etc/security/cacerts && mv /data/local/tmp/ca/* /system/etc/security/cacerts/ && mv /data/local/tmp/{h}.0 /system/etc/security/cacerts/ && chown root:root /system/etc/security/cacerts/* && chmod 644 /system/etc/security/cacerts/* && chcon u:object_r:system_file:s0 /system/etc/security/cacerts/*')
+    global API; API = int(sh('getprop ro.build.version.sdk').strip() or 0)
+    if API >= 34:       # Android 14 et plus : les autorités de sécurité sont dans un module, il faut les poser dans chaque processus
+        sh('for z in $(pidof zygote) $(pidof zygote64); do nsenter --mount=/proc/$z/ns/mnt -- /bin/mount --bind /system/etc/security/cacerts /apex/com.android.conscrypt/cacerts; done; for p in $(for z in $(pidof zygote) $(pidof zygote64); do ps -o PID -P $z | grep -v PID; done); do nsenter --mount=/proc/$p/ns/mnt -- /bin/mount --bind /system/etc/security/cacerts /apex/com.android.conscrypt/cacerts; done; mount --bind /system/etc/security/cacerts /apex/com.android.conscrypt/cacerts', timeout=200)
     hotes(); log = Log()
     g = Gemini(os.environ['CERT'], os.environ['CLEF'])
-    sh('settings put secure tts_default_synth fr.audit.banc; settings put secure voice_recognition_service fr.audit.banc/fr.audit.FauxMicro; settings put global stay_on_while_plugged_in 0; settings put system screen_off_timeout 600000')
+    sh('settings put secure tts_default_synth fr.audit.banc; settings put secure voice_recognition_service fr.audit.banc/fr.audit.FauxMicro; settings put global stay_on_while_plugged_in 0; settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1')
     sh('settings put secure immersive_mode_confirmations confirmed; locksettings set-disabled true; settings put global package_verifier_enable 0')
     for p in ('WRITE_CONTACTS', 'READ_CONTACTS', 'RECORD_AUDIO'): sh(f'pm grant fr.audit.banc android.permission.{p}')
     sh('appops set --uid fr.audit.banc RECORD_AUDIO allow')

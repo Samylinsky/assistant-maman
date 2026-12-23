@@ -7,6 +7,7 @@ final class Son {
     Son(Context c, String qui) { am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE); this.qui = qui; }
     void jouer() {
         if (joue) return;
+        if (f != null) am.abandonAudioFocusRequest(f);
         AudioAttributes a = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build();
         f = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN).setAudioAttributes(a).setOnAudioFocusChangeListener(x -> {
             J.log(qui + " focus " + x);
