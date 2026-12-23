@@ -141,3 +141,21 @@ def s_decroche():
     neuf(N); contacts(); r = [un(c, True) for c in ('dame', 'accueil', 'TikTok') * 4]; n = sum(x['reste_en_ligne'] for x in r); h = sum(bool(x['raccroche']) for x in r); note('decroche-appli', '12 appels décrochés d’un toucher avec l’appli : ils restent en ligne', 'OK' if n == 12 else 'BUG', dict(restent=n, sur=12, rates=[x for x in r if not x['reste_en_ligne']][:3])); note('raccroche-appli', 'Puis un toucher raccroche', 'OK' if h == n else 'BUG', dict(raccroches=h, sur=n, exemple=r[0]))
     for x in r: print('   ', json.dumps(x, ensure_ascii=False)[:1500])
     open(f'{OUT}/audio-{SUITE}.txt', 'w').write(sh('dumpsys audio', timeout=60)); open(f'{OUT}/telecom-{SUITE}.txt', 'w').write(sh('dumpsys telecom', timeout=60))
+
+def pistes(pkg):
+    """Le vrai niveau du son de l'appli, vu par le mélangeur d'Android (-inf = coupé)."""
+    x = sh('dumpsys media.audio_flinger', timeout=60); p = pid(pkg).split(); o = []; tete = ''
+    for l in x.split('\n'):
+        if 'Active Client' in l and 'L dB' in l: tete = l
+        m = re.match(r'\s+(?:[A-Z]+\s+)?(\d+)\s+yes\s+(\d+)', l)
+        if m: o.append((m.group(2) in p, re.sub(r'\s+', ' ', l.strip())[:170]))
+    return dict(colonnes=re.sub(r'\s+', ' ', tete.strip())[:170], a_nous=[b for a, b in o if a], autres=[b for a, b in o if not a][:4])
+def muets(): return [re.sub(r'\s+', ' ', l.strip())[:220] for l in sh('dumpsys audio', timeout=60).split('\n') if re.search(r'muted player|muted for|mutedState:(?!none)|faded out|ducked', l, re.I)][:8]
+
+def s_audible():
+    """Le Coran s'ENTEND-il vraiment pendant la sonnerie, pendant l'appel et pendant un rappel ? (Android peut le couper lui-même)"""
+    for pkg, nom in [(N, 'Assistant Maman'), (T, 'Maman TEST Gemini')]:
+        neuf(pkg, cle=pkg == T); contacts(); ouvrir(pkg); time.sleep(6); cmd(pkg, 'coran 2'); a = attendre(lambda: mp(pkg), 20); time.sleep(4); r = dict(avant=(pistes(pkg), muets()))
+        adb('emu', 'gsm', 'call', '0639980001'); attends_sonne(); time.sleep(4); r['sonnerie'] = (pistes(pkg), muets()); sh('input keyevent CALL'); attendre(lambda: tel() == 'en appel', 8); time.sleep(5); r['appel'] = (pistes(pkg), muets()); adb('emu', 'gsm', 'cancel', '0639980001'); time.sleep(6); r['apres'] = (pistes(pkg), muets(), dict(joue=mp(pkg)))
+        note(f'{nom} : audible', f'{nom} : niveau réel du Coran avant, pendant la sonnerie, pendant l’appel, après', 'INFO', r); open(f'{OUT}/audible-{pkg}.json', 'w').write(json.dumps(r, ensure_ascii=False, indent=1)); print(json.dumps(r, ensure_ascii=False, indent=1)[:9000]); raccrocher(); stop(pkg); time.sleep(3)
+    r, t = rappel_prefs(T, 100, 'prends tes cachets'); poser(T, [r]); cmd(T, 'coran 2'); attendre(lambda: mp(T), 20); m = L().m(); L().attendre('VOIX .*cachets', 130, m); time.sleep(1); z = dict(rappel=(pistes(T), muets())); note('rappel : audible', 'Niveau réel du Coran pendant le rappel', 'INFO', z); print(json.dumps(z, ensure_ascii=False, indent=1)[:4000]); open(f'{OUT}/audible-rappel.json', 'w').write(json.dumps(z, ensure_ascii=False, indent=1))
