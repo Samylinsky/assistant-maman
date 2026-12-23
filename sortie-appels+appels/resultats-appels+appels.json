@@ -1,0 +1,233 @@
+[
+ {
+  "suite": "appels+appels",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "raccrocher-toucher",
+  "titre": "Toucher l’écran pendant un appel : raccroche",
+  "statut": "OK",
+  "preuve": "{\"appel\": true, \"couche_dame\": 1, \"raccroche_s\": 2.6}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "retour-apres-appel",
+  "titre": "Après l’appel, la dame revient devant",
+  "statut": "OK",
+  "preuve": "fr.maman.vocal/.MainActivity"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "decrocher dame à l’écran",
+  "titre": "Appel entrant (dame à l’écran) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 0, \"devant\": \"fr.maman.vocal/.MainActivity\", \"decroche_s\": 0.8, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "raccrocher dame à l’écran",
+  "titre": "Puis toucher l’écran raccroche (dame à l’écran)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "decrocher écran d’accueil du téléphone",
+  "titre": "Appel entrant (écran d’accueil du téléphone) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 1, \"devant\": \"com.google.android.apps.nexuslauncher/.NexusLauncherActivity\", \"decroche_s\": 2.0, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "raccrocher écran d’accueil du téléphone",
+  "titre": "Puis toucher l’écran raccroche (écran d’accueil du téléphone)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "decrocher pendant TikTok",
+  "titre": "Appel entrant (pendant TikTok) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 1, \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"decroche_s\": 1.4, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "raccrocher pendant TikTok",
+  "titre": "Puis toucher l’écran raccroche (pendant TikTok)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "decrocher écran éteint",
+  "titre": "Appel entrant (écran éteint) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 1, \"devant\": \"com.android.dialer/com.android.incallui.InCallActivity\", \"decroche_s\": 3.3, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "raccrocher écran éteint",
+  "titre": "Puis toucher l’écran raccroche (écran éteint)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "appel-manque",
+  "titre": "L’autre raccroche avant qu’elle réponde : tout redevient normal",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal/.MainActivity\", \"couches\": 0}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "wa-confirmation",
+  "titre": "WhatsApp demande « Appeler ? » : l’appli confirme toute seule",
+  "statut": "OK",
+  "preuve": "[\"WHATSAPP discussion https://wa.me/33639980001 mode confirmation\", \"WHATSAPP bouton Appel vocal\", \"WHATSAPP confirmation\", \"WHATSAPP APPEL (faux) vers 33639980001 video=false\"]"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "wa-raccrocher",
+  "titre": "Appel WhatsApp : toucher raccroche",
+  "statut": "OK",
+  "preuve": "[\"WHATSAPP connecte\", \"WHATSAPP bouton Raccrocher\", \"WHATSAPP appel termine\"]"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "wa-sans-bouton",
+  "titre": "WhatsApp ouvert mais bouton d’appel introuvable : la dame le dit et revient",
+  "statut": "BUG",
+  "preuve": "{\"apres_25_s\": \"com.whatsapp/fr.audit.Discussion\", \"voix\": [\"[fra] Samia Test\"], \"whatsapp\": [\"WHATSAPP discussion https://wa.me/33639980001 mode sansbouton\"]}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "wa-entrant",
+  "titre": "Appel WhatsApp entrant : toucher décroche, toucher encore raccroche",
+  "statut": "OK",
+  "preuve": "{\"couche\": 1, \"journal\": [\"WHATSAPP SONNE (faux appel entrant)\", \"WHATSAPP decroche\", \"WHATSAPP APPEL (faux) vers entrant video=false\", \"WHATSAPP connecte\", \"WHATSAPP bouton Raccrocher\", \"WHATSAPP appel termine\"]}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "faux-appel",
+  "titre": "Après un appel raté : un écran ordinaire avec un bouton « Terminer » reste normal",
+  "statut": "BUG",
+  "preuve": "{\"couche_dame_par_dessus\": 1, \"bouton_clique_sans_toucher\": false, \"bouton_clique_apres_un_toucher_ailleurs\": true, \"note\": \"le toucher était à 540,700, le bouton est au milieu\"}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "raccrocher-toucher",
+  "titre": "Toucher l’écran pendant un appel : raccroche",
+  "statut": "OK",
+  "preuve": "{\"appel\": true, \"couche_dame\": 1, \"raccroche_s\": 1.2}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "retour-apres-appel",
+  "titre": "Après l’appel, la dame revient devant",
+  "statut": "OK",
+  "preuve": "fr.maman.vocal/.MainActivity"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "decrocher dame à l’écran",
+  "titre": "Appel entrant (dame à l’écran) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 0, \"devant\": \"fr.maman.vocal/.MainActivity\", \"decroche_s\": 0.6, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "raccrocher dame à l’écran",
+  "titre": "Puis toucher l’écran raccroche (dame à l’écran)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "decrocher écran d’accueil du téléphone",
+  "titre": "Appel entrant (écran d’accueil du téléphone) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 1, \"devant\": \"com.google.android.apps.nexuslauncher/.NexusLauncherActivity\", \"decroche_s\": 1.9, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "raccrocher écran d’accueil du téléphone",
+  "titre": "Puis toucher l’écran raccroche (écran d’accueil du téléphone)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "decrocher pendant TikTok",
+  "titre": "Appel entrant (pendant TikTok) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 1, \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"decroche_s\": 0.8, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "raccrocher pendant TikTok",
+  "titre": "Puis toucher l’écran raccroche (pendant TikTok)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "decrocher écran éteint",
+  "titre": "Appel entrant (écran éteint) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 1, \"devant\": \"com.android.dialer/com.android.incallui.InCallActivity\", \"decroche_s\": 3.9, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "raccrocher écran éteint",
+  "titre": "Puis toucher l’écran raccroche (écran éteint)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "appel-manque",
+  "titre": "L’autre raccroche avant qu’elle réponde : tout redevient normal",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal/.MainActivity\", \"couches\": 0}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "wa-confirmation",
+  "titre": "WhatsApp demande « Appeler ? » : l’appli confirme toute seule",
+  "statut": "OK",
+  "preuve": "[\"WHATSAPP discussion https://wa.me/33639980001 mode confirmation\", \"WHATSAPP bouton Appel vocal\", \"WHATSAPP confirmation\", \"WHATSAPP APPEL (faux) vers 33639980001 video=false\"]"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "wa-raccrocher",
+  "titre": "Appel WhatsApp : toucher raccroche",
+  "statut": "OK",
+  "preuve": "[\"WHATSAPP connecte\", \"WHATSAPP bouton Raccrocher\", \"WHATSAPP appel termine\"]"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "wa-sans-bouton",
+  "titre": "WhatsApp ouvert mais bouton d’appel introuvable : la dame le dit et revient",
+  "statut": "BUG",
+  "preuve": "{\"apres_25_s\": \"com.whatsapp/fr.audit.Discussion\", \"voix\": [\"[fra] Samia Test\"], \"whatsapp\": [\"WHATSAPP discussion https://wa.me/33639980001 mode sansbouton\"]}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "wa-entrant",
+  "titre": "Appel WhatsApp entrant : toucher décroche, toucher encore raccroche",
+  "statut": "OK",
+  "preuve": "{\"couche\": 1, \"journal\": [\"WHATSAPP SONNE (faux appel entrant)\", \"WHATSAPP decroche\", \"WHATSAPP APPEL (faux) vers entrant video=false\", \"WHATSAPP connecte\", \"WHATSAPP bouton Raccrocher\", \"WHATSAPP appel termine\"]}"
+ },
+ {
+  "suite": "appels+appels",
+  "id": "faux-appel",
+  "titre": "Après un appel raté : un écran ordinaire avec un bouton « Terminer » reste normal",
+  "statut": "BUG",
+  "preuve": "{\"couche_dame_par_dessus\": 1, \"bouton_clique_sans_toucher\": false, \"bouton_clique_apres_un_toucher_ailleurs\": true, \"note\": \"le toucher était à 540,700, le bouton est au milieu\"}"
+ }
+]

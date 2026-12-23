@@ -1,0 +1,210 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== stress
+[OK] Assistant Maman : 40 ouvertures Assistant Maman : ouvrir et fermer 40 fois :: {"avant": {"mo": 85, "activites": 1, "vues": 9}, "apres": {"mo": 51, "activites": 1, "vues": 9}}
+====================================
+HEAP ANALYSIS RESULT
+====================================
+2 APPLICATION LEAKS
+
+References underlined with "~~~" are likely causes.
+Learn more at https://squ.re/leaks.
+
+482347 bytes retained by leaking objects
+Displaying only 1 leak trace out of 12 with the same signature
+Signature: 3a018645aedfdbbf5b06b73e70bc74a27b68a537
+┬───
+│ GC Root: Global variable in native code
+│
+├─ android.speech.tts.TextToSpeech$Connection$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 528 B in 1 objects
+│    Anonymous subclass of android.speech.tts.ITextToSpeechCallback$Stub
+│    ↓ TextToSpeech$Connection$1.this$1
+│                                ~~~~~~
+├─ android.speech.tts.TextToSpeech$SystemConnection instance
+│    Leaking: UNKNOWN
+│    Retaining 39.5 kB in 665 objects
+│    ↓ TextToSpeech$SystemConnection.this$0
+│                                    ~~~~~~
+├─ android.speech.tts.TextToSpeech instance
+│    Leaking: UNKNOWN
+│    Retaining 38.4 kB in 662 objects
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = true
+│    ↓ TextToSpeech.mContext
+│                   ~~~~~~~~
+╰→ fr.maman.vocal.MainActivity instance
+​     Leaking: YES (Activity#mDestroyed is true)
+​     Retaining 38.0 kB in 649 objects
+​     mApplication instance of android.app.Application
+​     mBase instance of android.app.ContextImpl
+
+59 bytes retained by leaking objects
+Signature: 77418e8a3e0ef10f577f96738ddc7ecdec74bdba
+┬───
+│ GC Root: System class
+│
+├─ android.os.StrictMode$InstanceTracker class
+│    Leaking: NO (MainActivity↓ is not leaking and a class is never leaking)
+│    ↓ static StrictMode$InstanceTracker.sInstanceCounts
+├─ java.util.HashMap instance
+│    Leaking: NO (MainActivity↓ is not leaking)
+│    ↓ HashMap[key()]
+├─ fr.maman.vocal.MainActivity class
+│    Leaking: NO (MainActivity↓ is not leaking and a class is never leaking)
+│    ↓ static MainActivity.ecran
+├─ fr.maman.vocal.MainActivity instance
+│    Leaking: NO (VisageVideo↓ is not leaking and Activity#mDestroyed is false)
+│    mApplication instance of android.app.Application
+│    mBase instance of android.app.ContextImpl
+│    ↓ MainActivity.video
+├─ fr.maman.vocal.VisageVideo instance
+│    Leaking: NO (View attached)
+│    View is part of a window view hierarchy
+│    View.mAttachInfo is not null (view attached)
+│    View.mWindowAttachCount = 1
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = false
+│    ↓ VisageVideo.mp
+│                  ~~
+├─ android.media.MediaPlayer instance
+│    Leaking: UNKNOWN
+│    Retaining 1.4 kB in 48 objects
+│    ↓ MediaPlayer.mSubtitleController
+│                  ~~~~~~~~~~~~~~~~~~~
+├─ android.media.SubtitleController instance
+│    Leaking: UNKNOWN
+│    Retaining 667 B in 21 objects
+│    ↓ SubtitleController.mAnchor
+│                         ~~~~~~~
+├─ android.media.MediaPlayer$2$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 439 B in 13 objects
+│    ↓ MediaPlayer$2$1.this$1
+│                      ~~~~~~
+├─ android.media.MediaPlayer$2 instance
+│    Leaking: UNKNOWN
+│    Retaining 427 B in 12 objects
+│    ↓ MediaPlayer$2.val$thread
+│                    ~~~~~~~~~~
+├─ android.os.HandlerThread instance
+│    Leaking: UNKNOWN
+│    Retaining 407 B in 11 objects
+│    Thread name: 'SetSubtitleAnchorThread'
+│    ↓ HandlerThread.mLooper
+│                    ~~~~~~~
+├─ android.os.Looper instance
+│    Leaking: UNKNOWN
+│    Retaining 107 B in 3 objects
+│    ↓ Looper.mQueue
+│             ~~~~~~
+╰→ android.os.MessageQueue instance
+​  
+[BUG] Assistant Maman : fuite Assistant Maman : écran recréé 12 fois (mode sombre) : pas de fuite de mémoire :: {"apres": {"mo": 50, "activites": 13, "vues": 117}, "note": "activites = nombre d’écrans gardés en mémoire, 1 est normal"}
+[OK] Assistant Maman : monkey 11 Assistant Maman : Android Monkey, 6000 gestes au hasard (tirage 11) :: {"gestes": "6000", "fin": "arg=\"--ignore-security-exceptions\" mCurArgData=\"null\" mNextArg=11 argwas=\"--ignore-security-exceptions\" nextarg=\"-v\"", "conversations_ouvertes_en_meme_temps": 0}
+[BUG] Assistant Maman monkey 22-plantage Plantage ou blocage pendant Assistant Maman monkey 22 :: ["         1798054614.327   557  9475 I am_anr  : [0,3621,fr.maman.vocal,547929670,Input dispatching timed out (Application does not have a focused window)]", "         1798054619.491   557  9475 E ActivityManager: ANR in fr.maman.vocal (fr.maman.vocal/.MainActivity)", "         1798054619.553  8992  9006 W Monkey  : ANR in fr.maman.vocal (fr.maman.vocal/.MainActivity)"]
+[BUG] Assistant Maman : monkey 22 Assistant Maman : Android Monkey, 6000 gestes au hasard (tirage 22) :: {"gestes": "4320", "fin": "** System appears to have crashed at event 4320 of 6000 using seed 22", "conversations_ouvertes_en_meme_temps": 0}
+[OK] Assistant Maman : monkey 33 Assistant Maman : Android Monkey, 6000 gestes au hasard (tirage 33) :: {"gestes": "6000", "fin": "arg=\"--ignore-security-exceptions\" mCurArgData=\"null\" mNextArg=11 argwas=\"--ignore-security-exceptions\" nextarg=\"-v\"", "conversations_ouvertes_en_meme_temps": 0}
+[OK] Assistant Maman : après Assistant Maman : après Monkey, l’appli répond encore :: {"memoire": {"mo": 66, "activites": 13, "vues": 120}, "devant": "fr.maman.vocal/.MainActivity"}
+[OK] Maman TEST Gemini : 40 ouvertures Maman TEST Gemini : ouvrir et fermer 40 fois :: {"avant": {"mo": 91, "activites": 1, "vues": 13}, "apres": {"mo": 57, "activites": 1, "vues": 12}}
+====================================
+HEAP ANALYSIS RESULT
+====================================
+2 APPLICATION LEAKS
+
+References underlined with "~~~" are likely causes.
+Learn more at https://squ.re/leaks.
+
+226400 bytes retained by leaking objects
+Displaying only 1 leak trace out of 5 with the same signature
+Signature: 3a018645aedfdbbf5b06b73e70bc74a27b68a537
+┬───
+│ GC Root: Global variable in native code
+│
+├─ android.speech.tts.TextToSpeech$Connection$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 528 B in 1 objects
+│    Anonymous subclass of android.speech.tts.ITextToSpeechCallback$Stub
+│    ↓ TextToSpeech$Connection$1.this$1
+│                                ~~~~~~
+├─ android.speech.tts.TextToSpeech$SystemConnection instance
+│    Leaking: UNKNOWN
+│    Retaining 44.1 kB in 738 objects
+│    ↓ TextToSpeech$SystemConnection.this$0
+│                                    ~~~~~~
+├─ android.speech.tts.TextToSpeech instance
+│    Leaking: UNKNOWN
+│    Retaining 43.0 kB in 735 objects
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = true
+│    ↓ TextToSpeech.mContext
+│                   ~~~~~~~~
+╰→ fr.maman.vocal.MainActivity instance
+​     Leaking: YES (Activity#mDestroyed is true)
+​     Retaining 42.7 kB in 722 objects
+​     mApplication instance of android.app.Application
+​     mBase instance of android.app.ContextImpl
+
+315319 bytes retained by leaking objects
+Displaying only 1 leak trace out of 7 with the same signature
+Signature: cd38f3d85e9addef61e52b0017636b9d813b9ee0
+┬───
+│ GC Root: Global variable in native code
+│
+├─ android.speech.tts.TextToSpeech$SystemConnection$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 43.8 kB in 717 objects
+│    Anonymous subclass of android.speech.tts.ITextToSpeechSessionCallback$Stub
+│    ↓ TextToSpeech$SystemConnection$1.this$1
+│                                      ~~~~~~
+├─ android.speech.tts.TextToSpeech$SystemConnection instance
+│    Leaking: UNKNOWN
+│    Retaining 43.2 kB in 716 objects
+│    ↓ TextToSpeech$SystemConnection.this$0
+│                                    ~~~~~~
+├─ android.speech.tts.TextToSpeech instance
+│    Leaking: UNKNOWN
+│    Retaining 41.6 kB in 712 objects
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = true
+│    ↓ TextToSpeech.mContext
+│                   ~~~~~~~~
+╰→ fr.maman.vocal.MainActivity instance
+​     Leaking: YES (Activity#mDestroyed is true)
+​     Retaining 41.3 kB in 699 objects
+​     mApplication instance of android.app.Application
+​     mBase instance of android.app.ContextImpl
+====================================
+0 LIBRARY LEAKS
+
+A Library Leak is a leak caused by a known bug in 3rd party code that you do not have control over.
+See https://square.github.io/leakcanary/fundamentals-how-leakcanary-works/#4-categorizing-leaks
+====================================
+0 UNREACHABLE OBJECTS
+
+An unreachable object is still in memory but LeakCanary could not find a strong reference path
+from GC roots.
+====================================
+METADATA
+
+Please include this in bug reports and Stack Overflow questions.
+
+Build.VERSION.SDK_INT: 31
+Build.MANUFACTURER: Google
+LeakCanary version: Unknown
+App process name: fr.maman.vocal.essai
+Class count: 19908
+Instance count: 182038
+Primitive array count: 123699
+Object array count: 21705
+Thread count: 23
+Heap total bytes: 22535953
+Bitmap count: 1
+Bitmap total bytes: 4194305
+Large bitmap count: 0
+Large bitmap total bytes: 0
+Stats: LruCache[maxSize=3000,hits=107361,misses=172293,hitRate=38%] RandomAcce
+[BUG] Maman TEST Gemini : fuite Maman TEST Gemini : écran recréé 12 fois (mode sombre) : pas de fuite de mémoire :: {"apres": {"mo": 50, "activites": 13, "vues": 156}, "note": "activites = nombre d’écrans gardés en mémoire, 1 est normal"}
+[OK] Maman TEST Gemini : monkey 11 Maman TEST Gemini : Android Monkey, 6000 gestes au hasard (tirage 11) :: {"gestes": "6000", "fin": "arg=\"--ignore-security-exceptions\" mCurArgData=\"null\" mNextArg=11 argwas=\"--ignore-security-exceptions\" nextarg=\"-v\"", "conversations_ouvertes_en_meme_temps": 1}
+[OK] Maman TEST Gemini : monkey 22 Maman TEST Gemini : Android Monkey, 6000 gestes au hasard (tirage 22) :: {"gestes": "6000", "fin": "arg=\"--ignore-security-exceptions\" mCurArgData=\"null\" mNextArg=11 argwas=\"--ignore-security-exceptions\" nextarg=\"-v\"", "conversations_ouvertes_en_meme_temps": 1}
+[OK] Maman TEST Gemini : monkey 33 Maman TEST Gemini : Android Monkey, 6000 gestes au hasard (tirage 33) :: {"gestes": "6000", "fin": "arg=\"--ignore-security-exceptions\" mCurArgData=\"null\" mNextArg=11 argwas=\"--ignore-security-exceptions\" nextarg=\"-v\"", "conversations_ouvertes_en_meme_temps": 1}
+[OK] Maman TEST Gemini : après Maman TEST Gemini : après Monkey, l’appli répond encore :: {"memoire": {"mo": 72, "activites": 13, "vues": 159}, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+[BUG] s_stress-plantage Plantage ou blocage pendant s_stress :: ["         1798054614.327   557  9475 I am_anr  : [0,3621,fr.maman.vocal,547929670,Input dispatching timed out (Application does not have a focused window)]", "         1798054619.491   557  9475 E ActivityManager: ANR in fr.maman.vocal (fr.maman.vocal/.MainActivity)", "         1798054619.553  8992  9006 W Monkey  : ANR in fr.maman.vocal (fr.maman.vocal/.MainActivity)"]
+
+FIN stress : 15 resultats, 5 BUG
