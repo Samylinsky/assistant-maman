@@ -1,0 +1,100 @@
+[
+ {
+  "suite": "absents",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "absents",
+  "id": "absent TikTok",
+  "titre": "Appli normale : « TikTok » alors que l’appli n’est pas installée : une voix le dit",
+  "statut": "OK",
+  "preuve": "{\"voix\": [], \"phrases_enregistrees\": 1, \"devant\": \"fr.maman.vocal/.MainActivity\", \"telephone\": \"libre\", \"autres\": []}"
+ },
+ {
+  "suite": "absents",
+  "id": "absent WhatsApp Samia",
+  "titre": "Appli normale : « WhatsApp Samia » alors que l’appli n’est pas installée : une voix le dit",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Samia Test\", \"[fra] WhatsApp ne s'ouvre pas.\"], \"phrases_enregistrees\": 1, \"devant\": \"fr.maman.vocal/.MainActivity\", \"telephone\": \"libre\", \"autres\": []}"
+ },
+ {
+  "suite": "absents",
+  "id": "absent WhatsApp",
+  "titre": "Appli normale : « WhatsApp » alors que l’appli n’est pas installée : une voix le dit",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] WhatsApp n'est pas installé.\"], \"phrases_enregistrees\": 0, \"devant\": \"fr.maman.vocal/.MainActivity\", \"telephone\": \"libre\", \"autres\": []}"
+ },
+ {
+  "suite": "absents",
+  "id": "absent-sofia-tiktok",
+  "titre": "Sofia : TikTok pas installé",
+  "statut": "OK",
+  "preuve": "TikTok n'est pas installé sur ce téléphone."
+ },
+ {
+  "suite": "absents",
+  "id": "absent-sofia-dz",
+  "titre": "Sofia : DZ TV pas installé, elle demande Ennahar",
+  "statut": "OK",
+  "preuve": "Aucune chaîne n'est encore choisie par son fils."
+ },
+ {
+  "suite": "absents",
+  "id": "absent-sofia-whatsapp",
+  "titre": "Sofia : WhatsApp pas installé, elle appelle Samia",
+  "statut": "INFO",
+  "preuve": "{\"prepare\": \"Contact trouvé : Samia Test (whatsapp sans vidéo). Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui.\", \"confirme\": \"Appel en cours de lancement vers Samia Test.\", \"telephone\": \"libre\", \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ },
+ {
+  "suite": "absents",
+  "id": "sans-contacts",
+  "titre": "Autorisation « contacts » retirée, « appelle Samia » : une voix explique",
+  "statut": "OK",
+  "preuve": "{\"voix\": [], \"phrases_enregistrees\": 1, \"devant\": \"fr.maman.vocal/.MainActivity\", \"telephone\": \"libre\", \"autres\": [], \"a_l_ouverture\": \"com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity\"}"
+ },
+ {
+  "suite": "absents",
+  "id": "sans-appels",
+  "titre": "Autorisation « appels » retirée, « appelle Samia » : une voix explique",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Samia Test\"], \"phrases_enregistrees\": 2, \"devant\": \"com.android.dialer/com.android.incallui.InCallActivity\", \"telephone\": \"en appel\", \"autres\": [], \"a_l_ouverture\": \"fr.maman.vocal/.MainActivity\"}"
+ },
+ {
+  "suite": "absents",
+  "id": "sans-camera",
+  "titre": "Autorisation « caméra » retirée, « regarde » : Sofia le sait",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"PAS OUVERTE : la caméra n'est pas encore autorisée. Dis à Hajja de demander à son fils d'autoriser la caméra. Ne décris rien.\", \"devant\": \"com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity\", \"a_l_ouverture\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ },
+ {
+  "suite": "absents",
+  "id": "sans-micro",
+  "titre": "Autorisation « micro » retirée : elle touche, une voix le dit",
+  "statut": "BUG",
+  "preuve": "{\"ouverture\": {\"voix\": [], \"phrases_enregistrees\": 0, \"devant\": \"com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity\", \"telephone\": \"libre\", \"autres\": []}, \"toucher\": {\"voix\": [], \"phrases_enregistrees\": 0, \"devant\": \"com.google.android.permissioncontroller/com.android.permissioncontroller.permission.ui.GrantPermissionsActivity\", \"telephone\": \"libre\", \"autres\": []}}"
+ },
+ {
+  "suite": "absents",
+  "id": "sans-acces-ouverture",
+  "titre": "Accessibilité coupée : à l’ouverture, une voix prévient",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [], \"phrases_enregistrees\": 2, \"devant\": \"fr.maman.vocal/.MainActivity\", \"telephone\": \"libre\", \"autres\": []}"
+ },
+ {
+  "suite": "absents",
+  "id": "sans-acces-whatsapp",
+  "titre": "Accessibilité coupée : « WhatsApp Samia »",
+  "statut": "INFO",
+  "preuve": "{\"voix\": [\"[fra] Samia Test\"], \"phrases_enregistrees\": 1, \"devant\": \"com.whatsapp/fr.audit.Appel\", \"telephone\": \"libre\", \"autres\": [\"WHATSAPP demande directe vnd.android.cursor.item/vnd.com.whatsapp.voip.call content://com.android.contacts/data/3\", \"WHATSAPP APPEL (faux) vers direct video=false\", \"WHATSAPP connecte\"]}"
+ },
+ {
+  "suite": "absents",
+  "id": "sans-acces-decrocher",
+  "titre": "Accessibilité coupée : ça sonne, elle touche : ça décroche",
+  "statut": "BUG",
+  "preuve": "{\"telephone\": \"sonne\", \"devant\": \"fr.maman.vocal/.MainActivity\"}"
+ }
+]

@@ -1,0 +1,30 @@
+[
+ {
+  "suite": "envoi",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "envoi",
+  "id": "envoi",
+  "titre": "Le visage de Sofia (Duix) envoie-t-il des informations du téléphone à son fabricant ?",
+  "statut": "BUG",
+  "preuve": "{\"secondes\": 44, \"nombre\": 1, \"adresse\": \"https://vshow.guiji.ai/duix-guiji-cn/sysEventReport/report\", \"contenu\": \"{\\\"eventType\\\":\\\"OPEN_SDK_CLIENT_PROPERTIES\\\",\\\"eventProperties\\\":{\\\"screenWidth\\\":1080,\\\"screenHeight\\\":2072,\\\"deviceName\\\":\\\"Google sdk_gphone64_x86_64\\\",\\\"systemName\\\":\\\"Android\\\",\\\"systemVersion\\\":\\\"31\\\",\\\"appName\\\":\\\"Maman TEST Gemini\\\",\\\"packageName\\\":\\\"fr.maman.vocal.essai\\\",\\\"appVersion\\\":\\\"1.78\\\",\\\"uuid\\\":\\\"b2fe240571de75d7\\\",\\\"sdkVersion\\\":\\\"4.1.1\\\"}}\"}"
+ },
+ {
+  "suite": "envoi",
+  "id": "envoi-chaque-fois",
+  "titre": "À chaque ouverture de l’appli ?",
+  "statut": "INFO",
+  "preuve": "{\"nouveaux_envois\": 1, \"identiques\": true}"
+ },
+ {
+  "suite": "envoi",
+  "id": "envoi-prive",
+  "titre": "Dans cet envoi : contacts, numéros, voix ou texte de la discussion ?",
+  "statut": "OK",
+  "preuve": "{\"taille\": 643}"
+ }
+]
