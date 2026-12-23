@@ -2,7 +2,7 @@
 from banc import *
 from suites import G, L, prete, reparler, raccrocher
 from suites4 import attends_sonne
-import struct, math
+import struct, math, banc
 N1 = '0639980001'
 def syllabes():
     v = []

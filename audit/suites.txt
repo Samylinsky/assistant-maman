@@ -1,14 +1,4 @@
 quitter
 quitter~17
-repete
-logo
-ecran
-sofia
-actions
-appels
-apercu28
-imprevus
-limites
-maestro
 tele
-fuite
+tele~17
