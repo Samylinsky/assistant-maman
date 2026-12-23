@@ -19,7 +19,7 @@ def s_logo():
     d = attendre(lambda: [x for x in mesures(m) if 'pas de carte graphique' in x], 40, .2); note('sans-carte', 'Pas de carte graphique : logo sans mouvement, tout de suite', 'OK' if d and time.time() - t < 12 else 'BUG', dict(secondes=round(time.time() - t, 1), journal=mesures(m)[-4:])); time.sleep(1); photo('1-repos')
     t = time.time(); c = discuter(); note('ouverture', 'Toucher : la discussion s’ouvre', 'OK' if c else 'BUG', dict(secondes=round(time.time() - t, 2)))
     n = len(c['textes']); G().dire('Bonjour Hajja', 9000); time.sleep(2.5); a0 = c['audio']; time.sleep(2); note('micro', 'Le micro continue pendant qu’elle parle', 'OK' if c['audio'] - a0 >= 17 else 'BUG', dict(morceaux_en_2_s=c['audio'] - a0))
-    t = time.time(); toucher(); mb = L().m(); d = L().attendre('SonsNour.*parle', 6, mb); note('toucher', 'Toucher pendant qu’elle parle : elle se tait et écoute', 'OK' if d and time.time() - t < 1.5 else 'BUG', dict(secondes=round(time.time() - t, 2)))
+    mb = L().m(); t = time.time(); toucher(); d = L().attendre('SonsNour.*parle', 6, mb); note('toucher', 'Toucher pendant qu’elle parle : elle se tait et écoute', 'OK' if d and time.time() - t < 1.5 else 'BUG', dict(secondes=round(time.time() - t, 2)))
     for k in range(12): G().dire('phrase', 4000); time.sleep(.4); toucher(); time.sleep(.3)
     time.sleep(3); note('coupures', 'Douze coupures de parole de suite', 'OK' if G().vivant() else 'BUG', dict(vivant=bool(G().vivant())))
     fils = sh(f'ps -T -p {pid(T)} | grep -c voixSortie').strip(); note('un-seul-son', 'Un seul haut-parleur ouvert', 'OK' if fils == '1' else 'BUG', fils)

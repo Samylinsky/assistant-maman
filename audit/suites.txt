@@ -1,13 +1,6 @@
-tv
-tv~17
-repete
-repete~17
-tele
-actions
-quitter
-logo
-sofia
-ecran
 personne
+personne~17
+personne+appels
 imprevus
-coran
+logo
+tv
