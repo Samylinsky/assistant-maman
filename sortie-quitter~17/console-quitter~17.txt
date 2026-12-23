@@ -1,0 +1,15 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== quitter
+[OK] bip Elle a fini sa phrase : un seul son « tu peux parler » :: ["parle"]
+[OK] bip-apres Pas de son pendant qu’elle parle, un son après :: {"pendant": [], "apres": ["parle"]}
+[OK] vingt Vingt questions de suite sans toucher : vingt sons :: {"sons": 20, "vivante": true}
+[OK] un-bas Un seul appui : la voix baisse, la discussion continue :: true
+[NON TESTE] s_quitter Erreur du banc (pas de l’appli) :: NameError: name 'banc' is not defined | n haut() else 'BUG', dict(secondes=d, sons=sons(m), voix=L().voix(m), fils=sh(f'ps -T -p {pid(T)} | grep -cE "microConv|voixSortie"').strip()))
+                                                                                        ~~~~~~~~~~^^
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/suites7.py", line 71, in double_bas
+    touche_volume(114, 30) if 'VOL' not in vars(banc) else None
+                                                ^^^^
+NameError: name 'banc' is not defined
+
+
+FIN quitter~17 : 6 resultats, 0 BUG

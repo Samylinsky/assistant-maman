@@ -1,0 +1,44 @@
+[
+ {
+  "suite": "quitter",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "quitter",
+  "id": "bip",
+  "titre": "Elle a fini sa phrase : un seul son « tu peux parler »",
+  "statut": "OK",
+  "preuve": "[\"parle\"]"
+ },
+ {
+  "suite": "quitter",
+  "id": "bip-apres",
+  "titre": "Pas de son pendant qu’elle parle, un son après",
+  "statut": "OK",
+  "preuve": "{\"pendant\": [], \"apres\": [\"parle\"]}"
+ },
+ {
+  "suite": "quitter",
+  "id": "vingt",
+  "titre": "Vingt questions de suite sans toucher : vingt sons",
+  "statut": "OK",
+  "preuve": "{\"sons\": 20, \"vivante\": true}"
+ },
+ {
+  "suite": "quitter",
+  "id": "un-bas",
+  "titre": "Un seul appui : la voix baisse, la discussion continue",
+  "statut": "OK",
+  "preuve": "true"
+ },
+ {
+  "suite": "quitter",
+  "id": "s_quitter",
+  "titre": "Erreur du banc (pas de l’appli)",
+  "statut": "NON TESTE",
+  "preuve": "NameError: name 'banc' is not defined | n haut() else 'BUG', dict(secondes=d, sons=sons(m), voix=L().voix(m), fils=sh(f'ps -T -p {pid(T)} | grep -cE \"microConv|voixSortie\"').strip()))\n                                                                                        ~~~~~~~~~~^^\n  File \"/home/runner/work/assistant-maman/assistant-maman/audit/suites7.py\", line 71, in double_bas\n    touche_volume(114, 30) if 'VOL' not in vars(banc) else None\n                                                ^^^^\nNameError: name 'banc' is not defined\n"
+ }
+]

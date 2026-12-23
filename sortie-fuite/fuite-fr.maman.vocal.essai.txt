@@ -1,0 +1,42 @@
+====================================
+HEAP ANALYSIS RESULT
+====================================
+0 APPLICATION LEAKS
+
+References underlined with "~~~" are likely causes.
+Learn more at https://squ.re/leaks.
+====================================
+0 LIBRARY LEAKS
+
+A Library Leak is a leak caused by a known bug in 3rd party code that you do not have control over.
+See https://square.github.io/leakcanary/fundamentals-how-leakcanary-works/#4-categorizing-leaks
+====================================
+0 UNREACHABLE OBJECTS
+
+An unreachable object is still in memory but LeakCanary could not find a strong reference path
+from GC roots.
+====================================
+METADATA
+
+Please include this in bug reports and Stack Overflow questions.
+
+Build.VERSION.SDK_INT: 31
+Build.MANUFACTURER: Google
+LeakCanary version: Unknown
+App process name: fr.maman.vocal.essai
+Class count: 19911
+Instance count: 171942
+Primitive array count: 121555
+Object array count: 20922
+Thread count: 20
+Heap total bytes: 21947065
+Bitmap count: 1
+Bitmap total bytes: 4194305
+Large bitmap count: 0
+Large bitmap total bytes: 0
+Stats: LruCache[maxSize=3000,hits=103690,misses=161646,hitRate=39%] RandomAccess[bytes=8212145,reads=161646,travel=63722401387,range=26753962,size=33260156]
+Analysis duration: 2083 ms
+Heap dump file path: /home/runner/work/assistant-maman/assistant-maman/m.hprof
+Heap dump timestamp: 1798061546884
+Heap dump duration: Unknown
+====================================
