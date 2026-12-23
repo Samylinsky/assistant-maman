@@ -1,0 +1,822 @@
+CallsManager: 
+  mCalls: 
+  mCallAudioManager:
+    All calls:
+    Active dialing, or connecting calls:
+    Ringing calls:
+    Holding calls:
+    Foreground call:
+    null
+    CallAudioModeStateMachine pending messages:
+      Looper (CallAudioModeStateMachine, tid 170) {86f658f}
+        (Total messages: 0, polling=true, quitting=false)
+    CallAudioRouteStateMachine pending messages:
+      Looper (com.android.server.telecom.CallAudioRouteStateMachine, tid 169) {3fa001c}
+        (Total messages: 0, polling=true, quitting=false)
+    BluetoothDeviceManager:
+      2026-12-23T03:22:12.544 - Got BluetoothHeadset: com.android.server.telecom.BluetoothHeadsetProxy@a28a632
+  mTtyManager:
+    mCurrentTtyMode: 0
+  mInCallController:
+    mInCallServices (InCalls registered):
+    ServiceConnections (InCalls bound):
+    CarModeTracker:
+      Current car mode apps:
+      Car mode history:
+  mCallDiagnosticServiceController:
+    activeCallDiagnosticService: 
+    isConnected: false
+  mDefaultDialerCache:
+    User 0: com.android.dialer
+  mConnectionServiceRepository:
+    mServiceCache:
+  mRoleManager:
+    DefaultCallRedirectionApp: 
+    DefaultCallScreeningApp: 
+    DefaultCallCompanionApps: (override ) 
+PhoneAccountRegistrar: 
+  xmlVersion: 0
+  defaultOutgoing: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
+  simCallManager: null
+  phoneAccounts:
+    [[X] PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} Capabilities: CallProvider MultiUser PlaceEmerg SimSub  Audio Routes: BESW Schemes: tel voicemail  Extras: Bundle[{android.telecom.extra.SUPPORTS_VIDEO_CALLING_FALLBACK=true}] GroupId: ***]
+    test emergency PhoneAccount filter: null
+Analytics:
+  Call TC@1: {
+      startTime: 1797996193091
+      endTime: 1797996199878
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (REMOTE) Label: () Description: () Reason: (NORMAL) Tone: (27)  TelephonyCause: 2/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 11949
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 11952
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@2: {
+      startTime: 1797996212341
+      endTime: 1797996219255
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (REMOTE) Label: () Description: () Reason: (NORMAL) Tone: (27)  TelephonyCause: 2/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 12077
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 12072
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@3: {
+      startTime: 1797996231456
+      endTime: 1797996238398
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (REMOTE) Label: () Description: () Reason: (NORMAL) Tone: (27)  TelephonyCause: 2/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 11975
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 11974
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@4: {
+      startTime: 1797996250631
+      endTime: 1797996257598
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (REMOTE) Label: () Description: () Reason: (NORMAL) Tone: (27)  TelephonyCause: 2/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 11999
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 11996
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@5: {
+      startTime: 1797996269815
+      endTime: 1797996276731
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (REMOTE) Label: () Description: () Reason: (NORMAL) Tone: (27)  TelephonyCause: 2/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 12029
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 12029
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@6: {
+      startTime: 1797996288979
+      endTime: 1797996295917
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (REMOTE) Label: () Description: () Reason: (NORMAL) Tone: (27)  TelephonyCause: 2/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 11969
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 11961
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@7: {
+      startTime: 1797996312539
+      endTime: 1797996321110
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 14562
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 14598
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@8: {
+      startTime: 1797996334591
+      endTime: 1797996342633
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 13786
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 13774
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@9: {
+      startTime: 1797996357002
+      endTime: 1797996364045
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 13770
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 13772
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@10: {
+      startTime: 1797996377622
+      endTime: 1797996385477
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 13656
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 13627
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@11: {
+      startTime: 1797996399151
+      endTime: 1797996406657
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 13290
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 13258
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@12: {
+      startTime: 1797996422035
+      endTime: 1797996428266
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 13377
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 13376
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@13: {
+      startTime: 1797996441628
+      endTime: 1797996449398
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 13514
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 13516
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@14: {
+      startTime: 1797996462935
+      endTime: 1797996470758
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 13584
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 13561
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@15: {
+      startTime: 1797996485472
+      endTime: 1797996492493
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 13312
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 13306
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@16: {
+      startTime: 1797996506598
+      endTime: 1797996514257
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 14097
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 14092
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@17: {
+      startTime: 1797996527892
+      endTime: 1797996535349
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 13831
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 13853
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  Call TC@18: {
+      startTime: 1797996550289
+      endTime: 1797996556573
+      direction: INCOMING
+      isAdditionalCall: false
+      isInterrupted: false
+      isEmergency: false
+      callTechnologies: [GSM ]
+      callTerminationReason: DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]
+      missedReason: null
+      connectionService: com.android.phone/com.android.services.telephony.TelephonyConnectionService
+      isVideoCall: false
+      inCallServices: [
+      name: com.android.dialer/com.android.incallui.InCallServiceImpl type: 2 is crashed: false service last time in ms: 12948
+      name: com.android.bluetooth/.telephony.BluetoothInCallService type: 4 is crashed: false service last time in ms: 12945
+  ]
+      callProperties: []
+      callSource: UNSPECIFIED
+  }
+  
+  ICA.aC: 103.42
+  ICA.dC: 34.33
+  CSW.sA: 299.28
+  CSW.sDc: 1748.44
+  CSW.rC: 2044.61
+  Hardware Version: 
+  Past analytics dumps: 
+Historical Events:
+  CallTC@9 [Dec 23, 2026 3:25:52 AM](MT - incoming)
+  	>>>Target PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} (T-Mobile)
+  	>>>Conn mgr: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
+  	To address: tel:********01 Verstat: not Presentation: Allowed
+    03:25:52.116 - CREATED:TSI.aNIC@AuM
+    03:25:52.121 - BIND_CS (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):TSI.aNIC@AuM
+    03:25:52.284 - CS_BOUND (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):SBC.oSC(cap)@Aug
+    03:25:52.284 - START_CONNECTION (tel:********01 via:com.android.phone):SBC.oSC(cap)@Aug
+    03:25:52.313 - CAPABILITY_CHANGE (Current: [[ sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ sup_hld mut !v2a spd_aud]]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-Aug
+    03:25:52.345 - FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-Aug
+    03:25:52.347 - DIRECT_TO_VM_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-Aug
+    03:25:52.347 - BLOCK_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-Aug
+    03:25:52.370 - DIRECT_TO_VM_FINISHED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC(cap/cast)@E-E-Aug
+    03:25:52.376 - BLOCK_CHECK_FINISHED (not blocked [Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS(cap/cast)@E-E-Aug
+    03:25:52.378 - SET_RINGING (successful incoming call):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-Aug
+    03:25:52.393 - FILTERING_COMPLETED ([Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-Aug
+    03:25:53.024 - SKIP_VIBRATION (hasVibrator=true, userRequestsVibrate=false, ringerMode=2, isVibrating=false):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-Aug
+    03:25:53.024 - START_RINGER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-Aug
+    03:25:53.415 - AUDIO_ROUTE (Leaving state QuiescentSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-Aug
+    03:25:53.415 - AUDIO_ROUTE (Entering state ActiveSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-Aug
+    03:25:53.415 - AUDIO_ROUTE_SPEAKER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-Aug
+    03:25:56.799 - STOP_RINGER:ICA.aC->CSFM.rF(cad)@Awk
+    03:25:56.799 - REQUEST_ACCEPT:ICA.aC->CSFM.rF(cad)@Awk
+    03:25:56.799 - SET_ANSWERED (answered):ICA.aC->CSFM.rF(cad)@Awk
+    03:25:56.800 - UNMUTE:ICA.aC->CSFM.rF->CARSM.pM_MUTE_OFF(cad)@Awk
+    03:25:57.002 - SET_ACTIVE (active set explicitly):CSW.sA(cap)@Aw4
+    03:25:57.096 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@AxI
+    03:25:57.131 - CAPABILITY_CHANGE (Current: [[ hld sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ hld]]):CSW.sCC(cap)@AxU
+    03:26:03.917 - REQUEST_DISCONNECT (internal):ICA.dC(cad)@Ay8
+    03:26:03.945 - REQUEST_DISCONNECT (internal):TSI.eC@AzA
+    03:26:04.045 - SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]):CSW.sDc(cap)@AzI
+    03:26:04.091 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@AzM
+    03:26:04.121 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@AzQ
+    03:26:04.152 - DESTROYED:CSW.rC->CM.pR(cap)@Azg
+    Timings (average for this call, milliseconds):
+      accept: 203.00
+      bind_cs: 163.00
+      block_check_finished: 29.00
+      direct_to_vm_finished: 23.00
+      disconnect: 100.00
+      filtering_completed: 48.00
+  CallTC@10 [Dec 23, 2026 3:26:13 AM](MT - incoming)
+  	>>>Target PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} (T-Mobile)
+  	>>>Conn mgr: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
+  	To address: tel:********01 Verstat: not Presentation: Allowed
+    03:26:13.560 - CREATED:TSI.aNIC@A0Y
+    03:26:13.572 - BIND_CS (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):TSI.aNIC@A0Y
+    03:26:13.661 - CS_BOUND (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):SBC.oSC(cap)@A0c
+    03:26:13.664 - START_CONNECTION (tel:********01 via:com.android.phone):SBC.oSC(cap)@A0c
+    03:26:13.701 - CAPABILITY_CHANGE (Current: [[ sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ sup_hld mut !v2a spd_aud]]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-A0c
+    03:26:13.713 - FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-A0c
+    03:26:13.719 - DIRECT_TO_VM_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-A0c
+    03:26:13.719 - BLOCK_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-A0c
+    03:26:13.808 - DIRECT_TO_VM_FINISHED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC(cap/cast)@E-E-A0c
+    03:26:13.838 - BLOCK_CHECK_FINISHED (not blocked [Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS(cap/cast)@E-E-A0c
+    03:26:13.870 - SET_RINGING (successful incoming call):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-A0c
+    03:26:13.947 - FILTERING_COMPLETED ([Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-A0c
+    03:26:14.171 - SKIP_VIBRATION (hasVibrator=true, userRequestsVibrate=false, ringerMode=2, isVibrating=false):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-A0c
+    03:26:14.187 - START_RINGER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-A0c
+    03:26:14.431 - AUDIO_ROUTE (Leaving state QuiescentSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-A0c
+    03:26:14.431 - AUDIO_ROUTE (Entering state ActiveSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-A0c
+    03:26:14.431 - AUDIO_ROUTE_SPEAKER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-A0c
+    03:26:17.327 - UNMUTE:ICA.aC->CSFM.rF->CARSM.pM_MUTE_OFF(cad)@A1w
+    03:26:17.343 - STOP_RINGER:ICA.aC->CSFM.rF(cad)@A1w
+    03:26:17.412 - REQUEST_ACCEPT:ICA.aC->CSFM.rF(cad)@A1w
+    03:26:17.434 - SET_ANSWERED (answered):ICA.aC->CSFM.rF(cad)@A1w
+    03:26:17.622 - SET_ACTIVE (active set explicitly):CSW.sA(cap)@A2I
+    03:26:17.831 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@A2U
+    03:26:17.863 - CAPABILITY_CHANGE (Current: [[ hld sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ hld]]):CSW.sCC(cap)@A2c
+    03:26:25.206 - REQUEST_DISCONNECT (internal):ICA.dC(cad)@A4M
+    03:26:25.303 - REQUEST_DISCONNECT (internal):TSI.eC@A4Q
+    03:26:25.477 - SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]):CSW.sDc(cap)@A4Y
+    03:26:25.517 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@A4c
+    03:26:25.522 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@A4g
+    03:26:25.543 - DESTROYED:CSW.rC->CM.pR(cap)@A4o
+    Timings (average for this call, milliseconds):
+      accept: 210.00
+      bind_cs: 89.00
+      block_check_finished: 119.00
+      direct_to_vm_finished: 89.00
+      disconnect: 174.00
+      filtering_completed: 234.00
+  CallTC@11 [Dec 23, 2026 3:26:35 AM](MT - incoming)
+  	>>>Target PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} (T-Mobile)
+  	>>>Conn mgr: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
+  	To address: tel:********01 Verstat: not Presentation: Allowed
+    03:26:35.185 - CREATED:TSI.aNIC@A5s
+    03:26:35.195 - BIND_CS (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):TSI.aNIC@A5s
+    03:26:35.297 - CS_BOUND (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):SBC.oSC(cap)@A5w
+    03:26:35.297 - START_CONNECTION (tel:********01 via:com.android.phone):SBC.oSC(cap)@A5w
+    03:26:35.343 - CAPABILITY_CHANGE (Current: [[ sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ sup_hld mut !v2a spd_aud]]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-A5w
+    03:26:35.366 - FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-A5w
+    03:26:35.367 - DIRECT_TO_VM_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-A5w
+    03:26:35.367 - BLOCK_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-A5w
+    03:26:35.380 - DIRECT_TO_VM_FINISHED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC(cap/cast)@E-E-A5w
+    03:26:35.457 - BLOCK_CHECK_FINISHED (not blocked [Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS(cap/cast)@E-E-A5w
+    03:26:35.477 - SET_RINGING (successful incoming call):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-A5w
+    03:26:35.555 - FILTERING_COMPLETED ([Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-A5w
+    03:26:35.812 - SKIP_VIBRATION (hasVibrator=true, userRequestsVibrate=false, ringerMode=2, isVibrating=false):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-A5w
+    03:26:35.815 - START_RINGER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-A5w
+    03:26:36.139 - AUDIO_ROUTE (Leaving state QuiescentSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-A5w
+    03:26:36.140 - AUDIO_ROUTE (Entering state ActiveSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-A5w
+    03:26:36.141 - AUDIO_ROUTE_SPEAKER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-A5w
+    03:26:39.003 - STOP_RINGER:ICA.aC->CSFM.rF(cad)@A7E
+    03:26:39.003 - REQUEST_ACCEPT:ICA.aC->CSFM.rF(cad)@A7E
+    03:26:39.005 - SET_ANSWERED (answered):ICA.aC->CSFM.rF(cad)@A7E
+    03:26:39.010 - UNMUTE:ICA.aC->CSFM.rF->CARSM.pM_MUTE_OFF(cad)@A7E
+    03:26:39.151 - SET_ACTIVE (active set explicitly):CSW.sA(cap)@A7Y
+    03:26:39.264 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@A7k
+    03:26:39.266 - CAPABILITY_CHANGE (Current: [[ hld sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ hld]]):CSW.sCC(cap)@A7s
+    03:26:46.600 - REQUEST_DISCONNECT (internal):ICA.dC(cad)@A84
+    03:26:46.619 - REQUEST_DISCONNECT (internal):TSI.eC@A88
+    03:26:46.657 - SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]):CSW.sDc(cap)@A9E
+    03:26:46.733 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@A9I
+    03:26:46.734 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@A9Q
+    03:26:46.788 - DESTROYED:CSW.rC->CM.pR(cap)@A9U
+    Timings (average for this call, milliseconds):
+      accept: 148.00
+      bind_cs: 102.00
+      block_check_finished: 90.00
+      direct_to_vm_finished: 13.00
+      disconnect: 38.00
+      filtering_completed: 189.00
+  CallTC@12 [Dec 23, 2026 3:26:56 AM](MT - incoming)
+  	>>>Target PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} (T-Mobile)
+  	>>>Conn mgr: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
+  	To address: tel:********01 Verstat: not Presentation: Allowed
+    03:26:56.399 - CREATED:TSI.aNIC@A+s
+    03:26:56.400 - BIND_CS (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):TSI.aNIC@A+s
+    03:26:56.700 - CS_BOUND (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):SBC.oSC(cap)@A+w
+    03:26:56.703 - START_CONNECTION (tel:********01 via:com.android.phone):SBC.oSC(cap)@A+w
+    03:26:56.741 - CAPABILITY_CHANGE (Current: [[ sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ sup_hld mut !v2a spd_aud]]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-A+w
+    03:26:56.808 - FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-A+w
+    03:26:56.816 - DIRECT_TO_VM_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF(cap/cast)@E-E-A+w
+    03:26:56.816 - BLOCK_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF(cap/cast)@E-E-A+w
+    03:26:56.833 - DIRECT_TO_VM_FINISHED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC(cap/cast)@E-E-A+w
+    03:26:57.042 - BLOCK_CHECK_FINISHED (not blocked [Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS(cap/cast)@E-E-A+w
+    03:26:57.045 - SET_RINGING (successful incoming call):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-A+w
+    03:26:57.065 - FILTERING_COMPLETED ([Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-A+w
+    03:26:57.671 - SKIP_VIBRATION (hasVibrator=true, userRequestsVibrate=false, ringerMode=2, isVibrating=false):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-A+w
+    03:26:57.671 - START_RINGER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-A+w
+    03:26:58.015 - AUDIO_ROUTE (Leaving state QuiescentSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-A+w
+    03:26:58.015 - AUDIO_ROUTE (Entering state ActiveSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-A+w
+    03:26:58.015 - AUDIO_ROUTE_SPEAKER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-A+w
+    03:27:01.513 - STOP_RINGER:ICA.aC->CSFM.rF(cad)@BA0
+    03:27:01.513 - REQUEST_ACCEPT:ICA.aC->CSFM.rF(cad)@BA0
+    03:27:01.513 - SET_ANSWERED (answered):ICA.aC->CSFM.rF(cad)@BA0
+    03:27:01.530 - UNMUTE:ICA.aC->CSFM.rF->CARSM.pM_MUTE_OFF(cad)@BA0
+    03:27:02.035 - SET_ACTIVE (active set explicitly):CSW.sA(cap)@BBY
+    03:27:02.095 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BBg
+    03:27:02.101 - CAPABILITY_CHANGE (Current: [[ hld sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ hld]]):CSW.sCC(cap)@BBo
+    03:27:08.205 - REQUEST_DISCONNECT (internal):ICA.dC(cad)@BDQ
+    03:27:08.212 - REQUEST_DISCONNECT (internal):TSI.eC@BDU
+    03:27:08.266 - SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]):CSW.sDc(cap)@BDc
+    03:27:08.292 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BDg
+    03:27:08.345 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BDw
+    03:27:08.424 - DESTROYED:CSW.rC->CM.pR(cap)@BD0
+    Timings (average for this call, milliseconds):
+      accept: 522.00
+      bind_cs: 300.00
+      block_check_finished: 226.00
+      direct_to_vm_finished: 17.00
+      disconnect: 54.00
+      filtering_completed: 257.00
+  CallTC@13 [Dec 23, 2026 3:27:17 AM](MT - incoming)
+  	>>>Target PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} (T-Mobile)
+  	>>>Conn mgr: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
+  	To address: tel:********01 Verstat: not Presentation: Allowed
+    03:27:17.821 - CREATED:TSI.aNIC@BEs
+    03:27:17.825 - BIND_CS (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):TSI.aNIC@BEs
+    03:27:17.926 - CS_BOUND (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):SBC.oSC(cap)@BEw
+    03:27:17.927 - START_CONNECTION (tel:********01 via:com.android.phone):SBC.oSC(cap)@BEw
+    03:27:17.966 - CAPABILITY_CHANGE (Current: [[ sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ sup_hld mut !v2a spd_aud]]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-BEw
+    03:27:17.988 - FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-BEw
+    03:27:17.989 - DIRECT_TO_VM_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BEw
+    03:27:17.996 - BLOCK_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BEw
+    03:27:18.022 - DIRECT_TO_VM_FINISHED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC(cap/cast)@E-E-BEw
+    03:27:18.072 - BLOCK_CHECK_FINISHED (not blocked [Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS(cap/cast)@E-E-BEw
+    03:27:18.109 - SET_RINGING (successful incoming call):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BEw
+    03:27:18.184 - FILTERING_COMPLETED ([Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BEw
+    03:27:18.327 - SKIP_VIBRATION (hasVibrator=true, userRequestsVibrate=false, ringerMode=2, isVibrating=false):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-BEw
+    03:27:18.327 - START_RINGER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-BEw
+    03:27:18.557 - AUDIO_ROUTE (Leaving state QuiescentSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BEw
+    03:27:18.558 - AUDIO_ROUTE (Entering state ActiveSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BEw
+    03:27:18.558 - AUDIO_ROUTE_SPEAKER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BEw
+    03:27:21.443 - STOP_RINGER:ICA.aC->CSFM.rF(cad)@BGE
+    03:27:21.443 - REQUEST_ACCEPT:ICA.aC->CSFM.rF(cad)@BGE
+    03:27:21.443 - SET_ANSWERED (answered):ICA.aC->CSFM.rF(cad)@BGE
+    03:27:21.452 - UNMUTE:ICA.aC->CSFM.rF->CARSM.pM_MUTE_OFF(cad)@BGE
+    03:27:21.628 - SET_ACTIVE (active set explicitly):CSW.sA(cap)@BGc
+    03:27:21.782 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BGk
+    03:27:21.789 - CAPABILITY_CHANGE (Current: [[ hld sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ hld]]):CSW.sCC(cap)@BGs
+    03:27:29.287 - REQUEST_DISCONNECT (internal):ICA.dC(cad)@BIg
+    03:27:29.307 - REQUEST_DISCONNECT (internal):TSI.eC@BIk
+    03:27:29.398 - SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]):CSW.sDc(cap)@BIs
+    03:27:29.472 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BI4
+    03:27:29.545 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BI8
+    03:27:29.605 - DESTROYED:CSW.rC->CM.pR(cap)@BJA
+    Timings (average for this call, milliseconds):
+      accept: 185.00
+      bind_cs: 101.00
+      block_check_finished: 76.00
+      direct_to_vm_finished: 33.00
+      disconnect: 91.00
+      filtering_completed: 196.00
+  CallTC@14 [Dec 23, 2026 3:27:38 AM](MT - incoming)
+  	>>>Target PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} (T-Mobile)
+  	>>>Conn mgr: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
+  	To address: tel:********01 Verstat: not Presentation: Allowed
+    03:27:38.836 - CREATED:TSI.aNIC@BKA
+    03:27:38.859 - BIND_CS (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):TSI.aNIC@BKA
+    03:27:38.998 - CS_BOUND (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):SBC.oSC(cap)@BKE
+    03:27:38.998 - START_CONNECTION (tel:********01 via:com.android.phone):SBC.oSC(cap)@BKE
+    03:27:39.011 - CAPABILITY_CHANGE (Current: [[ sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ sup_hld mut !v2a spd_aud]]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-BKE
+    03:27:39.039 - FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-BKE
+    03:27:39.041 - DIRECT_TO_VM_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BKE
+    03:27:39.041 - BLOCK_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BKE
+    03:27:39.141 - DIRECT_TO_VM_FINISHED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC(cap/cast)@E-E-BKE
+    03:27:39.278 - BLOCK_CHECK_FINISHED (not blocked [Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS(cap/cast)@E-E-BKE
+    03:27:39.325 - SET_RINGING (successful incoming call):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BKE
+    03:27:39.356 - FILTERING_COMPLETED ([Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BKE
+    03:27:39.575 - SKIP_VIBRATION (hasVibrator=true, userRequestsVibrate=false, ringerMode=2, isVibrating=false):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-BKE
+    03:27:39.575 - START_RINGER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-BKE
+    03:27:39.932 - AUDIO_ROUTE (Leaving state QuiescentSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BKE
+    03:27:39.932 - AUDIO_ROUTE (Entering state ActiveSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BKE
+    03:27:39.932 - AUDIO_ROUTE_SPEAKER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BKE
+    03:27:42.708 - STOP_RINGER:ICA.aC->CSFM.rF(cad)@BLY
+    03:27:42.708 - REQUEST_ACCEPT:ICA.aC->CSFM.rF(cad)@BLY
+    03:27:42.709 - SET_ANSWERED (answered):ICA.aC->CSFM.rF(cad)@BLY
+    03:27:42.712 - UNMUTE:ICA.aC->CSFM.rF->CARSM.pM_MUTE_OFF(cad)@BLY
+    03:27:42.935 - SET_ACTIVE (active set explicitly):CSW.sA(cap)@BLw
+    03:27:42.989 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BL0
+    03:27:43.023 - CAPABILITY_CHANGE (Current: [[ hld sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ hld]]):CSW.sCC(cap)@BL8
+    03:27:50.694 - REQUEST_DISCONNECT (internal):ICA.dC(cad)@BNw
+    03:27:50.712 - REQUEST_DISCONNECT (internal):TSI.eC@BN0
+    03:27:50.758 - SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]):CSW.sDc(cap)@BN8
+    03:27:50.882 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BOA
+    03:27:50.892 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BOQ
+    03:27:50.898 - DESTROYED:CSW.rC->CM.pR(cap)@BOY
+    Timings (average for this call, milliseconds):
+      accept: 227.00
+      bind_cs: 139.00
+      block_check_finished: 237.00
+      direct_to_vm_finished: 100.00
+      disconnect: 46.00
+      filtering_completed: 317.00
+  CallTC@15 [Dec 23, 2026 3:28:00 AM](MT - incoming)
+  	>>>Target PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} (T-Mobile)
+  	>>>Conn mgr: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
+  	To address: tel:********01 Verstat: not Presentation: Allowed
+    03:28:00.816 - CREATED:TSI.aNIC@BPo
+    03:28:00.827 - BIND_CS (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):TSI.aNIC@BPo
+    03:28:00.894 - CS_BOUND (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):SBC.oSC(cap)@BPs
+    03:28:00.895 - START_CONNECTION (tel:********01 via:com.android.phone):SBC.oSC(cap)@BPs
+    03:28:00.952 - CAPABILITY_CHANGE (Current: [[ sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ sup_hld mut !v2a spd_aud]]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-BPs
+    03:28:01.028 - FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-BPs
+    03:28:01.029 - DIRECT_TO_VM_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF(cap/cast)@E-E-BPs
+    03:28:01.029 - BLOCK_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF(cap/cast)@E-E-BPs
+    03:28:01.114 - DIRECT_TO_VM_FINISHED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC(cap/cast)@E-E-BPs
+    03:28:01.369 - BLOCK_CHECK_FINISHED (not blocked [Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS(cap/cast)@E-E-BPs
+    03:28:01.372 - SET_RINGING (successful incoming call):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BPs
+    03:28:01.410 - FILTERING_COMPLETED ([Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BPs
+    03:28:01.780 - SKIP_VIBRATION (hasVibrator=true, userRequestsVibrate=false, ringerMode=2, isVibrating=false):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-BPs
+    03:28:01.780 - START_RINGER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-BPs
+    03:28:02.342 - AUDIO_ROUTE (Leaving state QuiescentSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BPs
+    03:28:02.398 - AUDIO_ROUTE (Entering state ActiveSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BPs
+    03:28:02.398 - AUDIO_ROUTE_SPEAKER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BPs
+    03:28:04.975 - STOP_RINGER:ICA.aC->CSFM.rF(cad)@BRg
+    03:28:04.977 - REQUEST_ACCEPT:ICA.aC->CSFM.rF(cad)@BRg
+    03:28:04.985 - SET_ANSWERED (answered):ICA.aC->CSFM.rF(cad)@BRg
+    03:28:04.990 - UNMUTE:ICA.aC->CSFM.rF->CARSM.pM_MUTE_OFF(cad)@BRg
+    03:28:05.472 - SET_ACTIVE (active set explicitly):CSW.sA(cap)@BSU
+    03:28:05.585 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BSY
+    03:28:05.657 - CAPABILITY_CHANGE (Current: [[ hld sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ hld]]):CSW.sCC(cap)@BSg
+    03:28:12.307 - REQUEST_DISCONNECT (internal):TSI.eC@BUM
+    03:28:12.316 - REQUEST_DISCONNECT (internal):ICA.dC(cad)@BUQ
+    03:28:12.493 - SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]):CSW.sDc(cap)@BUY
+    03:28:12.672 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BUg
+    03:28:12.685 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BUo
+    03:28:12.710 - DESTROYED:CSW.rC->CM.pR(cap)@BUw
+    Timings (average for this call, milliseconds):
+      accept: 495.00
+      bind_cs: 67.00
+      block_check_finished: 340.00
+      direct_to_vm_finished: 85.00
+      disconnect: 177.00
+      filtering_completed: 382.00
+  CallTC@16 [Dec 23, 2026 3:28:22 AM](MT - incoming)
+  	>>>Target PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} (T-Mobile)
+  	>>>Conn mgr: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
+  	To address: tel:********01 Verstat: not Presentation: Allowed
+    03:28:22.024 - CREATED:TSI.aNIC@BVo
+    03:28:22.026 - BIND_CS (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):TSI.aNIC@BVo
+    03:28:22.091 - CS_BOUND (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):SBC.oSC(cap)@BVs
+    03:28:22.092 - START_CONNECTION (tel:********01 via:com.android.phone):SBC.oSC(cap)@BVs
+    03:28:22.125 - CAPABILITY_CHANGE (Current: [[ sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ sup_hld mut !v2a spd_aud]]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-BVs
+    03:28:22.155 - FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-BVs
+    03:28:22.162 - DIRECT_TO_VM_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BVs
+    03:28:22.163 - BLOCK_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BVs
+    03:28:22.190 - DIRECT_TO_VM_FINISHED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC(cap/cast)@E-E-BVs
+    03:28:22.209 - BLOCK_CHECK_FINISHED (not blocked [Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS(cap/cast)@E-E-BVs
+    03:28:22.237 - SET_RINGING (successful incoming call):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BVs
+    03:28:22.269 - FILTERING_COMPLETED ([Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BVs
+    03:28:22.539 - SKIP_VIBRATION (hasVibrator=true, userRequestsVibrate=false, ringerMode=2, isVibrating=false):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-BVs
+    03:28:22.539 - START_RINGER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-BVs
+    03:28:22.758 - AUDIO_ROUTE (Leaving state QuiescentSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BVs
+    03:28:22.758 - AUDIO_ROUTE (Entering state ActiveSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BVs
+    03:28:22.764 - AUDIO_ROUTE_SPEAKER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BVs
+    03:28:26.387 - STOP_RINGER:ICA.aC->CSFM.rF(cad)@BXA
+    03:28:26.389 - REQUEST_ACCEPT:ICA.aC->CSFM.rF(cad)@BXA
+    03:28:26.390 - SET_ANSWERED (answered):ICA.aC->CSFM.rF(cad)@BXA
+    03:28:26.391 - UNMUTE:ICA.aC->CSFM.rF->CARSM.pM_MUTE_OFF(cad)@BXA
+    03:28:26.598 - SET_ACTIVE (active set explicitly):CSW.sA(cap)@BXY
+    03:28:26.656 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BXg
+    03:28:26.669 - CAPABILITY_CHANGE (Current: [[ hld sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ hld]]):CSW.sCC(cap)@BXo
+    03:28:34.070 - REQUEST_DISCONNECT (internal):ICA.dC(cad)@BY0
+    03:28:34.116 - REQUEST_DISCONNECT (internal):TSI.eC@BY4
+    03:28:34.257 - SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]):CSW.sDc(cap)@BZA
+    03:28:34.306 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BZM
+    03:28:34.319 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BZQ
+    03:28:34.350 - DESTROYED:CSW.rC->CM.pR(cap)@BZU
+    Timings (average for this call, milliseconds):
+      accept: 209.00
+      bind_cs: 65.00
+      block_check_finished: 46.00
+      direct_to_vm_finished: 28.00
+      disconnect: 141.00
+      filtering_completed: 114.00
+  CallTC@17 [Dec 23, 2026 3:28:43 AM](MT - incoming)
+  	>>>Target PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} (T-Mobile)
+  	>>>Conn mgr: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
+  	To address: tel:********01 Verstat: not Presentation: Allowed
+    03:28:43.692 - CREATED:TSI.aNIC@BaU
+    03:28:43.703 - BIND_CS (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):TSI.aNIC@BaU
+    03:28:43.760 - CS_BOUND (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):SBC.oSC(cap)@BaY
+    03:28:43.761 - START_CONNECTION (tel:********01 via:com.android.phone):SBC.oSC(cap)@BaY
+    03:28:43.787 - CAPABILITY_CHANGE (Current: [[ sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ sup_hld mut !v2a spd_aud]]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-BaY
+    03:28:43.814 - FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-BaY
+    03:28:43.815 - DIRECT_TO_VM_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF(cap/cast)@E-E-BaY
+    03:28:43.815 - BLOCK_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF(cap/cast)@E-E-BaY
+    03:28:43.884 - DIRECT_TO_VM_FINISHED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC(cap/cast)@E-E-BaY
+    03:28:43.922 - BLOCK_CHECK_FINISHED (not blocked [Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS(cap/cast)@E-E-BaY
+    03:28:43.942 - SET_RINGING (successful incoming call):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BaY
+    03:28:44.001 - FILTERING_COMPLETED ([Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-BaY
+    03:28:44.582 - SKIP_VIBRATION (hasVibrator=true, userRequestsVibrate=false, ringerMode=2, isVibrating=false):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-BaY
+    03:28:44.582 - START_RINGER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-BaY
+    03:28:44.955 - AUDIO_ROUTE (Leaving state QuiescentSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BaY
+    03:28:44.955 - AUDIO_ROUTE (Entering state ActiveSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BaY
+    03:28:44.956 - AUDIO_ROUTE_SPEAKER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-BaY
+    03:28:47.628 - STOP_RINGER:ICA.aC->CSFM.rF(cad)@Bbs
+    03:28:47.628 - REQUEST_ACCEPT:ICA.aC->CSFM.rF(cad)@Bbs
+    03:28:47.628 - SET_ANSWERED (answered):ICA.aC->CSFM.rF(cad)@Bbs
+    03:28:47.647 - UNMUTE:ICA.aC->CSFM.rF->CARSM.pM_MUTE_OFF(cad)@Bbs
+    03:28:47.892 - SET_ACTIVE (active set explicitly):CSW.sA(cap)@BcE
+    03:28:47.903 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BcQ
+    03:28:47.949 - CAPABILITY_CHANGE (Current: [[ hld sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ hld]]):CSW.sCC(cap)@BcY
+    03:28:55.206 - REQUEST_DISCONNECT (internal):ICA.dC(cad)@Bdo
+    03:28:55.220 - REQUEST_DISCONNECT (internal):TSI.eC@Bds
+    03:28:55.349 - SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]):CSW.sDc(cap)@Bd0
+    03:28:55.569 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BeA
+    03:28:55.651 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BeE
+    03:28:55.812 - DESTROYED:CSW.rC->CM.pR(cap)@BeM
+    Timings (average for this call, milliseconds):
+      accept: 264.00
+      bind_cs: 57.00
+      block_check_finished: 107.00
+      direct_to_vm_finished: 69.00
+      disconnect: 129.00
+      filtering_completed: 187.00
+  CallTC@18 [Dec 23, 2026 3:29:05 AM](MT - incoming)
+  	>>>Target PhoneAccount: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0} (T-Mobile)
+  	>>>Conn mgr: ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}, ***, UserHandle{0}
+  	To address: tel:********01 Verstat: not Presentation: Allowed
+    03:29:05.184 - CREATED:TSI.aNIC@Bfk
+    03:29:05.309 - BIND_CS (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):TSI.aNIC@Bfk
+    03:29:05.467 - CS_BOUND (ComponentInfo{com.android.phone/com.android.services.telephony.TelephonyConnectionService}):SBC.oSC(cap)@Bfo
+    03:29:05.468 - START_CONNECTION (tel:********01 via:com.android.phone):SBC.oSC(cap)@Bfo
+    03:29:05.520 - CAPABILITY_CHANGE (Current: [[ sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ sup_hld mut !v2a spd_aud]]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-Bfo
+    03:29:05.551 - FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-Bfo
+    03:29:05.552 - DIRECT_TO_VM_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-Bfo
+    03:29:05.552 - BLOCK_CHECK_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-Bfo
+    03:29:05.580 - DIRECT_TO_VM_FINISHED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC(cap/cast)@E-E-Bfo
+    03:29:05.667 - BLOCK_CHECK_FINISHED (not blocked [Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS(cap/cast)@E-E-Bfo
+    03:29:05.690 - SET_RINGING (successful incoming call):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-Bfo
+    03:29:05.711 - FILTERING_COMPLETED ([Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF(cap/cast)@E-E-Bfo
+    03:29:06.197 - SKIP_VIBRATION (hasVibrator=true, userRequestsVibrate=false, ringerMode=2, isVibrating=false):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-Bfo
+    03:29:06.198 - START_RINGER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002(cap/cast)@E-E-Bfo
+    03:29:06.400 - AUDIO_ROUTE (Leaving state QuiescentSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-Bfo
+    03:29:06.400 - AUDIO_ROUTE (Entering state ActiveSpeakerRoute):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-Bfo
+    03:29:06.400 - AUDIO_ROUTE_SPEAKER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.sF->CAMSM.pM_2002->CARSM.pM_SWITCH_FOCUS(cap/cast)@E-E-Bfo
+    03:29:09.991 - UNMUTE:ICA.aC->CSFM.rF->CARSM.pM_MUTE_OFF(cad)@BhY
+    03:29:09.992 - STOP_RINGER:ICA.aC->CSFM.rF(cad)@BhY
+    03:29:09.995 - REQUEST_ACCEPT:ICA.aC->CSFM.rF(cad)@BhY
+    03:29:09.995 - SET_ANSWERED (answered):ICA.aC->CSFM.rF(cad)@BhY
+    03:29:10.290 - SET_ACTIVE (active set explicitly):CSW.sA(cap)@Bho
+    03:29:10.343 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@Bhw
+    03:29:10.494 - CAPABILITY_CHANGE (Current: [[ hld sup_hld mut !v2a spd_aud]], Removed [[]], Added [[ hld]]):CSW.sCC(cap)@Bh8
+    03:29:16.531 - REQUEST_DISCONNECT (internal):ICA.dC(cad)@BkA
+    03:29:16.557 - REQUEST_DISCONNECT (internal):TSI.eC@BkE
+    03:29:16.573 - SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (LOCAL) Label: () Description: () Reason: (LOCAL) Tone: (27)  TelephonyCause: 3/-1 ImsReasonInfo: null]):CSW.sDc(cap)@BkM
+    03:29:16.584 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BkQ
+    03:29:16.595 - CONF_CALLS_CHANGED ():CSW.sCC(cap)@BkY
+    03:29:16.649 - DESTROYED:CSW.rC->CM.pR(cap)@Bkc
+    Timings (average for this call, milliseconds):
+      accept: 295.00
+      bind_cs: 158.00
+      block_check_finished: 115.00
+      direct_to_vm_finished: 28.00
+      disconnect: 16.00
+      filtering_completed: 160.00

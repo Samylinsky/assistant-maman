@@ -1,0 +1,6 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== eteint
+[OK] eteint Téléphone éteint à l’heure du rendez-vous : quand il se rallume, le rendez-vous manqué est dit (ou au moins gardé) :: {"heure_du_rappel": "03:25:00", "telephone_rallume_a": "03:25:22", "alarmes_avant": ["04:25:00", "07:13:00"], "liste_avant": ["rendez-vous chez le cardiologue", "prends tes cachets"], "liste_apres": ["rendez-vous chez le cardiologue", "prends tes cachets"], "voix": []}
+[OK] eteint-quotidien Même chose pour un rappel de tous les jours : il est gardé pour demain :: {"liste_apres": ["rendez-vous chez le cardiologue", "prends tes cachets"], "alarmes": ["04:25:00", "06:13:00"]}
+
+FIN eteint~17 : 3 resultats, 0 BUG
