@@ -1,0 +1,128 @@
+[
+ {
+  "suite": "bips",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "bips",
+  "id": "maj",
+  "titre": "Mise à jour de la version 26 vers la 27, sans rouvrir l’appli : des bips, plus de voix",
+  "statut": "OK",
+  "preuve": "{\"mise_a_jour\": \"Success\", \"alarme_avant\": [\"12:42:00\"], \"attendu\": \"12:42:00\", \"bips\": {\"debut\": \"11:42:00.042\", \"type\": \"AudioTrack\", \"baisses\": [], \"alarme\": 6}, \"voix\": []}"
+ },
+ {
+  "suite": "bips",
+  "id": "eteint",
+  "titre": "Écran éteint : 3 bips à l’heure, pas de voix, l’écran reste éteint",
+  "statut": "OK",
+  "preuve": "{\"appli_tuee\": false, \"attendu\": \"14:17:00\", \"bips\": {\"debut\": \"13:17:00.072\", \"type\": \"AudioTrack\", \"baisses\": [], \"alarme\": 6}, \"voix\": [], \"ecran_allume\": false, \"son_fini\": [{\"type\": \"AudioTrack\", \"contenu\": \"CONTENT_TYPE_SONIFICATION\", \"debut\": \"13:17:00.072\", \"fin\": \"13:17:02.873\"}], \"service_encore_la\": \"0\", \"notifications\": 0}"
+ },
+ {
+  "suite": "bips",
+  "id": "rien-ne-reste",
+  "titre": "Après les bips : plus rien en arrière-plan, pas de notification qui reste",
+  "statut": "OK",
+  "preuve": "{\"service\": \"0\", \"notifications\": 0}"
+ },
+ {
+  "suite": "bips",
+  "id": "tiktok",
+  "titre": "Pendant TikTok : bips, la vidéo continue",
+  "statut": "OK",
+  "preuve": "{\"attendu\": \"16:38:00\", \"bips\": {\"debut\": \"15:38:00.274\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}, \"tiktok_joue\": true, \"numero_de_tiktok\": \"10147\", \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"journal_tiktok\": [], \"encore_baisse_apres\": [], \"voix\": []}"
+ },
+ {
+  "suite": "bips",
+  "id": "coran",
+  "titre": "Pendant le Coran : bips, la récitation continue",
+  "statut": "OK",
+  "preuve": "{\"attendu\": \"18:01:00\", \"bips\": {\"debut\": \"17:01:00.019\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}, \"coran_joue_apres\": true, \"voix\": []}"
+ },
+ {
+  "suite": "bips",
+  "id": "coran-niveau",
+  "titre": "Niveau du Coran avant, pendant, après les bips",
+  "statut": "INFO",
+  "preuve": "{\"avant\": [\"60 yes 9898 169 20 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 00011098 11224 5856 A 0 0 595.55 t\"], \"pendant\": [\"60 yes 9898 169 20 A 0x000 00000001 00000003 22050 3 1 1 -49 -16 -16 0 0005D0C8 11224 6832 A 0 0 638.28 t\", \"S 61 yes 9898 177 21 A 0x000 00000001 00000001 44100 4 4 4 -4.8 0 0 0 000007A0 97020 95068 A 0 0 42.65 t\"], \"apres\": [\"60 yes 9898 169 20 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 00072BB8 11224 8784 A 0 0 728.83 t\"]}"
+ },
+ {
+  "suite": "bips",
+  "id": "sofia",
+  "titre": "Pendant une discussion avec Sofia : bips, Sofia ne s’arrête pas et ne l’annonce pas",
+  "statut": "OK",
+  "preuve": "{\"attendu\": \"12:43:00\", \"bips\": {\"debut\": \"11:43:00.016\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}, \"discussion_ouverte\": true, \"textes\": [\"Dis seulement, en français et en une phrase : « Qu'est-ce que tu veux, Hajja ? T\"], \"elle_connait_les_bips\": true, \"outil\": \"12:53, Asr 14:28, Maghrib 16:50, Isha 18:12. Prochaine prière : Dohr à 12:53, dans 10 min.\"}"
+ },
+ {
+  "suite": "bips",
+  "id": "toucher",
+  "titre": "Elle touche l’écran pendant les bips : Sofia écoute comme d’habitude",
+  "statut": "OK",
+  "preuve": "{\"bips\": {\"debut\": \"13:17:00.025\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}, \"sofia\": true}"
+ },
+ {
+  "suite": "bips",
+  "id": "appel",
+  "titre": "Pendant un appel : pas de bip, il revient 3 minutes après",
+  "statut": "OK",
+  "preuve": "{\"telephone\": \"en appel\", \"bips_pendant\": null, \"redit_a\": [\"16:42:00\"], \"bips_apres\": {\"debut\": \"15:42:00.025\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}, \"voix\": []}"
+ },
+ {
+  "suite": "bips",
+  "id": "sonnerie",
+  "titre": "Pendant que le téléphone sonne : pas de bip, il revient 3 minutes après",
+  "statut": "OK",
+  "preuve": "{\"telephone\": \"sonne\", \"bips_pendant\": null, \"redit_a\": [\"18:05:00\"], \"bips_apres\": {\"debut\": \"17:05:00.025\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}, \"voix\": []}"
+ },
+ {
+  "suite": "bips",
+  "id": "medicament",
+  "titre": "Un médicament à la même minute que la prière : la voix dit le médicament, les bips reviennent 3 minutes après",
+  "statut": "OK",
+  "preuve": "{\"attendu\": \"12:43:00\", \"alarmes\": [\"12:43:00\"], \"voix\": [\"[fra] Hajja, c'est l'heure : prends tes cachets.\"], \"retard_s\": 1.7, \"sons\": [], \"ecran_allume\": true, \"redit_a\": [\"12:45:00\"], \"bips_apres\": {\"debut\": \"11:45:00.096\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}}"
+ },
+ {
+  "suite": "bips",
+  "id": "volume-bas",
+  "titre": "Son des alarmes presque à zéro : un peu plus fort pendant les bips, puis comme avant",
+  "statut": "OK",
+  "preuve": "{\"avant\": 1, \"pendant\": 2, \"apres\": 1}"
+ },
+ {
+  "suite": "bips",
+  "id": "heure-exacte",
+  "titre": "Option du fils : bips 10 minutes avant ET à l’heure exacte, sans voix",
+  "statut": "OK",
+  "preuve": "{\"priere\": \"16:50:00\", \"bips\": {\"debut\": \"15:40:00.021\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}, \"suivant\": [\"16:50:00\"], \"bips_a_l_heure\": {\"debut\": \"15:50:00.017\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}, \"voix\": []}"
+ },
+ {
+  "suite": "bips",
+  "id": "veille",
+  "titre": "Téléphone posé la nuit (veille profonde) : bips à l’heure",
+  "statut": "OK",
+  "preuve": "{\"etat\": \"Unable to go deep idle; stopped at INACTIVE\", \"attendu\": \"18:02:00\", \"bips\": {\"debut\": \"17:02:00.025\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}}"
+ },
+ {
+  "suite": "bips",
+  "id": "dnd priority",
+  "titre": "Ne pas déranger (prioritaires) : bips",
+  "statut": "OK",
+  "preuve": "{\"bips\": {\"debut\": \"11:44:00.026\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}, \"son_alarme_coupe\": false}"
+ },
+ {
+  "suite": "bips",
+  "id": "dnd none",
+  "titre": "Ne pas déranger (silence total) : bips",
+  "statut": "INFO",
+  "preuve": "{\"bips\": {\"debut\": \"13:18:00.021\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 0}, \"son_alarme_coupe\": true}"
+ },
+ {
+  "suite": "bips",
+  "id": "essai-menu",
+  "titre": "Menu du fils, « Essayer dans 1 minute » : bips, sans voix",
+  "statut": "OK",
+  "preuve": "{\"menus\": [\"Sofia et rappels\", \"Heures de prière\", \"Essayer dans 1 minute\"], \"option_ecrite\": true, \"demande_a\": \"14:18:21\", \"bips\": {\"debut\": \"13:19:19.768\", \"type\": \"AudioTrack\", \"baisses\": [\"10147\"], \"alarme\": 6}, \"voix\": []}"
+ }
+]
