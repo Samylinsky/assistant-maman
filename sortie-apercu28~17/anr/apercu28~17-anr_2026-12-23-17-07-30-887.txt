@@ -1,0 +1,93 @@
+Subject: Input dispatching timed out (26f06a6 fr.maman.vocal.essai/fr.maman.vocal.MainActivity is not responding. Waited 5001ms for MotionEvent(deviceId=-1, eventTime=219526000000ns, source=TOUCHSCREEN, displayId=0,action=UP, actionButton=0x00000000, flags=0x0, metaState=0x00000000, buttonState=0x00
+...
+Subject: Input dispatching timed out (26f06a6 fr.maman.vocal.essai/fr.maman.vocal.MainActivity is not responding. Waited 5001ms for MotionEvent(deviceId=-1, eventTime=219526000000ns, source=TOUCHSCREEN, displayId=0,action=UP, actionButton=0x00000000, flags=0x0, metaState=0x00000000, buttonState=0x00000000, classification=NONE, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags
+...
+"main" prio=5 tid=1 TimedWaiting
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72154f78 self=0x72ffa600b010
+  | sysTid=5261 nice=-10 cgrp=top-app sched=0/0 handle=0x7300c0e60038
+  | state=S schedstat=( 753169902 7133336144 1332 ) utm=57 stm=18 core=0 HZ=100
+  | stack=0x7ffc27011000-0x7ffc27013000 stackSize=8188KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x0a7e5b5b> (a java.lang.Object)
+  at java.lang.Object.wait(Object.java:405)
+  at android.view.accessibility.AccessibilityInteractionClient.waitForResultTimedLocked(AccessibilityInteractionClient.java:1434)
+  at android.view.accessibility.AccessibilityInteractionClient.getFindAccessibilityNodeInfoResultAndClear(AccessibilityInteractionClient.java:1183)
+  - locked <0x0a7e5b5b> (a java.lang.Object)
+  at android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId(AccessibilityInteractionClient.java:696)
+  at android.view.accessibility.AccessibilityNodeInfo.getChild(AccessibilityNodeInfo.java:1540)
+  at android.view.accessibility.AccessibilityNodeInfo.getChild(AccessibilityNodeInfo.java:1507)
+  at fr.maman.vocal.AppuiWhatsApp.chercherMots(AppuiWhatsApp.java:503)
+  at fr.maman.vocal.AppuiWhatsApp.trouverDansFenetres(AppuiWhatsApp.java:489)
+  at fr.maman.vocal.AppuiWhatsApp.cliquerRepondre(AppuiWhatsApp.java:537)
+  at fr.maman.vocal.AppuiWhatsApp.decrocher(AppuiWhatsApp.java:515)
+  at fr.maman.vocal.MainActivity.toucher(MainActivity.java:1490)
+  at fr.maman.vocal.MainActivity.lambda$onCreate$0(MainActivity.java:262)
+  at fr.maman.vocal.MainActivity.$r8$lambda$i3q8Kwdv1CZ7YXtwVtj-GIO4Dr4(unavailable:0)
+  at fr.maman.vocal.MainActivity$$ExternalSyntheticLambda27.onTouch(D8$$SyntheticClass:0)
+  at android.view.View.performOnTouchCallback(View.java:16992)
+  at android.view.View.dispatchTouchEvent(View.java:16955)
+  at android.view.ViewGroup.dispatchTransformedTouchEvent(ViewGroup.java:3253)
+  at android.view.ViewGroup.dispatchTouchEvent(ViewGroup.java:2936)
+  at android.view.ViewGroup.dispatchTransformedTouchEvent(ViewGroup.java:3253)
+  at android.view.ViewGroup.dispatchTouchEvent(ViewGroup.java:2936)
+  at android.view.ViewGroup.dispatchTransformedTouchEvent(ViewGroup.java:3253)
+  at android.view.ViewGroup.dispatchTouchEvent(ViewGroup.java:2936)
+  at android.view.ViewGroup.dispatchTransformedTouchEvent(ViewGroup.java:3253)
+  at android.view.ViewGroup.dispatchTouchEvent(ViewGroup.java:2936)
+  at com.android.internal.policy.DecorView.superDispatchTouchEvent(DecorView.java:482)
+  at com.android.internal.policy.PhoneWindow.superDispatchTouchEvent(PhoneWindow.java:2017)
+  at android.app.Activity.dispatchTouchEvent(Activity.java:4674)
+  at com.android.internal.policy.DecorView.dispatchTouchEvent(DecorView.java:428)
+  at android.view.View.dispatchPointerEvent(View.java:17292)
+  at android.view.ViewRootImpl$ViewPostImeInputStage.processPointerEvent(ViewRootImpl.java:8800)
+  at android.view.ViewRootImpl$ViewPostImeInputStage.onProcess(ViewRootImpl.java:8551)
+  at android.view.ViewRootImpl$InputStage.deliver(ViewRootImpl.java:7918)
+  at android.view.ViewRootImpl$InputStage.onDeliverToNext(ViewRootImpl.java:7975)
+  at android.view.ViewRootImpl$InputStage.forward(ViewRootImpl.java:7941)
+  at android.view.ViewRootImpl$AsyncInputStage.forward(ViewRootImpl.java:8112)
+  at android.view.ViewRootImpl$InputStage.apply(ViewRootImpl.java:7949)
+  at android.view.ViewRootImpl$AsyncInputStage.apply(ViewRootImpl.java:8169)
+  at android.view.ViewRootImpl$InputStage.deliver(ViewRootImpl.java:7922)
+  at android.view.ViewRootImpl$InputStage.onDeliverToNext(ViewRootImpl.java:7975)
+  at android.view.ViewRootImpl$InputStage.forward(ViewRootImpl.java:7941)
+  at android.view.ViewRootImpl$InputStage.apply(ViewRootImpl.java:7949)
+  at android.view.ViewRootImpl$InputStage.deliver(ViewRootImpl.java:7922)
+  at android.view.ViewRootImpl.deliverInputEvent(ViewRootImpl.java:11338)
+  at android.view.ViewRootImpl.doProcessInputEvents(ViewRootImpl.java:11282)
+  at android.view.ViewRootImpl.enqueueInputEvent(ViewRootImpl.java:11250)
+  at android.view.ViewRootImpl.processRawInputEvent(ViewRootImpl.java:11682)
+  at android.view.ViewRootImpl$WindowInputEventReceiver.onInputEvent(ViewRootImpl.java:11466)
+  at android.view.InputEventReceiver.dispatchInputEvent(InputEventReceiver.java:281)
+  at android.os.MessageQueue.nativePollOnce(Native method)
+  at android.os.MessageQueue.nextLegacy(MessageQueue.java:871)
+  at android.os.MessageQueue.next(MessageQueue.java:773)
+  at android.os.Looper.loopOnce(Looper.java:232)
+  at android.os.Looper.loop(Looper.java:397)
+  at android.app.ActivityThread.main(ActivityThread.java:9523)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+DumpLatencyMs: 3.47231
+
+"ReferenceQueueDaemon" daemon prio=5 tid=6 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x20002d0 self=0x72ffa6011f50
+  | sysTid=5267 nice=4 cgrp=top-app sched=0/0 handle=0x72fdd75330c0
+  | state=S schedstat=( 10892377 131150116 11 ) utm=0 stm=0 core=2 HZ=100
+  | stack=0x72fdd7430000-0x72fdd7432000 stackSize=1036KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x0b04cff8> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Object.wait(Object.java:405)
+  at java.lang.Object.wait(Object.java:543)
+  at java.lang.Daemons$ReferenceQueueDaemon.runInternal(Daemons.java:262)
+  - locked <0x0b04cff8> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Daemons$Daemon.run(Daemons.java:135)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 699.146
+
+"FinalizerDaemon" daemon prio=5 tid=7 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000370 self=0x72ffa602dc50
+  | sysTid=5268 nice=4 cgrp=top-app sched=0/0 handle=0x72fdd74230c0
+  | state=S schedstat=( 8563989 46139818 7 ) utm=0 stm=0 core=2 HZ=100
+  | st

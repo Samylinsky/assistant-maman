@@ -1,0 +1,65 @@
+[
+ {
+  "suite": "apercu28",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "apercu28",
+  "id": "oui",
+  "titre": "« oui » décroche",
+  "statut": "BUG",
+  "preuve": "{\"tel\": \"sonne\", \"micro\": [\"MICRO ecoute fr-FR\", \"MICRO rend [oui]\"]}"
+ },
+ {
+  "suite": "apercu28",
+  "id": "volume+",
+  "titre": "Volume + pendant l’appel : haut-parleur",
+  "statut": "BUG",
+  "preuve": "{\"avant\": [], \"apres\": [], \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "apercu28",
+  "id": "bouton",
+  "titre": "Gros bouton : éteint le haut-parleur",
+  "statut": "BUG",
+  "preuve": "{\"apres\": [], \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "apercu28",
+  "id": "raccrocher",
+  "titre": "Toucher ailleurs raccroche",
+  "statut": "BUG",
+  "preuve": "en appel"
+ },
+ {
+  "suite": "apercu28",
+  "id": "non",
+  "titre": "« non » refuse",
+  "statut": "BUG",
+  "preuve": "sonne"
+ },
+ {
+  "suite": "apercu28",
+  "id": "sofia",
+  "titre": "Ça sonne pendant Sofia : deux touchers, ça décroche et ça reste en ligne",
+  "statut": "BUG",
+  "preuve": "{\"tel\": \"sonne\", \"sofia_arretee\": false}"
+ },
+ {
+  "suite": "apercu28",
+  "id": "s_apercu28",
+  "titre": "Erreur du banc (pas de l’appli)",
+  "statut": "NON TESTE",
+  "preuve": "TypeError: 'NoneType' object is not subscriptable | le \"/usr/lib/python3.14/concurrent/futures/_base.py\", line 450, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.14/concurrent/futures/_base.py\", line 395, in __get_result\n    raise self._exception\n  File \"/home/runner/work/assistant-maman/assistant-maman/audit/banc.py\", line 225, in env\n    async def env(s, c, o): await c['ws'].send(json.dumps(o).encode())\n                                  ~^^^^^^\nTypeError: 'NoneType' object is not subscriptable\n"
+ },
+ {
+  "suite": "apercu28",
+  "id": "s_apercu28-plantage",
+  "titre": "Plantage ou blocage pendant s_apercu28",
+  "statut": "BUG",
+  "preuve": "[\"ctionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (799.0, 230.0)]), policyFlags=0x6b000000)]\", \"         1798045746.632   548  6753 E ActivityManager: ANR in fr.maman.vocal.essai\", \"actionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000\", \"tionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000)]\"]"
+ }
+]

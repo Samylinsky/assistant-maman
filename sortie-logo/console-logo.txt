@@ -1,0 +1,12 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== logo
+[OK] micro Le micro continue pendant l’animation :: {"morceaux_en_2_s": 20}
+[OK] toucher Toucher pendant qu’elle parle : elle se tait et écoute :: {"secondes": 0.43}
+[OK] coupures Six coupures de parole de suite :: {"vivant": true}
+[BUG] dessin La carte graphique accepte le logo :: []
+[INFO] memoire Mémoire :: {'mo': 50, 'activites': 1, 'vues': 12}
+[OK] retours Douze retours à l’écran d’accueil : le logo revient :: []
+[INFO] memoire2 Mémoire après :: {'mo': 60, 'activites': 1, 'vues': 17}
+[OK] ecran-eteint Écran éteint : le logo ne dessine plus :: []
+
+FIN logo : 9 resultats, 1 BUG

@@ -1,0 +1,86 @@
+Subject: Input dispatching timed out (78811e8 fr.maman.vocal.essai (server) is not responding. Waited 5000ms for MotionEvent(deviceId=-1, eventTime=134768000000, source=0x00001002, displayId=0, action=DOWN, actionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, clas
+...
+Subject: Input dispatching timed out (78811e8 fr.maman.vocal.essai (server) is not responding. Waited 5000ms for MotionEvent(deviceId=-1, eventTime=134768000000, source=0x00001002, displayId=0, action=DOWN, actionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (799.0, 230.0)]), po
+...
+"main" prio=5 tid=1 TimedWaiting
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x71ec6078 self=0x751feab8c380
+  | sysTid=3474 nice=0 cgrp=foreground sched=0/0 handle=0x752138e0b4f8
+  | state=S schedstat=( 762389856 2753176519 1239 ) utm=56 stm=19 core=2 HZ=100
+  | stack=0x7ffe80483000-0x7ffe80485000 stackSize=8188KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x08b69bfd> (a java.lang.Object)
+  at java.lang.Object.wait(Object.java:442)
+  at android.view.accessibility.AccessibilityInteractionClient.waitForResultTimedLocked(AccessibilityInteractionClient.java:1058)
+  at android.view.accessibility.AccessibilityInteractionClient.getFindAccessibilityNodeInfoResultAndClear(AccessibilityInteractionClient.java:872)
+  - locked <0x08b69bfd> (a java.lang.Object)
+  at android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId(AccessibilityInteractionClient.java:502)
+  at android.view.accessibility.AccessibilityNodeInfo.getChild(AccessibilityNodeInfo.java:1121)
+  at fr.maman.vocal.AppuiWhatsApp.chercherMots(AppuiWhatsApp.java:503)
+  at fr.maman.vocal.AppuiWhatsApp.trouverDansFenetres(AppuiWhatsApp.java:489)
+  at fr.maman.vocal.AppuiWhatsApp.ecranSonnerie(AppuiWhatsApp.java:478)
+  at fr.maman.vocal.AppuiWhatsApp.ecranAppelEnCours(AppuiWhatsApp.java:584)
+  at fr.maman.vocal.AppuiWhatsApp.enAppel(AppuiWhatsApp.java:577)
+  at fr.maman.vocal.AppuiWhatsApp$1.run(AppuiWhatsApp.java:734)
+  at android.os.Handler.handleCallback(Handler.java:938)
+  at android.os.Handler.dispatchMessage(Handler.java:99)
+  at android.os.Looper.loopOnce(Looper.java:201)
+  at android.os.Looper.loop(Looper.java:288)
+  at android.app.ActivityThread.main(ActivityThread.java:7839)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1003)
+
+"ADB-JDWP Connection Control Thread" daemon prio=0 tid=7 WaitingInMainDebuggerLoop
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x12e402b0 self=0x751feab94e90
+  | sysTid=3482 nice=-20 cgrp=foreground sched=0/0 handle=0x751e64037cf0
+  | state=S schedstat=( 254545 780162 4 ) utm=0 stm=0 core=1 HZ=100
+  | stack=0x751e63f41000-0x751e63f43000 stackSize=987KB
+  | held mutexes=
+  native: #00 pc 00000000000b3aaa  /apex/com.android.runtime/lib64/bionic/libc.so (__ppoll+10)
+  native: #01 pc 000000000006a26a  /apex/com.android.runtime/lib64/bionic/libc.so (poll+74)
+  native: #02 pc 000000000000a711  /apex/com.android.art/lib64/libadbconnection.so (adbconnection::AdbConnectionState::RunPollLoop(art::Thread*)+849)
+  native: #03 pc 0000000000008c01  /apex/com.android.art/lib64/libadbconnection.so (adbconnection::CallbackFunction(void*)+1425)
+  native: #04 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #05 pc 000000000005fd87  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+55)
+  (no managed stack frames)
+
+"perfetto_hprof_listener" prio=10 tid=8 Native (still starting up)
+  | group="" sCount=1 ucsCount=0 flags=1 obj=0x0 self=0x751feab8fb20
+  | sysTid=3481 nice=-20 cgrp=foreground sched=0/0 handle=0x751e64134cf0
+  | state=S schedstat=( 91599 2445861 1 ) utm=0 stm=0 core=0 HZ=100
+  | stack=0x751e6403e000-0x751e64040000 stackSize=987KB
+  | held mutexes=
+  native: #00 pc 00000000000b2745  /apex/com.android.runtime/lib64/bionic/libc.so (read+5)
+  native: #01 pc 0000000000029790  /apex/com.android.art/lib64/libperfetto_hprof.so (void* std::__1::__thread_proxy<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std::__1::__thread_struct> >, ArtPlugin_Initialize::$_33> >(void*)+288)
+  native: #02 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #03 pc 000000000005fd87  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+55)
+  (no managed stack frames)
+
+"Binder:3474_1" prio=5 tid=9 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x12e40328 self=0x751feabb5f00
+  | sysTid=3489 nice=0 cgrp=foreground sched=0/0 handle=0x751e131a3cf0
+  | state=S schedstat=( 35794025 181073421 80 ) utm=3 stm=0 core=2 HZ=100
+  | stack=0x751e130ad000-0x751e130af000 stackSize=987KB
+  | held mutexes=
+  native: #00 pc 00000000000b29e7  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+7)
+  native: #01 pc 0000000000067b28  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+216)
+  native: #02 pc 000000000005882f  /system/lib64/libbinder.so (android::IPCThreadState::talkWithDriver(bool)+319)
+  native: #03 pc 0000000000058b10  /system/lib64/libbinder.so (android::IPCThreadState::getAndExecuteCommand()+16)
+  native: #04 pc 00000000000595bf  /system/lib64/libbinder.so (android::IPCThreadState::joinThreadPool(bool)+63)
+  native: #05 pc 0000000000085557  /system/lib64/libbinder.so (android::PoolThread::threadLoop()+23)
+  native: #06 pc 0000000000013c49  /system/lib64/libutils.so (android::Thread::_threadLoop(void*)+313)
+  native: #07 pc 00000000000d2f3c  /system/lib64/libandroid_runtime.so (android::AndroidRuntime::javaThreadShell(void*)+140)
+  native: #08 pc 0000000000013489  /system/lib64/libutils.so (thread_data_t::trampoline(thread_data_t const*)+425)
+  native: #09 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #10 pc 000000000005fd87  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+55)
+  (no managed stack frames)
+
+"HeapTaskDaemon" daemon prio=5 tid=10 WaitingForTaskProcessor
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x12e40760 self=0x751feabad3f0
+  | sysTid=3484 nice=4 cgrp=foreground sched=0/0 handle=0x751e136c5cf0
+  | state=S schedstat=( 6675200 8555630 10 ) utm=0 stm=0 core=2 HZ=100
+  | stack=0x751e135c3000-0x751e135c5000 stackSize=1035KB
+  | held mutexes=
+  native: #00 pc 000000000005adf6  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+22)
+  n

@@ -1,0 +1,107 @@
+[
+ {
+  "suite": "actions",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "actions",
+  "id": "tiktok",
+  "titre": "Ouvrir TikTok : il s’ouvre et RESTE devant 12 secondes",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"TikTok est en train de s'ouvrir.\", \"devant\": [[2.9, \"fr.maman.vocal.essai\"], [7.4, \"com.zhiliaoapp.musically\"]], \"journal\": [\"TIKTOK ouvert\", \"TIKTOK devant\", \"TIKTOK son joue\"]}"
+ },
+ {
+  "suite": "actions",
+  "id": "tiktok-toucher",
+  "titre": "Toucher Sofia par-dessus TikTok : pause et conversation",
+  "statut": "OK",
+  "preuve": "{\"conversation\": true, \"journal\": [\"TIKTOK plus devant\", \"TIKTOK son en pause (quitté)\"]}"
+ },
+ {
+  "suite": "actions",
+  "id": "tiktok-reprendre",
+  "titre": "Reprendre la vidéo après avoir parlé",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"TikTok reprend.\", \"devant\": [[0.8, \"fr.maman.vocal.essai\"], [5.9, \"com.zhiliaoapp.musically\"]], \"journal\": [\"TIKTOK devant\", \"TIKTOK son joue\"]}"
+ },
+ {
+  "suite": "actions",
+  "id": "tiktok-long",
+  "titre": "Appui long 2 s sur TikTok : tout s’arrête, Sofia demande autre chose",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"conversation\": true, \"dit\": [\"Hajja a mis TikTok en pause pour te parler (si elle veut revoir la vidéo, utilis\"]}"
+ },
+ {
+  "suite": "actions",
+  "id": "wa",
+  "titre": "Appel WhatsApp confirmé, puis toucher raccroche",
+  "statut": "BUG",
+  "preuve": "{\"prepare\": \"Contact trouvé : Samia Test (whatsapp sans vidéo). Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui.\", \"confirme\": \"Appel en cours de lancement vers Samia Test.\", \"devant\": \"com.whatsapp/fr.audit.Discussion\", \"journal\": [\"WHATSAPP discussion https://wa.me/33639980001 mode normal\"]}"
+ },
+ {
+  "suite": "actions",
+  "id": "wa-video",
+  "titre": "Appel WhatsApp vidéo confirmé, puis toucher raccroche",
+  "statut": "BUG",
+  "preuve": "{\"prepare\": \"Contact trouvé : Samia Test (whatsapp AVEC vidéo). Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui.\", \"confirme\": \"Appel vidéo en cours de lancement vers Samia Test.\", \"devant\": \"com.whatsapp/fr.audit.Appel\", \"journal\": [\"WHATSAPP bouton Appel vidéo\", \"WHATSAPP APPEL (faux) vers 33639980001 video=true\", \"WHATSAPP connecte\"]}"
+ },
+ {
+  "suite": "actions",
+  "id": "tel",
+  "titre": "Appel téléphone confirmé, puis toucher raccroche",
+  "statut": "BUG",
+  "preuve": "{\"prepare\": \"Contact trouvé : Nadia Test (telephone sans vidéo). Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui.\", \"confirme\": \"Appel en cours de lancement vers Nadia Test.\", \"appel\": true, \"raccroche\": false, \"journal\": []}"
+ },
+ {
+  "suite": "actions",
+  "id": "youtube",
+  "titre": "Chercher sur YouTube : YouTube s’ouvre et reste devant",
+  "statut": "BUG",
+  "preuve": "{\"reponse\": \"Recherche YouTube lancée : recette couscous.\", \"devant\": [[0.6, \"fr.maman.vocal.essai\"], [5.7, \"\"], [6.3, \"com.google.android.youtube\"], [7.4, \"\"], [7.8, \"com.google.android.youtube\"], [8.5, \"\"], [9.4, \"com.android.chrome\"]]}"
+ },
+ {
+  "suite": "actions",
+  "id": "tiktok-puis-coran",
+  "titre": "TikTok en pause, elle met le Coran, le met en pause, puis dit « reprends » : le Coran reprend",
+  "statut": "NON TESTE",
+  "preuve": "{\"coran_jouait\": false, \"reponse\": \"TikTok reprend.\", \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"coran_joue\": false, \"journal\": [\"TIKTOK devant\", \"TIKTOK son joue\"]}"
+ },
+ {
+  "suite": "actions",
+  "id": "sourate",
+  "titre": "Lire une sourate",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"La sourate Baqara se lance.\", \"son\": [[\"MediaPlayer\", \"started\", \"USAGE_MEDIA\"]]}"
+ },
+ {
+  "suite": "actions",
+  "id": "sourate-toucher",
+  "titre": "Toucher pendant le Coran : pause et conversation",
+  "statut": "OK",
+  "preuve": "[[\"MediaPlayer\", \"paused\", \"USAGE_MEDIA\"], [\"AudioTrack\", \"started\", \"USAGE_VOICE_COMMUNICATION\"], [\"AudioTrack\", \"started\", \"USAGE_VOICE_COMMUNICATION\"]]"
+ },
+ {
+  "suite": "actions",
+  "id": "sourate-reprendre",
+  "titre": "Reprendre le Coran après avoir parlé",
+  "statut": "OK",
+  "preuve": "Le son reprend."
+ },
+ {
+  "suite": "actions",
+  "id": "sourate-toucher-vite",
+  "titre": "Toucher tout de suite après avoir demandé une sourate (elle charge encore) : pas de Coran par-dessus Sofia",
+  "statut": "BUG",
+  "preuve": "{\"coran_joue\": true, \"discussion\": true}"
+ },
+ {
+  "suite": "actions",
+  "id": "s_actions-plantage",
+  "titre": "Plantage ou blocage pendant s_actions",
+  "statut": "BUG",
+  "preuve": "[\"tionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000)]\", \"         1798045562.283   551  8579 E ActivityManager: ANR in fr.maman.vocal.essai\"]"
+ }
+]

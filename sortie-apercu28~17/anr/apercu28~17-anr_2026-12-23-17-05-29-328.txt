@@ -1,0 +1,124 @@
+Subject: Broadcast of Intent { act=android.intent.action.DOMAINS_NEED_VERIFICATION flg=0x10000010 xflg=0x4 cmp=com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver (has extras) }
+Timeout: 13934
+TimeoutStart: 89995
+RssHwmKb: 283024
+RssKb: 276960
+RssAnonKb: 84724
+RssShme
+...
+Subject: Broadcast of Intent { act=android.intent.action.DOMAINS_NEED_VERIFICATION flg=0x10000010 xflg=0x4 cmp=com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver (has extras) }
+Timeout: 13934
+TimeoutStart: 89995
+RssHwmKb: 283024
+RssKb: 276960
+RssAnonKb: 84724
+RssShmemKb: 1596
+VmSwapKb: 0
+BaseFsVerity: false
+
+
+--- CriticalEventLog ---
+capacity: 20
+events <
+  timest
+...
+"main" prio=5 tid=1 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72154f78 self=0x72ffa600b010
+  | sysTid=3141 nice=0 cgrp=foreground sched=0/0 handle=0x7300c0e60038
+  | state=S schedstat=( 566540369 12510278557 1140 ) utm=42 stm=13 core=0 HZ=100
+  | stack=0x7ffc27011000-0x7ffc27013000 stackSize=8188KB
+  | held mutexes=
+  native: #00 pc 00059976  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+22) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+  native: #01 pc 0048211f  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks+111) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #02 pc 00a07966  /apex/com.android.art/lib64/libart.so (artJniMethodEnd+502) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #03 pc 00211247  /apex/com.android.art/lib64/libart.so (art_jni_method_end+23) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  at android.os.BinderProxy.transactNative(Native method)
+  at android.os.BinderProxy.transact(BinderProxy.java:626)
+  at android.app.IActivityManager$Stub$Proxy.publishService(IActivityManager.java:6838)
+  at android.app.ActivityThread.handleBindService(ActivityThread.java:5674)
+  at android.app.ActivityThread.-$$Nest$mhandleBindService(unavailable:0)
+  at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2825)
+  at android.os.Handler.dispatchMessageImpl(Handler.java:142)
+  at android.os.Handler.dispatchMessage(Handler.java:125)
+  at android.os.Looper.loopOnce(Looper.java:296)
+  at android.os.Looper.loop(Looper.java:397)
+  at android.app.ActivityThread.main(ActivityThread.java:9523)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+DumpLatencyMs: 1284.73
+
+"lowpool[0]" prio=4 tid=15 Blocked
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x202ff80 self=0x72ffa6040e40
+  | sysTid=3215 nice=10 cgrp=foreground sched=0/0 handle=0x72fdff1ee0c0
+  | state=S schedstat=( 112475755 11968531699 552 ) utm=6 stm=4 core=3 HZ=100
+  | stack=0x72fdff0eb000-0x72fdff0ed000 stackSize=1036KB
+  | held mutexes=
+  at bike.execute(:com.google.android.gms@261136038@26.11.36 (260800-892401869):3)
+  - waiting to lock <0x05eab6c9> (a java.lang.Object) held by thread 42
+  at hgkq.d(:com.google.android.gms@261136038@26.11.36 (260800-892401869):1)
+  at hgkl.execute(:com.google.android.gms@261136038@26.11.36 (260800-892401869):5)
+  at hggt.f(:com.google.android.gms@261136038@26.11.36 (260800-892401869):1)
+  at hggt.hy(:com.google.android.gms@261136038@26.11.36 (260800-892401869):41)
+  at hghg.f(:com.google.android.gms@261136038@26.11.36 (260800-892401869):10)
+  at cvgw.run(:com.google.android.gms@261136038@26.11.36 (260800-892401869):164)
+  at gxmk.run(:com.google.android.gms@261136038@26.11.36 (260800-892401869):19)
+  at bikh.c(:com.google.android.gms@261136038@26.11.36 (260800-892401869):50)
+  at bikh.run(:com.google.android.gms@261136038@26.11.36 (260800-892401869):73)
+  at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+  at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+  at bipy.run(:com.google.android.gms@261136038@26.11.36 (260800-892401869):8)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 1468.52
+
+"FinalizerDaemon" daemon prio=5 tid=6 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000298 self=0x72ffa602dc50
+  | sysTid=3154 nice=4 cgrp=foreground sched=0/0 handle=0x72fdd75270c0
+  | state=S schedstat=( 10052952 1202849669 19 ) utm=0 stm=0 core=2 HZ=100
+  | stack=0x72fdd7424000-0x72fdd7426000 stackSize=1036KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x03364f1b> (a java.lang.Object)
+  at java.lang.Object.wait(Object.java:405)
+  at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:207)
+  - locked <0x03364f1b> (a java.lang.Object)
+  at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:228)
+  at java.lang.Daemons$FinalizerDaemon.runInternal(Daemons.java:350)
+  at java.lang.Daemons$Daemon.run(Daemons.java:135)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 1408.18
+
+"ReferenceQueueDaemon" daemon prio=5 tid=7 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x20001f8 self=0x72ffa60313f0
+  | sysTid=3149 nice=4 cgrp=foreground sched=0/0 handle=0x72fdd76370c0
+  | state=S schedstat=( 16359823 730222402 267 ) utm=0 stm=1 core=2 HZ=100
+  | stack=0x72fdd7534000-0x72fdd7536000 stackSize=1036KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x041c18b8> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Object.wait(Object.java:405)
+  at java.lang.Object.wait(Object.java:543)
+  at java.lang.Daemons$ReferenceQueueDaemon.runInternal(Daemons.java:262)
+  - locked <0x041c18b8> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Daemons$Daemon.run(Daemons.java:135)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 1408.35
+
+"FinalizerWatchdogDaemon" daemon prio=5 tid=10 Sleeping
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000338 self=0x72ffa602f820
+  | sysTid=3155 nice=4 cgrp=foreground sched=0/0 handle=0x72fdd74170c0
+  | state=S schedstat=( 219614 142918360 8 ) utm=0 stm=0 core=3 HZ=100
+  | stack=0x72fdd7314000-0x72fdd7316000 stackSize=1036KB
+  | held mutexes=
+  at java.lang.Thread.sleep(Native method)
+  - sleeping on <0x05cec691> (a java.lang.Object)
+  at java.lang.Thread.sleep0(Thread.java:689)
+  - locked <0x05cec691> (a java.lang.Object)
+  at java.lang.Thread.sleep(Thread.java:667)
+  at java.lang.Thread.sleep(Thread.java:580)
+  at java.lang.Daemons$FinalizerWatchdogDaemon.sleepForNanos(Daemons.java:536)
+  at java.lang.Daemons$FinalizerWatchdogDaemon.waitForProgress(Daemons.java:612)
+  at java.lang.Daemons$FinalizerWatchdogDaemon.runInternal(Daemons.java:467)
+  at java.lang.Daemons$Daemon.run(Daemons.java:135)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 14

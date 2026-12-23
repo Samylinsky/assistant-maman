@@ -1,0 +1,105 @@
+Subject: Input dispatching timed out (9f0045f com.android.dialer/com.android.incallui.InCallActivity (server) is not responding. Waited 5001ms for FocusEvent(hasFocus=true))
+
+----- pid 1395 at 2026-12-23 17:05:40.460990395+0000 -----
+Cmd line: com.android.dialer
+Build fingerprint: 'google/sdk_gphone
+...
+    __skb_wait_for_more_packets
+sysTid=2734      binder_wait_for_work
+sysTid=7584      binder_wait_for_work
+
+----- end 812 -----
+
+
+----- pid 6433 at 2026-12-23 17:05:44.951457941+0000 -----
+Cmd line: fr.maman.vocal.essai
+Build fingerprint: 'google/sdk_gphone64_x86_64/emulator64_x86_64_arm64:12/SE1A.220826.008/10564458:userdebug/dev-keys'
+ABI: 'x86_64'
+Build type: optimized
+Zygote loaded classes=19557 post zygote classes=958
+Dumping registered class loaders
+#0 dalvik.system.PathClassLoader: [], parent #1
+#1 java.lang.BootClassLoader: [], no parent
+#2 dalvik.system.PathClassLoader: [/data/app/~~
+...
+"main" prio=5 tid=1 TimedWaiting
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x7146f4a8 self=0x7b28060647b0
+  | sysTid=6433 nice=-10 cgrp=top-app sched=0/0 handle=0x7b294aa254f8
+  | state=S schedstat=( 3439007787 5695113843 4650 ) utm=225 stm=118 core=3 HZ=100
+  | stack=0x7ffe188d2000-0x7ffe188d4000 stackSize=8188KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x037a8b18> (a java.lang.Object)
+  at java.lang.Object.wait(Object.java:442)
+  at android.view.accessibility.AccessibilityInteractionClient.waitForResultTimedLocked(AccessibilityInteractionClient.java:1058)
+  at android.view.accessibility.AccessibilityInteractionClient.getFindAccessibilityNodeInfoResultAndClear(AccessibilityInteractionClient.java:872)
+  - locked <0x037a8b18> (a java.lang.Object)
+  at android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId(AccessibilityInteractionClient.java:502)
+  at android.view.accessibility.AccessibilityWindowInfo.getRoot(AccessibilityWindowInfo.java:218)
+  at fr.maman.vocal.AppuiWhatsApp.ecranAppelEnCours(AppuiWhatsApp.java:588)
+  at fr.maman.vocal.AppuiWhatsApp.enAppel(AppuiWhatsApp.java:577)
+  at fr.maman.vocal.AppuiWhatsApp.doitMontrerTete(AppuiWhatsApp.java:178)
+  at fr.maman.vocal.AppuiWhatsApp.majTete(AppuiWhatsApp.java:206)
+  at fr.maman.vocal.AppuiWhatsApp$1.run(AppuiWhatsApp.java:749)
+  at android.os.Handler.handleCallback(Handler.java:938)
+  at android.os.Handler.dispatchMessage(Handler.java:99)
+  at android.os.Looper.loopOnce(Looper.java:201)
+  at android.os.Looper.loop(Looper.java:288)
+  at android.app.ActivityThread.main(ActivityThread.java:7839)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1003)
+
+"perfetto_hprof_listener" prio=10 tid=5 Native (still starting up)
+  | group="" sCount=1 ucsCount=0 flags=1 obj=0x0 self=0x7b280606ee90
+  | sysTid=6442 nice=-20 cgrp=top-app sched=0/0 handle=0x7b2681c1acf0
+  | state=S schedstat=( 248723 58800 1 ) utm=0 stm=0 core=0 HZ=100
+  | stack=0x7b2681b24000-0x7b2681b26000 stackSize=987KB
+  | held mutexes=
+  native: #00 pc 00000000000b2745  /apex/com.android.runtime/lib64/bionic/libc.so (read+5)
+  native: #01 pc 0000000000029790  /apex/com.android.art/lib64/libperfetto_hprof.so (void* std::__1::__thread_proxy<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std::__1::__thread_struct> >, ArtPlugin_Initialize::$_33> >(void*)+288)
+  native: #02 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #03 pc 000000000005fd87  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+55)
+  (no managed stack frames)
+
+"ADB-JDWP Connection Control Thread" daemon prio=0 tid=6 WaitingInMainDebuggerLoop
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x12e002b0 self=0x7b280606b6f0
+  | sysTid=6444 nice=-20 cgrp=top-app sched=0/0 handle=0x7b2681b1dcf0
+  | state=S schedstat=( 307453 10195 1 ) utm=0 stm=0 core=0 HZ=100
+  | stack=0x7b2681a27000-0x7b2681a29000 stackSize=987KB
+  | held mutexes=
+  native: #00 pc 00000000000b3aaa  /apex/com.android.runtime/lib64/bionic/libc.so (__ppoll+10)
+  native: #01 pc 000000000006a26a  /apex/com.android.runtime/lib64/bionic/libc.so (poll+74)
+  native: #02 pc 000000000000a711  /apex/com.android.art/lib64/libadbconnection.so (adbconnection::AdbConnectionState::RunPollLoop(art::Thread*)+849)
+  native: #03 pc 0000000000008c01  /apex/com.android.art/lib64/libadbconnection.so (adbconnection::CallbackFunction(void*)+1425)
+  native: #04 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #05 pc 000000000005fd87  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+55)
+  (no managed stack frames)
+
+"Jit thread pool worker thread 0" daemon prio=5 tid=7 Native
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x12e00328 self=0x7b2806067f50
+  | sysTid=6445 nice=9 cgrp=top-app sched=0/0 handle=0x7b2633499cf0
+  | state=S schedstat=( 1535683647 10325961667 852 ) utm=40 stm=113 core=2 HZ=100
+  | stack=0x7b263339b000-0x7b263339d000 stackSize=1019KB
+  | held mutexes=
+  native: #00 pc 000000000005adf6  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+22)
+  native: #01 pc 0000000000425c9e  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks(art::Thread*)+110)
+  native: #02 pc 00000000005d2f04  /apex/com.android.art/lib64/libart.so (art::jit::JitCompileTask::Run(art::Thread*)+484)
+  native: #03 pc 00000000008a411b  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run()+91)
+  native: #04 pc 00000000008a3c28  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback(void*)+264)
+  native: #05 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #06 pc 000000000005fd87  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+55)
+  (no managed stack frames)
+
+"HeapTaskDaemon" daemon prio=5 tid=8 WaitingForTaskProcessor
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x12e006e8 self=0x7b2806072630
+  | sysTid=6446 nice=4 cgrp=top-app sched=0/0 handle=0x7b2633394cf0
+  | state=S schedstat=( 350305985 1262591187 155 ) utm=15 stm=19 core=0 HZ=100
+  | stack=0x7b2633292000-0x7b2633294000 stackSize=1035KB
+  | held mutexes=
+  native: #00 pc 000000000005adf6  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+22)
+  native: #01 pc 0000000000425c9e  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks(art::Thread*)+110)
+  native: #02 pc 00000000005718b1  /apex/com.android.art/lib64/libart.so (art::gc::TaskProcessor::GetTask(art::Thread*)+529)
+  native: #03 pc 0000000000572132  /apex/com.android.art/lib64/libart.so (art::gc::TaskProcessor::RunAllTasks(art::Thread*)+66)
+  at dalvik.system.VMRuntime.runHeapTasks(Native method)
+  at

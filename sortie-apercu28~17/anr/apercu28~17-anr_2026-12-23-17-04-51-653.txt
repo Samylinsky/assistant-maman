@@ -1,0 +1,126 @@
+Subject: Broadcast of Intent { act=android.intent.action.SIM_STATE_CHANGED flg=0x15000010 xflg=0x4 cmp=com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver (has extras) }
+Timeout: 13128
+TimeoutStart: 52786
+RssHwmKb: 254860
+RssKb: 233236
+RssAnonKb: 65656
+RssShmemKb: 170
+...
+Subject: Broadcast of Intent { act=android.intent.action.SIM_STATE_CHANGED flg=0x15000010 xflg=0x4 cmp=com.google.android.gms/.chimera.GmsIntentOperationService$PersistentTrustedReceiver (has extras) }
+Timeout: 13128
+TimeoutStart: 52786
+RssHwmKb: 254860
+RssKb: 233236
+RssAnonKb: 65656
+RssShmemKb: 1708
+VmSwapKb: 0
+BaseFsVerity: false
+
+
+--- CriticalEventLog ---
+capacity: 20
+events <
+  timestamp_ms: 
+...
+"main" prio=5 tid=1 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72154f78 self=0x72ffa600b010
+  | sysTid=1502 nice=0 cgrp=foreground sched=0/0 handle=0x7300c0e60038
+  | state=S schedstat=( 1095942368 7714119311 1199 ) utm=90 stm=18 core=0 HZ=100
+  | stack=0x7ffc27011000-0x7ffc27013000 stackSize=8188KB
+  | held mutexes=
+  native: #00 pc 0005cfc7  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+7) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+  native: #01 pc 0005c6e7  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+167) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+  native: #02 pc 0005ee90  /system/lib64/libbinder.so (android::IPCThreadState::transact+1808) (BuildId: 414ba3791217d6e3bfd88f6c897b05ea)
+  native: #03 pc 000894df  /system/lib64/libbinder.so (android::BpBinder::transact+351) (BuildId: 414ba3791217d6e3bfd88f6c897b05ea)
+  native: #04 pc 0020e35b  /system/lib64/libandroid_runtime.so (android_os_BinderProxy_transact +171) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+  at android.os.BinderProxy.transactNative(Native method)
+  at android.os.BinderProxy.transact(BinderProxy.java:626)
+  at android.app.IActivityManager$Stub$Proxy.publishService(IActivityManager.java:6838)
+  at android.app.ActivityThread.handleBindService(ActivityThread.java:5674)
+  at android.app.ActivityThread.-$$Nest$mhandleBindService(unavailable:0)
+  at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2825)
+  at android.os.Handler.dispatchMessageImpl(Handler.java:142)
+  at android.os.Handler.dispatchMessage(Handler.java:125)
+  at android.os.Looper.loopOnce(Looper.java:296)
+  at android.os.Looper.loop(Looper.java:397)
+  at android.app.ActivityThread.main(ActivityThread.java:9523)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+DumpLatencyMs: 0.52449
+
+"ReferenceQueueDaemon" daemon prio=5 tid=4 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x20001f8 self=0x72ffa60172c0
+  | sysTid=1513 nice=4 cgrp=foreground sched=0/0 handle=0x72fdd76370c0
+  | state=S schedstat=( 5822550 423441724 149 ) utm=0 stm=0 core=0 HZ=100
+  | stack=0x72fdd7534000-0x72fdd7536000 stackSize=1036KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x0a10d01b> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Object.wait(Object.java:405)
+  at java.lang.Object.wait(Object.java:543)
+  at java.lang.Daemons$ReferenceQueueDaemon.runInternal(Daemons.java:262)
+  - locked <0x0a10d01b> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Daemons$Daemon.run(Daemons.java:135)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 448.13
+
+"FinalizerDaemon" daemon prio=5 tid=5 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000298 self=0x72ffa6013b20
+  | sysTid=1514 nice=4 cgrp=foreground sched=0/0 handle=0x72fdd75270c0
+  | state=S schedstat=( 7204731 404216248 19 ) utm=0 stm=0 core=0 HZ=100
+  | stack=0x72fdd7424000-0x72fdd7426000 stackSize=1036KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x087305b8> (a java.lang.Object)
+  at java.lang.Object.wait(Object.java:405)
+  at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:207)
+  - locked <0x087305b8> (a java.lang.Object)
+  at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:228)
+  at java.lang.Daemons$FinalizerDaemon.runInternal(Daemons.java:350)
+  at java.lang.Daemons$Daemon.run(Daemons.java:135)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 448.441
+
+"FinalizerWatchdogDaemon" daemon prio=5 tid=6 Sleeping
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000338 self=0x72ffa602dc50
+  | sysTid=1515 nice=4 cgrp=foreground sched=0/0 handle=0x72fdd74170c0
+  | state=S schedstat=( 274353 319119617 7 ) utm=0 stm=0 core=2 HZ=100
+  | stack=0x72fdd7314000-0x72fdd7316000 stackSize=1036KB
+  | held mutexes=
+  at java.lang.Thread.sleep(Native method)
+  - sleeping on <0x0907af91> (a java.lang.Object)
+  at java.lang.Thread.sleep0(Thread.java:689)
+  - locked <0x0907af91> (a java.lang.Object)
+  at java.lang.Thread.sleep(Thread.java:667)
+  at java.lang.Thread.sleep(Thread.java:580)
+  at java.lang.Daemons$FinalizerWatchdogDaemon.sleepForNanos(Daemons.java:536)
+  at java.lang.Daemons$FinalizerWatchdogDaemon.waitForProgress(Daemons.java:612)
+  at java.lang.Daemons$FinalizerWatchdogDaemon.runInternal(Daemons.java:467)
+  at java.lang.Daemons$Daemon.run(Daemons.java:135)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 448.573
+
+"common_PhantomFutures" prio=4 tid=27 Waiting
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x21acdc0 self=0x72ffa60577d0
+  | sysTid=1656 nice=10 cgrp=foreground sched=0/0 handle=0x72fd76faf0c0
+  | state=S schedstat=( 2826811 420346328 21 ) utm=0 stm=0 core=0 HZ=100
+  | stack=0x72fd76eac000-0x72fd76eae000 stackSize=1036KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x05753af9> (a java.lang.Object)
+  at java.lang.Object.wait(Object.java:405)
+  at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:207)
+  - locked <0x05753af9> (a java.lang.Object)
+  at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:228)
+  at gxjx.run(:com.google.android.gms@261136038@26.11.36 (260800-892401869):13)
+  at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+  at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+  at bzjj.run(:com.google.android.gms@261136038@26.11.36 (260800-892401869):16)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 1987.19
+
+"[com.google.android.gms.chimera.container.intentoperation.PersistentIntentOperationChimeraService] processing" prio=5 tid=28 Waiting
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x21b5e28 self=0x72ffa605af70
+  | sysTid=1658 nice=0 cgrp=foreground sched=0/0 handle=0x72fd76d8f0c0
+  | state=S schedstat=( 5455910 78253538 43 ) utm=0 stm=0

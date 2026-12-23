@@ -1,0 +1,21 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== apercu28
+[BUG] oui « oui » décroche :: {"tel": "sonne", "micro": ["MICRO ecoute fr-FR", "MICRO rend [oui]"]}
+[BUG] volume+ Volume + pendant l’appel : haut-parleur :: {"avant": [], "apres": [], "tel": "en appel"}
+[BUG] bouton Gros bouton : éteint le haut-parleur :: {"apres": [], "tel": "en appel"}
+[BUG] raccrocher Toucher ailleurs raccroche :: en appel
+[BUG] non « non » refuse :: sonne
+[BUG] sofia Ça sonne pendant Sofia : deux touchers, ça décroche et ça reste en ligne :: {"tel": "sonne", "sofia_arretee": false}
+[NON TESTE] s_apercu28 Erreur du banc (pas de l’appli) :: TypeError: 'NoneType' object is not subscriptable | le "/usr/lib/python3.14/concurrent/futures/_base.py", line 450, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
+    raise self._exception
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/banc.py", line 225, in env
+    async def env(s, c, o): await c['ws'].send(json.dumps(o).encode())
+                                  ~^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+[BUG] s_apercu28-plantage Plantage ou blocage pendant s_apercu28 :: ["ctionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (799.0, 230.0)]), policyFlags=0x6b000000)]", "         1798045746.632   548  6753 E ActivityManager: ANR in fr.maman.vocal.essai", "actionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000", "tionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x0000000
+
+FIN apercu28 : 9 resultats, 7 BUG

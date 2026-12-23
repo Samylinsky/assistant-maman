@@ -1,0 +1,12 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== apercu28
+[BUG] oui « oui » décroche :: {"tel": "sonne", "micro": []}
+[BUG] volume+ Volume + pendant l’appel : haut-parleur :: {"avant": [], "apres": [], "tel": "en appel"}
+[BUG] bouton Gros bouton : éteint le haut-parleur :: {"apres": [], "tel": "en appel"}
+[BUG] raccrocher Toucher ailleurs raccroche :: en appel
+[BUG] non « non » refuse :: sonne
+[OK] sofia Ça sonne pendant Sofia : deux touchers, ça décroche et ça reste en ligne :: {"tel": "en appel", "sofia_arretee": false}
+[OK] personnes Nom introuvable puis oui ; personne sans WhatsApp :: {"introuvable": "Aucun contact « Bertrand » dans le téléphone. Demande à Hajja de redire le nom.", "puis_oui": "Aucun appel préparé : utilise d'abord l'outil appeler.", "sans_whatsapp": "Contact trouvé : Hocine Voisin (telephone sans vidéo), il n'a pas WhatsApp donc appel normal. Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui."}
+[BUG] s_apercu28-plantage Plantage ou blocage pendant s_apercu28 :: [", displayId=0,action=DOWN, actionButton=0x00000000, flags=0x0, metaState=0x00000000, buttonState=0x00000000, classification=NONE, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (799.0, 230.0)]), policyFlags=0x6b000000).]", "         1798045576.001   666  5229 E ActivityManager: ANR in fr.maman.vocal.essai", "N, displayId=0,action=UP, actionButton=0x00000000, flags=0x0, metaState=0x00000000, buttonState=0x00000000, classification=NONE, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000).]", "         1798045652.680   666  6196 E ActivityManager: ANR in fr.maman.vocal.essai (
+
+FIN apercu28~17 : 9 resultats, 6 BUG
