@@ -204,11 +204,13 @@ class Gemini:
     def dire(s, texte, ms=1200, **k): return s._(s.parler_(s.vivant(), texte, ms, **k))
     def entendu(s, texte): return s._(s.env(s.vivant(), {'serverContent': {'inputTranscription': {'text': texte}}})).result(5)
     def brut(s, o): return s._(s.env(s.vivant(), o)).result(5)
-    def fermer(s, code=1011, raison='panne du test'): return s._(s.vivant()['ws'].close(code, raison)).result(5)
-    def outil(s, nom, timeout=10, **args):
+    def fermer(s, code=1011, raison='panne du test'):
+        try: s._(s.vivant()['ws'].close(code, raison)).result(15)
+        except Exception: pass
+    def outil(s, _outil, timeout=10, **args):
         """Sofia demande une action : on rend ce que l'appli a répondu."""
         while not s.rep.empty(): s.rep.get()
-        s.n += 1; i = f'o{s.n}'; t = time.time(); s.brut({'toolCall': {'functionCalls': [{'id': i, 'name': nom, 'args': args}]}})
+        s.n += 1; i = f'o{s.n}'; t = time.time(); s.brut({'toolCall': {'functionCalls': [{'id': i, 'name': _outil, 'args': args}]}})
         try:
             while True:
                 r = s.rep.get(timeout=timeout)
@@ -233,7 +235,7 @@ def branchement():
     g = Gemini(os.environ['CERT'], os.environ['CLEF'])
     sh('settings put secure tts_default_synth fr.audit.banc; settings put secure voice_recognition_service fr.audit.banc/fr.audit.FauxMicro; settings put global stay_on_while_plugged_in 0; settings put system screen_off_timeout 600000')
     sh('settings put secure immersive_mode_confirmations confirmed; locksettings set-disabled true; settings put global package_verifier_enable 0')
-    for p in ('WRITE_CONTACTS', 'READ_CONTACTS'): sh(f'pm grant fr.audit.banc android.permission.{p}')
+    for p in ('WRITE_CONTACTS', 'READ_CONTACTS', 'RECORD_AUDIO'): sh(f'pm grant fr.audit.banc android.permission.{p}')
     note('banc', 'Le banc est prêt', 'INFO', dict(android=sh('getprop ro.build.version.release').strip(), api=sh('getprop ro.build.version.sdk').strip(), abi=sh('getprop ro.product.cpu.abilist').strip(), hote=sh('ping -c1 -W1 generativelanguage.googleapis.com | head -1').strip(), ecran=sh('wm size').strip()))
 DEJA = set()
 def contacts(nombre=0):

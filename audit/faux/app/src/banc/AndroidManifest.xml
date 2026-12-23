@@ -1,6 +1,7 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <uses-permission android:name="android.permission.WRITE_CONTACTS" />
     <uses-permission android:name="android.permission.READ_CONTACTS" />
+    <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <application android:label="Banc d'essai">
         <service android:name=".FauxMicro" android:exported="true"><intent-filter><action android:name="android.speech.RecognitionService" /></intent-filter></service>
         <service android:name=".FauxVoix" android:exported="true" android:label="Fausse voix">

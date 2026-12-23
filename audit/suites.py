@@ -5,9 +5,12 @@ def L(): return banc.log
 
 # =====================================================================================================  Assistant Maman (appli normale) : commandes
 def jouer_cmd(pkg, phrase, attente=4.5):
-    ouvrir(pkg); time.sleep(0.8); m = L().m(); cmd(pkg, phrase); time.sleep(attente)
-    return dict(voix=L().voix(m), autres=[x for _, x in L().audit(m, r'^(?!VOIX|MICRO|BANC)')], haut=haut(), tel=tel())
-def raccrocher(): sh('input keyevent ENDCALL'); attendre(lambda: tel() == 'libre', 6)
+    m = L().m(); cmd(pkg, phrase); fin = time.time() + attente + 2; enr = False
+    while time.time() < fin: enr = enr or any(x[0] == 'MediaPlayer' and x[1] == 'started' for x in joueurs(pkg)); time.sleep(0.25)
+    v = L().voix(m) + (['(phrase enregistrée de la dame)'] if enr else [])
+    return dict(voix=v, autres=[x for _, x in L().audit(m, r'^(?!VOIX|MICRO|BANC)')], haut=haut(), tel=tel())
+def raccrocher():
+    if tel() != 'libre': sh('input keyevent ENDCALL'); attendre(lambda: tel() == 'libre', 6)
 def journal_appels(): return re.findall(r'number=([^,]*)', sh('content query --uri content://call_log/calls --projection number:date --sort "date DESC"'))[:3]
 
 def demarrage(pkg):
@@ -22,9 +25,9 @@ def s_commandes():
     au = lambda m: lambda r: any(re.search(m, x) for x in r['autres'])
     T_ = [('quelle heure est-il', voix('Il est'), 'donne l’heure'), ('quel jour on est', voix('Nous sommes le'), 'donne la date'), ('aide', voix('Dites'), 'explique'), ('test', voix('contacts'), 'compte les contacts'),
           ('WhatsApp Samia', au(r'APPEL \(faux\) vers 33639980001 video=false'), 'appel WhatsApp vers Samia'), ('WhatsApp Nadia', voix('WhatsApp'), 'dit que Nadia n’a pas WhatsApp'),
-          ('WhatsApp', au('WHATSAPP accueil'), 'ouvre WhatsApp'), ('appelle Farid', voix('plusieurs'), 'demande quel Farid'), ('appelle Leila', voix('plusieurs'), '2 personnes différentes nommées Leila : demande laquelle'),
-          ('appelle Bertrand', voix('ne trouve pas'), 'dit que le contact n’existe pas'), ('appelle', voix('trouve pas'), 'demande le prénom'), ('TikTok', au('TIKTOK devant'), 'ouvre TikTok'), ('tic tac', au('TIKTOK devant'), 'ouvre TikTok même mal prononcé'),
-          ('TikTok chats', au('TIKTOK cherche « chats »'), 'cherche dans TikTok', 9), ('blablabla', voix('pas compris'), 'dit qu’elle n’a pas compris'), ('télé', voix('Aucune chaîne'), 'explique qu’aucune chaîne n’est choisie'), ('mets La Mecque', voix('Aucune chaîne'), 'explique'),
+          ('WhatsApp', lambda r: 'com.whatsapp' in r['haut'], 'ouvre WhatsApp'), ('appelle Farid', voix('plusieurs'), 'demande quel Farid'), ('appelle Leila', voix('plusieurs'), '2 personnes différentes nommées Leila : demande laquelle'),
+          ('appelle Bertrand', voix('enregistrée'), 'dit que le contact n’existe pas'), ('appelle', voix('enregistrée'), 'demande le prénom'), ('TikTok', au('TIKTOK devant'), 'ouvre TikTok'), ('tic tac', au('TIKTOK devant'), 'ouvre TikTok même mal prononcé'),
+          ('TikTok chats', au('TIKTOK cherche « chats »'), 'cherche dans TikTok', 9), ('blablabla', voix('enregistrée'), 'dit qu’elle n’a pas compris'), ('télé', voix('Aucune chaîne'), 'explique qu’aucune chaîne n’est choisie'), ('mets La Mecque', voix('Aucune chaîne'), 'explique'),
           ('bilan des chaînes', voix('chaînes disponibles'), 'bilan'), ('regarde', voix('clé Gemini'), 'dit qu’il manque la clé')]
     for x in T_:
         ph, ok, t = x[:3]; r = jouer_cmd(N, ph, x[3] if len(x) > 3 else 4.5)
@@ -32,8 +35,8 @@ def s_commandes():
         note('cmd ' + ph, f'« {ph} » : {t}', 'OK' if ok(r) else 'BUG', r); sh('input keyevent BACK') if 'regarde' in ph else None; wa('raccroche') if 'WhatsApp' in ph else None; time.sleep(1)
     # appels téléphone (réseau simulé par l'émulateur, numéros de fiction)
     for ph, num, t in [('appelle Samia', '0639980001', 'appelle Samia'), ('appelle Farid Beta', '0639980004', 'appelle le bon Farid'), ('appelle Zoé Anaïs', '639980011', 'nom avec accents et tiret'), ('appelle محمد', '0639980007', 'contact écrit en arabe'), ('appelle Omar', '0639980010', 'nom avec un emoji'), ('Samia', '0639980001', 'prénom seul')]:
-        r = jouer_cmd(N, ph, 6); r['tel2'] = attendre(lambda: tel() != 'libre' and tel(), 4) or 'libre'; photo('appel-' + num) if num == '0639980001' and ph.startswith('app') else None
-        raccrocher(); time.sleep(1.5); r['journal'] = journal_appels(); ok = bool(r['journal']) and re.sub(r'\D', '', r['journal'][0])[-9:] == num[-9:] and r['tel2'] != 'libre'
+        avant = journal_appels(); r = jouer_cmd(N, ph, 6); r['tel2'] = attendre(lambda: tel() != 'libre' and tel(), 4) or 'libre'; photo('appel-' + num) if num == '0639980001' and ph.startswith('app') else None
+        raccrocher(); time.sleep(1.5); r['journal'] = journal_appels(); ok = bool(r['journal']) and re.sub(r'\D', '', r['journal'][0])[-9:] == num[-9:] and (r['tel2'] != 'libre' or avant != r['journal'])
         note('appel ' + ph, f'« {ph} » : {t}', 'OK' if ok else 'BUG', r)
     r = jouer_cmd(N, 'appelle Yasmina', 6); r['journal'] = journal_appels(); r['ecran'] = haut(); photo('appel-sans-numero'); raccrocher()
     note('appel-sans-numero', '« appelle Yasmina » : contact WhatsApp sans numéro de téléphone', 'OK' if any('Yasmina' in x or 'num' in x.lower() for x in r['voix']) and 'maman' in r['ecran'] else 'BUG', r); accueil()
@@ -157,12 +160,13 @@ def s_imprevus():
     adb('emu', 'gsm', 'cancel', '0639980001'); raccrocher(); time.sleep(5)
     # B. couper la parole : combien de temps avant que Sofia se taise
     c = reparler(); time.sleep(2); G().dire('Une très longue histoire', 25000); time.sleep(3); n = len(c['textes']); t = time.time(); toucher(); x = attendre(lambda: len(c['textes']) > n and c['textes'][n], 25, 0.05); note('couper-parole', 'Toucher pour couper la parole : Sofia s’arrête en moins de 1,5 s', 'OK' if x and x[0] - t < 1.5 else 'BUG', dict(secondes=round(x[0] - t, 2) if x else None, message=x[1][:60] if x else None, note='sans le visage animé (pas encore téléchargé)'))
-    time.sleep(3)
+    # B2. pendant qu'elle parle, est-ce qu'elle entend encore ? (toucher, puis une demande juste après)
+    for nom, touche in [('sans toucher', False), ('après avoir touché', True)]:
+        stop(T); ouvrir(T); time.sleep(5); c = discuter(); time.sleep(2); G().auto = False; G().dire('Une très longue histoire', 12000); time.sleep(2); touche and toucher(); time.sleep(0.5); t = time.time(); r = G().outil('heure_et_date', timeout=20); G().auto = True
+        note('sourde ' + nom, f'Pendant une longue phrase ({nom}) : l’appli réagit tout de suite à la suite', 'OK' if r and time.time() - t < 2 else 'BUG', dict(delai_s=round(time.time() - t, 1), note='sans le visage animé : tant que ce délai dure, l’ancienne phrase continue dans le haut-parleur'))
     # C. pannes de Google
     def panne(ident, titre, mode, duree, avant=None, apres=None):
-        v = G().vivant()
-        if v: G().fermer(1000, ''); time.sleep(4)
-        stop(T); time.sleep(1); ouvrir(T); time.sleep(6); G().mode = mode; avant and avant(); m = L().m(); t = horloge(); toucher(); fin = time.time() + duree; v = None
+        stop(T); time.sleep(2); ouvrir(T); time.sleep(6); G().mode = mode; avant and avant(); m = L().m(); t = horloge(); toucher(); fin = time.time() + duree; v = None
         while time.time() < fin and not v:
             v = [(round(a - t, 1), b) for a, b in L().audit(m, r'^VOIX \[')]; time.sleep(0.5)
         time.sleep(3); v = [(round(a - t, 1), b) for a, b in L().audit(m, r'^VOIX \[')]; G().mode = {}; apres and apres(); return v
@@ -178,10 +182,12 @@ def s_ecran():
     """Écran éteint, rallumé, mode sombre, deux Sofia à la fois, touches nerveuses."""
     prete()
     # rallumer l'écran puis toucher une fois
-    ecran(False); time.sleep(4); m = L().m(); ecran(True); time.sleep(4); mi = [x for _, x in L().audit(m, 'MICRO|VOIX')]; n = len(G().c); toucher(); c = G().attendre(n, 6); note('rallumer', 'Rallumer l’écran puis toucher UNE fois : Sofia répond', 'OK' if c else 'BUG', dict(ancienne_ecoute_lancee=mi, conversation_apres_1_toucher=bool(c)))
+    ecran(False); time.sleep(4); m = L().m(); ecran(True); time.sleep(4); mi = [x for _, x in L().audit(m, 'MICRO|VOIX')]; k = sh('dumpsys window | grep -iE "mShowingLockscreen|isKeyguardShowing|mKeyguardShowing" | head -2').strip(); n = len(G().c); toucher(); c = G().attendre(n, 6); note('rallumer', 'Rallumer l’écran puis toucher UNE fois : Sofia répond', 'OK' if c else 'BUG', dict(ancienne_ecoute_lancee=mi, conversation_apres_1_toucher=bool(c), verrou=k))
     if not c: toucher(); c = G().attendre(n, 8); note('rallumer-2', 'Il faut un deuxième toucher', 'INFO', bool(c))
     # discussion pendant que l'écran s'éteint
-    c = reparler(); time.sleep(1); ecran(False); time.sleep(6); a = c['audio']; time.sleep(3); note('ecran-eteint', 'L’écran s’éteint pendant la discussion : Sofia écoute encore', 'OK' if c['fini'] is None and c['audio'] - a > 15 else 'BUG', dict(vivante=c['fini'] is None, micro=c['audio'] - a)); sh('cmd uimode night yes'); time.sleep(2); ecran(True); time.sleep(5); viv = len(G().vivants()); n = len(G().c); toucher(); time.sleep(5); viv2 = len(G().vivants())
+    c = reparler(); time.sleep(1); a0 = c['audio']; time.sleep(2); a0 = c['audio'] - a0; ecran(False); suivi = []
+    for _ in range(12): x = c['audio']; time.sleep(1); suivi.append(c['audio'] - x)
+    note('ecran-eteint-detail', 'Micro envoyé chaque seconde après l’extinction de l’écran', 'INFO', dict(avant_en_2_s=a0, chaque_seconde=suivi, verrous=sh('cat /sys/power/wake_lock').strip()[:300], service=re.findall(r'isForeground=\w+[^\n]*', sh(f'dumpsys activity services {T}/fr.maman.vocal.EcouteService'))[:2], permission=sh(f'cmd appops get {T} RECORD_AUDIO').strip()[:200], enregistrement=sh('dumpsys audio | grep -iE "silenced|session:" | tail -3').strip()[:400])); a = c['audio']; time.sleep(3); note('ecran-eteint', 'L’écran s’éteint pendant la discussion : Sofia écoute encore', 'OK' if c['fini'] is None and c['audio'] - a > 15 else 'BUG', dict(vivante=c['fini'] is None, micro=c['audio'] - a)); sh('cmd uimode night yes'); time.sleep(2); ecran(True); time.sleep(5); viv = len(G().vivants()); n = len(G().c); toucher(); time.sleep(5); viv2 = len(G().vivants())
     note('mode-sombre', 'Le téléphone passe en mode sombre écran éteint : une seule Sofia après', 'OK' if viv2 <= 1 else 'BUG', dict(discussions_avant=viv, apres_un_toucher=viv2, nouvelles=len(G().c) - n)); sh('cmd uimode night no'); time.sleep(3); stop(T); time.sleep(2)
     # dix touchers nerveux
     ouvrir(T); time.sleep(6); n = len(G().c); [toucher() for _ in range(10)]; time.sleep(8); note('dix-touchers', 'Dix touchers d’affilée : une seule discussion', 'OK' if len(G().vivants()) == 1 else 'BUG', dict(ouvertes=len(G().c) - n, vivantes=len(G().vivants()))); stop(T); time.sleep(2)

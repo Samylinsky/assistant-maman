@@ -1,0 +1,24 @@
+plugins { id 'com.android.application' version '8.5.2' }
+// Tests Espresso et contrôles d'accessibilité de Google, lancés DANS les applis publiées (même signature), sans les refabriquer.
+android {
+    namespace 'fr.audit.espresso'
+    compileSdk 34
+    defaultConfig { minSdk 26; targetSdk 34; versionCode 1; versionName '1' }
+    signingConfigs { maman { storeFile file('../../../app/maman.keystore'); storePassword 'maman123'; keyAlias 'maman'; keyPassword 'maman123' } }
+    buildTypes { debug { signingConfig signingConfigs.maman } }
+    flavorDimensions 'cible'
+    productFlavors {
+        n { dimension 'cible'; applicationId 'fr.audit.espresso.n'; manifestPlaceholders = [cible: 'fr.maman.vocal'] }
+        t { dimension 'cible'; applicationId 'fr.audit.espresso.t'; manifestPlaceholders = [cible: 'fr.maman.vocal.essai'] }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError false; checkReleaseBuilds false }
+    packagingOptions { resources { excludes += ['META-INF/*'] } }
+}
+dependencies {
+    implementation 'androidx.test:runner:1.5.2'
+    implementation 'androidx.test:core:1.5.0'
+    implementation 'androidx.test.ext:junit:1.1.5'
+    implementation 'androidx.test.espresso:espresso-core:3.5.1'
+    implementation 'androidx.test.espresso:espresso-accessibility:3.5.1'
+}

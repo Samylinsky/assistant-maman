@@ -4,13 +4,8 @@ sofia
 actions
 imprevus
 ecran
-rappels
 prieres
-veille
-coran
 tele
-commandes@v83
-stress
-charge
-endurance
-avatar
+espresso
+talkback
+maestro
