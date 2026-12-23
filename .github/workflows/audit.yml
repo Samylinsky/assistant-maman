@@ -18,6 +18,8 @@ jobs:
         with: { gradle-version: '8.7' }
       - id: l
         run: echo "liste=$(jq -cRn '[inputs|select(length>0)|select(startswith("#")|not)]' audit/suites.txt)" >> $GITHUB_OUTPUT
+      - name: Images Android disponibles
+        run: $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E 'system-images;android-(3[4-9]|4)' | grep x86_64 | cut -c1-140; $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --list 2>/dev/null | grep -E '^ *(emulator|platforms;android-3[6-9])' | head
       - name: Applis factices
         run: cd audit/faux && gradle assembleDebug --no-daemon -q && mkdir -p ../../apks && find app/build/outputs -name '*.apk' -exec cp {} ../../apks/ \;
       - name: Tests Espresso
