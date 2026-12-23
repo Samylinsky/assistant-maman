@@ -54,8 +54,8 @@ class AppelVue extends View {
         invalidate();
     }
 
-    /** Le doigt est sur le gros bouton « Haut-parleur » ? */
-    boolean surHautParleur(float x, float y) { return etat == APPEL && bouton.contains(x, y); }
+    /** Le doigt est sur le gros bouton « Haut-parleur » ? Tout le coin en haut à droite compte : à côté du bouton, on ne raccroche pas. */
+    boolean surHautParleur(float x, float y) { return etat == APPEL && x > bouton.left - 12 * d && y < bouton.bottom + 14 * d; }
 
     /** Où est l'hologramme : {gauche-droite, haut-bas}, de 0 à 1. Il touche les 4 coins l'un après l'autre. */
     static float[] position(long t) {
