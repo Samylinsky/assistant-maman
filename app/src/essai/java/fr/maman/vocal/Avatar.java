@@ -18,13 +18,16 @@ import java.io.InputStream;
 final class Avatar {
     private Avatar() { }
 
-    static final int VIVANT = 0, FIXE = 1;              // 100 et plus : finesse imposée, seulement pour les essais
+    static final int VIVANT = 0, FIXE = 1;              // pour les essais : 2 = même sans carte graphique, 100 et plus = finesse imposée
+    private static final int PLANTAGES_MAX = 2;
 
-    static int mode(Context c) { return c.getSharedPreferences("logo", Context.MODE_PRIVATE).getInt("mode", VIVANT); }
+    private static int mode(Context c) { return c.getSharedPreferences("logo", Context.MODE_PRIVATE).getInt("mode", VIVANT); }
+    /** Sans mouvement : choisi dans le menu, ou parce que le préparer a déjà fait planter l'appli. */
+    static boolean fixe(Context c) { return mode(c) == FIXE || LogoVue.departs(c) >= PLANTAGES_MAX; }
 
     /** Menu du fils : le logo bouge, ou reste sans mouvement. */
     static void changer(Context c, View logo) {
-        c.getSharedPreferences("logo", Context.MODE_PRIVATE).edit().putInt("mode", mode(c) == FIXE ? VIVANT : FIXE).apply();
+        c.getSharedPreferences("logo", Context.MODE_PRIVATE).edit().putInt("mode", fixe(c) ? VIVANT : FIXE).putInt("departs", 0).apply();
         if (logo instanceof Cadre) ((Cadre) logo).appliquer();
     }
 
@@ -58,12 +61,14 @@ final class Avatar {
 
         void appliquer() {
             int m = mode(getContext());
-            boolean veut = m != FIXE && (m >= 100 || LogoVue.rythme.reessayer(SystemClock.elapsedRealtime()));
+            boolean plante = vivant == null && LogoVue.departs(getContext()) >= PLANTAGES_MAX;
+            boolean veut = m != FIXE && !plante && (m >= 100 || LogoVue.rythme.reessayer(SystemClock.elapsedRealtime()));
             if (veut && vivant == null) {
-                vivant = new LogoVue(getContext(), calme, m >= 100 ? m : 0, () -> MainActivity.ecran != null && MainActivity.ecran.entend(), this);
+                vivant = new LogoVue(getContext(), calme, m, () -> MainActivity.ecran != null && MainActivity.ecran.entend(), this);
                 addView(vivant, 0);                    // derrière le logo fixe, jusqu'à ce qu'il soit prêt
             } else if (!veut) {
                 if (m == FIXE) LogoVue.mesure = "sans mouvement (choisi dans le menu)";
+                else if (plante) LogoVue.mesure = "sans mouvement (l'appli s'est arrêtée deux fois en le préparant)";
                 fixe();
             }
         }

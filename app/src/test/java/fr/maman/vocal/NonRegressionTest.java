@@ -433,6 +433,11 @@ public class NonRegressionTest {
         assertFalse(occupe.reessayer(60_000L));                   // pas tout de suite
         assertTrue(occupe.reessayer(400_000L));                   // le téléphone était peut-être seulement occupé
         assertFalse(occupe.arrete());
+
+        LogoRythme logiciel = rythme(1080);                       // pas de carte graphique : jamais d'animation
+        logiciel.jamais();
+        assertTrue(logiciel.arrete());
+        assertFalse(logiciel.reessayer(100_000_000L));
     }
 
     /** Un ralentissement passager : l'image s'allège, puis redevient belle toute seule, sans hésiter sans fin. */

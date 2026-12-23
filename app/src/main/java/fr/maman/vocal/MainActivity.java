@@ -243,7 +243,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             int a = e.getActionMasked();
             float seuil = getResources().getDisplayMetrics().density * 70;   // ~ 1,5 à 2 cm
             if (a == android.view.MotionEvent.ACTION_DOWN) {
-                doigtY = e.getY(); doigtX = e.getX(); glisseFait = false; coranLongFait = false;
+                doigtY = e.getY(); doigtX = e.getX(); doigtA = e.getDownTime(); glisseFait = false; coranLongFait = false;
                 if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
                 return true;
             }
@@ -1234,7 +1234,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
                 .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
                         textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos",
-                        "Logo : " + (Avatar.mode(this) == Avatar.FIXE ? "sans mouvement" : "animé") + " (changer)"}, (d, i0) -> {
+                        "Logo : " + (Avatar.fixe(this) ? "sans mouvement" : "animé") + " (changer)"}, (d, i0) -> {
                     if (i0 == 11) { Avatar.changer(this, logo); adminSofia(); return; }
                     if (i0 == 4) { adminCorrections(); return; }
                     if (i0 == 8) { Chaines.setDzActivee(this, !Chaines.dzActivee(this)); dzBloqueJusqua = 0; majDz(); adminSofia(); return; }
@@ -1492,7 +1492,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void toucher() {
         AppuiWhatsApp tel = AppuiWhatsApp.instance;
         if (BuildConfig.ESSAI && tel != null) {                      // appli de test : un appel passe avant tout, même si Sofia parle
-            if (tel.vientDeRepondre()) return;                       // deux touchers de suite : on ne raccroche pas
+            if (tel.vientDeRepondre(doigtA)) return;                 // deux touchers de suite : on ne raccroche pas
             if (tel.sonne()) { couperPourAppel(); tel.decrocher(); return; }
             if (tel.etatAppel() == AppelVue.APPEL) { tel.raccrocher(); return; }
         }
@@ -2684,6 +2684,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private float doigtY, doigtX;
+    private long doigtA;                               // quand le doigt s'est posé
     private boolean glisseFait = false;
     /** Vrai si la dernière phrase était une commande du Coran (reprends, suivante, Coran…). */
     private boolean commandeCoran = false;

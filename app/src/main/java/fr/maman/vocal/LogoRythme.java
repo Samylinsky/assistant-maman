@@ -39,6 +39,9 @@ final class LogoRythme {
     /** Une nouvelle surface : ses premières images sont plus longues, on ne les compte pas. */
     synchronized void surfaceNeuve() { passer = PREPARATION; images = 0; somme = 0f; }
 
+    /** Pas de carte graphique : jamais d'animation sur ce téléphone. */
+    synchronized void jamais() { arrete = true; arrets = ESSAIS_MAX; }
+
     /** Le logo est arrêté : peut-on réessayer maintenant ? (le téléphone était peut-être seulement occupé) */
     synchronized boolean reessayer(long maintenantMs) {
         if (!arrete) return true;

@@ -244,7 +244,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     /** Elle vient de décrocher ou de raccrocher : un deuxième toucher tout de suite ne compte pas. */
-    boolean vientDeRepondre() { return SystemClock.uptimeMillis() < bloqueJusqua; }
+    /** quand : l'heure où le doigt s'est posé. Un téléphone lent traite parfois le deuxième toucher bien plus tard : c'est l'heure du doigt qui compte. */
+    boolean vientDeRepondre(long quand) { return quand < bloqueJusqua; }
 
     /** « Non » : l'appel est refusé. */
     void refuser() {
@@ -377,7 +378,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         float seuil = getResources().getDisplayMetrics().density * 70;
         switch (e.getActionMasked()) {
             case android.view.MotionEvent.ACTION_DOWN:
-                tY = e.getY(); tX = e.getX(); tDebut = SystemClock.uptimeMillis(); tGlisse = false;
+                tY = e.getY(); tX = e.getX(); tDebut = e.getDownTime(); tGlisse = false;
                 tBouton = teteAppel != null && teteAppel.surHautParleur(tX, tY);
                 ui.postDelayed(tAppuiLong, BuildConfig.ESSAI ? 2000 : 1500);
                 return true;
@@ -403,7 +404,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private void teteToucher() {
-        if (SystemClock.uptimeMillis() < bloqueJusqua) return;   // vient de décrocher
+        if (vientDeRepondre(tDebut)) return;                     // deux touchers de suite : on ne raccroche pas
         // On regarde l'écran : bouton « Répondre » = décrocher, bouton rouge « Terminer » = raccrocher
         boolean repondre = ecranSonnerie();
         if (repondre) { decrocher(); return; }

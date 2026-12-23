@@ -11,12 +11,12 @@ def syllabes():
         v.append(int(9000 * e * math.sin(2 * math.pi * 210 * t)))
     return struct.pack('<24000h', *v)
 def mesures(m): return [re.sub(r'^.*?LogoVivant\s*:\s*', '', x[1])[:150] for x in L().depuis(m, 'LogoVivant')]
-def erreurs(m): return [x for x in mesures(m) if 'sans mouvement' in x and 'trop lent' not in x]
+def erreurs(m): return [x for x in mesures(m) if 'sans mouvement' in x and 'trop lent' not in x and 'pas de carte' not in x]
 
 def s_logo():
-    """Réglage automatique : ce téléphone virtuel n'a pas de carte graphique, le logo doit se retirer tout seul, très vite."""
+    """Ce téléphone virtuel n'a pas de carte graphique : le logo reste sans mouvement tout de suite, et rien n'est ralenti."""
     G().pcm = syllabes(); G().dit_ms = 900; m = L().m(); neuf(T, cle=True); contacts(); t = time.time(); ouvrir(T)
-    d = attendre(lambda: [x for x in mesures(m) if 'sans mouvement' in x], 40, .2); note('retrait', 'Sans carte graphique : le logo s’allège puis reste sans mouvement', 'OK' if d and not erreurs(m) else 'BUG', dict(secondes=round(time.time() - t, 1), journal=mesures(m)[-8:])); time.sleep(2); photo('1-repos')
+    d = attendre(lambda: [x for x in mesures(m) if 'pas de carte graphique' in x], 40, .2); note('sans-carte', 'Pas de carte graphique : logo sans mouvement, tout de suite', 'OK' if d and time.time() - t < 12 else 'BUG', dict(secondes=round(time.time() - t, 1), journal=mesures(m)[-4:])); time.sleep(1); photo('1-repos')
     t = time.time(); c = discuter(); note('ouverture', 'Toucher : la discussion s’ouvre', 'OK' if c else 'BUG', dict(secondes=round(time.time() - t, 2)))
     n = len(c['textes']); G().dire('Bonjour Hajja', 9000); time.sleep(2.5); a0 = c['audio']; time.sleep(2); note('micro', 'Le micro continue pendant qu’elle parle', 'OK' if c['audio'] - a0 >= 17 else 'BUG', dict(morceaux_en_2_s=c['audio'] - a0))
     t = time.time(); toucher(); d = attendre(lambda: any('Oui' in y and x > t for x, y in c['textes'][n:]), 6, .02); note('toucher', 'Toucher pendant qu’elle parle : elle se tait et écoute', 'OK' if d and time.time() - t < 1.5 else 'BUG', dict(secondes=round(time.time() - t, 2)))
@@ -24,6 +24,13 @@ def s_logo():
     time.sleep(3); note('coupures', 'Douze coupures de parole de suite', 'OK' if G().vivant() else 'BUG', dict(vivant=bool(G().vivant())))
     fils = sh(f'ps -T -p {pid(T)} | grep -c voixSortie').strip(); note('un-seul-son', 'Un seul haut-parleur ouvert', 'OK' if fils == '1' else 'BUG', fils)
     G().fermer(); time.sleep(4); fils = sh(f'ps -T -p {pid(T)} | grep -c voixSortie').strip(); note('son-ferme', 'Discussion coupée : le haut-parleur est rendu', 'OK' if fils == '0' or G().vivant() else 'BUG', dict(fils=fils, reprise=bool(G().vivant())))
+    # Le réglage automatique, forcé : ici chaque image est beaucoup trop lente
+    m = L().m(); t = time.time(); prete(plus={'logo': {'mode': 2}}); d = attendre(lambda: [x for x in mesures(m) if 'trop lent' in x], 40, .2); note('retrait', 'Trop lent : le logo s’allège puis reste sans mouvement', 'OK' if d and not erreurs(m) else 'BUG', dict(secondes=round(time.time() - t, 1), journal=mesures(m)[-6:]))
+    # Si la carte graphique faisait planter l'appli pendant la préparation : après deux fois, plus d'animation, et l'appli marche
+    neuf(T, cle=True, plus={'logo': {'mode': 2}}); contacts(); morts = []
+    for k in range(2):
+        ouvrir(T); d = attendre(lambda: 'name="departs" value="%d"' % (k + 1) in sh(f'run-as {T} cat shared_prefs/logo.xml'), 12, .15); sh(f'run-as {T} kill -9 {pid(T)}'); morts.append(bool(d)); time.sleep(3)
+    m = L().m(); accessibilite(None); accessibilite(T); accueil(); ouvrir(T); time.sleep(7); c = discuter(); photo('2-garde'); note('garde', 'La carte graphique plante deux fois : logo sans mouvement, l’appli s’ouvre et parle', 'OK' if all(morts) and c and not mesures(m) else 'BUG', dict(plantages=morts, discussion=bool(c), journal=mesures(m), reglages=sh(f'run-as {T} cat shared_prefs/logo.xml')[-120:]))
 
 def s_dessin():
     """Finesse imposée (petite) : on regarde le vrai dessin d'Android à chaque étape."""

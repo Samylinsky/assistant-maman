@@ -44,25 +44,34 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
     static final LogoRythme rythme = new LogoRythme();     // gardé d'un écran à l'autre
     static volatile String mesure = "pas encore dessiné";
     private static final int GRAINS = 650;
+    private static final long RETARD_MS = 900;
     private static final String[] CALQUES = {"anneau.jpg", "centre.jpg", "relief.png", "zones.png", "nom.png", "onde.jpg"};
     private static final int HISTOIRE = CALQUES.length;     // après les calques : la voix des dernières secondes
     private static final Handler main = new Handler(Looper.getMainLooper());
 
     private final boolean calme;                       // par-dessus une vidéo ou un appel : 30 images par seconde au maximum
-    private final int impose;                          // finesse imposée (essais) ; 0 = automatique
+    private final int mode, impose;                    // finesse imposée (essais) ; 0 = automatique
     private final Ecoute ecoute;
     private final Suite suite;
     private Fil fil;
     private volatile boolean fenetre = true, allume = true;
 
-    LogoVue(Context c, boolean calme, int impose, Ecoute ecoute, Suite suite) {
+    LogoVue(Context c, boolean calme, int mode, Ecoute ecoute, Suite suite) {
         super(c);
         this.calme = calme;
-        this.impose = impose;
+        this.mode = mode;
+        this.impose = mode >= 100 ? mode : 0;
         this.ecoute = ecoute;
         this.suite = suite;
         setSurfaceTextureListener(this);
         setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+    }
+
+    /** Départs de l'animation jamais arrivés à la première image : si la carte graphique fait planter l'appli, on n'insiste pas. */
+    static int departs(Context c) { return c.getSharedPreferences("logo", Context.MODE_PRIVATE).getInt("departs", 0); }
+    static void departs(Context c, int n) {
+        android.content.SharedPreferences.Editor e = c.getSharedPreferences("logo", Context.MODE_PRIVATE).edit().putInt("departs", n);
+        if (n > 0) e.commit(); else e.apply();         // écrit avant de commencer : un plantage ne laisse pas le temps
     }
 
     @Override protected void onAttachedToWindow() {
@@ -115,6 +124,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         private long avant = 0, depuis = 0, energieVue = 0;
         private int images = 0;
         private boolean dort = false, montree = false, economie = false;
+        private String carte = "";                    // le nom de la carte graphique, pour le dépannage
 
         Fil(SurfaceTexture s, int l, int h) { surface = s; vueL = l; vueH = h; }
 
@@ -122,16 +132,20 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         void lancer() {
             boucle.start();
             poste = new Handler(boucle.getLooper());
-            poste.post(() -> {
-                try { ouvrir(); Choreographer.getInstance().postFrameCallback(this); }
-                catch (Throwable e) { echec(e); }
-            });
+            poste.postDelayed(() -> {                  // d'abord l'écran et le toucher ; le logo vivant se prépare ensuite, derrière le logo fixe
+                try {
+                    departs(getContext(), departs(getContext()) + 1);
+                    ouvrir();
+                    Choreographer.getInstance().postFrameCallback(this);
+                } catch (Throwable e) { echec(e); }
+            }, RETARD_MS);
         }
         void taille(int nl, int nh) {
             poste.post(() -> {
                 if (!marche || (nl == vueL && nh == vueH)) return;
                 vueL = nl;
                 vueH = nh;
+                if (cible == EGL14.EGL_NO_SURFACE) return;         // pas encore ouvert
                 try { surfaceNeuve(); } catch (Throwable e) { echec(e); }
             });
         }
@@ -147,7 +161,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         }
         void finir() {
             marche = false;
-            poste.post(() -> { fermer(); surface.release(); });
+            poste.post(() -> { if (ecran != EGL14.EGL_NO_DISPLAY && !montree) departs(getContext(), 0); fermer(); surface.release(); });
             boucle.quitSafely();
         }
 
@@ -156,7 +170,8 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         private void echec(Throwable e) {
             if (!marche) return;
             marche = false;
-            mesure = "sans mouvement (" + e.getMessage() + ")";
+            departs(getContext(), 0);                  // un arrêt propre, pas un plantage
+            mesure = "sans mouvement (" + e.getMessage() + ")" + carte;
             Log.w("LogoVivant", mesure);
             main.post(suite::fixe);
         }
@@ -188,7 +203,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
                     if (rythme.image(ms, SystemClock.elapsedRealtime())) Log.i("LogoVivant", "finesse " + rythme.finesse() + " (avant : " + Math.round(rythme.moyenne() * 10) / 10f + " ms par image)");
                     if (rythme.arrete()) throw new Exception("téléphone trop lent : " + Math.round(rythme.moyenne()) + " ms par image");
                 }
-                if (!montree && faites > 3 && (impose > 0 || rythme.pret())) { montree = true; main.postDelayed(suite::vivant, 60); }
+                if (!montree && faites > 3 && (impose > 0 || rythme.pret())) { montree = true; departs(getContext(), 0); main.postDelayed(suite::vivant, 60); }
                 compter(ns, ms);
             } catch (Throwable e) { echec(e); }
         }
@@ -199,7 +214,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             if (ns - depuis >= 3_000_000_000L) {
                 String m = Math.round(images * 1e9f / (ns - depuis)) + " images par seconde, " + l + " x " + h + ", " + Math.round((impose == 0 ? rythme.moyenne() : ms) * 10) / 10f + " ms par image";
                 if (depuisJournal++ % 10 == 0) Log.i("LogoVivant", m);
-                mesure = m;
+                mesure = m + carte;
                 depuis = ns;
                 images = 0;
             }
@@ -255,6 +270,12 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             contexte = EGL14.eglCreateContext(ecran, config, EGL14.EGL_NO_CONTEXT, new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
             if (contexte == null || contexte == EGL14.EGL_NO_CONTEXT) throw new Exception("contexte");
             surfaceNeuve();
+            String nom = String.valueOf(GLES20.glGetString(GLES20.GL_RENDERER)), n = nom.toLowerCase(java.util.Locale.ROOT);
+            carte = ", " + nom;
+            if (mode == Avatar.VIVANT && (n.contains("swiftshader") || n.contains("llvmpipe") || n.contains("software"))) {
+                rythme.jamais();                       // le processeur ferait tout le dessin : il doit rester libre pour la voix
+                throw new Exception("pas de carte graphique");
+            }
 
             progLogo = programme("logo.vert", "logo.frag", "p");
             progGrains = programme("points.vert", "points.frag", "s");
