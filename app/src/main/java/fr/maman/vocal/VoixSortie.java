@@ -19,6 +19,7 @@ final class VoixSortie {
     private final Object verrou = new Object();
     private volatile boolean marche = true;
     private volatile int tour = 0;
+    private long ecrits = 0;                           // échantillons donnés à la piste depuis le dernier vidage (sous verrou)
 
     VoixSortie(int taux, float volume) {
         this.taux = taux;
@@ -30,14 +31,18 @@ final class VoixSortie {
                 .setAudioFormat(new AudioFormat.Builder()
                         .setSampleRate(taux).setEncoding(AudioFormat.ENCODING_PCM_16BIT)
                         .setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
-                .setBufferSizeInBytes(Math.max(min, taux * 2 * 12 / 100))       // 0,12 seconde : elle répond vite
+                .setBufferSizeInBytes(Math.max(min, taux * 2 * 16 / 100))       // 0,16 seconde d'avance
                 .setTransferMode(AudioTrack.MODE_STREAM).build();
         piste.setVolume(volume);
         piste.play();
-        tete = () -> { try { return piste.getPlaybackHeadPosition() & 0xffffffffL; } catch (Exception e) { return -1; } };
+        tete = this::position;
         Niveau.ouvrir(taux, tete);
-        Thread f = new Thread(this::jouer, "voixSortie");
-        f.start();
+        new Thread(this::jouer, "voixSortie").start();
+    }
+
+    /** Ce qui est déjà sorti du haut-parleur, en échantillons depuis le dernier vidage. */
+    private long position() {
+        try { return piste.getPlaybackHeadPosition() & 0xffffffffL; } catch (Exception e) { return 0; }
     }
 
     void ecrire(byte[] pcm) { if (marche) file.add(pcm); }
@@ -46,19 +51,18 @@ final class VoixSortie {
 
     /** Silence immédiat. */
     void vider() {
-        file.clear();
+        file.clear();                                  // d'abord la file, puis le tour : un morceau déjà pris porte l'ancien numéro, il sera oublié
         tour++;
         try { piste.pause(); } catch (Exception ignored) { }
         synchronized (verrou) {
-            file.clear();
-            try { piste.flush(); Niveau.vider(); piste.play(); } catch (Exception ignored) { }
+            if (!marche) return;
+            try { piste.flush(); ecrits = 0; Niveau.vider(tete); piste.play(); } catch (Exception ignored) { }
         }
     }
 
     void fermer() {
         marche = false;
         file.clear();
-        tour++;
         Niveau.fermer(tete);
         try { piste.pause(); } catch (Exception ignored) { }
         synchronized (verrou) {
@@ -68,24 +72,29 @@ final class VoixSortie {
 
     private void jouer() {
         try { Process.setThreadPriority(Process.THREAD_PRIORITY_URGENT_AUDIO); } catch (Exception ignored) { }
-        final int bout = Math.max(2, taux * 2 / 100) & ~1;                       // un centième de seconde
+        final int bout = taux / 100 * 2;                                         // un centième de seconde
         final byte[] silence = new byte[bout];
         byte[] m = null;
         int fait = 0, mien = tour;
         while (marche) {
-            if (mien != tour) { m = null; mien = tour; }
-            if (m == null || fait >= m.length) { m = file.poll(); fait = 0; }
-            byte[] s = m == null ? silence : m;                                   // rien à dire : du silence, la piste reste prête
-            int n = m == null ? bout : Math.min(bout, m.length - fait), ecrit = 0;
-            synchronized (verrou) {
+            if (mien != tour) { m = null; mien = tour; }                         // on vient de la faire taire : le reste de la phrase est oublié
+            if (m == null || m.length - fait < 2) { m = file.poll(); fait = 0; }
+            int voulu = m == null ? bout : Math.min(bout, (m.length - fait) & ~1), donne = 0;
+            if (voulu > 0) synchronized (verrou) {
                 if (!marche) return;
                 if (mien != tour) continue;
-                try { ecrit = piste.write(s, m == null ? 0 : fait, n, AudioTrack.WRITE_NON_BLOCKING); } catch (Exception e) { return; }
-                if (ecrit < 0) return;
-                if (ecrit > 0) Niveau.ecrire(s, m == null ? 0 : fait, ecrit);
+                // Rien à dire : juste un peu de silence d'avance, la piste reste prête et la prochaine phrase part sans attendre
+                long lu = position();
+                if (m != null || lu == 0 || ecrits - lu < taux * 6L / 100) {
+                    byte[] s = m == null ? silence : m;
+                    int debut = m == null ? 0 : fait;
+                    try { donne = piste.write(s, debut, voulu, AudioTrack.WRITE_NON_BLOCKING); } catch (Exception e) { return; }
+                    if (donne < 0) return;
+                    if (donne > 0) { Niveau.ecrire(tete, s, debut, donne); ecrits += donne / 2; }
+                }
             }
-            if (m != null) fait += ecrit;
-            if (ecrit < n) try { Thread.sleep(5); } catch (InterruptedException e) { return; }
+            if (m != null) fait += donne;
+            if (donne < voulu) try { Thread.sleep(8); } catch (InterruptedException e) { return; }
         }
     }
 }

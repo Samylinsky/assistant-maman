@@ -221,7 +221,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         cadreRacine = cadre;
         video = new VisageVideo(this);
         cadre.addView(video);
-        android.view.View logo = BuildConfig.ESSAI ? Avatar.creer(this, false) : null;
+        logo = BuildConfig.ESSAI ? Avatar.creer(this, false) : null;
         if (logo != null) {                          // appli de test : le logo vivant, l'ancienne vidéo est cachée
             video.setVisibility(android.view.View.GONE);
             cadre.addView(logo);
@@ -1155,6 +1155,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                 + "en français avec un mot algérien : « Hajja, " + quoi + " ». Demande-lui si elle a bien entendu, puis écoute-la.");
     }
     boolean discute() { return conv != null && conv.actif(); }
+    /** La discussion est ouverte et elle peut entendre : le logo le montre. */
+    boolean entend() { Conversation c = conv; return c != null && c.prete(); }
     boolean sofiaAParleDepuis(long t) { return conv != null && conv.dernierSon > t; }
     boolean hajjaAParleDepuis(long t) { return conv != null && conv.hajjaAParleDepuis(t); }
 
@@ -1231,7 +1233,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void adminSofia() {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
                 .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
-                        textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos"}, (d, i0) -> {
+                        textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos",
+                        "Logo : " + (Avatar.mode(this) == Avatar.FIXE ? "sans mouvement" : "animé") + " (changer)"}, (d, i0) -> {
+                    if (i0 == 11) { Avatar.changer(this, logo); adminSofia(); return; }
                     if (i0 == 4) { adminCorrections(); return; }
                     if (i0 == 8) { Chaines.setDzActivee(this, !Chaines.dzActivee(this)); dzBloqueJusqua = 0; majDz(); adminSofia(); return; }
                     final int i = (i0 > 8 ? i0 - 2 : i0 > 4 ? i0 - 1 : i0) - 2;
@@ -1255,6 +1259,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                     } else adminAPropos();
                 }).setNegativeButton("Fermer", null).show();
     }
+
+    private android.view.View logo;                    // appli de test : le logo vivant
 
     private boolean textesAffiches() { return getSharedPreferences("ecran", MODE_PRIVATE).getBoolean("textes", false); }
 
@@ -1546,7 +1552,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     // ================================================================ APPLI DE TEST : conversation avec Gemini
-    private Conversation conv;
+    private volatile Conversation conv;                // lue aussi par le logo animé, dans son fil à lui
     private long silenceJusqua = 0;
     private final java.util.ArrayDeque<String> memoire = new java.util.ArrayDeque<>();   // dernières phrases échangées
     private boolean reprendreApres = false;     // une action a fait sortir de l'appli : on reprendra en revenant

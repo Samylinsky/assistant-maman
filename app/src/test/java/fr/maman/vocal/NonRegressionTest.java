@@ -326,19 +326,37 @@ public class NonRegressionTest {
     /** Le logo suit la voix qu'on ENTEND, pas celle qui attend dans la file. */
     @Test public void niveauSuitLaVoix() {
         long[] lu = {0};
-        Niveau.Tete tete = () -> lu[0];
+        Niveau.Tete tete = () -> lu[0], autre = () -> 18000;
         Niveau.ouvrir(24000, tete);
         byte[] rien = new byte[24000], voix = ton(12000, 9000);
-        Niveau.ecrire(rien, 0, rien.length);                      // une demi-seconde de silence, puis de voix
-        for (int i = 0; i < voix.length; i += 482) Niveau.ecrire(voix, i, Math.min(482, voix.length - i));
+        Niveau.ecrire(tete, rien, 0, rien.length);                // une demi-seconde de silence, puis de voix
+        for (int i = 0; i < voix.length; i += 482) Niveau.ecrire(tete, voix, i, Math.min(482, voix.length - i));
         assertEquals(0f, Niveau.maintenant(), 0f);
         lu[0] = 18000;
         assertTrue(Niveau.maintenant() > 0.5f && Niveau.maintenant() <= 1f);
         lu[0] = 48000;                                            // plus rien d'écrit : silence
         assertEquals(0f, Niveau.maintenant(), 0f);
-        Niveau.vider();
+        lu[0] = 18000;
+        Niveau.vider(autre);                                      // un ancien haut-parleur qui se ferme ne dérange pas le nouveau
+        Niveau.fermer(autre);
+        Niveau.ecrire(autre, voix, 0, voix.length);
+        assertTrue(Niveau.maintenant() > 0.5f);
+        Niveau.vider(tete);                                       // un toucher la fait taire
         lu[0] = 0;
         assertEquals(0f, Niveau.maintenant(), 0f);
+        Niveau.fermer(tete);
+    }
+
+    /** Une voix douce anime le logo presque autant qu'une voix forte ; le bruit de fond, pas du tout. */
+    @Test public void niveauVoixDouce() {
+        long[] lu = {12000};
+        Niveau.Tete tete = () -> lu[0];
+        Niveau.ouvrir(24000, tete);
+        Niveau.ecrire(tete, ton(24000, 60), 0, 48000);
+        assertEquals(0f, Niveau.maintenant(), 0f);
+        for (int i = 0; i < 15; i++) Niveau.ecrire(tete, ton(24000, 1800), 0, 48000);
+        lu[0] = 24000 * 15;
+        assertTrue("douce : " + Niveau.maintenant(), Niveau.maintenant() > 0.35f);
         Niveau.fermer(tete);
     }
 
@@ -356,7 +374,70 @@ public class NonRegressionTest {
         }
         assertEquals(1f, e.fusion, 0f);
         assertTrue(e.syllabes[3] < 3f && e.syllabes[0] <= e.syllabes[1]);
-        for (int i = 0; i < 240; i++) e.avancer(1 / 60f, 0f, false);
-        assertTrue(e.fusion == 0f && e.parole == 0f && e.voix < 0.01f && !e.vif());
+        for (int i = 0; i < 300; i++) e.avancer(1 / 60f, 0f, false);
+        assertTrue(e.fusion == 0f && e.parole == 0f && e.voix < 0.01f && !e.vif() && e.repos() > 1f);
+    }
+
+    /** Un téléphone en retard : le logo reste calé sur la voix, il ne se met pas au ralenti. */
+    @Test public void logoRattrapeLeRetard() {
+        LogoEtat vite = new LogoEtat(), lent = new LogoEtat();
+        for (int i = 0; i < 120; i++) vite.avancer(1 / 60f, 0.7f, true);
+        for (int i = 0; i < 8; i++) lent.avancer(0.25f, 0.7f, true);
+        assertEquals(vite.fusion, lent.fusion, 0.01f);
+        assertEquals(vite.t, lent.t, 0.01f);
+        assertEquals(vite.voix, lent.voix, 0.05f);
+    }
+
+    /** Une semaine sans arrêt : les angles restent petits, donc précis, et le logo avance toujours. */
+    @Test public void logoUneSemaine() {
+        LogoEtat e = new LogoEtat();
+        for (int i = 0; i < 7 * 24 * 3600 * 2; i++) e.avancer(0.5f, 0f, false);
+        assertTrue(e.angle <= LogoEtat.TOUR_ANGLE && e.phase <= LogoEtat.TOUR_PHASE && e.courant <= LogoEtat.TOUR_COURANT && e.t < 3700f);
+        float a = e.angle;
+        e.avancer(1 / 60f, 0f, false);
+        assertNotEquals(a, e.angle, 1e-6f);
+    }
+
+    private static LogoRythme rythme(int cote) { LogoRythme r = new LogoRythme(); r.ecran(cote); return r; }
+    private static int images(LogoRythme r, float ms, int combien) {
+        for (int i = 0; i < combien; i++) { if (r.arrete()) return i; r.image(ms * (r.finesse() / 1080f) * (r.finesse() / 1080f), 1000L); }
+        return combien;
+    }
+
+    /** Un téléphone rapide garde la plus belle image ; un moyen l'allège ; un très lent arrête le mouvement en moins de 3 secondes. */
+    @Test public void logoNeRalentitJamaisLeTelephone() {
+        LogoRythme s23 = rythme(1080);
+        images(s23, 4f, 5000);
+        assertTrue(s23.finesse() == 1080 && !s23.lent() && !s23.arrete());
+
+        LogoRythme moyen = rythme(1080);
+        images(moyen, 25f, 5000);
+        assertTrue("moyen : " + moyen.finesse(), moyen.finesse() < 1080 && moyen.finesse() >= 450 && !moyen.arrete());
+        assertTrue(25f * moyen.finesse() * moyen.finesse() / (1080f * 1080f) <= LogoRythme.PERMIS);
+
+        LogoRythme faible = rythme(1080);
+        images(faible, 150f, 5000);
+        assertTrue(faible.finesse() == 340 && faible.lent() && !faible.arrete());
+
+        LogoRythme sansCarte = rythme(1080);
+        int n = images(sansCarte, 900f, 5000);
+        assertTrue("arrêt après " + n, sansCarte.arrete() && n < 25);
+        assertFalse(sansCarte.reessayer(60_000L));               // pas tout de suite
+        assertTrue(sansCarte.reessayer(400_000L));                // le téléphone était peut-être seulement occupé
+        assertFalse(sansCarte.arrete());
+    }
+
+    /** Un ralentissement passager : l'image s'allège, puis redevient belle toute seule, sans hésiter sans fin. */
+    @Test public void logoRetrouveSaFinesse() {
+        assertEquals(1440, rythme(1440).finesse());
+        assertEquals(810, rythme(720).finesse());
+        LogoRythme r = rythme(1080);
+        images(r, 40f, 100);
+        assertTrue(r.finesse() < 1080);
+        images(r, 3f, 3000);
+        assertEquals(1080, r.finesse());
+        int changements = 0, avant = r.finesse();
+        for (int k = 0; k < 40; k++) { images(r, k % 2 == 0 ? 14f : 6f, 700); if (r.finesse() != avant) { changements++; avant = r.finesse(); } }
+        assertTrue("trop de changements : " + changements, changements <= 10);
     }
 }

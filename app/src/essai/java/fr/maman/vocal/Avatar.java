@@ -3,29 +3,33 @@ package fr.maman.vocal;
 import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
 import android.graphics.Color;
+import android.graphics.Paint;
+import android.graphics.RectF;
+import android.os.SystemClock;
 import android.view.View;
 import android.widget.FrameLayout;
-import android.widget.ImageView;
 
+import java.io.File;
 import java.io.InputStream;
 
-/** Appli de test : le logo vivant, à la place du visage. Il écoute la vraie voix de l'assistante (Niveau). */
+/** Appli de test : le logo Nour vivant, à la place du visage. Il suit la vraie voix de l'assistante (Niveau). */
 final class Avatar {
     private Avatar() { }
 
-    /** Le logo en plein écran. calme : par-dessus une vidéo ou un appel, il travaille moins. */
-    static View creer(Context c, boolean calme) {
-        FrameLayout cadre = new FrameLayout(c);
-        cadre.setBackgroundColor(Color.BLACK);
-        cadre.addView(new LogoVue(c, calme, () -> MainActivity.ecran != null && MainActivity.ecran.discute(), () -> {
-            cadre.removeAllViews();                     // la carte graphique n'a pas voulu : le logo sans mouvement
-            ImageView i = new ImageView(c);
-            i.setImageBitmap(dessin(c, "logo.jpg"));
-            cadre.addView(i);
-        }));
-        return cadre;
+    static final int VIVANT = 0, FIXE = 1;              // 100 et plus : finesse imposée, seulement pour les essais
+
+    static int mode(Context c) { return c.getSharedPreferences("logo", Context.MODE_PRIVATE).getInt("mode", VIVANT); }
+
+    /** Menu du fils : le logo bouge, ou reste sans mouvement. */
+    static void changer(Context c, View logo) {
+        c.getSharedPreferences("logo", Context.MODE_PRIVATE).edit().putInt("mode", mode(c) == FIXE ? VIVANT : FIXE).apply();
+        if (logo instanceof Cadre) ((Cadre) logo).appliquer();
     }
+
+    /** Le logo en plein écran. calme : par-dessus une vidéo ou un appel, il travaille moins. */
+    static View creer(Context c, boolean calme) { menage(c.getApplicationContext()); return new Cadre(c, calme); }
 
     static Bitmap dessin(Context c, String fichier) {
         BitmapFactory.Options o = new BitmapFactory.Options();
@@ -36,4 +40,90 @@ final class Avatar {
     }
 
     static String diagnostic() { return "Logo : " + LogoVue.mesure; }
+
+    /** Le logo sans mouvement est toujours prêt derrière : pas d'écran noir au début, et un secours si l'animation ne peut pas marcher. */
+    private static final class Cadre extends FrameLayout implements LogoVue.Suite {
+        private final boolean calme;
+        private final Fixe fixe;
+        private LogoVue vivant;
+
+        Cadre(Context c, boolean calme) {
+            super(c);
+            this.calme = calme;
+            setBackgroundColor(Color.BLACK);
+            fixe = new Fixe(c);
+            addView(fixe);
+            appliquer();
+        }
+
+        void appliquer() {
+            int m = mode(getContext());
+            boolean veut = m != FIXE && (m >= 100 || LogoVue.rythme.reessayer(SystemClock.elapsedRealtime()));
+            if (veut && vivant == null) {
+                vivant = new LogoVue(getContext(), calme, m >= 100 ? m : 0, () -> MainActivity.ecran != null && MainActivity.ecran.entend(), this);
+                addView(vivant);
+            } else if (!veut) {
+                if (m == FIXE) LogoVue.mesure = "sans mouvement (choisi dans le menu)";
+                fixe();
+            }
+        }
+
+        @Override public void vivant() { if (vivant != null) fixe.montrer(false); }
+        @Override public void fixe() {
+            fixe.montrer(true);
+            LogoVue v = vivant;
+            vivant = null;
+            if (v != null) removeView(v);
+        }
+
+        @Override protected void onWindowVisibilityChanged(int v) {
+            super.onWindowVisibilityChanged(v);
+            if (v == VISIBLE && vivant == null && fixe != null) post(this::appliquer);     // le téléphone était trop occupé : on réessaie plus tard
+        }
+    }
+
+    /** Le dessin d'origine, à la même place et à la même taille que le logo vivant. */
+    private static final class Fixe extends View {
+        private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final RectF place = new RectF();
+        private Bitmap image;
+
+        Fixe(Context c) { super(c); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); montrer(true); }
+
+        void montrer(boolean oui) {
+            if (oui && image == null) image = dessin(getContext(), "fixe.jpg");
+            if (!oui) image = null;                    // 4 Mo rendus tant que le logo vivant est là
+            setVisibility(oui ? VISIBLE : GONE);
+            invalidate();
+        }
+
+        @Override protected void onDraw(Canvas c) {
+            if (image == null) return;
+            float demi = 625 * Math.min(getWidth(), getHeight() * 0.8f) / 1290f, x = getWidth() / 2f, y = getHeight() * 0.46f;
+            place.set(x - demi, y - demi, x + demi, y + demi);
+            c.drawBitmap(image, null, place, p);
+        }
+    }
+
+    private static boolean range = false;
+
+    /** L'ancien visage (Duix) ne sert plus : ses fichiers téléchargés et son petit film rendent leur place. */
+    private static void menage(Context c) {
+        if (range) return;
+        range = true;
+        Thread t = new Thread(() -> {
+            File ext = c.getExternalFilesDir(null);
+            if (ext != null) effacer(new File(ext, "duix"));
+            effacer(new File(c.getFilesDir(), "sofia_attente_1"));
+            effacer(new File(c.getFilesDir(), "sofia_attente_2"));
+        }, "menage");
+        t.setPriority(Thread.MIN_PRIORITY);
+        t.start();
+    }
+
+    private static void effacer(File f) {
+        File[] l = f.listFiles();
+        if (l != null) for (File x : l) effacer(x);
+        f.delete();
+    }
 }

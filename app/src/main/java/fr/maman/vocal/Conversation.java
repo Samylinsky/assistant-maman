@@ -148,6 +148,7 @@ class Conversation {
     long resteAParler() { return Math.max(0, parleJusqua - SystemClock.uptimeMillis()); }
 
     boolean actif() { return actif; }
+    boolean prete() { return actif && pret; }
 
     void demarrer() {
         actif = true;
@@ -633,9 +634,11 @@ class Conversation {
     private void demarrerSon() {
         if (!actif) return;
         modeAppel(true);
-        try {
-            hp = new VoixSortie(hpTaux, BuildConfig.ESSAI ? gain(ctx) : 1f);
-        } catch (Exception e) { etat("haut-parleur " + e.getMessage()); }
+        synchronized (this) {                        // sa voix est peut-être déjà arrivée : un seul haut-parleur
+            if (!actif) return;
+            try { if (hp == null) hp = new VoixSortie(hpTaux, BuildConfig.ESSAI ? gain(ctx) : 1f); }
+            catch (Exception e) { etat("haut-parleur " + e.getMessage()); }
+        }
 
         try {
             int taux = 16000;
@@ -651,6 +654,7 @@ class Conversation {
         catch (Exception e) { etat("micro " + e.getMessage()); return; }
 
         filMicro = new Thread(() -> {
+            try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) { }      // entendre Hajja passe avant tout le reste
             byte[] buf = new byte[3200];              // 100 ms
             byte[] silence = new byte[3200];
             while (actif && micro != null) {

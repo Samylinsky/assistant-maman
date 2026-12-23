@@ -48,6 +48,7 @@ final class SofiaDit {
     private static final ByteArrayOutputStream son = new ByteArrayOutputStream();
     private static final StringBuilder dit = new StringBuilder();
     private static AudioTrack piste;
+    private static Niveau.Tete tete;
     private static volatile long parleJusqua = 0;
     private static int demande = 0;
 
@@ -182,6 +183,9 @@ final class SofiaDit {
                     .setBufferSizeInBytes(pcm.length).setTransferMode(AudioTrack.MODE_STATIC).build();
             p.write(pcm, 0, pcm.length);
             p.setVolume(Conversation.gain(c));
+            tete = () -> { try { return p.getPlaybackHeadPosition(); } catch (Exception e) { return 0; } };
+            Niveau.ouvrir(TAUX, tete);                 // le logo suit aussi ces phrases
+            Niveau.ecrire(tete, pcm, 0, pcm.length);
             // la télé baisse pendant que Sofia parle, puis remonte toute seule
             final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
             final AudioFocusRequest q = android.os.Build.VERSION.SDK_INT >= 26 ? new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(a).build() : null;
@@ -205,6 +209,7 @@ final class SofiaDit {
         piste = null;
         if (p == null) return;
         parleJusqua = Math.min(parleJusqua, SystemClock.uptimeMillis());
+        Niveau.fermer(tete);
         try { p.stop(); } catch (Exception ignored) { }
         try { p.release(); } catch (Exception ignored) { }
     }

@@ -1,34 +1,32 @@
-// Logo vivant : anneau de métal liquide, dame holographique, onde qui devient le prénom.
-// Unités : pixels du dessin (1254 x 1254), centre de l'anneau en (0, 0), y vers le bas.
+// Logo Nour vivant : anneau de métal liquide, dame holographique, onde qui devient le prénom.
+// Unités : pixels du dessin d'origine (1226 x 1240), centre des graduations en (0, 0), y vers le bas.
 #ifdef GL_FRAGMENT_PRECISION_HIGH
 precision highp float;
 #else
 precision mediump float;
 #endif
 uniform vec2 r;            // taille de l'écran
-uniform float t, rot, hp;  // temps (remis à zéro), angle de l'anneau, phase de l'onde
+uniform float t, rot, hp;  // temps, angle de l'anneau, phase de l'onde
 uniform float a, l, p, f;  // voix maintenant, écoute, parole, fusion onde -> prénom (0 à 1)
 uniform vec4 ond;          // âge des 4 dernières syllabes (secondes)
-uniform sampler2D m, nom, hist;   // dessin, prénom (distances), voix des 1,3 dernières secondes
+uniform sampler2D anneau, centre, relief, zones, nom, onde, hist;
 
-const vec3 T = vec3(0.16, 0.84, 0.88), O = vec3(1.0, 0.68, 0.32), S = vec3(0.93, 0.95, 1.0);
-const vec2 NC = vec2(4.0, 291.0), NT = vec2(310.0, 106.56);   // centre et demi-taille de l'image du prénom
+const vec3 T = vec3(0.10, 0.82, 0.84), V = vec3(0.04, 0.62, 0.36), O = vec3(1.0, 0.68, 0.26), S = vec3(0.94, 0.95, 1.0);
+const float OY = 256.0;                                       // hauteur de l'onde
+const vec2 NC = vec2(0.0, 269.5), NT = vec2(327.3, 163.65);    // centre et demi-taille de l'image du prénom
 
 // comme smoothstep, mais dans les deux sens
 float ss(float a, float b, float x) { float k = clamp((x - a) / (b - a), 0.0, 1.0); return k * k * (3.0 - 2.0 * k); }
-vec3 im(vec2 q) {
-  vec2 u = (q + vec2(624.0, 612.0)) / 1254.0;
-  vec2 b = smoothstep(vec2(0.0), vec2(0.012), u) * smoothstep(vec2(0.0), vec2(0.012), 1.0 - u);
-  return texture2D(m, clamp(u, 0.0, 1.0)).rgb * b.x * b.y;
-}
 float voix(float age) { return texture2D(hist, vec2(clamp(age, 0.008, 0.992), 0.5)).r; }
 float flot(vec2 s) { return 0.5 + 0.25 * sin(s.x * 1.7 + t * 0.6 + sin(s.y * 1.3 - t * 0.5) * 1.6) + 0.25 * sin(s.y * 1.9 - t * 0.5 + sin(s.x * 1.5 + t * 0.4) * 1.5); }
 float lum(vec3 c) { return dot(c, vec3(0.35, 0.5, 0.15)); }
+vec3 froid(float x) { return mix(T, V, 0.5 + 0.5 * sin(x)); }
 
-// or, argent et turquoise qui se reflètent dans un métal bombé (n : pente, ph : couleur qui avance)
-vec3 metal(vec2 n, float ph) {
+// or, argent, turquoise et vert qui se reflètent dans un métal bombé (n : pente, ph : couleur qui avance)
+vec3 metal(vec2 n, float ph, float dore) {
   float b = 0.5 + 0.5 * sin(n.y * 3.4 + n.x * 1.9 + ph * 2.0);
-  vec3 c = mix(T * 0.55, O * 0.9, smoothstep(0.25, 0.75, 0.5 + 0.5 * sin(ph + n.x * 1.1)));
+  float s = dore + 0.62 * sin(ph + n.x * 1.1);
+  vec3 c = mix(mix(froid(ph + 2.0) * 0.72, S * 0.72, smoothstep(0.02, 0.36, s)), O * 0.97, smoothstep(0.36, 0.74, s));
   c = mix(c * 0.45, c, smoothstep(0.0, 0.5, b));
   c = mix(c, S, smoothstep(0.72, 1.0, b) * 0.9);
   return c + S * pow(max(0.0, dot(n, vec2(-0.55, -0.83))), 5.0) * 0.55;
@@ -36,11 +34,11 @@ vec3 metal(vec2 n, float ph) {
 
 // trois filets de métal qui se rejoignent
 float filets(float d, float g) {
-  float r1 = 541.0 + 24.0 * sin(g * 2.0 + rot * 4.0) + 13.0 * a * sin(g * 7.0 - rot * 9.0);
-  float r2 = 538.0 + 27.0 * sin(g * 3.0 - rot * 5.0 + 2.1) + 11.0 * a * sin(g * 5.0 + rot * 11.0);
-  float r3 = 543.0 + 25.0 * sin(g * 4.0 + rot * 3.0 + 4.0) + 9.0 * a * sin(g * 9.0 - rot * 8.0);
-  float d1 = abs(d - r1) - 6.5 - 3.0 * sin(g * 3.0 + rot * 6.0) - 5.0 * a;
-  float d2 = abs(d - r2) - 5.5 - 3.0 * sin(g * 2.0 - rot * 7.0) - 5.0 * a;
+  float r1 = 549.0 + 21.0 * sin(g * 2.0 + rot * 4.0) + 12.0 * a * sin(g * 7.0 - rot * 9.0);
+  float r2 = 546.0 + 24.0 * sin(g * 3.0 - rot * 5.0 + 2.1) + 10.0 * a * sin(g * 5.0 + rot * 11.0);
+  float r3 = 551.0 + 22.0 * sin(g * 4.0 + rot * 3.0 + 4.0) + 8.0 * a * sin(g * 9.0 - rot * 8.0);
+  float d1 = abs(d - r1) - 6.5 - 3.0 * sin(g * 3.0 + rot * 6.0) - 4.0 * a;
+  float d2 = abs(d - r2) - 5.5 - 3.0 * sin(g * 2.0 - rot * 7.0) - 4.0 * a;
   float d3 = abs(d - r3) - 4.0 - 2.0 * sin(g * 5.0 + rot * 5.0) - 3.0 * a;
   float k = 15.0;
   float h = clamp(0.5 + 0.5 * (d2 - d1) / k, 0.0, 1.0); float e = mix(d2, d1, h) - k * h * (1.0 - h);
@@ -48,130 +46,137 @@ float filets(float d, float g) {
 }
 
 // avancement de la fusion à cet endroit : elle part du centre et gagne les bords
-float avance(vec2 q) { return smoothstep(0.0, 1.0, f * 1.5 - abs(q.x) / 330.0 * 0.38 - 0.1 - 0.1 * sin(q.x * 0.031 + q.y * 0.02 + 1.0)); }
+float avance(vec2 q) { return smoothstep(0.0, 1.0, f * 1.5 - abs(q.x) / 300.0 * 0.38 - 0.1 - 0.1 * sin(q.x * 0.031 + q.y * 0.02 + 1.0)); }
 
-// distance au contour : onde (0) qui se déforme jusqu'au prénom (1)
+// distance au contour : l'onde (0) gonfle en gouttes de métal, puis les gouttes deviennent les lettres du prénom (1)
 float forme(vec2 q, float k) {
-  float x = q.x / 430.0, e = max(0.0, 1.0 - x * x); e *= e;
-  float v = voix(abs(x) * 0.5);
-  vec2 s = q - NC; s.y -= 5.0 * v * sin(q.x * 0.02 - hp * 1.3);
+  float x = q.x / 325.0, e = max(0.0, 1.0 - x * x), g = k * (1.0 - k) * 4.0;
+  float v = voix(abs(x) * 0.42);
+  vec2 s = q - NC; s.y -= 4.5 * v * sin(q.x * 0.022 - hp * 1.3) + 5.0 * g * sin(q.x * 0.03 + hp * 1.3);
   vec2 u = s / NT * 0.5 + 0.5, w = clamp(u, 0.0, 1.0);
   vec4 c = texture2D(nom, w);
-  float fin = (c.g - 0.5) * 12.12, gros = (c.r - 0.5) * 58.18;
-  float dn = mix(gros, fin, ss(6.0, 4.5, abs(gros))) + length((u - w) * NT * 2.0) - 1.0 - 1.8 * v;
-  float dw = abs(q.y - 265.0 - e * (10.0 + 40.0 * v) * sin(x * 9.0 + hp)) - 1.5 - 4.0 * e;
-  dw += max(0.0, abs(x) - 0.96) * 430.0;
-  // au milieu, tout se rejoint en gouttes de métal, puis les lettres se séparent
-  float h = clamp(0.5 + 0.5 * (dn - dw) / 24.0, 0.0, 1.0);
-  float lie = mix(dn, dw, h) - 24.0 * h * (1.0 - h), g = k * (1.0 - k) * 4.0;
-  float bout = 260.0 * (1.0 - k);                                     // l'onde se retire vers le centre
-  lie = max(lie, abs(q.x) - 190.0 - bout);
-  return mix(mix(dw, dn, k), lie, g * 0.75) - 7.0 * g * (0.55 + 0.45 * sin(q.x * 0.045 + hp));
+  float loin = length((u - w) * NT * 2.0), fin = (c.g - 0.5) * 12.78, gros = (c.r - 0.5) * 61.4;
+  float dn = mix(gros, fin, ss(6.0, 4.5, abs(gros))) + loin - 0.9 - 1.7 * v;
+  float df = (c.b - 0.5) * 61.4 + loin + 2.2 * g * sin(q.x * 0.055 + hp) * sin(q.y * 0.07 - hp * 0.7);
+  float dw = abs(q.y - OY - e * e * (12.0 + 38.0 * v) * sin(x * 6.8 + hp)) - 1.0 - 5.0 * e * e + max(0.0, abs(x) - 0.96) * 325.0;
+  return mix(mix(dw, df, smoothstep(0.0, 0.62, k)), dn, smoothstep(0.42, 1.0, k));
 }
 
 void main() {
   vec2 q = (gl_FragCoord.xy - 0.5 * r) * vec2(1.0, -1.0);
   q.y += r.y * 0.04;
-  q *= 1250.0 / min(r.x, r.y * 0.8);
-  q /= 1.0 + 0.007 * sin(t * 1.3) + 0.008 * l + 0.014 * a;
+  q *= 1290.0 / min(r.x, r.y * 0.8);
+  q /= 1.0 + 0.006 * sin(t * 1.3) + 0.008 * l + 0.014 * a;
   float d = length(q);
-  if (d > 900.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
-  float g = atan(q.y, q.x);
+  if (d > 920.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+  float g = atan(q.y, q.x), souffle = sin(t * 1.3), pli = f * (1.0 - f) * 4.0;     // pli : l'instant de la fusion
   vec3 c = vec3(0.0);
 
   // lumière derrière la dame et autour de l'anneau
-  c += mix(T, O, smoothstep(0.25, 0.75, flot(q / 210.0))) * exp(-d * d / 90000.0) * (0.05 + 0.05 * l + 0.05 * p + 0.12 * a);
-  c += mix(T, O, 0.5 + 0.5 * cos(g - rot - 0.4)) * exp(-max(d - 580.0, 0.0) / 58.0) * smoothstep(560.0, 592.0, d) * (0.13 + 0.03 * sin(t * 1.3) + 0.13 * l + 0.08 * p + 0.28 * a);
+  c += mix(froid(t * 0.3), O, smoothstep(0.25, 0.75, flot(q / 210.0))) * exp(-d * d / 90000.0) * (0.015 + 0.03 * l + 0.04 * p + 0.09 * a);
+  c += mix(froid(g * 3.0 + rot), O, 0.5 + 0.5 * cos(g - rot - 0.4)) * exp(-max(d - 588.0, 0.0) / 58.0) * smoothstep(566.0, 600.0, d) * (0.11 + 0.035 * souffle + 0.12 * l + 0.08 * p + 0.26 * a);
 
   // anneau : le dessin au repos, du métal liquide pendant la parole
-  if (d > 470.0) {
+  if (d > 478.0) {
     float an = rot + p * (0.05 + 0.05 * a) * sin(g * 3.0 + rot * 6.0), k = cos(an), s = sin(an);
-    float e = d + p * (5.0 + 9.0 * a) * sin(g * 4.0 - rot * 7.0);
+    float e = d + p * (4.0 + 8.0 * a) * sin(g * 4.0 - rot * 7.0) + 9.0 * pli * sin(g * 5.0 + rot * 6.0);
     vec2 z = q / d * e;
-    c += im(vec2(k * z.x + s * z.y, k * z.y - s * z.x)) * (1.0 - smoothstep(596.0, 618.0, e)) * smoothstep(478.0, 522.0, d)
-         * (0.92 + 0.08 * sin(t * 1.3) + 0.3 * l + 0.3 * a) * (1.0 - 0.45 * p);
-    if (p > 0.01 && d < 640.0) {
+    c += texture2D(anneau, vec2(k * z.x + s * z.y, k * z.y - s * z.x) / 1240.0 + 0.5).rgb * ss(616.0, 604.0, e) * smoothstep(488.0, 506.0, d)
+         * (0.94 + 0.07 * souffle + 0.28 * l + 0.28 * a) * (1.0 - 0.42 * p);
+    if (p > 0.01 && d < 650.0) {
       float w = filets(d, g);
       if (w < 45.0) {
         float gd = filets(d + 1.5, g) - w, gg = filets(d, g + 1.5 / d) - w;
         vec2 n = (q / d * gd + vec2(-q.y, q.x) / d * gg) / 1.5;
         float bord = clamp(1.0 + w / 11.0, 0.0, 1.0);
-        vec3 M = metal(n * (0.25 + 0.75 * bord), g + rot * 3.0 + d * 0.012);
-        float plein = ss(0.9, -0.9, w) * p;
-        c = mix(c, M * (0.95 + 0.6 * a), plein * 0.9);
-        c += mix(T, O, 0.5 + 0.5 * sin(g + rot * 3.0)) * exp(-max(w, 0.0) / 9.0) * (1.0 - plein) * p * (0.16 + 0.4 * a);
+        vec3 M = metal(n * (0.25 + 0.75 * bord), g + rot * 3.0 + d * 0.012, 0.5);
+        float plein = ss(0.9, -0.9, w) * p * smoothstep(486.0, 498.0, d);
+        c = mix(c, M * (0.95 + 0.55 * a), plein * 0.9);
+        c += mix(froid(g * 2.0 - rot * 2.0), O, 0.5 + 0.5 * sin(g + rot * 3.0)) * exp(-max(w, 0.0) / 9.0) * (1.0 - plein) * p * (0.14 + 0.36 * a) * smoothstep(480.0, 505.0, d);
       }
     }
   }
 
   // graduations : la voix descend du haut vers le bas de chaque côté
-  if (d > 365.0 && d < 505.0) {
-    const float N = 144.0;
+  if (d > 432.0 && d < 506.0) {
+    const float N = 168.0;
     float A = g / 6.2831853 * N, k = floor(A + 0.5), ga = k / N * 6.2831853, da = (A - k) / N * 6.2831853 * d;
-    float u = abs(mod(ga + 0.7853982, 1.5707963) - 0.7853982), v = 0.7853982 - u;
     float ht = abs(mod(ga + 1.5707963 + 3.1415927, 6.2831853) - 3.1415927) / 3.1415927;
     float vo = voix(ht * 0.55) * (0.65 + 0.35 * sin(k * 2.4));
-    float hl = 5.0 + 15.0 * exp(-u * u / 0.012) + 24.0 * step(u, 0.01) + 10.0 * exp(-v * v / 0.012) + 14.0 * step(v, 0.01);
-    hl = min(hl * (0.92 + 0.12 * l - 0.25 * p) + 30.0 * vo, 50.0);
-    float D = length(vec2(max(abs(da) - 1.1, 0.0), max(abs(d - 427.0) - hl, 0.0)));
+    float hl = min(10.5 + 5.5 * cos(8.0 * ga - 2.72) + 1.5 * l - 3.0 * p + 17.0 * vo, 23.0);
+    float D = length(vec2(max(abs(da) - 0.9, 0.0), max(abs(d - 470.0) - hl, 0.0)));
     float tour = pow(0.5 + 0.5 * cos(ga - t * 1.6), 6.0);
-    vec3 C = mix(mix(O, T, ss(0.15, -0.55, cos(ga + p * rot * 2.0))), vec3(1.0), 0.18);
-    c += C * (exp(-D * D / 2.2) * 1.1 + exp(-D / 5.0) * 0.22) * (0.55 + 0.35 * l + 1.1 * l * tour + 1.1 * vo) * mix(smoothstep(5.0, 14.0, abs(q.y - 265.0)), 1.0, f)
-       * (1.0 - 0.85 * f * ss(345.0, 300.0, abs(q.x)) * ss(95.0, 70.0, abs(q.y - NC.y)));
+    vec3 C = mix(O, mix(T, V, 0.12), smoothstep(-0.12, 0.12, sin(2.0 * ga - 0.698 - 2.0 * p * rot)));
+    c += (mix(C, vec3(1.0), 0.72) * exp(-D * D / 1.7) + C * exp(-max(D - 1.0, 0.0) / 2.4) * 0.34) * (0.8 + 0.2 * l + 0.9 * l * tour + 0.9 * vo);
   }
 
-  // lune, dame et lettres
-  if (d < 384.0) {
-    vec2 z = q + p * (1.2 + 3.5 * a) * vec2(sin(q.y * 0.028 + t * 2.0), cos(q.x * 0.026 + t * 1.7));
-    float wy = z.y - 265.0, haut = mix(-52.0, -86.0, exp(-pow(z.x / 75.0, 2.0)));
-    float garde = (1.0 - smoothstep(haut - 3.0, haut + 5.0, wy) * (1.0 - smoothstep(80.0, 88.0, wy))) * (1.0 - smoothstep(366.0, 378.0, d));
-    vec3 C = im(z);
-    float da = p * ss(1.0, 0.72, length((q - vec2(20.0, -118.0)) / vec2(122.0, 148.0)));
-    if (da > 0.01) {                                 // la dame : hologramme léger
-      float dec = 2.5 + 3.0 * a;
-      vec3 H = vec3(im(z + vec2(dec, 0.0)).r, C.g, im(z - vec2(dec, 0.0)).b);
-      float y = lum(H), ligne = 0.8 + 0.2 * sin(q.y * 1.15 - t * 7.0), faisceau = exp(-abs(q.y + 290.0 - fract(t * 0.35) * 340.0) / 9.0);
-      C = mix(C, y * mix(T, S, 0.45 + 0.3 * sin(q.y * 0.02 + t)) * (1.45 + 0.9 * a) * ligne + T * faisceau * (0.05 + y), da * 0.75);
+  // arche, lune, dame, lettres et braille
+  if (d < 432.0) {
+    float tor = 0.055 * pli * sin(d * 0.012 - t * 2.0) * ss(330.0, 280.0, q.y), k = cos(tor), s = sin(tor);
+    vec2 z = vec2(k * q.x - s * q.y, s * q.x + k * q.y) + p * (1.0 + 3.0 * a) * ss(318.0, 270.0, q.y) * vec2(sin(q.y * 0.028 + t * 2.0), cos(q.x * 0.026 + t * 1.7));
+    vec2 u = (z + vec2(0.0, 16.0)) / 860.0 + 0.5;
+    vec3 C = texture2D(centre, u).rgb, Z = texture2D(zones, u).rgb;
+    float y0 = lum(C), eclat = 1.0 + 0.1 * l + 0.38 * a;
+    if (p > 0.005) {
+      vec3 R = texture2D(relief, u).rgb;                             // lettres et croissant : le métal devient liquide
+      if (R.b > 0.02) {
+        float ph = z.x * 0.007 + z.y * 0.004 - rot * 4.0;
+        vec3 M = metal((R.rg - 0.5) * 2.0, ph, 0.78);
+        float or_ = 0.5 + 0.5 * sin(ph + 0.9);                       // l'or domine, l'argent et le turquoise passent en vagues
+        C = mix(C, mix(M * (0.55 + 0.75 * y0), C * 1.12, 0.30 + 0.35 * or_), p * R.b * 0.92);
+      }
+      float da = p * Z.r;
+      if (da > 0.01) {                                               // la dame : hologramme léger
+        float dec = (2.0 + 2.5 * a) / 860.0;
+        vec3 H = vec3(texture2D(centre, u + vec2(dec, 0.0)).r, C.g, texture2D(centre, u - vec2(dec, 0.0)).b);
+        float y = lum(H), ligne = 0.82 + 0.18 * sin(q.y * 1.15 - t * 7.0), faisceau = exp(-abs(q.y + 345.0 - fract(t * 0.35) * 300.0) / 8.0);
+        C = mix(C, y * mix(T, S, 0.5 + 0.28 * sin(q.y * 0.02 + t)) * (1.35 + 0.7 * a) * ligne + T * faisceau * (0.03 + y * 0.8), da * 0.72);
+      }
+      // l'arche et les points d'or scintillent avec la voix, qui part de l'étoile et descend de chaque côté
+      float ar = Z.b * smoothstep(0.02, 0.2, y0);
+      C *= 1.0 + p * ar * (0.35 * sin(z.x * 0.21 + z.y * 0.17 + t * 5.0) + 1.6 * voix(length(q - vec2(0.0, -400.0)) * 0.0011));
+      C *= 1.0 + p * Z.g * (1.5 * voix(abs(q.x) * 0.0032) - 0.3);  // le braille s'allume du centre vers les côtés
     }
-    float y = lum(C);                                // or et turquoise qui se mélangent
-    vec3 F = y * mix(O * 1.35, T * 1.45, smoothstep(0.35, 0.8, flot(q / 130.0 + vec2(rot * 2.0, 0.0))));
-    C = mix(C, mix(F, vec3(y * 1.25), smoothstep(0.55, 0.95, y)), p * 0.6 * (1.0 - da));
-    c += C * garde * (1.0 + 0.1 * l + 0.45 * a);
+    float de = length(q - vec2(105.5, -293.0));                      // l'étoile bat doucement, plus fort avec la voix
+    float bat = 0.05 + 0.05 * sin(t * 2.2) + 0.55 * a * (0.3 + 0.7 * p);
+    C *= 1.0 + bat * ss(34.0, 22.0, de);
+    c += vec3(1.0, 0.12, 0.08) * exp(-de * de / 900.0) * bat * 0.5;
+    c += C * eclat * ss(431.0, 420.0, d);
   }
 
   // onde sonore -> prénom
-  float wy = q.y - 265.0;
-  if (abs(q.x) < 470.0 && wy > -150.0 && wy < 170.0) {
-    float k = avance(q), x = q.x / 430.0;
-    if (k < 0.99 && abs(x) < 1.0) {
-      float e = pow(1.0 - x * x, 2.0), amp = 13.0 + 14.0 * l + 72.0 * voix(abs(x) * 0.4); vec3 V = vec3(0.0);
-      for (int i = 0; i < 9; i++) {
-        float j = float(i) / 8.0, y = e * amp * (2.0 * j - 1.0) * (sin(x * 11.0 + hp) * 0.62 + sin(x * 6.3 - hp * 0.7 + j * 1.2) * 0.5);
-        float dy = abs(wy - y);
-        V += (exp(-dy * dy / 3.0) * 0.55 + exp(-dy / 7.0) * 0.07) * mix(T, O, 0.5 + 0.5 * sin(x * 7.0 + hp * 0.4 + j * 2.5));
-      }
-      c += V * ss(1.0, 0.8, abs(x)) * (0.62 + 0.25 * l + 0.35 * a) * (1.0 - k) * (1.0 - k);
+  float wy = q.y - OY;
+  if (abs(q.x) < 352.0 && wy > -100.0 && wy < 122.0) {
+    float k = avance(q), x = q.x / 325.0;
+    if (k < 0.99) {                                                  // l'onde du dessin : elle respire, ondule et grandit avec la voix
+      float e = max(0.0, 1.0 - x * x), v = voix(abs(x) * 0.35);
+      float A = 0.86 + 0.05 * souffle + 0.05 * l + 0.16 * sin(q.x * 0.017 - hp) * e + 0.35 * v;
+      vec2 u = vec2(q.x + 7.0 * e * sin(q.x * 0.014 + hp * 0.7), (wy - 4.0 * e * sin(q.x * 0.02 + hp * 1.3)) / A) / vec2(680.0, 170.0) + 0.5;
+      if (abs(u.y - 0.5) < 0.5) c += texture2D(onde, u).rgb * (1.0 + 0.16 * sin(q.x * 0.028 - hp * 1.3) + 0.22 * l + 0.5 * v) * (1.0 - k) * (1.0 - k);
     }
     if (k > 0.005) {
       float w = forme(q, k);
       if (w < 60.0) {
         vec2 n = vec2(forme(q + vec2(1.2, 0.0), k) - w, forme(q + vec2(0.0, 1.2), k) - w) / 1.2;
-        float bord = clamp(1.0 + w / 5.0, 0.0, 1.0), vis = smoothstep(0.0, 0.18, k), plein = ss(0.8, -0.8, w) * vis;
-        c *= 1.0 - 0.55 * vis * exp(-max(w, 0.0) / 14.0);
+        float bord = clamp(1.0 + w / mix(20.0, 5.0, k), 0.0, 1.0), vis = smoothstep(0.0, 0.18, k), plein = ss(0.8, -0.8, w) * vis;
+        c *= 1.0 - 0.6 * vis * exp(-max(w, 0.0) / 9.0) * ss(29.0, 14.0, w) * smoothstep(174.0, 186.0, q.y);
         float ph = q.x * 0.012 - rot * 5.0;
-        vec3 M = metal(clamp(n, -1.2, 1.2) * (0.3 + 0.7 * bord), ph);
-        M = mix(M, max(M, mix(O, S, 0.38) * 1.1), 0.62 * k);          // le prénom reste clair, toujours lisible
-        c = mix(c, M * (1.05 + 0.7 * a), plein);
-        c += mix(O, T, 0.5 + 0.5 * sin(ph)) * vis * (1.0 - plein) * (exp(-max(w, 0.0) / 5.0) * (0.22 + 0.45 * a) + exp(-max(w, 0.0) / 22.0) * (0.05 + 0.16 * a));
+        n = clamp(n, -1.2, 1.2) * (0.3 + 0.7 * bord) + (1.0 - k) * (1.0 - bord) * 0.75 * vec2(sin(q.y * 0.09 + q.x * 0.03 + hp), cos(q.x * 0.06 - q.y * 0.04 - hp));
+        vec3 M = metal(n, ph + (1.0 - k) * 0.9 * sin(q.x * 0.035 + q.y * 0.05 + hp), mix(0.5, 0.7, k));
+        vec3 lisible = mix(vec3(1.0, 0.94, 0.74), vec3(1.0, 0.74, 0.30), smoothstep(-52.0, 46.0, q.y - NC.y));
+        M = mix(M, max(M * 0.9, lisible), 0.72 * k);                  // le prénom reste doré et clair, toujours lisible
+        c = mix(c, M * (1.0 + 0.55 * a), plein);
+        c += mix(O, froid(ph), 0.5 + 0.5 * sin(ph)) * vis * (1.0 - plein) * (exp(-max(w, 0.0) / 5.0) * (0.22 + 0.42 * a) + exp(-max(w, 0.0) / 16.0) * ss(29.0, 10.0, w) * (0.05 + 0.18 * a));
       }
     }
   }
 
   // chaque syllabe envoie une vague de lumière depuis le prénom
-  float dn = length(q - vec2(0.0, 285.0)); vec4 rr = (vec4(dn) - ond * 760.0) / 34.0;
+  float dn = length(q - vec2(0.0, 262.0)); vec4 rr = (vec4(dn) - ond * 760.0) / 34.0;
   float vague = dot(exp(-rr * rr), max(vec4(0.0), 1.0 - ond / 1.25));
-  c += c * vague * 0.8 + mix(T, O, 0.5 + 0.5 * sin(g * 2.0 + rot)) * vague * 0.035 * ss(640.0, 560.0, d);
+  c += c * vague * 0.7 + mix(T, O, 0.5 + 0.5 * sin(g * 2.0 + rot)) * vague * 0.03 * ss(640.0, 560.0, d);
 
-  c = 1.0 - exp(-c * 1.6);
-  gl_FragColor = vec4(c, 1.0);
+  // les couleurs du dessin restent exactes ; une lumière trop forte tire vers le blanc sans changer la teinte de l'or
+  float mx = max(max(c.r, c.g), max(c.b, 0.001)), mm = min(mx, 0.9) + 0.1 * (1.0 - exp(-max(mx - 0.9, 0.0) / 0.3));
+  gl_FragColor = vec4(mix(c * (mm / mx), vec3(mm), clamp((mx - 1.0) * 0.42, 0.0, 0.75)), 1.0);
 }
