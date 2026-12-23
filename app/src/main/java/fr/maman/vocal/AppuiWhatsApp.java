@@ -37,7 +37,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         appuiLongFait = true;
         if (enAppel()) {                           // pendant un appel : volume + long = raccrocher
             if (!BuildConfig.ESSAI) raccrocher();
-            else if (!hautParleurAllume()) hautParleur(0);     // appli de test : volume + ne raccroche jamais, même appuyé longtemps
+            else hautParleur(0);                   // appli de test : volume + appuyé 1 seconde allume ou éteint le haut-parleur (appui court : le son monte)
             return;
         }
         if (BuildConfig.ESSAI && sonne()) return;
@@ -81,14 +81,12 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             if (e.getRepeatCount() == 0) {
                 appuiLongFait = false;
-                ui.postDelayed(appuiLong, 700);
+                ui.postDelayed(appuiLong, BuildConfig.ESSAI && vraiAppel() ? 1000 : 700);
             }
             return true;
         }
         if (e.getAction() == KeyEvent.ACTION_UP) {
             ui.removeCallbacks(appuiLong);
-            // appli de test, pendant un appel : volume + allume le haut-parleur ; s'il est déjà allumé, il monte le son
-            if (BuildConfig.ESSAI && !appuiLongFait && vraiAppel() && !hautParleurAllume()) { hautParleur(0); return true; }
             if (!appuiLongFait && !MainActivity.volumeSofia(true)) {
                 AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
                 if (am != null) am.adjustSuggestedStreamVolume(AudioManager.ADJUST_RAISE,
@@ -289,12 +287,14 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** Allume ou éteint le haut-parleur : on appuie sur le vrai bouton de l'écran d'appel (téléphone ou WhatsApp), qui est derrière Sofia. */
     void hautParleur(int essai) {
+        final boolean allume = hautParleurAllume();
         final AccessibilityNodeInfo b = boutonHautParleur();
         AccessibilityNodeInfo c = b;
         while (c != null && !c.isClickable()) c = c.getParent();
         if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-            vibrer(this);
-            info("haut-parleur : bouton appuyé");
+            vibrer(this);                        // elle ne voit pas : 1 vibration = allumé, 2 vibrations = éteint
+            if (allume) ui.postDelayed(() -> vibrer(this), 550);
+            info(allume ? "haut-parleur éteint" : "haut-parleur allumé");
             ui.postDelayed(this::majTete, 500);
             return;
         }
