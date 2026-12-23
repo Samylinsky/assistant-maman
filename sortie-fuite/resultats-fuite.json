@@ -1,0 +1,23 @@
+[
+ {
+  "suite": "fuite",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "fuite",
+  "id": "fuite fr.maman.vocal",
+  "titre": "Écran recréé 4 fois",
+  "statut": "INFO",
+  "preuve": "{\"mo\": 44, \"activites\": 5, \"vues\": 45}"
+ },
+ {
+  "suite": "fuite",
+  "id": "fuite fr.maman.vocal.essai",
+  "titre": "Écran recréé 4 fois",
+  "statut": "INFO",
+  "preuve": "{\"mo\": 68, \"activites\": 5, \"vues\": 55}"
+ }
+]

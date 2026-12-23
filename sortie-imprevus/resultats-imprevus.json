@@ -1,0 +1,93 @@
+[
+ {
+  "suite": "imprevus",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "appel-pendant-sofia",
+  "titre": "Le téléphone sonne pendant la discussion : toucher l’écran décroche",
+  "statut": "BUG",
+  "preuve": "{\"sonne\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"decroche\": false, \"sofia_a_recu\": [\"Dis seulement, en français : « Oui, Hajja ? » (rien d'autre, ne propose rien), p\"], \"discussion_continue\": true}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "appel-pendant-sofia-2",
+  "titre": "Deuxième toucher",
+  "statut": "BUG",
+  "preuve": "{\"decroche\": false, \"tel\": \"sonne\"}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "couper-parole",
+  "titre": "Toucher pour couper la parole : Sofia s’arrête en moins de 1,5 s",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 0.25, \"message\": \"Dis seulement, en français : « Oui, Hajja ? » (rien d'autre,\", \"note\": \"sans le visage animé (pas encore téléchargé)\"}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "sourde sans toucher",
+  "titre": "Pendant une longue phrase (sans toucher) : l’appli réagit tout de suite à la suite",
+  "statut": "BUG",
+  "preuve": "{\"delai_s\": 9.0, \"note\": \"sans le visage animé : tant que ce délai dure, l’ancienne phrase continue dans le haut-parleur\"}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "sourde après avoir touché",
+  "titre": "Pendant une longue phrase (après avoir touché) : l’appli réagit tout de suite à la suite",
+  "statut": "BUG",
+  "preuve": "{\"delai_s\": 8.2, \"note\": \"sans le visage animé : tant que ce délai dure, l’ancienne phrase continue dans le haut-parleur\"}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "google-muet",
+  "titre": "Google accepte la connexion mais ne répond jamais : la dame le dit",
+  "statut": "BUG",
+  "preuve": "{\"premiere_parole\": \"silence total pendant 75 s\"}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "cle-refusee",
+  "titre": "Clé Gemini refusée : la dame le dit, la clé reste",
+  "statut": "OK",
+  "preuve": "{\"voix\": [[0.6, \"VOIX [fra] La clé Gemini ne marche pas. Demandez à votre fils.\"]], \"cle_gardee\": true}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "quota",
+  "titre": "Limite gratuite de Google atteinte : la dame le dit",
+  "statut": "OK",
+  "preuve": "{\"voix\": [[3.2, \"VOIX [fra] La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.\"]]}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "wifi-sans-internet",
+  "titre": "Wi-Fi allumé mais internet en panne (box) : la dame le dit vite",
+  "statut": "BUG",
+  "preuve": "{\"premiere_parole\": [[90.2, \"VOIX [fra] La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.\"], [94.0, \"VOIX [fra] نعم يا الحاجة؟\"]]}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "sans-reseau",
+  "titre": "Aucun réseau : la dame le dit tout de suite",
+  "statut": "OK",
+  "preuve": "{\"voix\": [[0.0, \"VOIX [fra] Il n'y a pas internet. Je vous écoute pour les ordres simples.\"], [2.8, \"VOIX [fra] نعم يا الحاجة؟\"]]}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "reseau-coupe",
+  "titre": "Internet coupé pendant la discussion : la dame le dit",
+  "statut": "OK",
+  "preuve": "{\"voix\": [[0.3, \"VOIX [fra] La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.\"]]}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "google-coupe",
+  "titre": "Google coupe la discussion d’un coup : la dame le dit",
+  "statut": "OK",
+  "preuve": "{\"discussion_vivante_avant\": true, \"voix\": [\"[fra] La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.\", \"[fra] نعم يا الحاجة؟\"]}"
+ }
+]

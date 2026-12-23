@@ -1,0 +1,79 @@
+[
+ {
+  "suite": "tele",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "tele",
+  "id": "dz-attente",
+  "titre": "DZ TV fait attendre 12 s : la chaîne s’ouvre toute seule",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"La chaîne Ennahar TV se prépare, elle n'est PAS encore prête. Dis seulement, tout de suite : « Patiente un petit peu, Hajja, il y en a pour 10 à 15 se\", \"devant\": [[0.1, \"fr.maman.vocal.essai\"], [2.9, \"dz.audit.faux\"], [21.2, \"\"], [21.6, \"dz.audit.faux\"]], \"journal\": [[2.8, \"DZTV ouverte\"], [4.9, \"DZTV bouton PLAY TV affiche\"], [5.7, \"DZTV PLAY TV\"], [5.8, \"DZTV liste\"], [7.2, \"DZTV Hanar : pas encore (4402 ms)\"], [13.9, \"DZTV Hanar : pas encore (11051 ms)\"], [21.2, \"DZTV chaine Hanar (18327 ms)\"], [21.5, \"DZTV lecteur Hanar\"], [23.0, \"DZTV image et son partis Hanar\"], [23.1, \"DZTV son joue\"]], \"sofia_dit_c_est_bon\": [\"02:38:28.544\", \"02:38:32.316\"], \"dis\": []}"
+ },
+ {
+  "suite": "tele",
+  "id": "dz-c-est-bon",
+  "titre": "« C’est bon, tu peux écouter » arrive juste après le son",
+  "statut": "BUG",
+  "preuve": "{\"son_a\": [\"02:38:30.912\"], \"sofia_a\": [\"02:38:28.544\", \"02:38:32.316\"], \"retard_s\": -2.4}"
+ },
+ {
+  "suite": "tele",
+  "id": "dz-retour-parasite",
+  "titre": "Pendant l’attente, notre appli ne repasse pas devant DZ TV",
+  "statut": "OK",
+  "preuve": "{\"devant\": [[0.1, \"fr.maman.vocal.essai\"], [2.9, \"dz.audit.faux\"], [21.2, \"\"], [21.6, \"dz.audit.faux\"]], \"dz_ouverte\": 1}"
+ },
+ {
+  "suite": "tele",
+  "id": "dz-pouce",
+  "titre": "Pouce vers le haut : chaîne suivante",
+  "statut": "BUG",
+  "preuve": "[]"
+ },
+ {
+  "suite": "tele",
+  "id": "dz-toucher",
+  "titre": "Toucher : la télé s’arrête et Sofia revient",
+  "statut": "BUG",
+  "preuve": "{\"devant\": \"dz.audit.faux/fr.audit.Lecteur\", \"sofia\": false, \"dit\": [], \"journal\": []}"
+ },
+ {
+  "suite": "tele",
+  "id": "dz-pub",
+  "titre": "DZ TV demande une pub : refusée, Sofia l’explique",
+  "statut": "BUG",
+  "preuve": "{\"journal\": [], \"sofia\": []}"
+ },
+ {
+  "suite": "tele",
+  "id": "dz-jamais",
+  "titre": "DZ TV ne marche jamais : après 1 minute, Sofia l’explique",
+  "statut": "OK",
+  "preuve": "{\"apres_s\": 67, \"sofia\": [\"La télévision n'a pas marché (DZ TV n'a pas lancé la chaîne après une minute d'attente). Dis-le à Hajja en une phrase simple et douce, sans détail technique, et propose-lui autre chose, par exemple du Coran, ou de réessa\"], \"appuis\": 0}"
+ },
+ {
+  "suite": "tele",
+  "id": "mecque",
+  "titre": "La Mecque en direct (vrai flux, depuis les États-Unis)",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"La chaîne La Mecque se lance.\", \"son\": [[\"AudioTrack\", \"started\", \"USAGE_MEDIA\"]]}"
+ },
+ {
+  "suite": "tele",
+  "id": "mecque-toucher",
+  "titre": "Toucher : pause et Sofia",
+  "statut": "OK",
+  "preuve": "{\"sofia\": true, \"son\": []}"
+ },
+ {
+  "suite": "tele",
+  "id": "mecque-reprendre",
+  "titre": "Reprendre la chaîne",
+  "statut": "OK",
+  "preuve": "Le son reprend."
+ }
+]

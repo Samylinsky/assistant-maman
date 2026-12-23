@@ -1,0 +1,195 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== fuite
+[INFO] fuite fr.maman.vocal Écran recréé 4 fois :: {"mo": 44, "activites": 5, "vues": 45}
+====================================
+HEAP ANALYSIS RESULT
+====================================
+2 APPLICATION LEAKS
+
+References underlined with "~~~" are likely causes.
+Learn more at https://squ.re/leaks.
+
+140610 bytes retained by leaking objects
+Displaying only 1 leak trace out of 4 with the same signature
+Signature: 3a018645aedfdbbf5b06b73e70bc74a27b68a537
+┬───
+│ GC Root: Global variable in native code
+│
+├─ android.speech.tts.TextToSpeech$Connection$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 528 B in 1 objects
+│    Anonymous subclass of android.speech.tts.ITextToSpeechCallback$Stub
+│    ↓ TextToSpeech$Connection$1.this$1
+│                                ~~~~~~
+├─ android.speech.tts.TextToSpeech$SystemConnection instance
+│    Leaking: UNKNOWN
+│    Retaining 34.6 kB in 538 objects
+│    ↓ TextToSpeech$SystemConnection.this$0
+│                                    ~~~~~~
+├─ android.speech.tts.TextToSpeech instance
+│    Leaking: UNKNOWN
+│    Retaining 33.5 kB in 535 objects
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = true
+│    ↓ TextToSpeech.mContext
+│                   ~~~~~~~~
+╰→ fr.maman.vocal.MainActivity instance
+​     Leaking: YES (Activity#mDestroyed is true)
+​     Retaining 33.1 kB in 522 objects
+​     mApplication instance of android.app.Application
+​     mBase instance of android.app.ContextImpl
+
+59 bytes retained by leaking objects
+Signature: 77418e8a3e0ef10f577f96738ddc7ecdec74bdba
+┬───
+│ GC Root: System class
+│
+├─ android.os.StrictMode$InstanceTracker class
+│    Leaking: NO (MainActivity↓ is not leaking and a class is never leaking)
+│    ↓ static StrictMode$InstanceTracker.sInstanceCounts
+├─ java.util.HashMap instance
+│    Leaking: NO (MainActivity↓ is not leaking)
+│    ↓ HashMap[key()]
+├─ fr.maman.vocal.MainActivity class
+│    Leaking: NO (MainActivity↓ is not leaking and a class is never leaking)
+│    ↓ static MainActivity.ecran
+├─ fr.maman.vocal.MainActivity instance
+│    Leaking: NO (VisageVideo↓ is not leaking and Activity#mDestroyed is false)
+│    mApplication instance of android.app.Application
+│    mBase instance of android.app.ContextImpl
+│    ↓ MainActivity.video
+├─ fr.maman.vocal.VisageVideo instance
+│    Leaking: NO (View attached)
+│    View is part of a window view hierarchy
+│    View.mAttachInfo is not null (view attached)
+│    View.mWindowAttachCount = 1
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = false
+│    ↓ VisageVideo.mp
+│                  ~~
+├─ android.media.MediaPlayer instance
+│    Leaking: UNKNOWN
+│    Retaining 1.4 kB in 48 objects
+│    ↓ MediaPlayer.mSubtitleController
+│                  ~~~~~~~~~~~~~~~~~~~
+├─ android.media.SubtitleController instance
+│    Leaking: UNKNOWN
+│    Retaining 667 B in 21 objects
+│    ↓ SubtitleController.mAnchor
+│                         ~~~~~~~
+├─ android.media.MediaPlayer$2$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 439 B in 13 objects
+│    ↓ MediaPlayer$2$1.this$1
+│                      ~~~~~~
+├─ android.media.MediaPlayer$2 instance
+│    Leaking: UNKNOWN
+│    Retaining 427 B in 12 objects
+│    ↓ MediaPlayer$2.val$thread
+│                    ~~~~~~~~~~
+├─ android.os.HandlerThread instance
+│    Leaking: UNKNOWN
+│    Retaining 407 B in 11 objects
+│    Thread name: 'SetSubtitleAnchorThread'
+│    ↓ HandlerThread.mLooper
+│                    ~~~~~~~
+├─ android.os.Looper instance
+│    Leaking: UNKNOWN
+│    Retaining 107 B in 3 objects
+│    ↓ Looper.mQueue
+│             ~~~~~~
+╰→ android.os.MessageQueue instance
+​   
+[INFO] fuite fr.maman.vocal.essai Écran recréé 4 fois :: {"mo": 68, "activites": 5, "vues": 55}
+====================================
+HEAP ANALYSIS RESULT
+====================================
+3 APPLICATION LEAKS
+
+References underlined with "~~~" are likely causes.
+Learn more at https://squ.re/leaks.
+
+25300 bytes retained by leaking objects
+Displaying only 1 leak trace out of 2 with the same signature
+Signature: 3a018645aedfdbbf5b06b73e70bc74a27b68a537
+┬───
+│ GC Root: Global variable in native code
+│
+├─ android.speech.tts.TextToSpeech$Connection$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 528 B in 1 objects
+│    Anonymous subclass of android.speech.tts.ITextToSpeechCallback$Stub
+│    ↓ TextToSpeech$Connection$1.this$1
+│                                ~~~~~~
+├─ android.speech.tts.TextToSpeech$SystemConnection instance
+│    Leaking: UNKNOWN
+│    Retaining 1.4 kB in 16 objects
+│    ↓ TextToSpeech$SystemConnection.this$0
+│                                    ~~~~~~
+├─ android.speech.tts.TextToSpeech instance
+│    Leaking: UNKNOWN
+│    Retaining 379 B in 13 objects
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = true
+│    ↓ TextToSpeech.mContext
+│                   ~~~~~~~~
+╰→ fr.maman.vocal.MainActivity instance
+​     Leaking: YES (Activity#mDestroyed is true)
+​     Retaining 12.7 kB in 264 objects
+​     mApplication instance of android.app.Application
+​     mBase instance of android.app.ContextImpl
+
+49160 bytes retained by leaking objects
+Displaying only 1 leak trace out of 2 with the same signature
+Signature: cd38f3d85e9addef61e52b0017636b9d813b9ee0
+┬───
+│ GC Root: Global variable in native code
+│
+├─ android.speech.tts.TextToSpeech$SystemConnection$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 2.5 kB in 18 objects
+│    Anonymous subclass of android.speech.tts.ITextToSpeechSessionCallback$Stub
+│    ↓ TextToSpeech$SystemConnection$1.this$1
+│                                      ~~~~~~
+├─ android.speech.tts.TextToSpeech$SystemConnection instance
+│    Leaking: UNKNOWN
+│    Retaining 2.0 kB in 17 objects
+│    ↓ TextToSpeech$SystemConnection.this$0
+│                                    ~~~~~~
+├─ android.speech.tts.TextToSpeech instance
+│    Leaking: UNKNOWN
+│    Retaining 379 B in 13 objects
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = true
+│    ↓ TextToSpeech.mContext
+│                   ~~~~~~~~
+╰→ fr.maman.vocal.MainActivity instance
+​     Leaking: YES (Activity#mDestroyed is true)
+​     Retaining 12.6 kB in 262 objects
+​     mApplication instance of android.app.Application
+​     mBase instance of android.app.ContextImpl
+
+53947 bytes retained by leaking objects
+Displaying only 1 leak trace out of 3 with the same signature
+Signature: e63eb935e9893e21867c2588f15e9061b2da7151
+┬───
+│ GC Root: System class
+│
+├─ android.app.ActivityThread class
+│    Leaking: NO (MessageQueue↓ is not leaking and a class is never leaking)
+│    ↓ static ActivityThread.sMainThreadHandler
+├─ android.app.ActivityThread$H instance
+│    Leaking: NO (MessageQueue↓ is not leaking)
+│    ↓ Handler.mQueue
+├─ android.os.MessageQueue instance
+│    Leaking: NO (MessageQueue#mQuitting is false)
+│    HandlerThread: "main"
+│    ↓ MessageQueue[11]
+│                  ~~~~
+├─ android.os.Message instance
+│    Leaking: UNKNOWN
+│    Retaining 18.2 kB in 496 objects
+│    Message.what = 0
+│    Message.when = 147354
+│    Message.obj = null
+│    Message.callback = instance @315893304 of fr.maman.vocal.FaceView$$ExternalSyntheticLambda0
+│    Message.target = instance @316067536 of android.view.ViewRootImpl$ViewRootHandler
+│    ↓ Messag
+
+FIN fuite : 3 resultats, 0 BUG

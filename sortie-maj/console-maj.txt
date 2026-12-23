@@ -1,0 +1,6 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== maj
+[OK] mise-a-jour Mise à jour de l’appli : clé, rappels et accessibilité sont gardés :: {"installation": "Success", "alarmes_avant": ["04:37:00", "06:13:00"], "apres": ["04:37:00", "06:13:00"], "cle": true, "accessibilite": true}
+[INFO] forcer-arret Bouton « Forcer l’arrêt » d’Android :: {"accessibilite_apres": "null", "alarmes": []}
+
+FIN maj : 3 resultats, 0 BUG

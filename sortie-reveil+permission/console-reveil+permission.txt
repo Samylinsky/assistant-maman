@@ -1,0 +1,8 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== reveil
+[BUG] reveil Rallumer l’écran puis toucher UNE fois : Sofia répond (3 essais) :: [{"ancienne_ecoute": ["MICRO ecoute fr-FR"], "apres_1_toucher": false, "apres_2_touchers": true, "micro": ["MICRO ecoute fr-FR", "MICRO erreur 7"]}, {"ancienne_ecoute": ["MICRO ecoute fr-FR"], "apres_1_toucher": false, "apres_2_touchers": true, "micro": ["MICRO ecoute fr-FR", "MICRO annule"]}, {"ancienne_ecoute": ["MICRO ecoute fr-FR"], "apres_1_toucher": false, "apres_2_touchers": true, "micro": ["MICRO ecoute fr-FR", "MICRO annule"]}]
+[BUG] reveil-ordre Rallumer l’écran et parler tout de suite (l’ancienne écoute) : une voix répond :: {"micro": ["MICRO ecoute fr-FR", "MICRO rend [quelle heure est-il]"], "voix": "silence"}
+==================== permission
+[BUG] mode-appel Android accepte le réglage « comme un appel » (haut-parleur, écho retiré) :: {"refus": ["         1797993572.228   551  2312 W AS.AudioService: Audio Settings Permission Denial: setMode() from pid=7850, uid=10150"], "etat": "Ringer mode: \n- mode (internal) = NORMAL\n- mode (external) = NORMAL\n- zen mode:ZEN_MODE_OFF\n- ringer mode affected streams = 0x1a6 (STREAM_SYSTEM,STREAM_RING,STREAM_NOTIFICATION,STREAM_SYSTEM_ENFORCED,STREAM_DTMF)\n- ringer mode muted streams = 0x0\n- delegate = ZenModeHelper\nAudio mode: \n- Requested mode = MODE_NORMAL\n- Actual mode = MODE_NORMAL\n- Mode owner: \n- Mode owner stack: \nFailed to write while dumping service audio: Broken pipe\n"}
+
+FIN reveil+permission : 4 resultats, 3 BUG

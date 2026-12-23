@@ -1,0 +1,136 @@
+====================================
+HEAP ANALYSIS RESULT
+====================================
+2 APPLICATION LEAKS
+
+References underlined with "~~~" are likely causes.
+Learn more at https://squ.re/leaks.
+
+140610 bytes retained by leaking objects
+Displaying only 1 leak trace out of 4 with the same signature
+Signature: 3a018645aedfdbbf5b06b73e70bc74a27b68a537
+┬───
+│ GC Root: Global variable in native code
+│
+├─ android.speech.tts.TextToSpeech$Connection$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 528 B in 1 objects
+│    Anonymous subclass of android.speech.tts.ITextToSpeechCallback$Stub
+│    ↓ TextToSpeech$Connection$1.this$1
+│                                ~~~~~~
+├─ android.speech.tts.TextToSpeech$SystemConnection instance
+│    Leaking: UNKNOWN
+│    Retaining 34.6 kB in 538 objects
+│    ↓ TextToSpeech$SystemConnection.this$0
+│                                    ~~~~~~
+├─ android.speech.tts.TextToSpeech instance
+│    Leaking: UNKNOWN
+│    Retaining 33.5 kB in 535 objects
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = true
+│    ↓ TextToSpeech.mContext
+│                   ~~~~~~~~
+╰→ fr.maman.vocal.MainActivity instance
+​     Leaking: YES (Activity#mDestroyed is true)
+​     Retaining 33.1 kB in 522 objects
+​     mApplication instance of android.app.Application
+​     mBase instance of android.app.ContextImpl
+
+59 bytes retained by leaking objects
+Signature: 77418e8a3e0ef10f577f96738ddc7ecdec74bdba
+┬───
+│ GC Root: System class
+│
+├─ android.os.StrictMode$InstanceTracker class
+│    Leaking: NO (MainActivity↓ is not leaking and a class is never leaking)
+│    ↓ static StrictMode$InstanceTracker.sInstanceCounts
+├─ java.util.HashMap instance
+│    Leaking: NO (MainActivity↓ is not leaking)
+│    ↓ HashMap[key()]
+├─ fr.maman.vocal.MainActivity class
+│    Leaking: NO (MainActivity↓ is not leaking and a class is never leaking)
+│    ↓ static MainActivity.ecran
+├─ fr.maman.vocal.MainActivity instance
+│    Leaking: NO (VisageVideo↓ is not leaking and Activity#mDestroyed is false)
+│    mApplication instance of android.app.Application
+│    mBase instance of android.app.ContextImpl
+│    ↓ MainActivity.video
+├─ fr.maman.vocal.VisageVideo instance
+│    Leaking: NO (View attached)
+│    View is part of a window view hierarchy
+│    View.mAttachInfo is not null (view attached)
+│    View.mWindowAttachCount = 1
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = false
+│    ↓ VisageVideo.mp
+│                  ~~
+├─ android.media.MediaPlayer instance
+│    Leaking: UNKNOWN
+│    Retaining 1.4 kB in 48 objects
+│    ↓ MediaPlayer.mSubtitleController
+│                  ~~~~~~~~~~~~~~~~~~~
+├─ android.media.SubtitleController instance
+│    Leaking: UNKNOWN
+│    Retaining 667 B in 21 objects
+│    ↓ SubtitleController.mAnchor
+│                         ~~~~~~~
+├─ android.media.MediaPlayer$2$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 439 B in 13 objects
+│    ↓ MediaPlayer$2$1.this$1
+│                      ~~~~~~
+├─ android.media.MediaPlayer$2 instance
+│    Leaking: UNKNOWN
+│    Retaining 427 B in 12 objects
+│    ↓ MediaPlayer$2.val$thread
+│                    ~~~~~~~~~~
+├─ android.os.HandlerThread instance
+│    Leaking: UNKNOWN
+│    Retaining 407 B in 11 objects
+│    Thread name: 'SetSubtitleAnchorThread'
+│    ↓ HandlerThread.mLooper
+│                    ~~~~~~~
+├─ android.os.Looper instance
+│    Leaking: UNKNOWN
+│    Retaining 107 B in 3 objects
+│    ↓ Looper.mQueue
+│             ~~~~~~
+╰→ android.os.MessageQueue instance
+​     Leaking: YES (MessageQueue#mQuitting is true)
+​     Retaining 59 B in 2 objects
+====================================
+0 LIBRARY LEAKS
+
+A Library Leak is a leak caused by a known bug in 3rd party code that you do not have control over.
+See https://square.github.io/leakcanary/fundamentals-how-leakcanary-works/#4-categorizing-leaks
+====================================
+1 UNREACHABLE OBJECTS
+
+An unreachable object is still in memory but LeakCanary could not find a strong reference path
+from GC roots.
+
+android.os.MessageQueue instance
+​  Leaking: YES (MessageQueue#mQuitting is true)
+====================================
+METADATA
+
+Please include this in bug reports and Stack Overflow questions.
+
+Build.VERSION.SDK_INT: 31
+Build.MANUFACTURER: Google
+LeakCanary version: Unknown
+App process name: fr.maman.vocal
+Class count: 19867
+Instance count: 172935
+Primitive array count: 120794
+Object array count: 21068
+Thread count: 23
+Heap total bytes: 21989962
+Bitmap count: 0
+Bitmap total bytes: 0
+Large bitmap count: 0
+Large bitmap total bytes: 0
+Stats: LruCache[maxSize=3000,hits=103797,misses=163131,hitRate=38%] RandomAccess[bytes=8353084,reads=163131,travel=64022849151,range=26825424,size=33300315]
+Analysis duration: 6726 ms
+Heap dump file path: /home/runner/work/assistant-maman/assistant-maman/m.hprof
+Heap dump timestamp: 1797993507154
+Heap dump duration: Unknown
+====================================

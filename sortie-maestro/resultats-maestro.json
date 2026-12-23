@@ -1,0 +1,65 @@
+[
+ {
+  "suite": "maestro",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "maestro",
+  "id": "maestro ouverture",
+  "titre": "Maestro : ouverture",
+  "statut": "OK",
+  "preuve": "{\"etapes_reussies\": 2, \"echec\": []}"
+ },
+ {
+  "suite": "maestro",
+  "id": "maestro heures-priere",
+  "titre": "Maestro : heures-priere",
+  "statut": "OK",
+  "preuve": "{\"etapes_reussies\": 6, \"echec\": []}"
+ },
+ {
+  "suite": "maestro",
+  "id": "maestro ajouter-rappel",
+  "titre": "Maestro : ajouter-rappel",
+  "statut": "OK",
+  "preuve": "{\"etapes_reussies\": 12, \"echec\": []}"
+ },
+ {
+  "suite": "maestro",
+  "id": "maestro qui-est-hajja",
+  "titre": "Maestro : qui-est-hajja",
+  "statut": "OK",
+  "preuve": "{\"etapes_reussies\": 4, \"echec\": []}"
+ },
+ {
+  "suite": "maestro",
+  "id": "maestro correction",
+  "titre": "Maestro : correction",
+  "statut": "OK",
+  "preuve": "{\"etapes_reussies\": 10, \"echec\": []}"
+ },
+ {
+  "suite": "maestro",
+  "id": "maestro chaine-refusee",
+  "titre": "Maestro : chaine-refusee",
+  "statut": "OK",
+  "preuve": "{\"etapes_reussies\": 7, \"echec\": []}"
+ },
+ {
+  "suite": "maestro",
+  "id": "maestro dz-tv",
+  "titre": "Maestro : dz-tv",
+  "statut": "BUG",
+  "preuve": "{\"etapes_reussies\": 1, \"echec\": [\"Scrolling DOWN until \\\"DZ TV : activée.*\\\" is visible with speed 40, visibility percentage 100%, timeout 20000 ms, with centering disabled... FAILED\"]}"
+ },
+ {
+  "suite": "maestro",
+  "id": "maestro a-propos",
+  "titre": "Maestro : a-propos",
+  "statut": "OK",
+  "preuve": "{\"etapes_reussies\": 5, \"echec\": []}"
+ }
+]

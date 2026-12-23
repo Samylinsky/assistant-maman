@@ -1,0 +1,72 @@
+[
+ {
+  "suite": "talkback",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-ouverture",
+  "titre": "TalkBack (code source de Google, version 16.2) : ce qu’on entend à l’ouverture",
+  "statut": "INFO",
+  "preuve": "{\"paquet\": \"package:com.android.talkback\", \"etat\": \"attributes:{id=0, touchExplorationEnabled=true, serviceHandlesDoubleTap=false, requestMultiFingerGestures=true, requestTwoFingerPassthrough=true, sendMotionEventsEnabledfalse, displayMagnificationEnabled=false, autoclickEnabled=false, nonInteractiveUiTimeout=0, interactiveUiTimeout=10000, installedS\", \"voix\": []}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-un",
+  "titre": "TalkBack : un toucher lit l’écran, sans rien lancer",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"VOIX [eng]\", \"[eng] Touchez l'écran pour parler\"], \"micro\": []}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-deux",
+  "titre": "TalkBack : deux touchers = parler",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Il est 2 heures 39.\"], \"micro\": [\"MICRO ecoute fr-FR\", \"MICRO rend [quelle heure est-il]\"]}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-glisser",
+  "titre": "TalkBack : glisser un doigt change de sourate",
+  "statut": "BUG",
+  "preuve": "{\"coran_joue\": true, \"avant\": [\"112\"], \"apres\": [\"112\"], \"note\": \"TalkBack garde ce geste pour lui ; à deux doigts, il le laisse passer\"}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-pause",
+  "titre": "TalkBack : deux touchers = pause du Coran",
+  "statut": "BUG",
+  "preuve": "[[\"MediaPlayer\", \"started\", \"USAGE_UNKNOWN\"], [\"MediaPlayer\", \"paused\", \"USAGE_MEDIA\"]]"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-tiktok",
+  "titre": "TalkBack : deux touchers par-dessus TikTok = pause",
+  "statut": "BUG",
+  "preuve": "{\"couches\": 1, \"journal\": [\"VOIX [eng]\"]}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-decrocher",
+  "titre": "TalkBack : deux touchers = décrocher",
+  "statut": "BUG",
+  "preuve": "sonne"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-raccrocher",
+  "titre": "TalkBack : deux touchers = raccrocher",
+  "statut": "BUG",
+  "preuve": "sonne"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-sofia",
+  "titre": "TalkBack : deux touchers = parler avec Sofia",
+  "statut": "BUG",
+  "preuve": "{\"conversation\": false, \"voix_de_talkback_en_meme_temps\": [\"VOIX [eng]\"]}"
+ }
+]
