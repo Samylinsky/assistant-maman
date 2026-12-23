@@ -1,0 +1,30 @@
+[
+ {
+  "suite": "eteint~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "eteint~17",
+  "id": "fuseau",
+  "titre": "Fuseau",
+  "statut": "INFO",
+  "preuve": "Wed Dec 23 04:34:57 CET 2026"
+ },
+ {
+  "suite": "eteint~17",
+  "id": "eteint",
+  "titre": "Téléphone éteint à l’heure du rendez-vous : quand il se rallume, le rendez-vous manqué est dit (ou au moins gardé)",
+  "statut": "OK",
+  "preuve": "{\"heure_du_rappel\": \"03:36:00\", \"telephone_rallume_a\": \"03:36:22\", \"alarmes_avant\": [\"04:36:00\", \"07:13:00\"], \"liste_avant\": [\"rendez-vous chez le cardiologue\", \"prends tes cachets\"], \"liste_apres\": [\"rendez-vous chez le cardiologue\", \"prends tes cachets\"], \"voix\": []}"
+ },
+ {
+  "suite": "eteint~17",
+  "id": "eteint-quotidien",
+  "titre": "Même chose pour un rappel de tous les jours : il est gardé pour demain",
+  "statut": "OK",
+  "preuve": "{\"liste_apres\": [\"rendez-vous chez le cardiologue\", \"prends tes cachets\"], \"alarmes\": [\"04:36:00\", \"06:13:00\"]}"
+ }
+]
