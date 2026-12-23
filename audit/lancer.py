@@ -1,6 +1,6 @@
-import sys, banc, suites, suites2, suites3, suites4, suites5
+import sys, banc, suites, suites2, suites3, suites4, suites5, suites6
 from banc import *
-S = {k[2:]: v for m in (suites, suites2, suites3, suites4, suites5) for k, v in vars(m).items() if k.startswith('s_')}
+S = {k[2:]: v for m in (suites, suites2, suites3, suites4, suites5, suites6) for k, v in vars(m).items() if k.startswith('s_')}
 banc.branchement()
 for n in sys.argv[1].split('+'):
     print('=' * 20, n, flush=True); essai(S[n])

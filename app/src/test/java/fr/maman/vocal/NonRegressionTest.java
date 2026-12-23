@@ -224,6 +224,28 @@ public class NonRegressionTest {
         assertFalse("trop tard : rien", Prieres.preparer(r, q[1] + 20 * 60_000L));
     }
 
+    /** Ça sonne : « oui » décroche, « non » refuse, seulement si le mot est dit tout seul. */
+    @Test public void ouiNon() {
+        for (String x : new String[]{"oui", "Oui", "oui oui", "ouais", "décroche", "décroche maman", "Allô"}) assertEquals(x, 1, OuiNon.sens(x));
+        for (String x : new String[]{"non", "Non merci", "non non", "raccroche", "refuse"}) assertEquals(x, -1, OuiNon.sens(x));
+        for (String x : new String[]{"", null, "appel de Sabrina", "oui je vais venir demain", "non", "oui non", "mais non enfin", "tu viens"})
+            if (!"non".equals(x)) assertEquals(x, 0, OuiNon.sens(x));
+    }
+
+    /** L'hologramme passe par les 4 coins, sans sauter. */
+    @Test public void hologrammeDesAppels() {
+        Set<String> coins = new HashSet<>();
+        float[] v = AppelVue.position(0);
+        for (long t = 0; t <= 4L * AppelVue.ALLER_MS; t += 10) {
+            float[] o = AppelVue.position(t);
+            assertTrue(o[0] >= 0 && o[0] <= 1 && o[1] >= 0 && o[1] <= 1);
+            assertTrue("saut à " + t, Math.abs(o[0] - v[0]) < 0.02 && Math.abs(o[1] - v[1]) < 0.02);
+            if (t % AppelVue.ALLER_MS == 0) coins.add(Math.round(o[0]) + "" + Math.round(o[1]));
+            v = o;
+        }
+        assertEquals(4, coins.size());
+    }
+
     /** Prière : exactement 3 fois « bip bip », doux, en 2 secondes. */
     @Test public void bipsDePriere() {
         short[] s = Bips.son();

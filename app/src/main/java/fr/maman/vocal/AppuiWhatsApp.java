@@ -35,7 +35,12 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean appuiLongFait = false;
     private final Runnable appuiLong = () -> {
         appuiLongFait = true;
-        if (enAppel()) { raccrocher(); return; }   // pendant un appel : volume + long = raccrocher
+        if (enAppel()) {                           // pendant un appel : volume + long = raccrocher
+            if (!BuildConfig.ESSAI) raccrocher();
+            else if (!hautParleurAllume()) hautParleur(0);     // appli de test : volume + ne raccroche jamais, même appuyé longtemps
+            return;
+        }
+        if (BuildConfig.ESSAI && sonne()) return;
         Intent i = new Intent(this, EcouteActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         startActivity(i);
@@ -82,6 +87,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         if (e.getAction() == KeyEvent.ACTION_UP) {
             ui.removeCallbacks(appuiLong);
+            // appli de test, pendant un appel : volume + allume le haut-parleur ; s'il est déjà allumé, il monte le son
+            if (BuildConfig.ESSAI && !appuiLongFait && vraiAppel() && !hautParleurAllume()) { hautParleur(0); return true; }
             if (!appuiLongFait && !MainActivity.volumeSofia(true)) {
                 AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
                 if (am != null) am.adjustSuggestedStreamVolume(AudioManager.ADJUST_RAISE,
@@ -104,6 +111,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private android.view.View tete = null;
     private FaceView teteFace = null;
     private VisageVideo teteVideo = null;
+    private Attente teteSofia = null;                 // appli de test
+    private AppelVue teteAppel = null;
+    private boolean tBouton = false;
+    private OuiNon ouiNon = null;
     private float tY, tX;
     private long tDebut;
     private boolean tGlisse = false;
@@ -196,9 +207,132 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     void majTete() {
         if (doitMontrerTete()) {
             montrerTete();
-            if (teteFace != null) teteFace.setInfo(sonne() ? "Ça sonne : touchez pour décrocher"
-                    : enAppel() ? "Appel : touchez pour raccrocher" : "Touchez : pause · appui long : arrêter");
+            if (teteFace != null) teteFace.setInfo(sonne() ? (BuildConfig.ESSAI ? "" : "Ça sonne : touchez pour décrocher")
+                    : enAppel() ? (BuildConfig.ESSAI ? "" : "Appel : touchez pour raccrocher") : "Touchez : pause · appui long : arrêter");
         } else cacherTete();
+        if (BuildConfig.ESSAI) majAppel();
+    }
+
+    // ------------------------------------------------------------------ appli de test : hologramme, « oui / non », haut-parleur
+    /** SONNE, APPEL (un vrai appel, pas une discussion avec Sofia) ou RIEN. */
+    int etatAppel() {
+        if (secours || SystemClock.uptimeMillis() < sansTeteJusqua) return AppelVue.RIEN;
+        return sonne() ? AppelVue.SONNE : vraiAppel() ? AppelVue.APPEL : AppelVue.RIEN;
+    }
+
+    private boolean vraiAppel() {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am != null && am.getMode() == AudioManager.MODE_IN_CALL) return true;
+        boolean sofia = MainActivity.ecran != null && MainActivity.ecran.discute();
+        return appelLance && !sofia && enAppel();
+    }
+
+    private void majAppel() {
+        final int e = etatAppel();
+        final boolean hp = e == AppelVue.APPEL && hautParleurAllume();
+        if (MainActivity.ecran != null) MainActivity.ecran.montrerAppel(e, hp);
+        if (teteAppel != null) {
+            teteAppel.montrer(e, hp);
+            float a = e == AppelVue.RIEN ? 1f : 0.5f;
+            if (teteSofia != null && teteSofia.getAlpha() != a) teteSofia.setAlpha(a);        // on voit Sofia, un peu transparente
+        }
+        if (ouiNon == null) ouiNon = new OuiNon(this, oui -> {
+            info(oui ? "« oui » : on décroche" : "« non » : on refuse");
+            vibrer(this);
+            if (!sonne()) return;
+            if (oui) decrocher(); else refuser();
+        });
+        if (e == AppelVue.SONNE) ouiNon.demarrer(); else ouiNon.arreter();
+    }
+
+    /** Elle vient de décrocher ou de raccrocher : un deuxième toucher tout de suite ne compte pas. */
+    boolean vientDeRepondre() { return SystemClock.uptimeMillis() < bloqueJusqua; }
+
+    /** « Non » : l'appel est refusé. */
+    void refuser() {
+        if (ouiNon != null) ouiNon.arreter();
+        bloqueJusqua = SystemClock.uptimeMillis() + 2000;
+        sansTeteJusqua = SystemClock.uptimeMillis() + 3000;
+        cacherTete();
+        boolean telephone = false;
+        try {
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+            telephone = tm != null && permis(android.Manifest.permission.READ_PHONE_STATE)
+                    && tm.getCallState() == android.telephony.TelephonyManager.CALL_STATE_RINGING;
+        } catch (Exception ignored) { }
+        if (telephone && android.os.Build.VERSION.SDK_INT >= 28 && permis(android.Manifest.permission.ANSWER_PHONE_CALLS)) { finAppel(); return; }
+        ui.postDelayed(() -> {                   // WhatsApp : le bouton « Refuser »
+            AccessibilityNodeInfo b = trouverDansFenetres(MOTS_REFUSER);
+            if (b != null) cliquerNoeud(b); else info("bouton refuser introuvable");
+        }, 200);
+    }
+
+    /** Fin d'appel (ou appel refusé) demandée à Android. */
+    @android.annotation.SuppressLint("MissingPermission")   // vérifiée par ceux qui l'appellent
+    private void finAppel() {
+        if (android.os.Build.VERSION.SDK_INT < 28) return;
+        final android.telecom.TelecomManager tc = (android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE);
+        if (tc != null) aPart(() -> { try { tc.endCall(); } catch (Exception ignored) { } });
+    }
+
+    /** Appli de test : demandé à part. Android peut mettre plusieurs secondes à répondre, l'appli ne doit pas se figer. */
+    private static void aPart(Runnable r) { if (BuildConfig.ESSAI) new Thread(r).start(); else r.run(); }
+
+    private static final String[] MOTS_HAUT_PARLEUR = {"haut parleur", "speaker"};
+
+    boolean hautParleurAllume() {
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            return am != null && am.isSpeakerphoneOn();
+        } catch (Exception e) { return false; }
+    }
+
+    /** Allume ou éteint le haut-parleur : on appuie sur le vrai bouton de l'écran d'appel (téléphone ou WhatsApp), qui est derrière Sofia. */
+    void hautParleur(int essai) {
+        final AccessibilityNodeInfo b = boutonHautParleur();
+        AccessibilityNodeInfo c = b;
+        while (c != null && !c.isClickable()) c = c.getParent();
+        if (c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
+            vibrer(this);
+            info("haut-parleur : bouton appuyé");
+            ui.postDelayed(this::majTete, 500);
+            return;
+        }
+        if (essai == 0) {                        // l'écran d'appel n'est pas devant : on le fait venir et on réessaie
+            montrerEcranAppel();
+            ui.postDelayed(() -> hautParleur(1), 900);
+            return;
+        }
+        if (b != null) {                         // le bouton est là mais ne répond pas : un vrai toucher, sans Sofia par-dessus
+            sansTeteJusqua = SystemClock.uptimeMillis() + 900;
+            cacherTete();
+            ui.postDelayed(() -> toucherNoeud(b), 200);
+            ui.postDelayed(this::majTete, 1000);
+            return;
+        }
+        info("haut-parleur : bouton introuvable");
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);         // au moins, on monte le son
+        if (am != null) am.adjustSuggestedStreamVolume(AudioManager.ADJUST_RAISE, AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
+    }
+
+    private AccessibilityNodeInfo boutonHautParleur() {
+        try {
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r == null || r.getPackageName() == null || getPackageName().contentEquals(r.getPackageName())) continue;
+                AccessibilityNodeInfo b = chercherMots(r, MOTS_HAUT_PARLEUR);
+                if (b != null) return b;
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+
+    @android.annotation.SuppressLint("MissingPermission")   // vérifiée juste dessous (permis)
+    private void montrerEcranAppel() {
+        try {
+            android.telecom.TelecomManager tc = (android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE);
+            if (tc != null && permis(android.Manifest.permission.READ_PHONE_STATE)) tc.showInCallScreen(false);
+        } catch (Exception ignored) { }
     }
 
     private void montrerTete() {
@@ -219,13 +353,16 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         android.widget.FrameLayout fl = new android.widget.FrameLayout(this);
         int photo = BuildConfig.ESSAI ? getResources().getIdentifier("sofia", "drawable", getPackageName()) : 0;
         if (photo != 0) {                       // appli de test : une seule dame, Sofia
-            fl.addView(new Attente(this, photo));   // elle cligne des yeux et bouge un peu, comme quelqu'un qui attend
+            fl.setBackgroundColor(0xFF03101F);
+            teteSofia = new Attente(this, photo);   // elle cligne des yeux et bouge un peu, comme quelqu'un qui attend
+            fl.addView(teteSofia);
         } else {
             teteVideo = new VisageVideo(this);
             fl.addView(teteVideo);
         }
         fl.addView(f);
         teteFace = f;
+        if (BuildConfig.ESSAI) { teteAppel = new AppelVue(this); fl.addView(teteAppel); }      // par-dessus Sofia ; les touchers passent au travers
         try { wm.addView(fl, lp); tete = fl; }
         catch (Exception ex) { info("tête jaune impossible : " + ex.getClass().getSimpleName()); }
     }
@@ -234,7 +371,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (tete == null) return;
         ui.removeCallbacks(tAppuiLong);
         try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(tete); } catch (Exception ignored) { }
-        tete = null; teteFace = null; teteVideo = null;
+        tete = null; teteFace = null; teteVideo = null; teteSofia = null; teteAppel = null;
     }
 
     private boolean toucheTete(android.view.MotionEvent e) {
@@ -242,6 +379,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         switch (e.getActionMasked()) {
             case android.view.MotionEvent.ACTION_DOWN:
                 tY = e.getY(); tX = e.getX(); tDebut = SystemClock.uptimeMillis(); tGlisse = false;
+                tBouton = teteAppel != null && teteAppel.surHautParleur(tX, tY);
                 ui.postDelayed(tAppuiLong, BuildConfig.ESSAI ? 2000 : 1500);
                 return true;
             case android.view.MotionEvent.ACTION_MOVE: {
@@ -255,7 +393,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             }
             case android.view.MotionEvent.ACTION_UP:
                 ui.removeCallbacks(tAppuiLong);
-                if (!tGlisse) teteToucher();   // un toucher compte, même un peu long (moins de 2 s)
+                if (!tGlisse && tBouton) hautParleur(0);
+                else if (!tGlisse) teteToucher();   // un toucher compte, même un peu long (moins de 2 s)
                 return true;
             case android.view.MotionEvent.ACTION_CANCEL:
                 ui.removeCallbacks(tAppuiLong);
@@ -307,8 +446,18 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return checkSelfPermission(p) == android.content.pm.PackageManager.PERMISSION_GRANTED;
     }
 
-    /** Un appel arrive (téléphone ou WhatsApp) ? */
+    private long sonneVuA = 0;
+    private boolean sonneVu = false;
+
+    /** Un appel arrive (téléphone ou WhatsApp) ? La réponse est gardée un instant : on ne fouille pas l'écran trois fois de suite. */
     boolean sonne() {
+        if (!BuildConfig.ESSAI) return chercheSonnerie();
+        long t = SystemClock.uptimeMillis();
+        if (t - sonneVuA > 150) { sonneVu = chercheSonnerie(); sonneVuA = SystemClock.uptimeMillis(); }
+        return sonneVu;
+    }
+
+    private boolean chercheSonnerie() {
         if (enAppel()) return false;
         try {
             if (permis(android.Manifest.permission.READ_PHONE_STATE)) {
@@ -359,6 +508,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     void decrocher() {
+        if (ouiNon != null) ouiNon.arreter();      // le micro est rendu à l'appel
         sansTeteJusqua = SystemClock.uptimeMillis() + 2500;
         appelLance = true;                         // pendant l'appel : la tête reste, toucher = raccrocher
         bloqueJusqua = SystemClock.uptimeMillis() + 3000;
@@ -402,8 +552,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private void accepterTelephone() {
         try {
             if (android.os.Build.VERSION.SDK_INT >= 26 && permis(android.Manifest.permission.ANSWER_PHONE_CALLS)) {
-                android.telecom.TelecomManager tc = (android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE);
-                if (tc != null) { tc.acceptRingingCall(); info("décroché (téléphone)"); }
+                final android.telecom.TelecomManager tc = (android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE);
+                if (tc != null) { aPart(() -> { try { tc.acceptRingingCall(); } catch (Exception ignored) { } }); info("décroché (téléphone)"); }
             }
         } catch (Exception ignored) { }
     }
@@ -451,6 +601,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     void raccrocher() {
         info("raccrocher…");
+        if (BuildConfig.ESSAI) bloqueJusqua = SystemClock.uptimeMillis() + 1500;
         sansTeteJusqua = SystemClock.uptimeMillis() + 6000;
         // la tête jaune doit s'écarter, sinon le doigt « virtuel » touche la tête au lieu du bouton rouge
         cacherTete();
@@ -463,10 +614,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         // 2) appel normal : le téléphone sait raccrocher directement
         if (android.os.Build.VERSION.SDK_INT >= 28
                 && checkSelfPermission(android.Manifest.permission.ANSWER_PHONE_CALLS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
-            try {
-                android.telecom.TelecomManager tm = (android.telecom.TelecomManager) getSystemService(TELECOM_SERVICE);
-                if (tm != null) tm.endCall();
-            } catch (Exception ignored) { }
+            finAppel();
         }
         // 3) on vérifie : toujours en appel ? on cache la tête, on fait apparaître les boutons et on réessaie
         ui.postDelayed(() -> {
@@ -1808,6 +1956,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         enMarche = false;
         instance = null;
         ui.removeCallbacks(surveilleAppel);
+        if (ouiNon != null) ouiNon.arreter();
         if (capteurs != null) capteurs.unregisterListener(this);
         return super.onUnbind(i);
     }

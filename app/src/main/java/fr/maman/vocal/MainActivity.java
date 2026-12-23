@@ -260,7 +260,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         face.setSansVisage(true);
         if (BuildConfig.ESSAI) face.setTextes(textesAffiches());
         cadre.addView(face);
-        cadre.addView(boutonEcranNormal());
+        boutonNormal = boutonEcranNormal();
+        cadre.addView(boutonNormal);
+        if (BuildConfig.ESSAI) { appelVue = new AppelVue(this); cadre.addView(appelVue); }      // les touchers passent au travers
         setContentView(cadre);
         ecouterAllumage();
         // Toucher = parler (ou pause / reprise pendant le Coran)
@@ -287,7 +289,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             if (a == android.view.MotionEvent.ACTION_UP) {
                 ui.removeCallbacks(arretCoran);
-                if (!glisseFait && !coranLongFait) toucher();
+                if (!glisseFait && appelVue != null && AppuiWhatsApp.instance != null && appelVue.surHautParleur(doigtX, doigtY)) AppuiWhatsApp.instance.hautParleur(0);
+                else if (!glisseFait && !coranLongFait) toucher();
                 return true;
             }
             if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
@@ -1191,6 +1194,34 @@ public class MainActivity extends Activity implements SensorEventListener {
     boolean sofiaAParleDepuis(long t) { return conv != null && conv.dernierSon > t; }
     boolean hajjaAParleDepuis(long t) { return conv != null && conv.hajjaAParleDepuis(t); }
 
+    // ------------------------------------------------------------------ appli de test : l'hologramme des appels
+    private AppelVue appelVue;
+    private android.view.View boutonNormal;
+    private boolean sonneVu = false;
+
+    /** Ça sonne : Sofia se tait et rend le micro. Toucher (ou dire « oui ») décroche. */
+    private void couperPourAppel() {
+        if (conv != null && conv.actif()) conv.arreter("action");
+        if (live != null && live.actif()) live.arreter("cache");
+        if (ecoute) arreterEcoute();
+        arreterVoix();
+    }
+
+    /** « Décroche Maman » quand ça sonne, « Raccroche Maman » pendant l'appel, et Sofia un peu transparente derrière. */
+    void montrerAppel(int etat, boolean hautParleur) {
+        if (etat == AppelVue.SONNE && !sonneVu) couperPourAppel();
+        sonneVu = etat == AppelVue.SONNE;
+        if (appelVue == null || cadreRacine == null) return;
+        int e = visible ? etat : AppelVue.RIEN;
+        appelVue.montrer(e, hautParleur);
+        boutonNormal.setVisibility(e == AppelVue.RIEN ? android.view.View.VISIBLE : android.view.View.GONE);
+        float a = e == AppelVue.RIEN ? 1f : 0.5f;
+        for (int i = 0; i < cadreRacine.getChildCount(); i++) {
+            android.view.View v = cadreRacine.getChildAt(i);
+            if (v != face && v != appelVue && v != boutonNormal && v.getAlpha() != a) v.setAlpha(a);
+        }
+    }
+
     /** Un rappel commence à sonner : tout le reste se tait. */
     void rappelSonne(String quoi) {
         if (conv != null) conv.arreter("action");
@@ -1490,6 +1521,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void toucher() {
+        AppuiWhatsApp tel = AppuiWhatsApp.instance;
+        if (BuildConfig.ESSAI && tel != null) {                      // appli de test : un appel passe avant tout, même si Sofia parle
+            if (tel.vientDeRepondre()) return;                       // deux touchers de suite : on ne raccroche pas
+            if (tel.sonne()) { couperPourAppel(); tel.decrocher(); return; }
+            if (tel.etatAppel() == AppelVue.APPEL) { tel.raccrocher(); return; }
+        }
         if (live != null && live.actif()) { live.arreter(null); return; }
         if (conv != null && conv.actif()) {
             if (BuildConfig.ESSAI) { conv.interrompre(); return; }   // appli de test : on ne recommence pas, elle écoute
@@ -1730,6 +1767,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     String moyen = dem.contains("tel") ? "telephone" : "whatsapp";
                     boolean enVideo = dem.contains("video") || dem.contains("visio");
                     if (enVideo) moyen = "whatsapp";
+                    appelPrepare = null; videoPrepare = false;            // nom introuvable, puis « oui » : on n'appelle surtout pas la personne d'avant
                     Object r = chercherContact(norm(qui), "whatsapp".equals(moyen));
                     if (r == null && "whatsapp".equals(moyen)) r = chercherContact(norm(qui), false);
                     if (r instanceof Contact) {
@@ -2429,6 +2467,18 @@ public class MainActivity extends Activity implements SensorEventListener {
      * Renvoie un Contact, une phrase à dire (si plusieurs personnes ont le même prénom), ou null.
      */
     private Object chercherContact(String t, boolean whatsappSeulement) {
+        if (BuildConfig.ESSAI) {
+            for (String[] x : new String[][]{{"un", "1"}, {"une", "1"}, {"deux", "2"}, {"trois", "3"}})     // « Sabrina deux » = « Sabrina 2 »
+                for (Contact c : contacts) if (c.cle.endsWith(" " + x[1] + " ") && t.contains(c.cle.substring(0, c.cle.length() - 2) + x[0] + " ")) t = t + c.cle.trim() + " ";
+            // Nom complet (au moins deux mots) dans la phrase : c'est cette personne, même si elle n'a pas WhatsApp.
+            // Sinon « WhatsApp Hocine Voisin » appelait l'autre Hocine, celui qui a WhatsApp.
+            Contact exact = null;
+            for (Contact c : contacts) {
+                if (!c.cle.trim().contains(" ") || !t.contains(c.cle)) continue;
+                if (exact == null || c.cle.length() > exact.cle.length() || (c.cle.equals(exact.cle) && exact.waId < 0 && c.waId >= 0)) exact = c;
+            }
+            if (exact != null) return exact;
+        }
         List<Contact> liste = new ArrayList<>();
         for (Contact c : contacts) if (!whatsappSeulement || c.waId >= 0) liste.add(c);
         // a) nom complet présent dans la phrase : le plus long gagne
