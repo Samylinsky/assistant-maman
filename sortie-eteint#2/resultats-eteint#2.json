@@ -1,0 +1,37 @@
+[
+ {
+  "suite": "eteint#2",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "eteint#2",
+  "id": "fuseau",
+  "titre": "Fuseau",
+  "statut": "INFO",
+  "preuve": "Wed Dec 23 03:42:32 UTC 2026"
+ },
+ {
+  "suite": "eteint#2",
+  "id": "eteint",
+  "titre": "Téléphone éteint à l’heure du rendez-vous : quand il se rallume, le rendez-vous manqué est dit (ou au moins gardé)",
+  "statut": "BUG",
+  "preuve": "{\"heure_du_rappel\": \"03:44:00\", \"telephone_rallume_a\": \"03:44:18\", \"alarmes_avant\": [\"03:44:00\", \"06:13:00\"], \"liste_avant\": [\"rendez-vous chez le cardiologue\", \"prends tes cachets\"], \"liste_apres\": [\"prends tes cachets\"], \"voix\": []}"
+ },
+ {
+  "suite": "eteint#2",
+  "id": "fuseau-apres",
+  "titre": "Fuseau après le redémarrage",
+  "statut": "INFO",
+  "preuve": "Wed Dec 23 03:45:38 UTC 2026"
+ },
+ {
+  "suite": "eteint#2",
+  "id": "eteint-quotidien",
+  "titre": "Même chose pour un rappel de tous les jours : il est gardé pour demain",
+  "statut": "OK",
+  "preuve": "{\"liste_apres\": [\"prends tes cachets\"], \"alarmes\": [\"06:13:00\", \"03:44:00\"]}"
+ }
+]
