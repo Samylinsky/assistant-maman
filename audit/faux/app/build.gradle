@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' version '8.5.2' }
+// Applis FACTICES, seulement pour l'émulateur de l'audit : elles notent ce qu'on leur demande, elles n'appellent personne.
+android {
+    namespace 'fr.audit'
+    compileSdk 34
+    defaultConfig { minSdk 26; targetSdk 30; versionCode 1; versionName '1' }
+    flavorDimensions 'qui'
+    productFlavors {
+        banc { dimension 'qui'; applicationId 'fr.audit.banc' }
+        whatsapp { dimension 'qui'; applicationId 'com.whatsapp' }
+        tiktok { dimension 'qui'; applicationId 'com.zhiliaoapp.musically' }
+        dztv { dimension 'qui'; applicationId 'dz.audit.faux' }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { abortOnError false; checkReleaseBuilds false }
+}

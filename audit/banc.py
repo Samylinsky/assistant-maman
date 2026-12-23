@@ -1,0 +1,244 @@
+"""Banc d'essai de l'audit : pilote l'émulateur Android 12, remplace Gemini par un faux serveur local, note les preuves.
+Rien ne sort de l'émulateur : pas de carte SIM, faux WhatsApp, numéros réservés à la fiction."""
+import subprocess, threading, time, re, json, os, base64, ssl, asyncio, traceback, shlex, http, math, struct, queue
+
+N, T = 'fr.maman.vocal', 'fr.maman.vocal.essai'
+OUT = os.environ.get('SORTIE', 'sortie'); os.makedirs(OUT, exist_ok=True)
+SUITE = os.environ.get('SUITE', 'x')
+
+def adb(*a, timeout=90, binaire=False):
+    try: r = subprocess.run(['adb', *a], capture_output=True, timeout=timeout)
+    except subprocess.TimeoutExpired: return b'' if binaire else 'DELAI DEPASSE'
+    return r.stdout if binaire else (r.stdout + r.stderr).decode('utf8', 'replace')
+def sh(c, timeout=90): return adb('shell', c, timeout=timeout)
+def q(s): return shlex.quote(s)
+
+# ---------------------------------------------------------------- journal du téléphone
+class Log:
+    GARDE = re.compile(r'AUDIT|fr\.maman|AndroidRuntime|am_|DEBUG  |libc    |ANR|ForegroundService|AlarmManager.*maman|BackgroundActivity|FATAL|TalkBack|chromium.*maman')
+    def __init__(s): s.l = []; s.f = open(f'{OUT}/journal-{SUITE}.txt', 'w'); s.vivant = True; s.lancer()
+    def lancer(s):
+        s.p = subprocess.Popen(['adb', 'logcat', '-v', 'epoch', '-b', 'main,system,crash,events', '-T', '1'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        threading.Thread(target=s.lire, args=(s.p,), daemon=True).start()
+    def lire(s, p):
+        for b in p.stdout:
+            x = b.decode('utf8', 'replace').rstrip()
+            if not s.GARDE.search(x): continue
+            m = re.match(r'\s*(\d+\.\d+)', x); s.l.append((float(m.group(1)) if m else 0, x)); s.f.write(x[:400] + '\n'); s.f.flush()
+    def m(s): return len(s.l)
+    def depuis(s, m, motif): r = re.compile(motif); return [x for x in s.l[m:] if r.search(x[1])]
+    def attendre(s, motif, timeout, m=0):
+        fin = time.time() + timeout; r = re.compile(motif)
+        while time.time() < fin:
+            for x in s.l[m:]:
+                if r.search(x[1]): return x
+            time.sleep(0.1)
+        return None
+    def audit(s, m, motif='.'):  # lignes des applis factices, sans l'en-tête
+        r = re.compile(motif); o = []
+        for t, x in s.l[m:]:
+            k = x.find('AUDIT'); y = x[k:].split(': ', 1)
+            if k >= 0 and len(y) > 1 and r.search(y[1]): o.append((t, y[1]))
+        return o
+    def voix(s, m): return [re.sub(r'^VOIX \[(\w+)\] ', r'[\1] ', x) for _, x in s.audit(m, r'^VOIX \[')]
+log = None
+
+def horloge(): return float(sh('echo $EPOCHREALTIME').strip() or 0)      # heure du téléphone
+
+# ---------------------------------------------------------------- résultats
+R = []
+def note(ident, titre, statut, preuve):
+    """statut : OK, BUG, INFO, ATTENTION, NON TESTE"""
+    p = preuve if isinstance(preuve, str) else json.dumps(preuve, ensure_ascii=False)
+    R.append(dict(suite=SUITE, id=ident, titre=titre, statut=statut, preuve=p[:1800])); print(f'[{statut}] {ident} {titre} :: {p[:700]}', flush=True)
+    json.dump(R, open(f'{OUT}/resultats-{SUITE}.json', 'w'), ensure_ascii=False, indent=1)
+def verifier(c, ident, titre, preuve): note(ident, titre, 'OK' if c else 'BUG', preuve); return c
+
+def plantages(m, ident):
+    v = [x[1][-260:] for x in log.depuis(m, r'FATAL EXCEPTION|ANR in fr\.maman|am_crash.*fr\.maman|am_anr.*fr\.maman|>>> fr\.maman')]
+    if v: note(ident + '-plantage', 'Plantage ou blocage pendant ' + ident, 'BUG', v[:4])
+    return v
+
+def essai(f, *a):
+    m = log.m(); nom = f.__name__
+    try: f(*a)
+    except Exception as e: note(nom, 'Erreur du banc (pas de l’appli)', 'NON TESTE', f'{type(e).__name__}: {e} | {traceback.format_exc()[-500:]}')
+    plantages(m, nom)
+
+def photo(nom):
+    b = adb('exec-out', 'screencap', '-p', binaire=True); p = f'{OUT}/{SUITE}-{nom}.png'; open(p, 'wb').write(b)
+    subprocess.run(['convert', p, '-resize', '420x', '-quality', '70', p[:-3] + 'jpg'], capture_output=True); os.path.exists(p[:-3] + 'jpg') and os.remove(p)
+
+# ---------------------------------------------------------------- téléphone
+def haut():
+    m = re.search(r'(?:topResumedActivity|mResumedActivity)[=:]\s*ActivityRecord\{\S+ \S+ (\S+)', sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"')); return m.group(1) if m else ''
+def cmd(pkg, phrase): return sh(f'am start -n {pkg}/fr.maman.vocal.MainActivity --esal commande {q(phrase.replace(",", " "))}')
+def ouvrir(pkg): return sh(f'am start -n {pkg}/fr.maman.vocal.MainActivity')
+def toucher(x=540, y=1300): sh(f'input tap {x} {y}')
+def glisser(haut_=True): sh('input swipe 540 1700 540 700 200' if haut_ else 'input swipe 540 700 540 1700 200')
+def appui(ms, x=540, y=1300): sh(f'input swipe {x} {y} {x} {y} {ms}')
+def accueil(): sh('input keyevent HOME')
+ACCES = None
+def stop(pkg, remettre=True):
+    sh(f'am force-stop {pkg}')                       # Android coupe aussi l'accessibilité : on la remet, comme sur le vrai téléphone
+    if remettre and ACCES == pkg: accessibilite(pkg)
+def uid(pkg): m = re.search(r'userId=(\d+)', sh(f'dumpsys package {pkg} | grep userId=')); return m.group(1) if m else '?'
+def joueurs(pkg=None):
+    o = []; u = uid(pkg) if pkg else None
+    for x in sh('dumpsys audio').split('\n'):
+        m = re.search(r'type:(\S+).*?u/pid:(\d+)/\d+.*?state:(\w+).*?usage=(\w+)', x)
+        if m and (u is None or m.group(2) == u): o.append((m.group(1).split('.')[-1], m.group(3), m.group(4)))
+    return o
+def joue(pkg): return any(s == 'started' for _, s, _ in joueurs(pkg))
+def modeson(): m = re.search(r'(?:mMode|Mode|mode)\s*[:=]\s*(MODE_\w+)', sh('dumpsys audio')); return m.group(1) if m else '?'
+def tel(): m = re.search(r'mCallState=(\d)', sh('dumpsys telephony.registry')); return {'0': 'libre', '1': 'sonne', '2': 'en appel'}.get(m.group(1) if m else '', '?')
+def appels(): return re.findall(r'tel:[^\s,\]]*', sh('dumpsys telecom'))[:4]
+def couches(pkg):  # fenêtres posées par-dessus les autres applis par le service d'accessibilité
+    return len(re.findall(r'ty=ACCESSIBILITY_OVERLAY', sh('dumpsys window windows')))
+def ecran(on): 
+    e = 'mWakefulness=Awake' in sh('dumpsys power | grep mWakefulness=')
+    if e != on: sh('input keyevent POWER')
+def attendre(f, timeout, pas=0.3):
+    fin = time.time() + timeout
+    while time.time() < fin:
+        v = f()
+        if v: return v
+        time.sleep(pas)
+    return None
+def pid(pkg): return sh(f'pidof {pkg}').strip()
+def memoire(pkg):
+    x = sh(f'dumpsys meminfo {pkg}'); m = re.search(r'TOTAL PSS:\s+(\d+)', x) or re.search(r'TOTAL\s+(\d+)', x); a = re.search(r'Activities:\s+(\d+)', x); v = re.search(r'Views:\s+(\d+)', x)
+    return dict(mo=int(m.group(1)) // 1024 if m else 0, activites=int(a.group(1)) if a else -1, vues=int(v.group(1)) if v else -1)
+def micro(**k):
+    s = 'am broadcast -n fr.audit.banc/fr.audit.Commandes -a fr.audit.MICRO'
+    for a, v in k.items(): s += f' --ez {a} true' if v is True else f' --ei {a} {v}' if isinstance(v, int) else f' --es {a} {q(v)}'
+    sh(s)
+def dz(attente=0, play=0, pub=False, silence=1500): sh(f'am broadcast -n dz.audit.faux/fr.audit.Reglage -a fr.audit.DZ --ei attente {attente} --ei play {play} --ez pub {str(pub).lower()} --ei silence {silence}')
+def wa(mode): sh(f'am broadcast -n com.whatsapp/fr.audit.Reglage -a fr.audit.WA --es mode {mode}')
+def prefs(pkg, nom, d):  # écrit un réglage de l'appli (elle doit être arrêtée)
+    x = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n'
+    for k, v in d.items():
+        x += f'<boolean name="{k}" value="{str(v).lower()}" />\n' if isinstance(v, bool) else f'<int name="{k}" value="{v}" />\n' if isinstance(v, int) else f'<string name="{k}">{str(v).replace("&", "&amp;").replace("<", "&lt;")}</string>\n'
+    b = base64.b64encode((x + '</map>\n').encode()).decode(); sh(f'run-as {pkg} sh -c "mkdir -p shared_prefs; echo {b} | base64 -d > shared_prefs/{nom}.xml"')
+def lire_prefs(pkg, nom): return sh(f'run-as {pkg} cat shared_prefs/{nom}.xml')
+CLE = 'AIzaFAUSSE_CLE_DE_TEST_AUDIT_0000000000'
+PERMS = ['RECORD_AUDIO', 'READ_CONTACTS', 'CALL_PHONE', 'ANSWER_PHONE_CALLS', 'READ_PHONE_STATE', 'CAMERA']
+def accessibilite(pkg):
+    global ACCES; ACCES = pkg
+    sh('settings put secure enabled_accessibility_services ' + (f'{pkg}/fr.maman.vocal.AppuiWhatsApp' if pkg else '""')); sh(f'settings put secure accessibility_enabled {1 if pkg else 0}'); time.sleep(1.5)
+def neuf(pkg, perms=True, acces=True, cle=False, plus=None):
+    """Appli remise à zéro, avec ou sans autorisations, clé factice et accessibilité."""
+    stop(pkg, False); sh(f'pm clear {pkg}')
+    for p in PERMS: sh(f'pm {"grant" if perms else "revoke"} {pkg} android.permission.{p}')
+    if perms: sh(f'cmd notification allow_listener {pkg}/fr.maman.vocal.Notifs')
+    if cle: prefs(pkg, 'ia', {'cle': CLE, 'averti': True})
+    for n, d in (plus or {}).items(): prefs(pkg, n, d)
+    accessibilite(None); accessibilite(pkg if acces else None)
+
+def touche_volume(code, ms):  # vraie touche (le service d'accessibilité la voit)
+    global VOL
+    if 'VOL' not in globals():
+        x = sh('getevent -lp'); d = None; VOL = None
+        for l in x.split('\n'):
+            m = re.search(r'add device \d+: (\S+)', l)
+            if m: d = m.group(1)
+            if 'KEY_VOLUMEUP' in l and not VOL: VOL = d
+    sh(f'sendevent {VOL} 1 {code} 1; sendevent {VOL} 0 0 0; sleep {ms / 1000}; sendevent {VOL} 1 {code} 0; sendevent {VOL} 0 0 0')
+
+# ---------------------------------------------------------------- faux Gemini (même protocole, en local)
+class Gemini:
+    def __init__(s, cert, cle, port=443):
+        from websockets.asyncio.server import serve
+        s.c = []; s.rep = queue.Queue(); s.textes = []; s.mode = {}; s.auto = True; s.n = 0; s.dit_ms = 1200
+        s.b = asyncio.new_event_loop(); ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain(cert, cle)
+        one = [int(900 * math.sin(i * 0.12)) for i in range(24000)]; s.pcm = struct.pack('<24000h', *one)
+        async def go():
+            s.srv = await serve(s.traiter, '0.0.0.0', port, ssl=ctx, process_request=s.porte, max_size=None, ping_interval=None)
+        threading.Thread(target=s.b.run_forever, daemon=True).start(); asyncio.run_coroutine_threadsafe(go(), s.b).result(10)
+    async def porte(s, cx, rq):
+        s.portes = getattr(s, 'portes', 0) + 1
+        if s.mode.get('http'): return cx.respond(http.HTTPStatus(s.mode['http']), 'refus du test\n')
+        if s.mode.get('bloque'): await asyncio.sleep(600)
+    async def traiter(s, ws):
+        c = dict(t=time.time(), ws=ws, audio=0, video=0, textes=[], setup=None, fini=None); s.c.append(c)
+        try:
+            async for x in ws:
+                m = json.loads(x)
+                if 'setup' in m:
+                    c['setup'] = m['setup']
+                    if s.mode.get('muet'): continue
+                    if s.mode.get('refus'): await ws.close(*s.mode['refus']); continue
+                    await asyncio.sleep(s.mode.get('delai', 0.2)); await s.env(c, {'setupComplete': {}}); c['pret'] = time.time()
+                elif 'realtimeInput' in m:
+                    r = m['realtimeInput']
+                    if 'audio' in r: c['audio'] += 1; c['taudio'] = time.time(); c['dernier_audio'] = r['audio']['data'][:40]
+                    if 'video' in r: c['video'] += 1; c['image'] = r['video']['data']
+                    if 'text' in r:
+                        c['textes'].append((time.time(), r['text'])); s.textes.append((time.time(), r['text']))
+                        if s.auto and not s.mode.get('silence'):
+                            dis = r['text'].startswith('[DIS] ')           # phrase courte demandée pendant l'attente de la télé
+                            asyncio.ensure_future(s.parler_(c, r['text'][6:] if dis else 'réponse à : ' + r['text'][:40], 2500 if dis else s.dit_ms))
+                elif 'toolResponse' in m:
+                    for f in m['toolResponse']['functionResponses']: s.rep.put((time.time(), f['id'], f['name'], f['response'].get('resultat', '')))
+                    if s.auto: asyncio.ensure_future(s.parler_(c, 'D’accord Hajja', 900))
+        except Exception as e: c['erreur'] = repr(e)
+        c['fini'] = time.time(); c['code'] = ws.close_code
+    async def env(s, c, o): await c['ws'].send(json.dumps(o).encode())
+    async def parler_(s, c, texte, ms, morceau=100, tour=True):
+        try:
+            await asyncio.sleep(0.25); t = 0
+            while t < ms:
+                await s.env(c, {'serverContent': {'modelTurn': {'parts': [{'inlineData': {'mimeType': 'audio/pcm;rate=24000', 'data': base64.b64encode(s.pcm[:morceau * 48]).decode()}}]}}}); t += morceau
+            await s.env(c, {'serverContent': {'outputTranscription': {'text': texte}}}); await s.env(c, {'serverContent': {'generationComplete': True}})
+            if tour: await s.env(c, {'serverContent': {'turnComplete': True}})
+        except Exception: pass
+    def _(s, co): return asyncio.run_coroutine_threadsafe(co, s.b)
+    def vivant(s): return s.c[-1] if s.c and s.c[-1]['fini'] is None else None
+    def vivants(s): return [c for c in s.c if c['fini'] is None]
+    def attendre(s, n, timeout=20):  # une nouvelle conversation prête
+        fin = time.time() + timeout
+        while time.time() < fin:
+            if len(s.c) > n and s.c[-1].get('pret'): return s.c[-1]
+            time.sleep(0.05)
+        return None
+    def dire(s, texte, ms=1200, **k): return s._(s.parler_(s.vivant(), texte, ms, **k))
+    def entendu(s, texte): return s._(s.env(s.vivant(), {'serverContent': {'inputTranscription': {'text': texte}}})).result(5)
+    def brut(s, o): return s._(s.env(s.vivant(), o)).result(5)
+    def fermer(s, code=1011, raison='panne du test'): return s._(s.vivant()['ws'].close(code, raison)).result(5)
+    def outil(s, nom, timeout=10, **args):
+        """Sofia demande une action : on rend ce que l'appli a répondu."""
+        while not s.rep.empty(): s.rep.get()
+        s.n += 1; i = f'o{s.n}'; t = time.time(); s.brut({'toolCall': {'functionCalls': [{'id': i, 'name': nom, 'args': args}]}})
+        try:
+            while True:
+                r = s.rep.get(timeout=timeout)
+                if r[1] == i: return r[3]
+        except queue.Empty: return None
+g = None
+
+HOTES = '/data/local/tmp/hosts'
+def hotes(avatar=False, extra=''):
+    """Dans l'émulateur seulement : le nom du serveur de Gemini mène au faux serveur du banc."""
+    x = '127.0.0.1 localhost\n::1 ip6-localhost\n10.0.2.2 generativelanguage.googleapis.com\n' + ('' if avatar else '127.0.0.1 github.com\n') + extra
+    b = base64.b64encode(x.encode()).decode(); sh(f'echo {b} | base64 -d > {HOTES}; chmod 644 {HOTES}; chcon u:object_r:system_file:s0 {HOTES}')
+    if '10.0.2.2' not in sh('cat /system/etc/hosts'): sh(f'mount -o bind {HOTES} /system/etc/hosts')
+
+def branchement():
+    global log, g
+    adb('root'); time.sleep(3); adb('wait-for-device'); sh('setenforce 0')
+    ca = os.environ['CA']; h = subprocess.run(['openssl', 'x509', '-inform', 'PEM', '-subject_hash_old', '-noout', '-in', ca], capture_output=True, text=True).stdout.strip()
+    adb('push', ca, f'/data/local/tmp/{h}.0')
+    sh(f'mkdir -p -m 700 /data/local/tmp/ca && cp /system/etc/security/cacerts/* /data/local/tmp/ca/ && mount -t tmpfs tmpfs /system/etc/security/cacerts && mv /data/local/tmp/ca/* /system/etc/security/cacerts/ && mv /data/local/tmp/{h}.0 /system/etc/security/cacerts/ && chown root:root /system/etc/security/cacerts/* && chmod 644 /system/etc/security/cacerts/* && chcon u:object_r:system_file:s0 /system/etc/security/cacerts/*')
+    hotes(); log = Log()
+    g = Gemini(os.environ['CERT'], os.environ['CLEF'])
+    sh('settings put secure tts_default_synth fr.audit.banc; settings put secure voice_recognition_service fr.audit.banc/fr.audit.FauxMicro; settings put global stay_on_while_plugged_in 0; settings put system screen_off_timeout 600000')
+    sh('settings put secure immersive_mode_confirmations confirmed; locksettings set-disabled true; settings put global package_verifier_enable 0')
+    for p in ('WRITE_CONTACTS', 'READ_CONTACTS'): sh(f'pm grant fr.audit.banc android.permission.{p}')
+    note('banc', 'Le banc est prêt', 'INFO', dict(android=sh('getprop ro.build.version.release').strip(), api=sh('getprop ro.build.version.sdk').strip(), abi=sh('getprop ro.product.cpu.abilist').strip(), hote=sh('ping -c1 -W1 generativelanguage.googleapis.com | head -1').strip(), ecran=sh('wm size').strip()))
+DEJA = set()
+def contacts(nombre=0):
+    if nombre in DEJA: return True
+    DEJA.add(nombre); m = log.m(); sh(f'am broadcast -n fr.audit.banc/fr.audit.Commandes -a fr.audit.CONTACTS --ei nombre {nombre}'); return bool(log.attendre('BANC contacts prets', 180, m))
+def discuter(pkg=T, attente=15):
+    """Touche la dame et attend que la conversation soit prête."""
+    n = len(g.c); toucher(); c = g.attendre(n, attente); time.sleep(0.5); return c

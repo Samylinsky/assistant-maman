@@ -1,0 +1,12 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+    <application android:label="WhatsApp">
+        <activity android:name=".Accueil" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>
+        <activity android:name=".Discussion" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" /><category android:name="android.intent.category.BROWSABLE" /><data android:scheme="https" android:host="wa.me" /></intent-filter></activity>
+        <activity android:name=".Direct" android:exported="true"><intent-filter><action android:name="android.intent.action.VIEW" /><category android:name="android.intent.category.DEFAULT" />
+            <data android:scheme="content" android:mimeType="vnd.android.cursor.item/vnd.com.whatsapp.voip.call" /><data android:scheme="content" android:mimeType="vnd.android.cursor.item/vnd.com.whatsapp.video.call" /></intent-filter></activity>
+        <activity android:name=".Appel" android:exported="true" />
+        <activity android:name=".Entrant" android:exported="true" />
+        <receiver android:name=".Reglage" android:exported="true"><intent-filter><action android:name="fr.audit.WA" /></intent-filter></receiver>
+    </application>
+</manifest>

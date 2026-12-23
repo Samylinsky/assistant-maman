@@ -1,0 +1,5 @@
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application android:label="DZ TV">
+    <activity android:name=".Principal" android:exported="true"><intent-filter><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent-filter></activity>
+    <activity android:name=".Liste" /><activity android:name=".Lecteur" android:screenOrientation="landscape" />
+    <receiver android:name=".Reglage" android:exported="true"><intent-filter><action android:name="fr.audit.DZ" /></intent-filter></receiver>
+</application></manifest>
