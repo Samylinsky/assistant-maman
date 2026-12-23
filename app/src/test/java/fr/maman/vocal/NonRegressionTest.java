@@ -407,6 +407,9 @@ public class NonRegressionTest {
     /** Un téléphone rapide garde la plus belle image ; un moyen l'allège ; un très lent arrête le mouvement en moins de 3 secondes. */
     @Test public void logoNeRalentitJamaisLeTelephone() {
         LogoRythme s23 = rythme(1080);
+        assertTrue(s23.finesse() == 340 && !s23.pret());         // il commence petit, caché derrière le logo fixe
+        images(s23, 4f, 30);                                      // une demi-seconde plus tard, il est au plus fin
+        assertTrue("s23 : " + s23.finesse(), s23.finesse() == 1080 && s23.pret());
         images(s23, 4f, 5000);
         assertTrue(s23.finesse() == 1080 && !s23.lent() && !s23.arrete());
 
@@ -421,16 +424,24 @@ public class NonRegressionTest {
 
         LogoRythme sansCarte = rythme(1080);
         int n = images(sansCarte, 900f, 5000);
-        assertTrue("arrêt après " + n, sansCarte.arrete() && n < 12);
-        assertFalse(sansCarte.reessayer(60_000L));               // pas tout de suite
-        assertTrue(sansCarte.reessayer(400_000L));                // le téléphone était peut-être seulement occupé
-        assertFalse(sansCarte.arrete());
+        assertTrue("arrêt après " + n, sansCarte.arrete() && n < 8);
+        assertFalse(sansCarte.reessayer(400_000L));               // il ne peut pas : on n'insiste pas
+
+        LogoRythme occupe = rythme(1080);
+        images(occupe, 300f, 5000);
+        assertTrue(occupe.arrete());
+        assertFalse(occupe.reessayer(60_000L));                   // pas tout de suite
+        assertTrue(occupe.reessayer(400_000L));                   // le téléphone était peut-être seulement occupé
+        assertFalse(occupe.arrete());
     }
 
     /** Un ralentissement passager : l'image s'allège, puis redevient belle toute seule, sans hésiter sans fin. */
     @Test public void logoRetrouveSaFinesse() {
-        assertEquals(1440, rythme(1440).finesse());
-        assertEquals(810, rythme(720).finesse());
+        for (int[] x : new int[][]{{1440, 1440}, {1080, 1080}, {720, 810}}) {      // jamais plus fin que l'écran
+            LogoRythme e = rythme(x[0]);
+            images(e, 0.5f, 200);
+            assertEquals(x[1], e.finesse());
+        }
         LogoRythme r = rythme(1080);
         images(r, 40f, 100);
         assertTrue(r.finesse() < 1080);

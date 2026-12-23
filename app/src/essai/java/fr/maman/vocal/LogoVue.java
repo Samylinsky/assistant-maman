@@ -35,7 +35,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
 
     interface Ecoute { boolean oui(); }
     interface Suite {
-        /** La première image est à l'écran. */
+        /** L'animation tourne et a trouvé sa finesse : on peut la montrer. */
         void vivant();
         /** Pas possible, ou trop lent : on garde le logo sans mouvement. */
         void fixe();
@@ -100,7 +100,8 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         private final SurfaceTexture surface;
         private Handler poste;
         private volatile boolean marche = true;
-        private int vueL, vueH, l, h;                  // la vue, et l'image dessinée
+        private int vueL, vueH, vouluL, vouluH, l, h;  // la vue, l'image demandée, l'image vraiment dessinée
+        private int finesse = 0, decale = 0, faites = 0;
         private EGLDisplay ecran = EGL14.EGL_NO_DISPLAY;
         private EGLContext contexte = EGL14.EGL_NO_CONTEXT;
         private EGLSurface cible = EGL14.EGL_NO_SURFACE;
@@ -140,6 +141,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
                 dort = false;
                 avant = depuis = 0;
                 images = 0;
+                rythme.surfaceNeuve();                 // les premières images du réveil sont plus longues
                 Choreographer.getInstance().postFrameCallback(this);
             });
         }
@@ -171,17 +173,22 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             avant = ns;
             etat.avancer(dt, Niveau.maintenant(), attentif);
             try {
+                if (impose == 0 && rythme.finesse() != finesse) surfaceNeuve();
                 long debut = System.nanoTime();
                 image();
                 GLES20.glFinish();                     // l'image est finie avant d'être donnée à l'écran : lui n'attend jamais
                 float ms = (System.nanoTime() - debut) / 1e6f;
                 if (!EGL14.eglSwapBuffers(ecran, cible)) surfaceNeuve();
-                if (!montree) { montree = true; main.postDelayed(suite::vivant, 60); }
-                if (impose == 0 && rythme.image(ms, SystemClock.elapsedRealtime())) {
-                    Log.i("LogoVivant", "finesse " + rythme.finesse() + " (une image prenait " + Math.round(rythme.moyenne()) + " ms)");
-                    surfaceNeuve();
+                // Android remet parfois l'image à la taille de l'écran (retour dans l'appli) : on redemande la nôtre
+                boolean juste = Math.abs(l - vouluL) < 9 && Math.abs(h - vouluH) < 9;
+                decale = juste ? 0 : decale + 1;
+                if (decale == 3 || decale % 120 == 119) surfaceNeuve();
+                faites++;
+                if (impose == 0 && juste && faites > 1) {          // la toute première image prépare la carte graphique : elle ne compte pas
+                    if (rythme.image(ms, SystemClock.elapsedRealtime())) Log.i("LogoVivant", "finesse " + rythme.finesse() + " (avant : " + Math.round(rythme.moyenne() * 10) / 10f + " ms par image)");
+                    if (rythme.arrete()) throw new Exception("téléphone trop lent : " + Math.round(rythme.moyenne()) + " ms par image");
                 }
-                if (impose == 0 && rythme.arrete()) throw new Exception("téléphone trop lent : " + Math.round(rythme.moyenne()) + " ms par image");
+                if (!montree && faites > 3 && (impose > 0 || rythme.pret())) { montree = true; main.postDelayed(suite::vivant, 60); }
                 compter(ns, ms);
             } catch (Throwable e) { echec(e); }
         }
@@ -209,6 +216,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             if (EGL14.eglQuerySurface(ecran, cible, EGL14.EGL_WIDTH, cote, 0) && cote[0] > 0) l = cote[0];
             if (EGL14.eglQuerySurface(ecran, cible, EGL14.EGL_HEIGHT, cote, 0) && cote[0] > 0) h = cote[0];
             GLES20.glViewport(0, 0, l, h);
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT);
             GLES20.glDisable(GLES20.GL_BLEND);
             GLES20.glUseProgram(progLogo);
             histoire.clear();
@@ -271,9 +279,10 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         private void surfaceNeuve() throws Exception {
             if (!marche) return;
             rythme.ecran(Math.min(vueL, vueH));
-            float k = Math.min(1f, (impose > 0 ? impose : rythme.finesse()) / (float) Math.max(1, Math.min(vueL, vueH)));
-            l = Math.max(2, Math.round(vueL * k));
-            h = Math.max(2, Math.round(vueH * k));
+            finesse = impose > 0 ? impose : rythme.finesse();
+            float k = Math.min(1f, finesse / (float) Math.max(1, Math.min(vueL, vueH)));
+            l = vouluL = Math.max(2, Math.round(vueL * k));
+            h = vouluH = Math.max(2, Math.round(vueH * k));
             if (cible != EGL14.EGL_NO_SURFACE) {
                 EGL14.eglMakeCurrent(ecran, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);
                 EGL14.eglDestroySurface(ecran, cible);

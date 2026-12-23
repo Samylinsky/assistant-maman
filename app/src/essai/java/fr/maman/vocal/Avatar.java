@@ -41,7 +41,7 @@ final class Avatar {
 
     static String diagnostic() { return "Logo : " + LogoVue.mesure; }
 
-    /** Le logo sans mouvement est toujours prêt derrière : pas d'écran noir au début, et un secours si l'animation ne peut pas marcher. */
+    /** Le logo sans mouvement est devant au début : pas d'écran noir, et il reste là si l'animation ne peut pas marcher. */
     private static final class Cadre extends FrameLayout implements LogoVue.Suite {
         private final boolean calme;
         private final Fixe fixe;
@@ -61,15 +61,19 @@ final class Avatar {
             boolean veut = m != FIXE && (m >= 100 || LogoVue.rythme.reessayer(SystemClock.elapsedRealtime()));
             if (veut && vivant == null) {
                 vivant = new LogoVue(getContext(), calme, m >= 100 ? m : 0, () -> MainActivity.ecran != null && MainActivity.ecran.entend(), this);
-                addView(vivant);
+                addView(vivant, 0);                    // derrière le logo fixe, jusqu'à ce qu'il soit prêt
             } else if (!veut) {
                 if (m == FIXE) LogoVue.mesure = "sans mouvement (choisi dans le menu)";
                 fixe();
             }
         }
 
-        @Override public void vivant() { if (vivant != null) fixe.montrer(false); }
+        @Override public void vivant() {
+            if (vivant != null) fixe.animate().alpha(0f).setDuration(350).withEndAction(() -> { if (vivant != null) fixe.montrer(false); }).start();
+        }
         @Override public void fixe() {
+            fixe.animate().cancel();
+            fixe.setAlpha(1f);
             fixe.montrer(true);
             LogoVue v = vivant;
             vivant = null;
@@ -89,6 +93,9 @@ final class Avatar {
         private Bitmap image;
 
         Fixe(Context c) { super(c); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); montrer(true); }
+
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); if (getVisibility() == VISIBLE) montrer(true); }
+        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); image = null; }      // un ancien écran ne garde pas l'image en mémoire
 
         void montrer(boolean oui) {
             if (oui && image == null) image = dessin(getContext(), "fixe.jpg");
