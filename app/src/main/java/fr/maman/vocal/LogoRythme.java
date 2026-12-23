@@ -51,7 +51,7 @@ final class LogoRythme {
         passer = 0;
         images++;
         somme += ms;
-        if (images < 20 && somme < 250f) return false;
+        if (images < 20 && somme < 200f) return false;
         float m = somme / images;
         moyenne = m;
         images = 0;
@@ -65,7 +65,7 @@ final class LogoRythme {
                 do niveau++; while (niveau < dernier && FINESSES[niveau] > voulu);
             } else if (!lent && m <= PERMIS_LENT) {
                 lent = true;
-            } else if (++trop >= 2) {
+            } else if (++trop >= 2 || m > 3 * PERMIS_LENT) {       // beaucoup trop lent : on n'insiste pas
                 arrete = true;
                 arrets++;
                 arreteA = maintenantMs;

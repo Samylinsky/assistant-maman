@@ -11,10 +11,10 @@ final class LogoEtat {
     static final float TOUR_ANGLE = (float) (2 * Math.PI), TOUR_PHASE = (float) (20 * Math.PI), TOUR_COURANT = (float) (16 * Math.PI);
 
     float t, angle, phase, courant;                    // temps, anneau, onde, particules
-    float voix, ecoute, parole, fusion;                // de 0 à 1
+    float voix, moyenne, ecoute, parole, fusion;       // de 0 à 1 ; moyenne : la voix de la phrase, sans les à-coups des syllabes
     final float[] syllabes = {9f, 9f, 9f, 9f};         // âge des 4 dernières, en secondes
     final byte[] histoire = new byte[64];              // la voix des 1,3 dernières secondes
-    private float moyenne, depuisVoix = 9f, reste, repos = 0f;
+    private float depuisVoix = 9f, reste, repos = 0f;
 
     boolean parle() { return depuisVoix < PAUSE_S; }
     /** Il se passe quelque chose, ou il vient de se passer quelque chose. */
@@ -36,7 +36,8 @@ final class LogoEtat {
         repos = vif() ? 0f : repos + dt;
         voix += (niveau - voix) * part(niveau > voix ? 0.42f : 0.16f, dt);
         if (voix < 0.0005f) voix = 0f;
-        moyenne += (niveau - moyenne) * part(0.06f, dt);
+        moyenne += (niveau - moyenne) * part(0.045f, dt);
+        if (moyenne < 0.0005f) moyenne = 0f;
         for (int i = 0; i < 4; i++) syllabes[i] = Math.min(9f, syllabes[i] + dt);
         if (niveau > moyenne * 1.3f + 0.1f && syllabes[0] > 0.13f) {
             System.arraycopy(syllabes, 0, syllabes, 1, 3);

@@ -8,6 +8,7 @@ precision mediump float;
 uniform vec2 r;            // taille de l'écran
 uniform float t, rot, hp;  // temps, angle de l'anneau, phase de l'onde
 uniform float a, l, p, f;  // voix maintenant, écoute, parole, fusion onde -> prénom (0 à 1)
+uniform float m;           // voix en moyenne : la grande lumière suit la phrase sans clignoter, les détails suivent chaque syllabe
 uniform vec4 ond;          // âge des 4 dernières syllabes (secondes)
 uniform sampler2D anneau, centre, relief, zones, nom, onde, hist;
 
@@ -66,15 +67,15 @@ void main() {
   vec2 q = (gl_FragCoord.xy - 0.5 * r) * vec2(1.0, -1.0);
   q.y += r.y * 0.04;
   q *= 1290.0 / min(r.x, r.y * 0.8);
-  q /= 1.0 + 0.006 * sin(t * 1.3) + 0.008 * l + 0.014 * a;
+  q /= 1.0 + 0.006 * sin(t * 1.3) + 0.008 * l + 0.012 * m + 0.004 * a;
   float d = length(q);
   if (d > 920.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
   float g = atan(q.y, q.x), souffle = sin(t * 1.3), pli = f * (1.0 - f) * 4.0;     // pli : l'instant de la fusion
   vec3 c = vec3(0.0);
 
   // lumière derrière la dame et autour de l'anneau
-  c += mix(froid(t * 0.3), O, smoothstep(0.25, 0.75, flot(q / 210.0))) * exp(-d * d / 90000.0) * (0.015 + 0.03 * l + 0.04 * p + 0.09 * a);
-  c += mix(froid(g * 3.0 + rot), O, 0.5 + 0.5 * cos(g - rot - 0.4)) * exp(-max(d - 588.0, 0.0) / 58.0) * smoothstep(566.0, 600.0, d) * (0.11 + 0.035 * souffle + 0.12 * l + 0.08 * p + 0.26 * a);
+  c += mix(froid(t * 0.3), O, smoothstep(0.25, 0.75, flot(q / 210.0))) * exp(-d * d / 90000.0) * (0.015 + 0.03 * l + 0.04 * p + 0.11 * m);
+  c += mix(froid(g * 3.0 + rot), O, 0.5 + 0.5 * cos(g - rot - 0.4)) * exp(-max(d - 588.0, 0.0) / 58.0) * smoothstep(566.0, 600.0, d) * (0.11 + 0.035 * souffle + 0.12 * l + 0.08 * p + 0.32 * m + 0.04 * a);
 
   // anneau : le dessin au repos, du métal liquide pendant la parole
   if (d > 478.0) {
@@ -82,7 +83,7 @@ void main() {
     float e = d + p * (4.0 + 8.0 * a) * sin(g * 4.0 - rot * 7.0) + 9.0 * pli * sin(g * 5.0 + rot * 6.0);
     vec2 z = q / d * e;
     c += texture2D(anneau, vec2(k * z.x + s * z.y, k * z.y - s * z.x) / 1240.0 + 0.5).rgb * ss(616.0, 604.0, e) * smoothstep(488.0, 506.0, d)
-         * (0.94 + 0.07 * souffle + 0.28 * l + 0.28 * a) * (1.0 - 0.42 * p);
+         * (0.94 + 0.07 * souffle + 0.28 * l + 0.34 * m + 0.05 * a) * (1.0 - 0.42 * p);
     if (p > 0.01 && d < 650.0) {
       float w = filets(d, g);
       if (w < 45.0) {
@@ -91,8 +92,8 @@ void main() {
         float bord = clamp(1.0 + w / 11.0, 0.0, 1.0);
         vec3 M = metal(n * (0.25 + 0.75 * bord), g + rot * 3.0 + d * 0.012, 0.5);
         float plein = ss(0.9, -0.9, w) * p * smoothstep(486.0, 498.0, d);
-        c = mix(c, M * (0.95 + 0.55 * a), plein * 0.9);
-        c += mix(froid(g * 2.0 - rot * 2.0), O, 0.5 + 0.5 * sin(g + rot * 3.0)) * exp(-max(w, 0.0) / 9.0) * (1.0 - plein) * p * (0.14 + 0.36 * a) * smoothstep(480.0, 505.0, d);
+        c = mix(c, M * (0.95 + 0.5 * m + 0.12 * a), plein * 0.9);
+        c += mix(froid(g * 2.0 - rot * 2.0), O, 0.5 + 0.5 * sin(g + rot * 3.0)) * exp(-max(w, 0.0) / 9.0) * (1.0 - plein) * p * (0.14 + 0.38 * m + 0.06 * a) * smoothstep(480.0, 505.0, d);
       }
     }
   }
@@ -116,7 +117,7 @@ void main() {
     vec2 z = vec2(k * q.x - s * q.y, s * q.x + k * q.y) + p * (1.0 + 3.0 * a) * ss(318.0, 270.0, q.y) * vec2(sin(q.y * 0.028 + t * 2.0), cos(q.x * 0.026 + t * 1.7));
     vec2 u = (z + vec2(0.0, 16.0)) / 860.0 + 0.5;
     vec3 C = texture2D(centre, u).rgb, Z = texture2D(zones, u).rgb;
-    float y0 = lum(C), eclat = 1.0 + 0.1 * l + 0.38 * a;
+    float y0 = lum(C), eclat = 1.0 + 0.1 * l + 0.34 * m + 0.1 * a;
     if (p > 0.005) {
       vec3 R = texture2D(relief, u).rgb;                             // lettres et croissant : le métal devient liquide
       if (R.b > 0.02) {

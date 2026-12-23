@@ -421,7 +421,7 @@ public class NonRegressionTest {
 
         LogoRythme sansCarte = rythme(1080);
         int n = images(sansCarte, 900f, 5000);
-        assertTrue("arrêt après " + n, sansCarte.arrete() && n < 25);
+        assertTrue("arrêt après " + n, sansCarte.arrete() && n < 12);
         assertFalse(sansCarte.reessayer(60_000L));               // pas tout de suite
         assertTrue(sansCarte.reessayer(400_000L));                // le téléphone était peut-être seulement occupé
         assertFalse(sansCarte.arrete());

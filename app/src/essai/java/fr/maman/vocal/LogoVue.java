@@ -219,6 +219,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             v[0] = etat.t; v[1] = etat.angle; v[2] = etat.phase; v[3] = etat.voix; v[4] = etat.ecoute; v[5] = etat.parole; v[6] = etat.fusion;
             for (int i = 0; i < 7; i++) GLES20.glUniform1f(uLogo[1 + i], v[i]);
             GLES20.glUniform4fv(uLogo[8], 1, etat.syllabes, 0);
+            GLES20.glUniform1f(uLogo[10 + HISTOIRE], etat.moyenne);
             GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, tampon1);
             GLES20.glVertexAttribPointer(0, 2, GLES20.GL_FLOAT, false, 0, 0);
             GLES20.glDrawArrays(GLES20.GL_TRIANGLES, 0, 3);
@@ -249,7 +250,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
 
             progLogo = programme("logo.vert", "logo.frag", "p");
             progGrains = programme("points.vert", "points.frag", "s");
-            uLogo = places(progLogo, "r", "t", "rot", "hp", "a", "l", "p", "f", "ond", "anneau", "centre", "relief", "zones", "nom", "onde", "hist");
+            uLogo = places(progLogo, "r", "t", "rot", "hp", "a", "l", "p", "f", "ond", "anneau", "centre", "relief", "zones", "nom", "onde", "hist", "m");
             uGrains = places(progGrains, "r", "t", "fl", "a", "l", "p");
             tampon1 = tampon(new float[]{-1, -1, 3, -1, -1, 3});
             float[] g = new float[GRAINS * 4];

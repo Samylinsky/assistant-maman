@@ -15,7 +15,7 @@ def q(s): return shlex.quote(s)
 
 # ---------------------------------------------------------------- journal du téléphone
 class Log:
-    GARDE = re.compile(r'AUDIT|AudioHardening|MemoryLimit|BackgroundStart|Background activity|setMode|MODIFY_AUDIO|fr\.maman|AndroidRuntime|am_|DEBUG  |libc    |ANR|ForegroundService|AlarmManager.*maman|BackgroundActivity|FATAL|TalkBack|chromium.*maman')
+    GARDE = re.compile(r'AUDIT|LogoVivant|AudioHardening|MemoryLimit|BackgroundStart|Background activity|setMode|MODIFY_AUDIO|fr\.maman|AndroidRuntime|am_|DEBUG  |libc    |ANR|ForegroundService|AlarmManager.*maman|BackgroundActivity|FATAL|TalkBack|chromium.*maman')
     def __init__(s): s.l = []; s.f = open(f'{OUT}/journal-{SUITE}.txt', 'w'); s.vivant = True; s.lancer()
     def lancer(s):
         s.p = subprocess.Popen(['adb', 'logcat', '-v', 'epoch', '-b', 'main,system,crash,events', '-T', '1'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
