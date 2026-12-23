@@ -1,0 +1,51 @@
+Subject: Input dispatching timed out (da1e655 fr.maman.vocal.essai is not responding. Waited 5000ms for MotionEvent(deviceId=-1, eventTime=125456000000ns, source=TOUCHSCREEN, displayId=0,action=UP, actionButton=0x00000000, flags=0x0, metaState=0x00000000, buttonState=0x00000000, classification=NONE,
+...
+Subject: Input dispatching timed out (da1e655 fr.maman.vocal.essai is not responding. Waited 5000ms for MotionEvent(deviceId=-1, eventTime=125456000000ns, source=TOUCHSCREEN, displayId=0,action=UP, actionButton=0x00000000, flags=0x0, metaState=0x00000000, buttonState=0x00000000, classification=NONE, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (799.0, 230.0)]), policyFlags=0x6b000000).
+Timeout: 5000
+T
+...
+"main" prio=5 tid=1 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x73220f78 self=0x7326ff40b010
+  | sysTid=3545 nice=0 cgrp=foreground sched=0/0 handle=0x7329476b0038
+  | state=S schedstat=( 722540038 11043189181 1430 ) utm=56 stm=15 core=0 HZ=100
+  | stack=0x7ffc39322000-0x7ffc39324000 stackSize=8188KB
+  | held mutexes=
+  native: #00 pc 0005cfc7  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+7) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+  native: #01 pc 0005c6e7  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+167) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+  native: #02 pc 0005ee90  /system/lib64/libbinder.so (android::IPCThreadState::transact+1808) (BuildId: 414ba3791217d6e3bfd88f6c897b05ea)
+  native: #03 pc 000894df  /system/lib64/libbinder.so (android::BpBinder::transact+351) (BuildId: 414ba3791217d6e3bfd88f6c897b05ea)
+  native: #04 pc 0020e35b  /system/lib64/libandroid_runtime.so (android_os_BinderProxy_transact +171) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+  native: #05 pc 000f4cd2  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (art_jni_trampoline+194)
+  native: #06 pc 00048cca  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.os.BinderProxy.transact+1082)
+  native: #07 pc 00212274  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+756) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #08 pc 004763e1  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+193) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #09 pc 0061c02c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2300) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #10 pc 00234dc6  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+15542) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #11 pc 00210c55  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+5) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #12 pc 001a3498  /system/framework/framework.jar (offset 6000) (android.accessibilityservice.IAccessibilityServiceConnection$Stub$Proxy.findAccessibilityNodeInfoByAccessibilityId)
+  native: #13 pc 00613361  /apex/com.android.art/lib64/libart.so (art::interpreter::Execute +513) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #14 pc 00a09149  /apex/com.android.art/lib64/libart.so (artQuickToInterpreterBridge+777) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #15 pc 0022ce3c  /apex/com.android.art/lib64/libart.so (art_quick_to_interpreter_bridge+140) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #16 pc 00188e96  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId+1846)
+  native: #17 pc 0058baf7  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.view.accessibility.AccessibilityNodeInfo.getChild+759)
+  native: #18 pc 0058b72f  [anon_shmem:dalvik-jit-code-cache] (offset 2000000) (android.view.accessibility.AccessibilityNodeInfo.getChild+159)
+  native: #19 pc 00212274  /apex/com.android.art/lib64/libart.so (art_quick_invoke_stub+756) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #20 pc 004763e1  /apex/com.android.art/lib64/libart.so (art::ArtMethod::Invoke+193) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #21 pc 0061c02c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2300) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #22 pc 00233a2b  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+10523) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #23 pc 00210c55  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+5) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #24 pc 000153c0  [anon:dalvik-classes3.dex extract...man.vocal.essai-obTasQH5hoZeQqLdZ4n_9A==/base.apk] (fr.maman.vocal.AppuiWhatsApp.chercherMots)
+  native: #25 pc 00613361  /apex/com.android.art/lib64/libart.so (art::interpreter::Execute +513) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #26 pc 0061b2d6  /apex/com.android.art/lib64/libart.so (art::interpreter::ArtInterpreterToInterpreterBridge+102) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #27 pc 0061c02c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2300) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #28 pc 00233a2b  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+10523) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #29 pc 00210c55  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+5) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #30 pc 0001518c  [anon:dalvik-classes3.dex extract...man.vocal.essai-obTasQH5hoZeQqLdZ4n_9A==/base.apk] (fr.maman.vocal.AppuiWhatsApp.boutonHautParleur)
+  native: #31 pc 00613361  /apex/com.android.art/lib64/libart.so (art::interpreter::Execute +513) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #32 pc 0061b2d6  /apex/com.android.art/lib64/libart.so (art::interpreter::ArtInterpreterToInterpreterBridge+102) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #33 pc 0061c02c  /apex/com.android.art/lib64/libart.so (bool art::interpreter::DoCall<false>+2300) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #34 pc 00233a2b  /apex/com.android.art/lib64/libart.so (void art::interpreter::ExecuteSwitchImplCpp<false>+10523) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #35 pc 00210c55  /apex/com.android.art/lib64/libart.so (ExecuteSwitchImplAsm+5) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #36 pc 0001975c  [anon:dalvik-classes3.dex extract...man.vocal.essai-obTasQH5hoZeQqLdZ4n_9A==/base.apk] (fr.maman.vocal.AppuiWhatsApp.hautParleur)
+  native: #37 pc 00613361  /apex/com.android.art/lib64/libart.so (art::interpreter::Execute +513) (BuildId: ee39087e94b33f52a6702ae4ffb86dc0)
+  native: #38 pc 0061b2d6  /apex/com.android.art/lib64/libart.so

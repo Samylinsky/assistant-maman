@@ -1,0 +1,72 @@
+[
+ {
+  "suite": "dessin",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "dessin",
+  "id": "dessin",
+  "titre": "La carte graphique accepte le logo et il bouge",
+  "statut": "BUG",
+  "preuve": "{\"repos\": 14.66, \"parole\": 25.06, \"journal\": []}"
+ },
+ {
+  "suite": "dessin",
+  "id": "memoire",
+  "titre": "Mémoire",
+  "statut": "INFO",
+  "preuve": "{'mo': 49, 'activites': 1, 'vues': 13}"
+ },
+ {
+  "suite": "dessin",
+  "id": "appel",
+  "titre": "Appel pendant que le logo est animé : toucher décroche, puis raccroche",
+  "statut": "BUG",
+  "preuve": "{\"decroche\": true, \"raccroche\": false}"
+ },
+ {
+  "suite": "dessin",
+  "id": "retours",
+  "titre": "Douze retours à l’écran d’accueil : le logo revient et bouge",
+  "statut": "OK",
+  "preuve": "[]"
+ },
+ {
+  "suite": "dessin",
+  "id": "memoire2",
+  "titre": "Mémoire après",
+  "statut": "INFO",
+  "preuve": "{'mo': 113, 'activites': 1, 'vues': 13}"
+ },
+ {
+  "suite": "dessin",
+  "id": "un-seul-fil",
+  "titre": "Un seul fil de dessin",
+  "statut": "OK",
+  "preuve": "1"
+ },
+ {
+  "suite": "dessin",
+  "id": "ecran-eteint",
+  "titre": "Écran éteint : le logo ne travaille plus",
+  "statut": "OK",
+  "preuve": "{\"centiemes_de_seconde_en_10_s\": 0}"
+ },
+ {
+  "suite": "dessin",
+  "id": "mode-sombre",
+  "titre": "Passage en mode sombre : toujours un seul logo",
+  "statut": "OK",
+  "preuve": "{\"fils\": \"1\", \"journal\": []}"
+ },
+ {
+  "suite": "dessin",
+  "id": "s_dessin-plantage",
+  "titre": "Plantage ou blocage pendant s_dessin",
+  "statut": "BUG",
+  "preuve": "[\"actionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000\", \"tionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000)]\", \"         1798047185.350   549  7137 E ActivityManager: ANR in fr.maman.vocal.essai (fr.maman.vocal.essai/fr.maman.vocal.MainActivity)\", \"         1798047276.017   549   665 I WindowManager: ANR in fr.maman.vocal.essai/fr.maman.vocal.MainActivity. Reason:88628b4 fr.maman.vocal.essai/fr.maman.vocal.MainActivity (server) is not responding. Waited 5002ms for FocusEvent(hasFocus=true)\"]"
+ }
+]

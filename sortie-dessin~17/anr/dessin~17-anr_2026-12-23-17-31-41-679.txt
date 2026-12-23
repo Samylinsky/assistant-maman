@@ -1,0 +1,136 @@
+Subject: No response to onStopJob for #PackageMonitoringWorker#@androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService
+Timeout: 8000
+TimeoutStart: 51034
+RssHwmKb: 335400
+RssKb: 313608
+RssAnonKb: 74548
+RssShmemKb: 1212
+VmSwapKb: 0
+BaseFsVerity:
+...
+Subject: No response to onStopJob for #PackageMonitoringWorker#@androidx.work.systemjobscheduler@com.google.android.as/androidx.work.impl.background.systemjob.SystemJobService
+Timeout: 8000
+TimeoutStart: 51034
+RssHwmKb: 335400
+RssKb: 313608
+RssAnonKb: 74548
+RssShmemKb: 1212
+VmSwapKb: 0
+BaseFsVerity: false
+
+
+--- CriticalEventLog ---
+capacity: 20
+events <
+  timestamp_ms: 29568
+  system_server_start
+...
+"main" prio=5 tid=1 Blocked
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72c0cc58 self=0x760f52a10be0
+  | sysTid=1857 nice=0 cgrp=foreground sched=0/0 handle=0x7610b11a9038
+  | state=S schedstat=( 219979403 5504040434 597 ) utm=15 stm=6 core=0 HZ=100
+  | stack=0x7ffc6bce1000-0x7ffc6bce3000 stackSize=8188KB
+  | held mutexes=
+  at jdd.a(PG:3)
+  - waiting to lock <0x081978f2> (a jdh) held by thread 23
+  at jtq.onPackageAdded(PG:37)
+  at android.content.pm.LauncherApps$CallbackMessageHandler.handleMessage(LauncherApps.java:2323)
+  at android.os.Handler.dispatchMessageImpl(Handler.java:142)
+  at android.os.Handler.dispatchMessage(Handler.java:125)
+  at android.os.Looper.loopOnce(Looper.java:296)
+  at android.os.Looper.loop(Looper.java:397)
+  at android.app.ActivityThread.main(ActivityThread.java:9523)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:575)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:939)
+DumpLatencyMs: 0.287208
+
+"ReferenceQueueDaemon" daemon prio=5 tid=6 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x20001f8 self=0x760f52a17b20
+  | sysTid=1874 nice=4 cgrp=foreground sched=0/0 handle=0x760dc021f0c0
+  | state=S schedstat=( 1634113 16228791 11 ) utm=0 stm=0 core=0 HZ=100
+  | stack=0x760dc011c000-0x760dc011e000 stackSize=1036KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x02de6b43> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Object.wait(Object.java:405)
+  at java.lang.Object.wait(Object.java:543)
+  at java.lang.Daemons$ReferenceQueueDaemon.runInternal(Daemons.java:262)
+  - locked <0x02de6b43> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Daemons$Daemon.run(Daemons.java:135)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 55.823
+
+"FinalizerDaemon" daemon prio=5 tid=7 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000298 self=0x760f52a36fc0
+  | sysTid=1875 nice=4 cgrp=foreground sched=0/0 handle=0x760dc010f0c0
+  | state=S schedstat=( 4869761 9538034 7 ) utm=0 stm=0 core=0 HZ=100
+  | stack=0x760dc000c000-0x760dc000e000 stackSize=1036KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x063445c0> (a java.lang.Object)
+  at java.lang.Object.wait(Object.java:405)
+  at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:207)
+  - locked <0x063445c0> (a java.lang.Object)
+  at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:228)
+  at java.lang.Daemons$FinalizerDaemon.runInternal(Daemons.java:350)
+  at java.lang.Daemons$Daemon.run(Daemons.java:135)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 55.998
+
+"FinalizerWatchdogDaemon" daemon prio=5 tid=8 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x2000338 self=0x760f52a31c50
+  | sysTid=1876 nice=4 cgrp=foreground sched=0/0 handle=0x760dbffff0c0
+  | state=S schedstat=( 142660 20390916 5 ) utm=0 stm=0 core=2 HZ=100
+  | stack=0x760dbfefc000-0x760dbfefe000 stackSize=1036KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x040262f9> (a java.lang.Daemons$FinalizerWatchdogDaemon)
+  at java.lang.Object.wait(Object.java:405)
+  at java.lang.Object.wait(Object.java:543)
+  at java.lang.Daemons$FinalizerWatchdogDaemon.sleepUntilNeeded(Daemons.java:483)
+  - locked <0x040262f9> (a java.lang.Daemons$FinalizerWatchdogDaemon)
+  at java.lang.Daemons$FinalizerWatchdogDaemon.runInternal(Daemons.java:463)
+  at java.lang.Daemons$Daemon.run(Daemons.java:135)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 56.1026
+
+"aiai-min-shared-0" prio=1 tid=23 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x213a730 self=0x760f52a4d950
+  | sysTid=2218 nice=19 cgrp=foreground sched=0/0 handle=0x760d616c40c0
+  | state=R schedstat=( 37455467 10152534148 200 ) utm=2 stm=0 core=1 HZ=100
+  | stack=0x760d615c1000-0x760d615c3000 stackSize=1036KB
+  | held mutexes=
+  native: #00 pc 0005cfc7  /apex/com.android.runtime/lib64/bionic/libc.so (__ioctl+7) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+  native: #01 pc 0005c6e7  /apex/com.android.runtime/lib64/bionic/libc.so (ioctl+167) (BuildId: aa76614279c09bc4bbbbbec6ba4a811e)
+  native: #02 pc 0005ee90  /system/lib64/libbinder.so (android::IPCThreadState::transact+1808) (BuildId: 414ba3791217d6e3bfd88f6c897b05ea)
+  native: #03 pc 000894df  /system/lib64/libbinder.so (android::BpBinder::transact+351) (BuildId: 414ba3791217d6e3bfd88f6c897b05ea)
+  native: #04 pc 0020e35b  /system/lib64/libandroid_runtime.so (android_os_BinderProxy_transact +171) (BuildId: e2564b9361f25203d4d8bb218bfef57e)
+  at android.os.BinderProxy.transactNative(Native method)
+  at android.os.BinderProxy.transact(BinderProxy.java:626)
+  at android.content.pm.ILauncherApps$Stub$Proxy.getLauncherActivities(ILauncherApps.java:1022)
+  at android.content.pm.LauncherApps.getActivityList(LauncherApps.java:787)
+  at lms.c(PG:21)
+  at kkt.bs(PG:2)
+  at jdh.a(PG:201)
+  - locked <0x081978f2> (a jdh)
+  at jdf.b(PG:56)
+  at abge.g(PG:11)
+  at kotlinx.coroutines.DispatchedTask.run(PG:112)
+  at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:520)
+  at xjo.a(PG:3)
+  at xir.run(PG:19)
+  at xjp.run(PG:5)
+  at java.util.concurrent.Executors$RunnableAdapter.call(Executors.java:520)
+  at java.util.concurrent.FutureTask.run(FutureTask.java:328)
+  at java.util.concurrent.ScheduledThreadPoolExecutor$ScheduledFutureTask.run(ScheduledThreadPoolExecutor.java:323)
+  at java.util.concurrent.ThreadPoolExecutor.runWorker(ThreadPoolExecutor.java:1100)
+  at java.util.concurrent.ThreadPoolExecutor$Worker.run(ThreadPoolExecutor.java:624)
+  at hxw.run(PG:221)
+  at java.lang.Thread.run(Thread.java:1572)
+DumpLatencyMs: 204.964
+
+"Signal Catcher" daemon prio=10 tid=2 Runnable
+  | group="system" sCount=0 ucsCount=0 flags=0 obj=0x2001550 self=0x760f52a15f50
+  | sysTid=1868 nice=-20 cgrp=foreground sched=0/0 handle=0x760dc06430c0
+  | state=R schedstat=( 29322380 6831946 87 ) utm=1

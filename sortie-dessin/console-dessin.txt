@@ -1,0 +1,13 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== dessin
+[BUG] dessin La carte graphique accepte le logo et il bouge :: {"repos": 14.66, "parole": 25.06, "journal": []}
+[INFO] memoire Mémoire :: {'mo': 49, 'activites': 1, 'vues': 13}
+[BUG] appel Appel pendant que le logo est animé : toucher décroche, puis raccroche :: {"decroche": true, "raccroche": false}
+[OK] retours Douze retours à l’écran d’accueil : le logo revient et bouge :: []
+[INFO] memoire2 Mémoire après :: {'mo': 113, 'activites': 1, 'vues': 13}
+[OK] un-seul-fil Un seul fil de dessin :: 1
+[OK] ecran-eteint Écran éteint : le logo ne travaille plus :: {"centiemes_de_seconde_en_10_s": 0}
+[OK] mode-sombre Passage en mode sombre : toujours un seul logo :: {"fils": "1", "journal": []}
+[BUG] s_dessin-plantage Plantage ou blocage pendant s_dessin :: ["actionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000", "tionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000)]", "         1798047185.350   549  7137 E ActivityManager: ANR in fr.maman.vocal.essai (fr.maman.vocal.essai/fr.maman.vocal.MainActivity)", "         1798047276.017   549   6
+
+FIN dessin : 10 resultats, 3 BUG
