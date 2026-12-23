@@ -208,19 +208,21 @@ public class NonRegressionTest {
     @Test public void quiParle() {
         QuiParle.retourHajja();
         assertTrue(QuiParle.hajja());
-        assertFalse("jamais de blague avec Hajja", QuiParle.changer("Hajja", true).contains("MODE BLAGUE"));
-        assertFalse(QuiParle.blague());
-        for (String x : new String[]{"", null, "hadja", "Maman", "la Hajja", "???"}) { QuiParle.changer(x, true); assertTrue("doute = Hajja : " + x, QuiParle.hajja() && !QuiParle.blague()); }
-        String k = QuiParle.changer("kamal", true);
+        for (String x : new String[]{"", null, "hadja", "Maman", "la Hajja", "???"}) { QuiParle.changer(x); assertTrue("doute = Hajja : " + x, QuiParle.hajja()); }
+        String k = QuiParle.changer("kamal");
         assertEquals("Kamal", QuiParle.nom());
-        assertTrue(k.contains("bouffon"));
-        assertFalse("pas de blague sans demande", QuiParle.changer("Kamal", false).contains("bouffon"));
-        String s = QuiParle.changer("Karima", true);
-        assertTrue(s.contains("MODE BLAGUE"));
-        assertFalse("les insultes sont pour Kamal seulement", s.contains("bouffon"));
+        assertTrue(k.contains("JAMAIS « Hajja »"));
+        for (String x : new String[]{k, Conversation.CONSIGNE}) { assertFalse(x.contains("bouffon")); assertFalse(x.toLowerCase().contains("mode blague")); }
         QuiParle.retourHajja();
         assertEquals("Hajja", QuiParle.nom());
-        assertFalse("la consigne de tous les jours ne contient pas les insultes", Conversation.CONSIGNE.contains("bouffon"));
+    }
+
+    @Test public void outilsDeSofia() throws Exception {
+        org.json.JSONArray f = Conversation.outils().getJSONObject(0).getJSONArray("functionDeclarations");
+        Set<String> noms = new HashSet<>();
+        for (int i = 0; i < f.length(); i++) assertTrue("en double", noms.add(f.getJSONObject(i).getString("name")));
+        for (String n : new String[]{"regarder", "arreter_regarder", "tasbih", "qui_parle", "retenir_parler", "heures_priere", "appeler", "confirmer_appel"}) assertTrue(n, noms.contains(n));
+        assertFalse(f.toString().contains("blague"));
     }
 
     @Test public void normalisationDesPhrases() {

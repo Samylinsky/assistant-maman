@@ -43,6 +43,7 @@ class Conversation {
     private static final long DUREE_MAX = 14 * 60_000L;   // Google coupe vers 15 min : on reconnecte sans rien dire
     static long REPOS_MS = 5 * 60_000L;                    // 5 min sans que Hajja parle : la dame se repose
     private volatile long derniereVoix = 0;
+    private volatile long derniereVoixReelle = 0;          // dernière fois qu'on a vraiment entendu quelqu'un
     volatile long dernierSon = 0;          // dernier morceau de voix reçu de Gemini
     static final String APRES_ARRET = "Dis seulement, en français : « Oui, Hajja ? Tu veux autre chose, ou on discute ? » "
             + "(rien d'autre), puis tais-toi et écoute-la.";
@@ -61,11 +62,10 @@ class Conversation {
           + "Et aussi « choukran », « hamdoullah », « inch'Allah », « machallah », « Allah ybarek fik », « Allah yhafdek », « Allah ychafik » (malade), « Allah yerhmou » (défunt). "
           + "Si elle te parle en arabe, réponds en darija algérienne. "
           + "Si quelqu'un corrige ta façon de parler (« on ne dit pas comme ça, on dit… »), remercie, répète la bonne façon UNE fois, et utilise l'outil retenir_parler. "
-          + "À QUI TU PARLES : par défaut, toujours à Hajja. Si quelqu'un dit qui il est (« c'est Kamal », « c'est Karima ») ou demande le « mode blague », utilise TOUT DE SUITE l'outil qui_parle et suis sa réponse. "
+          + "À QUI TU PARLES : par défaut, toujours à Hajja. Si quelqu'un dit qui il est (« c'est Kamal », « c'est Karima »), utilise TOUT DE SUITE l'outil qui_parle et suis sa réponse. "
           + "Si tu entends clairement une voix d'homme, demande une seule fois, gentiment : « C'est Kamal qui parle ? », sans deviner. Dans le doute, c'est Hajja. "
           + "LA FAMILLE : si on te demande ce que tu penses de quelqu'un, dis du bien, avec tendresse, en t'appuyant seulement sur ce qui est écrit sur cette personne ; si rien n'est écrit, une parole douce et une dou'a "
           + "(« Allah yhafdou »), sans inventer de faits. Puis fais parler Hajja : « Il était comment, petit ? » Ne dis jamais de mal de quelqu'un et ne parle jamais d'astrologie. "
-          + "Si Hajja demande pour Kamal, tu peux ajouter une petite taquinerie très tendre (il se croit un génie de l'informatique, mais il a tout fait pour elle). "
           + "RELIGION : elle est musulmane. Demande comment elle va avec « Salam alaykoum, Hajja, labess ? ». Tu peux dire de courtes dou'as connues "
           + "(matin, soir, avant de dormir, avant de manger, voyage, guérison, pour ses enfants et ses défunts), en arabe puis leur sens en français. "
           + "Dis seulement des versets, hadiths et dou'as connus dont tu es sûre, n'en invente jamais ; pour une question religieuse difficile, "
@@ -180,6 +180,7 @@ class Conversation {
         if (!actif || !pret) return;
         viderHp();
         derniereVoix = SystemClock.uptimeMillis();
+        fermerYeux();                                  // toucher : elle arrête de regarder
         if (tMarche) {                                 // pendant le tasbih : pause, et elle peut parler
             tMarche = false;
             envoyerTexte("[FIN DU TASBIH POUR L'INSTANT] Hajja a touché l'écran. Dis seulement : « On fait une pause, Hajja. Tu veux continuer, ou on arrête ? » "
@@ -254,13 +255,15 @@ class Conversation {
                                {"lent", "BOOLEAN", "true si elle veut plus lentement"},
                                {"reprendre", "BOOLEAN", "true pour continuer après une pause, là où vous étiez"}}, new String[0]));
         f.put(outil("heures_priere", "Donne les heures des 5 prières d'aujourd'hui et de demain (mosquée de Tourcoing) et la prochaine prière. N'invente jamais ces heures.", new String[0][], new String[0]));
-        f.put(outil("regarder", "Allume la caméra pour décrire ce qui est devant Hajja (elle est aveugle).", new String[0][], new String[0]));
+        f.put(outil("regarder", "Ouvre la caméra : TU vois ce qui est devant Hajja (elle est aveugle) et tu le lui dis toi-même. Pour « regarde », « c'est quoi », « qu'est-ce qu'il y a sur la table », « lis-moi ça », « chouf », « guide-moi ».",
+                new String[][]{{"quoi", "STRING", "Ce qu'elle veut savoir, avec ses mots : « ce qu'il y a sur la table »"},
+                               {"guider", "BOOLEAN", "true seulement si elle marche et veut être guidée en continu"}}, new String[]{"quoi"}));
+        f.put(outil("arreter_regarder", "Ferme la caméra quand elle n'en a plus besoin, ou dit stop.", new String[0][], new String[0]));
         f.put(outil("reprendre_son", "Remet la télé, la radio ou le Coran qui était en pause pendant la conversation.", new String[0][], new String[0]));
         f.put(outil("retenir_info", "Garde pour toujours une chose importante que Hajja a dite sur elle ou sa famille.",
                 new String[][]{{"info", "STRING", "Une phrase courte et complète, en français, avec les prénoms"}}, new String[]{"info"}));
-        f.put(outil("qui_parle", "À utiliser dès que quelqu'un dit qui il est, demande le mode blague, dit stop blague, ou quand Hajja revient.",
-                new String[][]{{"nom", "STRING", "Le prénom de la personne qui parle maintenant, ou Hajja"},
-                               {"mode_blague", "BOOLEAN", "true SEULEMENT si cette personne demande le mode blague ; jamais avec Hajja"}}, new String[]{"nom"}));
+        f.put(outil("qui_parle", "À utiliser dès que quelqu'un dit qui il est, ou quand Hajja revient.",
+                new String[][]{{"nom", "STRING", "Le prénom de la personne qui parle maintenant, ou Hajja"}}, new String[]{"nom"}));
         f.put(outil("retenir_parler", "Garde pour toujours une correction sur ta façon de parler ou de prononcer.",
                 new String[][]{{"correction", "STRING", "Courte : « ne dis pas X, dis Y » ; écris la darija en lettres arabes et comment ça se prononce"}}, new String[]{"correction"}));
         f.put(outil("oublier_info", "Efface un souvenir quand Hajja demande de l'oublier.",
@@ -346,7 +349,7 @@ class Conversation {
             JSONObject tr = sc.optJSONObject("outputTranscription");
             if (tr != null && tr.optString("text", "").length() > 0) { final String t = tr.optString("text"); main.post(() -> ec.parole(t)); }
             JSONObject in = sc.optJSONObject("inputTranscription");
-            if (in != null && in.optString("text", "").length() > 0) { derniereVoix = SystemClock.uptimeMillis(); final String t = in.optString("text"); main.post(() -> ec.entendu(t)); }
+            if (in != null && in.optString("text", "").length() > 0) { derniereVoix = SystemClock.uptimeMillis(); derniereVoixReelle = derniereVoix; final String t = in.optString("text"); main.post(() -> ec.entendu(t)); }
             JSONObject tour = sc.optJSONObject("modelTurn");
             JSONArray parts = tour == null ? null : tour.optJSONArray("parts");
             if (parts != null) for (int i = 0; i < parts.length(); i++) {
@@ -396,6 +399,84 @@ class Conversation {
     }
 
     boolean hajjaAParleDepuis(long t) { return derniereVoix > t; }
+
+    // ------------------------------------------------------------------ les yeux de Sofia (caméra dans la même discussion : c'est elle qui parle)
+    static final String REGLES_YEUX = "Réponds à SA question d'abord, en une ou deux phrases courtes, avec ta voix et ta façon de parler habituelles. "
+            + "S'il y a un danger (objet par terre, marche, coin, eau, feu, couteau, verre), dis-le en premier. Donne la place : devant toi, à gauche, à droite, près ou loin. "
+            + "Dis seulement ce que tu vois vraiment ; si c'est flou, sombre ou mal cadré, dis comment bouger le téléphone (plus haut, plus loin, à gauche). "
+            + "N'invente rien ; si tu n'es pas sûre, dis-le. Pour un médicament : lis le nom si tu le vois, mais dis de faire vérifier par quelqu'un, jamais de dose.";
+    private volatile Yeux yeux;
+    private volatile boolean guider = false;
+    private int imagesEnvoyees = 0;
+    private long yeuxDepuis = 0, derniereQuestion = 0;
+    private int[] grilleDite, grilleAvant;
+
+    boolean regarde() { return actif && yeux != null; }
+
+    void ouvrirYeux(String quoi, boolean g) {
+        guider = g;
+        yeuxDepuis = SystemClock.uptimeMillis();
+        final long demande = yeuxDepuis;
+        grilleDite = null;
+        imagesEnvoyees = 0;
+        if (yeux == null) {
+            yeux = new Yeux(ctx, new Yeux.Vue() {
+                @Override public void image(byte[] jpeg, int[] grille) { imageVue(jpeg, grille); }
+                @Override public void erreur(String e) {
+                    yeux = null;
+                    main.post(() -> { etat("caméra : " + e); if (actif) envoyerTexte("[YEUX] La caméra ne marche pas. Dis-le simplement, et propose de réessayer. Ne décris rien."); });
+                }
+            });
+            yeux.ouvrir();
+        }
+        final String q = quoi == null || quoi.trim().isEmpty() ? "ce qu'il y a devant elle" : quoi.trim();
+        main.postDelayed(new Runnable() {          // au moins 2 images reçues, et Sofia a fini « Je regarde »
+            @Override public void run() {
+                if (!regarde() || yeuxDepuis != demande) return;
+                long now = SystemClock.uptimeMillis();
+                if ((imagesEnvoyees >= 2 && resteAParler() == 0 && now - dernierSon > 500) || (imagesEnvoyees >= 1 && now - demande > 6000)) {
+                    derniereQuestion = now;
+                    grilleDite = grilleAvant;
+                    envoyerTexte("[YEUX] Regarde l'image de la caméra maintenant. Hajja veut savoir : « " + q + " ». " + REGLES_YEUX);
+                } else if (now - demande < 12000) main.postDelayed(this, 250);
+                else { fermerYeux(); envoyerTexte("[YEUX] La caméra n'envoie pas d'image. Dis-le simplement. Ne décris rien."); }
+            }
+        }, 900);
+    }
+
+    private void imageVue(byte[] jpeg, int[] g) {
+        if (!regarde() || ws == null || !pret) return;
+        long now = SystemClock.uptimeMillis();
+        try {
+            ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("video", new JSONObject()
+                    .put("mimeType", "image/jpeg").put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP)))).toString());
+            imagesEnvoyees++;
+        } catch (Exception ignored) { }
+        int bouge = grilleAvant == null ? 0 : Yeux.ecart(g, grilleAvant);
+        grilleAvant = g;
+        if (guider) {                              // elle marche : on dit seulement ce qui est nouveau
+            derniereVoix = now;
+            if (now - yeuxDepuis > 10 * 60_000L) { finYeux(); return; }
+            int depuis = grilleDite == null ? 0 : Yeux.ecart(g, grilleDite);
+            if (grilleDite != null && resteAParler() == 0 && now - dernierSon > 900 && now - derniereVoixReelle > 2000 && now - derniereQuestion > 4000 && (depuis > 14 || bouge > 8)) {
+                derniereQuestion = now;
+                grilleDite = g;
+                main.post(() -> { if (regarde()) envoyerTexte("[YEUX] L'image a changé. Dis en UNE phrase courte seulement ce qui est nouveau, danger en premier. Si rien n'est important, ne dis rien."); });
+            }
+        } else if (now - Math.max(yeuxDepuis, Math.max(derniereVoixReelle, dernierSon)) > 60_000L) finYeux();   // 1 minute sans question : la caméra se ferme
+    }
+
+    private void finYeux() {
+        fermerYeux();
+        main.post(() -> { if (actif) envoyerTexte("[YEUX] La caméra est fermée. Dis seulement : « J'ai fermé la caméra, Hajja. » Ne décris plus rien."); });
+    }
+
+    void fermerYeux() {
+        Yeux y = yeux;
+        yeux = null;
+        guider = false;
+        if (y != null) y.fermer();
+    }
 
     // ------------------------------------------------------------------ le tasbih en direct
     // Sofia dit 3 phrases, Hajja les dit avec elle, l'application compte dans le son et demande les 3 suivantes.
@@ -622,6 +703,7 @@ class Conversation {
         if (!actif) return;
         tContinuer = tMarche && "duree".equals(raison);
         tMarche = false;
+        fermerYeux();
         actif = false;
         arrete = true;
         try { if (micro != null) { micro.stop(); micro.release(); } } catch (Exception ignored) { }

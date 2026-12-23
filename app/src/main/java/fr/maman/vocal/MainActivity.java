@@ -139,7 +139,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private final Runnable surveilleEcran = new Runnable() {
         @Override public void run() {
-            boolean occupe = ecoute || (conv != null && conv.enTasbih()) || (tts != null && tts.isSpeaking());
+            boolean occupe = ecoute || (conv != null && (conv.enTasbih() || conv.regarde())) || (tts != null && tts.isSpeaking());
             boolean bouge = SystemClock.uptimeMillis() - dernierMouvement < GARDE_ECRAN_MS;
             retenirEcran(occupe || bouge);
             ui.postDelayed(this, 1000);
@@ -496,6 +496,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         super.onStop();
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
         boolean ecranEteint = pm != null && !pm.isInteractive();
+        if (conv != null) conv.fermerYeux();                      // la caméra n'est plus permise hors de l'écran
         if (conv != null && conv.actif() && !(BuildConfig.ESSAI && ecranEteint)) conv.arreter("action");   // écran éteint : elle écoute encore
         // Écran éteint ou autre appli : la caméra n'est plus permise, on arrête le direct proprement
         if (live != null && live.actif()) live.arreter("cache");
@@ -1501,7 +1502,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void retenir(String ligne) {
-        if (!QuiParle.hajja()) return;            // les blagues avec la famille ne vont pas dans la mémoire des discussions avec Hajja
+        if (!QuiParle.hajja()) return;            // les discussions avec le reste de la famille ne vont pas dans la mémoire de Hajja
         if (ligne.length() > 300) ligne = ligne.substring(0, 300) + "…";
         memoire.addLast(ligne);
         while (memoire.size() > 120) memoire.removeFirst();
@@ -1769,8 +1770,23 @@ public class MainActivity extends Activity implements SensorEventListener {
                     return;
                 }
                 case "regarder": {
-                    rep.accept("La caméra s'allume.");
-                    apresConversation(this::regarder, false);
+                    if (conv == null) { rep.accept("Erreur : pas de conversation."); return; }
+                    if (!aPermission(Manifest.permission.CAMERA)) {
+                        requestPermissions(new String[]{Manifest.permission.CAMERA}, 2);
+                        rep.accept("PAS OUVERTE : la caméra n'est pas encore autorisée. Dis à Hajja de demander à son fils d'autoriser la caméra. Ne décris rien.");
+                        return;
+                    }
+                    SharedPreferences pr = getSharedPreferences("ia", MODE_PRIVATE);
+                    boolean premiere = !pr.getBoolean("averti", false);
+                    if (premiere) pr.edit().putBoolean("averti", true).apply();
+                    conv.ouvrirYeux(a.optString("quoi", ""), a.optBoolean("guider", false));
+                    rep.accept("La caméra s'ouvre. Dis seulement : « Je regarde, Hajja. »" + (premiere ? " Ajoute : « Je peux me tromper, garde ta canne. »" : "")
+                            + " Ne décris RIEN avant le message [YEUX] : tu ne vois pas encore.");
+                    return;
+                }
+                case "arreter_regarder": {
+                    if (conv != null) conv.fermerYeux();
+                    rep.accept("La caméra est fermée.");
                     return;
                 }
                 case "reprendre_son": {
@@ -1799,7 +1815,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 }
                 case "qui_parle": {
                     viderEntendu();
-                    rep.accept(QuiParle.changer(a.optString("nom", ""), a.optBoolean("mode_blague", false)));
+                    rep.accept(QuiParle.changer(a.optString("nom", "")));
                     return;
                 }
                 case "retenir_parler": {
@@ -2699,6 +2715,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private boolean regarder() {
+        if (BuildConfig.ESSAI && conv == null && !cleIA().isEmpty() && Chaines.internet(this)) {      // appli de test : c'est Sofia qui regarde et qui parle
+            demarrerConversation("Hajja veut que tu regardes ce qu'il y a devant elle. Utilise tout de suite l'outil regarder.");
+            return true;
+        }
         if (live != null && live.actif()) return true;
         if (!aPermission(Manifest.permission.CAMERA) || !aPermission(Manifest.permission.RECORD_AUDIO)) {
             requestPermissions(new String[]{Manifest.permission.CAMERA, Manifest.permission.RECORD_AUDIO}, 2);
@@ -2910,7 +2930,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 22 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 23 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
