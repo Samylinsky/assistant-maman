@@ -1,0 +1,30 @@
+[
+ {
+  "suite": "logo",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "logo",
+  "id": "sans-carte",
+  "titre": "Pas de carte graphique : logo sans mouvement, tout de suite",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 2.3, \"journal\": [\"sans mouvement (pas de carte graphique), Android Emulator OpenGL ES Translator (Google SwiftShader)\"]}"
+ },
+ {
+  "suite": "logo",
+  "id": "ouverture",
+  "titre": "Toucher : la discussion s’ouvre",
+  "statut": "BUG",
+  "preuve": "{\"secondes\": 15.57}"
+ },
+ {
+  "suite": "logo",
+  "id": "s_logo",
+  "titre": "Erreur du banc (pas de l’appli)",
+  "statut": "NON TESTE",
+  "preuve": "TypeError: 'NoneType' object is not subscriptable | man/assistant-maman/audit/banc.py\", line 72, in essai\n    try: f(*a)\n         ~^^^^\n  File \"/home/runner/work/assistant-maman/assistant-maman/audit/suites7.py\", line 21, in s_logo\n    n = len(c['textes']); G().dire('Bonjour Hajja', 9000); time.sleep(2.5); a0 = c['audio']; time.sleep(2); note('micro', 'Le micro continue pendant qu’elle parle', 'OK' if c['audio'] - a0 >= 17 else 'BUG', dict(morceaux_en_2_s=c['audio'] - a0))\n            ~^^^^^^^^^^\nTypeError: 'NoneType' object is not subscriptable\n"
+ }
+]

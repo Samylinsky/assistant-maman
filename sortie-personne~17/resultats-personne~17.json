@@ -1,0 +1,37 @@
+[
+ {
+  "suite": "personne~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "personne~17",
+  "id": "Assistant Maman : bonne personne",
+  "titre": "Assistant Maman : six appels WhatsApp de suite, toujours la bonne personne",
+  "statut": "OK",
+  "preuve": "[{\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 7.3}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 5.8}, {\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 5.1}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 5.0}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 4.6}, {\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 4.6}]"
+ },
+ {
+  "suite": "personne~17",
+  "id": "Assistant Maman : discussion muette",
+  "titre": "Assistant Maman : WhatsApp affiche ses boutons tard et sans le signaler : l’appel part quand même",
+  "statut": "OK",
+  "preuve": "{\"appele\": \"33639980001\", \"secondes\": 6.2}"
+ },
+ {
+  "suite": "personne~17",
+  "id": "Maman TEST Gemini : bonne personne",
+  "titre": "Maman TEST Gemini : six appels WhatsApp de suite, toujours la bonne personne",
+  "statut": "OK",
+  "preuve": "[{\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 4.9}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 3.2}, {\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 3.5}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 3.4}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 3.4}, {\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 3.5}]"
+ },
+ {
+  "suite": "personne~17",
+  "id": "Maman TEST Gemini : discussion muette",
+  "titre": "Maman TEST Gemini : WhatsApp affiche ses boutons tard et sans le signaler : l’appel part quand même",
+  "statut": "OK",
+  "preuve": "{\"appele\": \"33639980001\", \"secondes\": 5.5}"
+ }
+]

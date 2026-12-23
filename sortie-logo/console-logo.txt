@@ -1,0 +1,14 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== logo
+[OK] sans-carte Pas de carte graphique : logo sans mouvement, tout de suite :: {"secondes": 2.3, "journal": ["sans mouvement (pas de carte graphique), Android Emulator OpenGL ES Translator (Google SwiftShader)"]}
+[BUG] ouverture Toucher : la discussion s’ouvre :: {"secondes": 15.57}
+[NON TESTE] s_logo Erreur du banc (pas de l’appli) :: TypeError: 'NoneType' object is not subscriptable | man/assistant-maman/audit/banc.py", line 72, in essai
+    try: f(*a)
+         ~^^^^
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/suites7.py", line 21, in s_logo
+    n = len(c['textes']); G().dire('Bonjour Hajja', 9000); time.sleep(2.5); a0 = c['audio']; time.sleep(2); note('micro', 'Le micro continue pendant qu’elle parle', 'OK' if c['audio'] - a0 >= 17 else 'BUG', dict(morceaux_en_2_s=c['audio'] - a0))
+            ~^^^^^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+
+FIN logo : 4 resultats, 1 BUG

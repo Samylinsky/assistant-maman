@@ -1,0 +1,149 @@
+[
+ {
+  "suite": "personne+appels",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "Assistant Maman : bonne personne",
+  "titre": "Assistant Maman : six appels WhatsApp de suite, toujours la bonne personne",
+  "statut": "OK",
+  "preuve": "[{\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 6.2}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 4.5}, {\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 4.2}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 4.2}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 4.2}, {\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 4.1}]"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "Assistant Maman : discussion muette",
+  "titre": "Assistant Maman : WhatsApp affiche ses boutons tard et sans le signaler : l’appel part quand même",
+  "statut": "OK",
+  "preuve": "{\"appele\": \"33639980001\", \"secondes\": 6.3}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "Maman TEST Gemini : bonne personne",
+  "titre": "Maman TEST Gemini : six appels WhatsApp de suite, toujours la bonne personne",
+  "statut": "OK",
+  "preuve": "[{\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 4.2}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 3.3}, {\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 3.1}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 3.1}, {\"demande\": \"Hocine Cousin\", \"appele\": \"33639980020\", \"juste\": true, \"secondes\": 3.1}, {\"demande\": \"Samia\", \"appele\": \"33639980001\", \"juste\": true, \"secondes\": 3.1}]"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "Maman TEST Gemini : discussion muette",
+  "titre": "Maman TEST Gemini : WhatsApp affiche ses boutons tard et sans le signaler : l’appel part quand même",
+  "statut": "OK",
+  "preuve": "{\"appele\": \"33639980001\", \"secondes\": 5.3}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "raccrocher-toucher",
+  "titre": "Toucher l’écran pendant un appel : raccroche",
+  "statut": "OK",
+  "preuve": "{\"appel\": true, \"couche_dame\": 1, \"raccroche_s\": 1.4}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "retour-apres-appel",
+  "titre": "Après l’appel, la dame revient devant",
+  "statut": "OK",
+  "preuve": "fr.maman.vocal/.MainActivity"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "decrocher dame à l’écran",
+  "titre": "Appel entrant (dame à l’écran) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 0, \"devant\": \"fr.maman.vocal/.MainActivity\", \"decroche_s\": 0.9, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "raccrocher dame à l’écran",
+  "titre": "Puis toucher l’écran raccroche (dame à l’écran)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "decrocher écran d’accueil du téléphone",
+  "titre": "Appel entrant (écran d’accueil du téléphone) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 1, \"devant\": \"com.google.android.apps.nexuslauncher/.NexusLauncherActivity\", \"decroche_s\": 1.4, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "raccrocher écran d’accueil du téléphone",
+  "titre": "Puis toucher l’écran raccroche (écran d’accueil du téléphone)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "decrocher pendant TikTok",
+  "titre": "Appel entrant (pendant TikTok) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 1, \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"decroche_s\": 1.1, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "raccrocher pendant TikTok",
+  "titre": "Puis toucher l’écran raccroche (pendant TikTok)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "decrocher écran éteint",
+  "titre": "Appel entrant (écran éteint) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 1, \"devant\": \"com.android.dialer/com.android.incallui.InCallActivity\", \"decroche_s\": 4.3, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "raccrocher écran éteint",
+  "titre": "Puis toucher l’écran raccroche (écran éteint)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "appel-manque",
+  "titre": "L’autre raccroche avant qu’elle réponde : tout redevient normal",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal/.MainActivity\", \"couches\": 0}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "wa-confirmation",
+  "titre": "WhatsApp demande « Appeler ? » : l’appli confirme toute seule",
+  "statut": "OK",
+  "preuve": "[\"WHATSAPP discussion https://wa.me/33639980001 mode confirmation\", \"WHATSAPP bouton Appel vocal\", \"WHATSAPP confirmation\", \"WHATSAPP APPEL (faux) vers 33639980001 video=false\"]"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "wa-raccrocher",
+  "titre": "Appel WhatsApp : toucher raccroche",
+  "statut": "OK",
+  "preuve": "[\"WHATSAPP connecte\", \"WHATSAPP bouton Raccrocher\", \"WHATSAPP appel termine\"]"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "wa-sans-bouton",
+  "titre": "WhatsApp ouvert mais bouton d’appel introuvable : la dame le dit et revient",
+  "statut": "BUG",
+  "preuve": "{\"apres_25_s\": \"com.whatsapp/fr.audit.Discussion\", \"voix\": [\"[fra] Samia Test\"], \"whatsapp\": [\"WHATSAPP discussion https://wa.me/33639980001 mode sansbouton\"]}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "wa-entrant",
+  "titre": "Appel WhatsApp entrant : toucher décroche, toucher encore raccroche",
+  "statut": "OK",
+  "preuve": "{\"couche\": 1, \"journal\": [\"WHATSAPP SONNE (faux appel entrant)\", \"WHATSAPP decroche\", \"WHATSAPP APPEL (faux) vers entrant video=false\", \"WHATSAPP connecte\", \"WHATSAPP bouton Raccrocher\", \"WHATSAPP appel termine\"]}"
+ },
+ {
+  "suite": "personne+appels",
+  "id": "faux-appel",
+  "titre": "Après un appel raté : un écran ordinaire avec un bouton « Terminer » reste normal",
+  "statut": "BUG",
+  "preuve": "{\"couche_dame_par_dessus\": 1, \"bouton_clique_sans_toucher\": false, \"bouton_clique_apres_un_toucher_ailleurs\": true, \"note\": \"le toucher était à 540,700, le bouton est au milieu\"}"
+ }
+]
