@@ -100,3 +100,19 @@ def s_tv():
     note('zapper', 'Trois changements de chaîne avec le pouce : la chaîne change, aucune phrase', 'OK' if all(y['chaine'] and not y['phrases'] for y in z) else 'BUG', z)
     time.sleep(3); n = len(G().c); toucher(); c = G().attendre(n, 12); note('toucher-tv', 'Un toucher : la télé s’arrête, elle revient', 'OK' if c and T in haut() and not rid() else 'BUG', haut())
     G().apres_ms = 900; suites2.dz(attente=999999); c = reparler(); m = L().m(); G().outil('mettre_chaine', nom='Samira'); L().attendre('PLAY TV affiche', 20, m); time.sleep(4); r = rid(); adb('emu', 'gsm', 'call', N1); attends_sonne(); time.sleep(3); r1 = rid(); photo('4-sonne'); note('appel-tv', 'Ça sonne pendant l’attente : le logo de la télé s’enlève', 'OK' if r and not r1 else 'BUG', dict(avant=r, pendant=r1)); adb('emu', 'gsm', 'cancel', N1); time.sleep(3); accueil(); time.sleep(3); note('parti', 'Bouton rond : plus rien par-dessus l’écran', 'OK' if not rid() else 'BUG', rid()); suites2.dz()
+
+def s_batterie():
+    """Version 35 : la batterie, sans « Hajja », jamais la nuit, jamais pendant un appel."""
+    from suites2 import regler_heure; h = lambda x: regler_heure(int(sh(f'date -d "2026-12-24 {x}:00" +%s').strip())); niv = lambda n: sh(f'dumpsys battery set level {n}')
+    h('10:00'); sh('dumpsys battery set level 60; dumpsys battery unplug'); prete(); accueil(); time.sleep(6); res = {}
+    def pas(nom, f, d=7): m = L().m(); f(); time.sleep(d); res[nom] = L().voix(m); return m
+    m17 = L().m()
+    for n in (31, 30, 29, 15, 14, 7, 6): pas(str(n), lambda: niv(n))
+    pas('branche', lambda: sh('dumpsys battery set ac 1')); pas('branche-40', lambda: niv(40)); pas('debranche', lambda: sh('dumpsys battery unplug')); pas('30-encore', lambda: niv(30))
+    ok = all(len(res[k]) == 1 for k in ('30', '15', '7', 'branche', '30-encore')) and not any(res[k] for k in ('31', '29', '14', '6', 'branche-40', 'debranche')) and 'Hajja' not in str(res)
+    note('batterie', '30, 15, 7 % : une phrase chacun ; branché : une phrase', 'OK' if ok else 'BUG', res); note('batterie-son', 'Android ne coupe pas ce son', 'OK' if not durci(m17) else 'BUG', durci(m17))
+    sh('dumpsys battery set ac 1'); time.sleep(6); h('23:00'); sh('dumpsys battery unplug'); res = {}; pas('nuit-12', lambda: niv(12)); m = L().m(); h('08:05'); niv(11); time.sleep(8); res['matin'] = L().voix(m); note('nuit', 'La nuit : silence ; le matin : elle prévient', 'OK' if not res['nuit-12'] and len(res['matin']) == 1 else 'BUG', res)
+    sh('dumpsys battery set ac 1'); time.sleep(6); h('12:00'); sh('dumpsys battery unplug'); niv(28); time.sleep(7); m = L().m(); h('21:02'); niv(27); time.sleep(7); a = L().voix(m); m = L().m(); niv(26); time.sleep(6); note('soir', 'À 21 h : une dernière fois avant la nuit', 'OK' if len(a) == 1 and not L().voix(m) else 'BUG', dict(a_21h=a, apres=L().voix(m)))
+    h('14:00'); ouvrir(T); time.sleep(3); adb('emu', 'gsm', 'call', N1); attends_sonne(); time.sleep(2.5); toucher(); attendre(lambda: tel() == 'en appel', 9); m = L().m(); niv(14); time.sleep(8); a = L().voix(m); raccrocher(); time.sleep(22); note('appel-batterie', 'Pendant un appel : rien ; après : elle prévient', 'OK' if not a and len(L().voix(m)) == 1 else 'BUG', dict(pendant=a, apres=L().voix(m)))
+    ouvrir(T); time.sleep(2); c = discuter(); time.sleep(2); m = L().m(); niv(6); time.sleep(6); note('discussion-batterie', 'Pendant une discussion : c’est elle qui le dit', 'OK' if any('MESSAGE DU TÉLÉPHONE' in y for _, y in c['textes']) and not L().voix(m) and c['fini'] is None else 'BUG', [y[:120] for _, y in c['textes']])
+    t = horloge(); m = L().m(); G().outil('ouvrir_application', nom='TikTok'); x = L().attendre('TIKTOK devant', 12, m); note('tiktok-vite', '« TikTok » : ouvert tout de suite, sans phrase', 'OK' if x and x[0] - t < 4 else 'BUG', x and round(x[0] - t, 1)); sh('dumpsys battery reset')

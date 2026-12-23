@@ -227,9 +227,9 @@ public class RappelService extends Service {
         if (!sonne || !ttsPret || tts == null) return;
         try {
             tts.setLanguage(Locale.FRANCE);
-            tts.speak("Hajja, c'est l'heure : " + r.quoi + ".", TextToSpeech.QUEUE_FLUSH, null, "fr");
+            tts.speak("C'est l'heure : " + r.quoi + ".", TextToSpeech.QUEUE_FLUSH, null, "fr");
             if (!r.quoiAr.isEmpty() && tts.setLanguage(new Locale("ar")) >= TextToSpeech.LANG_AVAILABLE)
-                tts.speak("يا الحاجة، " + r.quoiAr, TextToSpeech.QUEUE_ADD, null, "ar");
+                tts.speak(r.quoiAr, TextToSpeech.QUEUE_ADD, null, "ar");
         } catch (Exception ignored) { }
     }
 

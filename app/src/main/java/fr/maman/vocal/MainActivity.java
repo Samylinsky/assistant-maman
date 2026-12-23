@@ -186,7 +186,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         return true;
     }
 
-    static final String RETOUR = "Retour à l'accueil, Hajja.";
+    static final String RETOUR = "Retour à l'accueil.";
 
     /** Discussion finie : on vérifie que le micro, la caméra et Google sont vraiment fermés, et seulement après on le dit. */
     private void verifierFermeture(final String phrase, final int essai) {
@@ -201,7 +201,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (essai < 16) { verifierFermeture(phrase, essai + 1); return; }
             android.util.Log.w("SonsNour", "pas ferme : " + Conversation.ouvert());
             Sons.erreur(this);
-            ui.postDelayed(() -> direVite("Attention, Hajja. Je n'ai pas réussi à tout fermer. Je t'entends peut-être encore."), 700);
+            ui.postDelayed(() -> direVite("Attention, tout n'a pas pu être fermé. Le micro est peut-être encore ouvert."), 700);
         }, 250);
     }
 
@@ -874,7 +874,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         pannesDeSuite = 0;
         arreterChaines();
         if (pourLeFils != null) face.messageFils(pourLeFils, 15000);
-        sofiaRevient("La télévision n'a pas marché (" + raison + "). Dis-le à Hajja en une phrase simple et douce, sans détail technique, "
+        sofiaRevient("La télévision n'a pas marché (" + raison + "). Dis-le-lui en une phrase simple et polie, sans détail technique, sans dire « Hajja », "
                 + "et propose-lui autre chose, par exemple du Coran, ou de réessayer plus tard.");
     }
 
@@ -1223,7 +1223,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Sofia est en conversation : c'est elle qui dit le rappel. Faux si elle n'est pas là. */
     boolean rappelParSofia(String quoi) {
         return conv != null && conv.actif() && conv.demander("RAPPEL À DIRE MAINTENANT : interromps gentiment la discussion et dis à Hajja, "
-                + "en français avec un mot algérien : « Hajja, " + quoi + " ». Demande-lui si elle a bien entendu, puis écoute-la.");
+                + "en français : « C'est l'heure : " + quoi + " ». Demande-lui si elle a bien entendu, puis écoute-la.");
     }
     boolean discute() { return conv != null && conv.actif(); }
     /** La discussion est ouverte et elle peut entendre : le logo le montre. */
@@ -1275,7 +1275,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void garderSouvenirs(java.util.List<String> l) {
-        getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("souvenirs", String.join("\n", l)).apply();
+        getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("souvenirs", String.join("\n", l)).commit();          // écrit tout de suite : un souvenir ne se perd pas si le téléphone s'éteint
         Conversation.souvenirs = String.join("\n", l);
     }
 
@@ -1306,7 +1306,9 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
                         textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos",
                         "Logo : " + (Avatar.fixe(this) ? "sans mouvement" : "animé") + " (changer)",
-                        "Silence avant de s'arrêter : " + (Conversation.silenceS(this) == 0 ? "jamais" : Conversation.silenceS(this) / 60 + " min") + " (changer)"}, (d, i0) -> {
+                        "Silence avant de s'arrêter : " + (Conversation.silenceS(this) == 0 ? "jamais" : Conversation.silenceS(this) / 60 + " min") + " (changer)",
+                        "Batterie faible : " + (Batterie.active(this) ? "elle prévient" : "elle ne dit rien") + " (changer)"}, (d, i0) -> {
+                    if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
                         int s = Conversation.silenceS(this);
                         getSharedPreferences("conversation", MODE_PRIVATE).edit().putInt("silence_s", s == 0 ? 60 : s < 120 ? 120 : s < 300 ? 300 : 0).apply();
@@ -1540,6 +1542,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (ecoute) return;
         if (modeChaines) {
             sensChaine = versLeHaut ? 1 : -1;
+            teleSOuvre = false;
             annoncerEtJouer(Chaines.courante() + sensChaine);
             return;
         }
@@ -1585,7 +1588,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             String quoi = RappelService.texte();
             RappelService.entendu();
             if (!cleIA().isEmpty() && Chaines.internet(this)) demarrerConversation("Un rappel vient de sonner et Hajja a touché l'écran. Dis seulement, en français : "
-                    + "« Saha, Hajja. C'est l'heure : " + quoi + ". » Puis tais-toi et écoute-la.");
+                    + "« D'accord. C'est l'heure : " + quoi + ". » Puis tais-toi et écoute-la.");
             else face.setEntendu("Rappel entendu ✓");
             return;
         }
@@ -1650,11 +1653,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         }, 900);
     }
 
+    private String dateDiscussion = null;              // écrite devant la première phrase de chaque discussion
     private void retenir(String ligne) {
         if (!QuiParle.hajja()) return;            // les discussions avec le reste de la famille ne vont pas dans la mémoire de Hajja
         if (ligne.length() > 300) ligne = ligne.substring(0, 300) + "…";
+        if (dateDiscussion != null) { memoire.addLast(dateDiscussion); dateDiscussion = null; }
         memoire.addLast(ligne);
-        while (memoire.size() > 120) memoire.removeFirst();
+        while (memoire.size() > 300) memoire.removeFirst();
         getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("memoire", String.join("\n", memoire)).apply();
     }
 
@@ -1735,6 +1740,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         Conversation.parler = String.join("\n", corrections());
         String contexte = String.join("\n", memoire) + (aSavoir.isEmpty() ? "" : "\n(À savoir, n'en parle pas de toi-même : " + aSavoir + ")");
         final Conversation[] moi = new Conversation[1];
+        if (!"".equals(debut)) dateDiscussion = "--- " + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM, HH 'h' mm", Locale.FRANCE)) + " ---";
         moi[0] = conv = new Conversation(this, cleIA(), contexte, debut, new Conversation.Ecouteur() {
             final StringBuilder dit = new StringBuilder();
             String etat = "";
@@ -1792,6 +1798,27 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void apresConversation(Runnable action) { apresConversation(action, true); }
 
     /** sortDeLAppli : TikTok, YouTube, appel… → on reprendra la conversation quand elle revient. */
+    /** Une commande simple (« TikTok ») : aucune phrase, une petite vibration, et ça s'ouvre. Si elle parlait déjà, elle finit sa phrase. */
+    private void sansPhrase(final Runnable action, final boolean sortDeLAppli) {
+        if (!BuildConfig.ESSAI || conv == null || conv.resteAParler() > 200) { apresConversation(action, sortDeLAppli); return; }
+        AppuiWhatsApp.vibrer(this);
+        sortir(action, sortDeLAppli);
+    }
+
+    private void sortir(Runnable action, boolean sortDeLAppli) {
+        if (conv != null) conv.arreter("action");
+        sonEnPause = false;
+        silenceJusqua = SystemClock.uptimeMillis() + 8000;
+        reprendreApres = sortDeLAppli;
+        actionA = SystemClock.uptimeMillis();
+        action.run();
+    }
+
+    /** Un message du téléphone (batterie) pendant une discussion : c'est elle qui le dit, entre deux phrases. */
+    boolean direDansLaDiscussion(String t) {
+        return conv != null && conv.actif() && conv.demander("MESSAGE DU TÉLÉPHONE : dis seulement, d'une voix neutre et polie, sans rien ajouter : « " + t + " » Puis tais-toi et écoute-la.");
+    }
+
     private void apresConversation(Runnable action, boolean sortDeLAppli) {
         if (conv != null) conv.bientotFini();
         final long debut = SystemClock.uptimeMillis();
@@ -1865,9 +1892,9 @@ public class MainActivity extends Activity implements SensorEventListener {
                             {"tiktok", "com.zhiliaoapp.musically", "TikTok"}, {"viber", "com.viber.voip", "Viber"}};
                     for (String[] x : permis) if (n.contains(x[0]) || n.replace(" ", "").contains(x[0])) {
                         if (getPackageManager().getLaunchIntentForPackage(x[1]) == null) { rep.accept(x[2] + " n'est pas installé sur ce téléphone."); return; }
-                        rep.accept(x[2] + " est en train de s'ouvrir.");
+                        rep.accept(x[2] + " est en train de s'ouvrir. Ne dis rien.");
                         boolean video = x[0].equals("youtube") || x[0].equals("tiktok");
-                        apresConversation(() -> ouvrirAppli(x[1], x[2]), !video);
+                        sansPhrase(() -> ouvrirAppli(x[1], x[2]), !video);
                         return;
                     }
                     rep.accept("Cette application n'est pas autorisée. Autorisées : YouTube, WhatsApp, TikTok, Viber.");
@@ -1877,8 +1904,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                     final String q = a.optString("recherche", "").trim();
                     if (q.isEmpty()) { rep.accept("Il manque ce qu'il faut chercher."); return; }
                     if (getPackageManager().getLaunchIntentForPackage("com.google.android.youtube") == null) { rep.accept("YouTube n'est pas installé."); return; }
-                    rep.accept("Recherche YouTube lancée : " + q + ".");
-                    apresConversation(() -> rechercher("youtube", q), false);
+                    rep.accept("Recherche YouTube lancée : " + q + ". Ne dis rien.");
+                    sansPhrase(() -> rechercher("youtube", q), false);
                     return;
                 }
                 case "mettre_chaine": {
@@ -1889,7 +1916,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (ch >= 0 && !Chaines.permise(this, ch)) { rep.accept(Chaines.LISTE[ch].nom + " n'est pas disponible. Propose une autre chaîne."); return; }
                     final int k = ch >= 0 ? ch : Chaines.derniere(this);
                     if (Chaines.parDz(this, k)) rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se prépare, elle n'est PAS encore prête. "
-                            + "Dis seulement, tout de suite : « Patiente un petit peu, Hajja, il y en a pour 10 à 15 secondes. » Dis la phrase en entier. "
+                            + "Dis seulement, tout de suite : « Veuillez patienter, il y en a pour 10 à 15 secondes. » Dis la phrase en entier. "
                             + "Ne dis pas que c'est prêt : l'application le dira avec ta voix quand la chaîne démarrera.");
                     else rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance.");
                     apresConversation(() -> ouvrirChaine(k), false);
@@ -1898,8 +1925,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                 case "lire_sourate": {
                     final int n = a.optInt("numero", 0);
                     if (n < 1 || n > 114) { rep.accept("Numéro de sourate invalide (1 à 114)."); return; }
-                    rep.accept("La sourate " + CoranLecteur.nom(n) + " se lance.");
-                    apresConversation(() -> lireSourate(n), false);
+                    rep.accept("La sourate " + CoranLecteur.nom(n) + " se lance. Ne dis rien.");
+                    sansPhrase(() -> lireSourate(n), false);
                     return;
                 }
                 case "regler_volume": {
@@ -1949,7 +1976,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     final boolean deja = conv.regarde();
                     conv.ouvrirYeux(a.optString("quoi", ""), a.optString("cherche", ""), a.optBoolean("guider", false));
                     if (deja) { rep.accept("La caméra est déjà ouverte, tu continues de regarder. Dis seulement « D'accord, je regarde. », puis attends le message [YEUX]."); return; }
-                    rep.accept("La caméra s'ouvre. Dis seulement : « Je regarde, Hajja. »" + (premiere ? " Ajoute : « Je peux me tromper, garde ta canne. »" : "")
+                    rep.accept("La caméra s'ouvre. Dis seulement : « Je regarde. »" + (premiere ? " Ajoute : « Je peux me tromper, gardez votre canne. »" : "")
                             + " Ne décris RIEN avant le message [YEUX] : tu ne vois pas encore.");
                     return;
                 }
@@ -1962,13 +1989,13 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (videoEnPause != null) {
                         final String v = videoEnPause;
                         videoEnPause = null;
-                        rep.accept(v + " reprend.");
-                        apresConversation(() -> { if (!retourVideo(AppuiWhatsApp::reprendreVideo)) dire(v + " ne peut pas reprendre.", null); }, false);
+                        rep.accept(v + " reprend. Ne dis rien.");
+                        sansPhrase(() -> { if (!retourVideo(AppuiWhatsApp::reprendreVideo)) dire(v + " ne peut pas reprendre.", null); }, false);
                         return;
                     }
                     if (!sonEnPause) { rep.accept("Il n'y avait rien en pause."); return; }
-                    rep.accept("Le son reprend.");
-                    apresConversation(() -> reprendreSon(), false);
+                    rep.accept("Le son reprend. Ne dis rien.");
+                    sansPhrase(() -> reprendreSon(), false);
                     return;
                 }
                 case "retenir_info": {
@@ -1977,7 +2004,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (info.length() > 250) info = info.substring(0, 250);
                     java.util.List<String> l = souvenirs();
                     if (!l.contains(info)) l.add(info);
-                    while (l.size() > 150) l.remove(0);
+                    while (l.size() > 400) l.remove(0);
                     garderSouvenirs(l);
                     rep.accept("Retenu pour toujours : " + info);
                     return;
@@ -2041,7 +2068,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (conv == null) { rep.accept("Erreur : pas de conversation."); return; }
                     boolean reprise = a.optBoolean("reprendre", false) && Conversation.tasbihAReprendre();
                     conv.lancerTasbih(reprise ? null : Tasbih.programme(a.optString("quoi", ""), a.optInt("nombre", 0), Tasbih.takbir(this)), a.optBoolean("lent", false));
-                    rep.accept(reprise ? "On reprend où vous étiez. Dis seulement : « On continue, Hajja. » L'application te dira ensuite quoi dire."
+                    rep.accept(reprise ? "On reprend où vous étiez. Dis seulement : « On continue. » L'application te dira ensuite quoi dire."
                             : "C'est parti. Dis seulement : « Bismillah, on y va ensemble. » L'application te dira ensuite quoi dire, et c'est elle qui compte.");
                     return;
                 }
@@ -3120,7 +3147,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 34 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 35 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

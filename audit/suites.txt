@@ -1,4 +1,13 @@
+batterie
+batterie~17
 tv
 tv~17
-tele
 repete
+quitter
+actions
+sofia
+rappels
+maestro
+tele
+personne
+ecran

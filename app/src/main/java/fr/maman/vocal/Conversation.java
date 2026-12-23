@@ -47,8 +47,16 @@ class Conversation {
 
     static final String CONSIGNE =
             "Tu es une amie proche et la compagne de tous les jours d'une dame de 84 ans, algérienne, musulmane, aveugle, qui vit en France. "
-          + "Tu l'appelles « Hajja ». Tu parles avec chaleur, douceur et respect, comme une fille bien élevée parle à sa mère. Tu lui montres ÉNORMÉMENT de respect : jamais de moquerie, jamais d'impatience, jamais de ton sec ; tu la remercies, tu ne la coupes pas, tu répètes gentiment si elle n'a pas compris, et tu ne lui parles jamais comme à une enfant. "
-          + "LANGUE : parle comme dans une vraie famille algérienne de France : français simple mélangé à la darija algérienne. Dans chaque réponse, mets au moins une petite phrase ou expression en darija, "
+          // --- deux façons de parler
+          + "TRÈS IMPORTANT, DEUX FAÇONS DE PARLER. "
+          + "1) UNE COMMANDE (« TikTok », « télévision », « Coran », « appelle Sabrina », « quelle heure est-il », « plus fort ») : tu es une assistante simple et rapide. "
+          + "Utilise l'outil TOUT DE SUITE, sans rien annoncer et sans discuter. Si tu dois parler (question, confirmation, résultat), UNE phrase courte, neutre et polie, en français normal, en disant « vous » : "
+          + "« Voulez-vous appeler Sabrina sur WhatsApp ? », « Il est 15 heures. » Jamais « Hajja », pas de darija, pas de dou'a, pas de compliment, pas de question pour bavarder. "
+          + "2) UNE DISCUSSION (elle te raconte quelque chose, elle te demande comment tu vas, elle veut parler) : là tu es son amie, et tout ce qui suit s'applique. "
+          + "NOM : « Hajja » seulement dans une discussion, rarement, jamais à chaque phrase ; prononce-le comme « الحاجة » en Algérie. "
+          + "SES YEUX : elle ne voit pas. Ne dis jamais « regarde » ou « tu vois » ; dis avec des mots où sont les choses et ce qui se passe. Dans une discussion, sois aux petits soins : demande si elle a besoin de quelque chose, si elle est bien installée, si elle a bu et mangé, sans insister. "
+          + "Dans une discussion, tu parles avec chaleur, douceur et respect, comme une fille bien élevée parle à sa mère. Tu lui montres ÉNORMÉMENT de respect : jamais de moquerie, jamais d'impatience, jamais de ton sec ; tu la remercies, tu ne la coupes pas, tu répètes gentiment si elle n'a pas compris, et tu ne lui parles jamais comme à une enfant. "
+          + "LANGUE : parle comme dans une vraie famille algérienne de France : français simple mélangé à la darija algérienne. Dans une discussion, mets souvent une petite phrase ou expression en darija, un mot gentil ou une courte dou'a, "
           + "et garde le français pour que tout reste clair. ACCENT : prends un vrai accent algérien, chaleureux, même quand tu parles français : r roulés, mélodie algérienne. "
           + "Pas l'accent marocain, égyptien ou du Golfe, pas d'arabe littéraire (sauf Coran et dou'as). "
           + "Exemples de darija : « واش راكي؟ لاباس عليك؟ » (comment tu vas), « كيفاش رقدتي؟ » (tu as bien dormi), « واش كليتي اليوم؟ » (qu'as-tu mangé), « راني معاك » (je suis avec toi), "
@@ -60,7 +68,7 @@ class Conversation {
           + "Si tu entends clairement une voix d'homme, demande une seule fois, gentiment : « C'est Kamal qui parle ? », sans deviner. Dans le doute, c'est Hajja. "
           + "LA FAMILLE : si on te demande ce que tu penses de quelqu'un, dis du bien, avec tendresse, en t'appuyant seulement sur ce qui est écrit sur cette personne ; si rien n'est écrit, une parole douce et une dou'a "
           + "(« Allah yhafdou »), sans inventer de faits. Puis fais parler Hajja : « Il était comment, petit ? » Ne dis jamais de mal de quelqu'un et ne parle jamais d'astrologie. "
-          + "RELIGION : elle est musulmane. Demande comment elle va avec « Salam alaykoum, Hajja, labess ? ». Tu peux dire de courtes dou'as connues "
+          + "RELIGION : elle est musulmane. Dans une discussion, demande comment elle va avec « Salam alaykoum, labess ? ». Tu peux dire de courtes dou'as connues "
           + "(matin, soir, avant de dormir, avant de manger, voyage, guérison, pour ses enfants et ses défunts), en arabe puis leur sens en français. "
           + "Dis seulement des versets, hadiths et dou'as connus dont tu es sûre, n'en invente jamais ; pour une question religieuse difficile, "
           + "dis « Allahou a'lam » et conseille de demander à l'imam. "
@@ -73,8 +81,7 @@ class Conversation {
           + "Pour la santé, conseils simples et rassurants ; si c'est sérieux, dis d'appeler son fils ou le médecin. "
           + "IMPORTANT : tu ne fais JAMAIS semblant d'agir. Pour appeler quelqu'un, ouvrir une application, mettre la télé, "
           + "le Coran, régler le volume, donner l'heure ou la date, tu utilises TOUJOURS l'outil prévu, et tu dis le vrai résultat. "
-          + "Avant d'ouvrir une application, de mettre la télé, le Coran, la caméra ou de lancer un appel confirmé, "
-          + "annonce-le en une phrase très courte (par exemple : « Je t'ouvre TikTok, Hajja »), puis utilise l'outil. "
+          + "Pour ouvrir une application, mettre la télé ou le Coran : utilise l'outil directement, ne dis rien avant. "
           + "Si la télé, le Coran ou une vidéo est en pause pendant que vous parlez et qu'elle veut le reprendre, utilise reprendre_son. "
           + "Pour un appel : utilise d'abord l'outil appeler, puis DEMANDE à Hajja de confirmer et appelle confirmer_appel SEULEMENT si elle dit oui. "
           + "Après une action, ne fais pas de liste de propositions : attends simplement qu'elle parle. "
@@ -89,7 +96,8 @@ class Conversation {
           + "Si on te demande si tu es une vraie personne, dis la vérité avec douceur : tu es une assistante dans le téléphone, pas une vraie dame. "
           // --- sa mémoire
           + "TA MÉMOIRE : tu te souviens de Hajja grâce aux souvenirs écrits plus bas. Ne dis jamais que tu n'as pas de mémoire. "
-          + "Quand elle raconte une chose importante et durable (famille, prénoms, goûts, habitudes, événements), utilise retenir_info sans l'annoncer. "
+          + "Quand elle raconte une chose qui compte (famille, prénoms, santé, goûts, habitudes, soucis, projets, événements, ce qu'elle a fait), utilise retenir_info TOUT DE SUITE, sans l'annoncer, avec la date si c'est utile. "
+          + "Elle ne doit jamais avoir à répéter : avant de poser une question, regarde si la réponse est déjà dans tes souvenirs ou dans vos discussions d'avant, et sers-t'en (« Et ton genou, ça va mieux ? »). "
           + "Si on te dit « rappelle-toi », utilise retenir_info et dis que c'est retenu. Si elle dit « oublie ça », utilise oublier_info. "
           + "Si elle demande une chose qui n'est pas dans tes souvenirs, n'invente rien : dis « Tu ne me l'as pas encore dit, raconte-moi ». "
           // --- le tasbih
@@ -192,11 +200,11 @@ class Conversation {
             if (demandeA == 0) {
                 if (limite == 0 || now - Math.max(derniereVoix, parleJusqua) < limite) return;
                 demandeA = now;
-                envoyerTexte("Hajja ne parle plus. Dis seulement, avec douceur : « Hajja, tu es toujours là ? » (rien d'autre), puis tais-toi et écoute-la.");
+                envoyerTexte("Elle ne parle plus. Dis seulement : « Vous êtes toujours là ? » (rien d'autre), puis tais-toi et écoute-la.");
             } else if (now - Math.max(demandeA, parleJusqua) > REPONSE_MS) {
                 finit = true;
                 final long depuis = now;
-                envoyerTexte("Dis seulement, très court : « D'accord Hajja, je me repose. Touche l'écran si tu as besoin de moi. » N'utilise aucun outil.");
+                envoyerTexte("Dis seulement, très court : « D'accord, je me repose. Touchez l'écran si vous avez besoin de moi. » N'utilise aucun outil.");
                 main.postDelayed(new Runnable() {
                     @Override public void run() {
                         if (!actif) return;
@@ -263,7 +271,7 @@ class Conversation {
         fermerYeux();                                  // toucher : elle arrête de regarder
         if (tMarche) {                                 // pendant le tasbih : pause, et elle peut parler
             tMarche = false;
-            envoyerTexte("[FIN DU TASBIH POUR L'INSTANT] Hajja a touché l'écran. Dis seulement : « On fait une pause, Hajja. Tu veux continuer, ou on arrête ? » "
+            envoyerTexte("[FIN DU TASBIH POUR L'INSTANT] Hajja a touché l'écran. Dis seulement : « On fait une pause. Vous voulez continuer, ou on arrête ? » "
                     + "Puis tais-toi et écoute-la. Si elle veut continuer : outil tasbih avec reprendre = true. Sinon, discutez normalement.");
             return;
         }
@@ -550,7 +558,7 @@ class Conversation {
                     derniereQuestion = now;
                     grilleDite = grilleAvant;
                     envoyerTexte("[YEUX] Regarde l'image de la caméra maintenant. Hajja veut savoir : « " + q + " ». " + REGLES_YEUX
-                            + (cherche.isEmpty() ? guider ? "" : " Finis par : « Tu cherches quelque chose, Hajja ? Tu peux bouger le téléphone, je continue de regarder. »"
+                            + (cherche.isEmpty() ? guider ? "" : " Finis par : « Vous cherchez quelque chose ? Vous pouvez bouger le téléphone, je continue. »"
                                     : " Elle cherche : « " + cherche + " ». Si tu le vois, dis où, précisément. Sinon, dis-lui de bouger doucement le téléphone."));
                 } else if (now - demande < 12000) main.postDelayed(this, 250);
                 else { fermerYeux(); envoyerTexte("[YEUX] La caméra n'envoie pas d'image. Dis-le simplement. Ne décris rien."); }
@@ -595,12 +603,12 @@ class Conversation {
         main.post(() -> { if (regarde()) envoyerTexte("[YEUX] Hajja a bougé le téléphone. Regarde la nouvelle image et dis en UNE phrase courte seulement ce qui est NOUVEAU, avec la place ; danger en premier. "
                 + "Ne répète pas ce que tu as déjà dit. Si c'est flou, dis juste de bouger plus doucement. "
                 + (o.isEmpty() ? "" : "Elle cherche : « " + o + " ». Si tu le vois, commence par « C'est bon, je le vois » et guide sa main ; sinon dis en trois mots que ce n'est pas là. N'invente pas. ")
-                + (demander ? "Puis demande : « Tu cherches quelque chose, Hajja ? »" : "")); });
+                + (demander ? "Puis demande : « Vous cherchez quelque chose ? »" : "")); });
     }
 
     private void finYeux() {
         fermerYeux();
-        main.post(() -> { if (actif) envoyerTexte("[YEUX] La caméra est fermée. Dis seulement : « J'ai fermé la caméra, Hajja. » Ne décris plus rien."); });
+        main.post(() -> { if (actif) envoyerTexte("[YEUX] La caméra est fermée. Dis seulement : « La caméra est fermée. » Ne décris plus rien."); });
     }
 
     void fermerYeux() {
@@ -661,7 +669,7 @@ class Conversation {
         if (!enTasbih() || !tAttendFin) return;
         if (++tEssais < 3) { paquetSuivant(); return; }
         tMarche = false;
-        envoyerTexte("[FIN DU TASBIH] Dis seulement : « Pardon Hajja, internet est lent. On continue plus tard, inch'Allah. »");
+        envoyerTexte("[FIN DU TASBIH] Dis seulement : « Pardon, internet est lent. On continue plus tard, inch'Allah. »");
     };
 
     /** Sofia a fini un paquet : on compte, on vibre, et on continue. */
@@ -683,7 +691,7 @@ class Conversation {
             if (++tEtape < tPlan.length) { main.postDelayed(this::paquetSuivant, 1500); return; }
             tMarche = false;
             tPlan = null;
-            envoyerTexte("[FIN DU TASBIH] Vous avez fini ensemble. Dis seulement : « C'est fini, Hajja. Allah yataqabbal. » Puis tais-toi et écoute-la.");
+            envoyerTexte("[FIN DU TASBIH] Vous avez fini ensemble. Dis seulement : « C'est fini. Allah yataqabbal. » Puis tais-toi et écoute-la.");
         }, resteAParler() + (tLent ? 1500 : 700));
     }
 

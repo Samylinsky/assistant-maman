@@ -219,6 +219,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return sonne() ? AppelVue.SONNE : vraiAppel() ? AppelVue.APPEL : AppelVue.RIEN;
     }
 
+    private Batterie batterie = null;
+    boolean enAppelOuSonne() { return sonne() || vraiAppel(); }
+
     private boolean vraiAppel() {
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
         if (am != null && am.getMode() == AudioManager.MODE_IN_CALL) return true;
@@ -2009,6 +2012,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     protected void onServiceConnected() {
         enMarche = true;
         instance = this;
+        if (BuildConfig.ESSAI) { if (batterie != null) batterie.arreter(); batterie = new Batterie(this); batterie.demarrer(); }
         ui.removeCallbacks(surveilleAppel);
         ui.post(surveilleAppel);
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
@@ -2022,6 +2026,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     public boolean onUnbind(android.content.Intent i) {
         enMarche = false;
         instance = null;
+        if (batterie != null) batterie.arreter();
+        batterie = null;
         ui.removeCallbacks(surveilleAppel);
         ui.removeCallbacks(verifieAppel);
         enleverRideau();

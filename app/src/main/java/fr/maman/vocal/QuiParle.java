@@ -21,7 +21,7 @@ class QuiParle {
     static String changer(String qui) { nom = prenom(qui); return consigne(); }
 
     static String consigne() {
-        if (hajja()) return "C'est Hajja qui parle maintenant. Sois douce, tendre et très respectueuse, et appelle-la « Hajja ».";
+        if (hajja()) return "C'est Hajja qui parle maintenant. Quand vous discutez, sois douce, tendre et très respectueuse.";
         return "C'est " + nom + " qui parle maintenant, PAS Hajja. Appelle cette personne " + nom + ", JAMAIS « Hajja », accorde au masculin ou au féminin selon la personne, et tutoie-la. "
                 + "Parle-lui gentiment et simplement, comme à quelqu'un de la famille. Pas de sarcasme, pas de moquerie. Si Hajja se met à parler, utilise qui_parle avec nom = Hajja.";
     }

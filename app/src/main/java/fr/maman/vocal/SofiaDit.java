@@ -35,8 +35,8 @@ import okhttp3.WebSocketListener;
 final class SofiaDit {
     private SofiaDit() { }
 
-    static String prete(String chaine) { return "C'est bon, Hajja, c'est ouvert ! Voilà " + chaine + ", tu peux écouter."; }
-    static final String ENCORE = "Encore un petit peu, Hajja, ça arrive.";
+    static String prete(String chaine) { return "C'est bon, c'est ouvert. Voilà " + chaine + ", vous pouvez écouter."; }
+    static final String ENCORE = "Encore un petit peu de patience, ça arrive.";
 
     private static final int TAUX = 24000;
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -87,8 +87,8 @@ final class SofiaDit {
                                     .put("speechConfig", new JSONObject().put("voiceConfig", new JSONObject().put("prebuiltVoiceConfig",
                                             new JSONObject().put("voiceName", Conversation.VOIX)))))
                             .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
-                                    "Tu es Sofia, une dame algérienne douce et chaleureuse qui s'occupe de Hajja, une dame âgée. Tu parles français avec un léger accent algérien naturel. "
-                                            + "Quand tu reçois [DIS] suivi d'une phrase, dis cette phrase exactement, une seule fois, avec le sourire, et rien d'autre."))))
+                                    "Tu es l'assistante vocale d'un téléphone. Voix claire, calme et polie, français normal, sans accent. "
+                                            + "Quand tu reçois [DIS] suivi d'une phrase, dis cette phrase exactement, une seule fois, et rien d'autre."))))
                             .put("outputAudioTranscription", new JSONObject())).toString());
                 } catch (Exception e) { main.post(() -> panne(c, cle, s)); }
             }
@@ -159,7 +159,7 @@ final class SofiaDit {
         if (e.isEmpty()) return true;                  // pas de transcription : la durée suffit
         if (e.length() > v.length() * 1.6 + 10) return false;
         String fin = v.substring(v.lastIndexOf(' ') + 1);
-        return e.contains(fin) && e.contains("ha");
+        return e.contains(fin);
     }
 
     /** Dit la phrase dès qu'elle est prête (attend au plus maxMs), si c'est encore utile. */
