@@ -17,7 +17,7 @@ public class Commandes extends BroadcastReceiver {
             un(o, "Farid Alpha", "0639980003", true); un(o, "Farid Beta", "0639980004", true);
             un(o, "Leila", "0639980005", true); separer(o); un(o, "Leila", "0639980006", true); separer(o);
             un(o, "محمد", "0639980007", true); un(o, "عائشة", "0639980014", true);
-            un(o, "Yasmina Sanstel", null, true); un(o, "Omar 😀", "0639980010", true); un(o, "Zoé-Anaïs", "+33 6 39 98 00 11", true);
+            un(o, "Yasmina Sanstel", null, true); un(o, "Omar 😀", "0639980010", true); un(o, "Zoé-Anaïs", "+33 6 39 98 00 11", true); un(o, "Hocine Cousin", "0639980020", true); un(o, "Hocine Voisin", "0639980021", false);
         }
         if (!o.isEmpty()) c.getContentResolver().applyBatch("com.android.contacts", o);
         J.log("BANC contacts prets");

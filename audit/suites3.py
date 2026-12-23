@@ -29,7 +29,7 @@ def s_talkback():
     a = glob.glob('talkback*/*.apk') + glob.glob('talkback*.apk')
     if not a: note('talkback', 'TalkBack', 'NON TESTE', 'pas construit'); return
     print(adb('install', '-r', '-t', a[0])); tb = 'com.android.talkback/com.google.android.marvin.talkback.TalkBackService'
-    x = sh('pm list packages | grep -i talkback'); neuf(N); contacts(); sh(f'pm grant com.android.talkback android.permission.POST_NOTIFICATIONS; settings put secure enabled_accessibility_services {tb}:{N}/fr.maman.vocal.AppuiWhatsApp; settings put secure accessibility_enabled 1'); time.sleep(12); photo('talkback-accueil'); accueil(); time.sleep(2); d = Doigt(); m = L().m(); ouvrir(N); time.sleep(8); photo('talkback-dame')
+    x = sh('pm list packages | grep -i talkback'); neuf(N); contacts(); ACCES_TB = None; sh(f'pm grant com.android.talkback android.permission.POST_NOTIFICATIONS; settings put secure enabled_accessibility_services {tb}:{N}/fr.maman.vocal.AppuiWhatsApp; settings put secure accessibility_enabled 1'); time.sleep(12); photo('talkback-accueil'); accueil(); time.sleep(2); d = Doigt(); m = L().m(); ouvrir(N); time.sleep(8); photo('talkback-dame')
     e = sh('dumpsys accessibility | grep -iE "touchExplorationEnabled|Bound services|Enabled services" | head -5'); v = L().voix(m); note('talkback-ouverture', 'TalkBack (code source de Google, version 16.2) : ce qu’on entend à l’ouverture', 'INFO', dict(paquet=x.strip(), etat=e.strip()[:300], voix=v))
     m = L().m(); d.tap(); time.sleep(5); v = L().voix(m); note('talkback-un', 'TalkBack : un toucher lit l’écran, sans rien lancer', 'OK' if v and not L().audit(m, 'MICRO ecoute') else 'BUG', dict(voix=v, micro=[y for _, y in L().audit(m, 'MICRO')]))
     m = L().m(); micro(texte='quelle heure est-il'); d.deux(); time.sleep(14); v = L().voix(m); note('talkback-deux', 'TalkBack : deux touchers = parler', 'OK' if L().audit(m, 'MICRO ecoute') and any('Il est' in y for y in v) else 'BUG', dict(voix=v, micro=[y for _, y in L().audit(m, 'MICRO')])); photo('talkback-deux')
@@ -46,7 +46,7 @@ FLUX = {
  'qui-est-hajja': ('administrateur', '- tapOn: "Sofia et rappels"\n- tapOn: "Qui est Hajja .*"\n- assertVisible: ".*Son prénom.*"\n- tapOn: "Enregistrer"\n'),
  'correction': ('administrateur', '- tapOn: "Sofia et rappels"\n- tapOn: "Comment Sofia parle .corrections."\n- tapOn: "Écrire"\n- tapOn: "Exemple : ne dis pas.*"\n- inputText: "dis wach raki"\n- hideKeyboard\n- tapOn: "Enregistrer"\n- assertVisible: "dis wach raki"\n- tapOn: "dis wach raki"\n- assertVisible: "Aucune correction.*"\n'),
  'chaine-refusee': ('administrateur', '- tapOn: "Sofia et rappels"\n- tapOn: "Ajouter une chaîne"\n- tapOn: "Nom .dit à voix haute."\n- inputText: "Essai"\n- hideKeyboard\n- tapOn: "Ajouter"\n- assertVisible: "Chaînes de maman.*"\n'),
- 'dz-tv': ('administrateur', '- tapOn: "Sofia et rappels"\n- assertVisible: "DZ TV : activée.*"\n- tapOn: "DZ TV : activée.*"\n- assertVisible: "DZ TV : désactivée.*"\n- tapOn: "DZ TV : désactivée.*"\n- assertVisible: "DZ TV : activée.*"\n'),
+ 'dz-tv': ('administrateur', '- tapOn: "Sofia et rappels"\n- scrollUntilVisible:\n    element: "DZ TV : activée.*"\n- tapOn: "DZ TV : activée.*"\n- assertVisible: "DZ TV : désactivée.*"\n- tapOn: "DZ TV : désactivée.*"\n- assertVisible: "DZ TV : activée.*"\n'),
  'a-propos': ('administrateur', '- tapOn: "Sofia et rappels"\n- scrollUntilVisible:\n    element: "À propos"\n- tapOn: "À propos"\n- assertVisible: ".*Powered by Duix.com.*"\n- tapOn: "Fermer"\n'),
 }
 def s_maestro():

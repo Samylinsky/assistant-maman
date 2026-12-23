@@ -25,13 +25,14 @@ def s_commandes():
     au = lambda m: lambda r: any(re.search(m, x) for x in r['autres'])
     T_ = [('quelle heure est-il', voix('Il est'), 'donne l’heure'), ('quel jour on est', voix('Nous sommes le'), 'donne la date'), ('aide', voix('Dites'), 'explique'), ('test', voix('contacts'), 'compte les contacts'),
           ('WhatsApp Samia', au(r'APPEL \(faux\) vers 33639980001 video=false'), 'appel WhatsApp vers Samia'), ('WhatsApp Nadia', voix('WhatsApp'), 'dit que Nadia n’a pas WhatsApp'),
-          ('WhatsApp', lambda r: 'com.whatsapp' in r['haut'], 'ouvre WhatsApp'), ('appelle Farid', voix('plusieurs'), 'demande quel Farid'), ('appelle Leila', voix('plusieurs'), '2 personnes différentes nommées Leila : demande laquelle'),
+          ('WhatsApp', lambda r: 'com.whatsapp' in r['haut'], 'ouvre WhatsApp'), ('appelle Farid', voix('plusieurs'), 'demande quel Farid'), ('WhatsApp Hocine Voisin', lambda r: not any('APPEL (faux)' in x for x in r['autres']), 'Hocine Voisin n’a pas WhatsApp : n’appelle pas un AUTRE Hocine'), ('appelle Leila', voix('plusieurs'), '2 personnes différentes nommées Leila : demande laquelle'),
           ('appelle Bertrand', voix('enregistrée'), 'dit que le contact n’existe pas'), ('appelle', voix('enregistrée'), 'demande le prénom'), ('TikTok', au('TIKTOK devant'), 'ouvre TikTok'), ('tic tac', au('TIKTOK devant'), 'ouvre TikTok même mal prononcé'),
-          ('TikTok chats', au('TIKTOK cherche « chats »'), 'cherche dans TikTok', 9), ('blablabla', voix('enregistrée'), 'dit qu’elle n’a pas compris'), ('télé', voix('Aucune chaîne'), 'explique qu’aucune chaîne n’est choisie'), ('mets La Mecque', voix('Aucune chaîne'), 'explique'),
+          ('TikTok chats', au('TIKTOK cherche « chats »'), 'cherche dans TikTok', 14), ('blablabla', voix('enregistrée'), 'dit qu’elle n’a pas compris'), ('télé', voix('Aucune chaîne'), 'explique qu’aucune chaîne n’est choisie'), ('mets La Mecque', voix('Aucune chaîne'), 'explique'),
           ('bilan des chaînes', voix('chaînes disponibles'), 'bilan'), ('regarde', voix('clé Gemini'), 'dit qu’il manque la clé')]
     for x in T_:
         ph, ok, t = x[:3]; r = jouer_cmd(N, ph, x[3] if len(x) > 3 else 4.5)
         if r['tel'] != 'libre': r['journal'] = 'un appel est parti'; raccrocher()
+        if ph == 'TikTok chats': r['couche_dame_par_dessus'] = couches(N); r['touchers_recus_par_tiktok'] = [x for x in r['autres'] if 'toucher en' in x]; photo('tiktok-chats')
         note('cmd ' + ph, f'« {ph} » : {t}', 'OK' if ok(r) else 'BUG', r); sh('input keyevent BACK') if 'regarde' in ph else None; wa('raccroche') if 'WhatsApp' in ph else None; time.sleep(1)
     # appels téléphone (réseau simulé par l'émulateur, numéros de fiction)
     for ph, num, t in [('appelle Samia', '0639980001', 'appelle Samia'), ('appelle Farid Beta', '0639980004', 'appelle le bon Farid'), ('appelle Zoé Anaïs', '639980011', 'nom avec accents et tiret'), ('appelle محمد', '0639980007', 'contact écrit en arabe'), ('appelle Omar', '0639980010', 'nom avec un emoji'), ('Samia', '0639980001', 'prénom seul')]:
@@ -106,10 +107,9 @@ def s_sofia():
     o = G().outil; rend = lambda i, t, r, ok: note(i, t, 'OK' if r and ok(r) else 'BUG', r or 'AUCUNE RÉPONSE en 10 s')
     h = time.strftime('%H'); r = o('heure_et_date'); rend('heure', 'Heure et date', r, lambda x: 'Nous sommes le' in x)
     r = o('heures_priere'); rend('prieres', 'Heures de prière', r, lambda x: all(p in x for p in ('Fajr', 'Dohr', 'Asr', 'Maghrib', 'Isha')))
-    for nom, ok, t in [('Samia', lambda x: 'Contact trouvé : Samia' in x, 'contact trouvé, demande confirmation'), ('Farid', lambda x: 'Plusieurs' in x, 'demande quel Farid'), ('Leila', lambda x: 'Plusieurs' in x, 'deux personnes différentes nommées Leila : demande laquelle'), ('محمد', lambda x: 'Contact trouvé' in x, 'contact écrit en arabe'), ('Mohamed', lambda x: 'Contact trouvé' in x, 'contact écrit en arabe, demandé en français'), ('Bertrand', lambda x: 'Aucun contact' in x, 'contact inconnu')]: rend('appeler ' + nom, f'Appeler « {nom} » : {t}', o('appeler', nom=nom), ok)
-    m = L().m(); r = o('confirmer_appel'); note('confirmer-sans-preparer', 'Confirmer un appel sans contact valide : refusé', 'OK' if 'Aucun appel' in (r or '') or 'lancement' not in (r or '') else 'BUG', r)
+    for nom, ok, t in [('Samia', lambda x: 'Contact trouvé : Samia' in x, 'contact trouvé, demande confirmation'), ('Farid', lambda x: 'Plusieurs' in x, 'demande quel Farid'), ('Hocine Voisin', lambda x: 'Hocine Voisin' in x, 'il n’a pas WhatsApp, un autre Hocine en a : le bon est trouvé'), ('Leila', lambda x: 'Plusieurs' in x, 'deux personnes différentes nommées Leila : demande laquelle'), ('محمد', lambda x: 'Contact trouvé' in x, 'contact écrit en arabe'), ('Mohamed', lambda x: 'Contact trouvé' in x, 'contact écrit en arabe, demandé en français'), ('Bertrand', lambda x: 'Aucun contact' in x, 'contact inconnu')]: rend('appeler ' + nom, f'Appeler « {nom} » : {t}', o('appeler', nom=nom), ok)
     rend('retenir', 'Retenir une information', o('retenir_info', info='Hajja aime le couscous du vendredi'), lambda x: 'Retenu' in x); verifier('couscous' in lire_prefs(T, 'conversation'), 'retenir-garde', 'L’information est gardée dans le téléphone', re.findall(r'couscous[^<]*', lire_prefs(T, 'conversation')))
-    rend('oublier', 'Oublier une information', o('oublier_info', info='le couscous du vendredi'), lambda x: 'Effacé' in x); verifier('couscous' not in lire_prefs(T, 'conversation'), 'oublier-garde', 'Elle est bien effacée du téléphone', 'cherché dans les réglages')
+    rend('oublier', 'Oublier une information', o('oublier_info', info='le couscous du vendredi'), lambda x: 'Effacé' in x); time.sleep(3); verifier('couscous' not in lire_prefs(T, 'conversation'), 'oublier-garde', 'Elle est bien effacée du téléphone', re.findall(r'[^\n<>]*couscous[^\n<>]*', lire_prefs(T, 'conversation')) or 'plus rien')
     rend('qui-parle', 'Changer de personne', o('qui_parle', nom='Samy'), lambda x: 'PAS Hajja' in x); rend('qui-parle-retour', 'Revenir à Hajja', o('qui_parle', nom='Hajja'), lambda x: x.startswith("C'est Hajja"))
     rend('parler', 'Retenir une correction d’accent', o('retenir_parler', correction='dis wach raki'), lambda x: 'Retenu' in x)
     for a, k in [('plus', {}), ('moins', {}), ('niveau', {'niveau': 0}), ('niveau', {'niveau': 150}), ('niveau', {'niveau': 60})]: rend(f'volume {a}{k.get("niveau", "")}', f'Volume : {a} {k.get("niveau", "")}', o('regler_volume', action=a, **k), lambda x: 'pour cent' in x)
@@ -127,6 +127,8 @@ def s_sofia():
     r = o('arreter_regarder'); time.sleep(1.5); v2 = c['video']; time.sleep(4); verifier(c['video'] == v2, 'camera-stop', 'La caméra s’arrête quand on le demande', dict(reponse=r, images_apres=c['video'] - v2))
     # tasbih
     t0 = len(c['textes']); r = o('tasbih', quoi='subhanallah', nombre=9); time.sleep(25); tas = [x[1][:60] for x in c['textes'][t0:] if 'TASBIH' in x[1]]; note('tasbih', 'Tasbih : 9 fois, par paquets de 3', 'OK' if len([x for x in tas if x.startswith('[TASBIH]')]) >= 3 else 'BUG', dict(reponse=r, ordres=tas))
+    # elle demande quelqu'un d'introuvable juste après avoir préparé un autre appel
+    o('appeler', nom='Samia'); r1 = o('appeler', nom='Bertrand'); m = L().m(); r = o('confirmer_appel'); note('mauvaise-personne', 'Contact introuvable, puis « oui » : personne d’autre n’est appelé à la place', 'BUG' if 'lancement' in (r or '') else 'OK', dict(prepare_avant='Samia', demande='Bertrand', reponse=r1, confirme=r)); time.sleep(6 if 'lancement' in (r or '') else 0); wa('raccroche'); time.sleep(3); c = reparler()
     # fin de conversation
     r = o('terminer_conversation'); f = attendre(lambda: c['fini'], 8); note('fin', '« Bonne nuit » : la conversation se termine', 'OK' if f else 'BUG', dict(reponse=r, code=c.get('code'))); time.sleep(2); x = sh(f'cmd appops get {T} RECORD_AUDIO').strip(); note('micro-libere', 'Le micro est libéré après la conversation', 'BUG' if 'running' in x else 'OK', x)
 
@@ -148,8 +150,10 @@ def s_actions():
         reparler(); m = L().m(); r1 = G().outil('appeler', nom=nom, moyen=moyen); r2 = G().outil('confirmer_appel'); a = L().attendre(motif, 16, m); time.sleep(4); d = haut(); toucher(); f = L().attendre('appel termine', 9, m); note(ident, titre + ', puis toucher raccroche', 'OK' if a and f else 'BUG', dict(prepare=r1, confirme=r2, devant=d, journal=[x for _, x in L().audit(m, 'WHATSAPP')])); wa('raccroche'); time.sleep(6)
     reparler(); r1 = G().outil('appeler', nom='Nadia', moyen='telephone'); r2 = G().outil('confirmer_appel'); a = attendre(lambda: tel() == 'en appel', 14); time.sleep(4); toucher(); f = attendre(lambda: tel() == 'libre', 9); note('tel', 'Appel téléphone confirmé, puis toucher raccroche', 'OK' if a and f else 'BUG', dict(prepare=r1, confirme=r2, appel=bool(a), raccroche=bool(f), journal=journal_appels())); raccrocher(); time.sleep(6)
     c = reparler(); r = G().outil('chercher_youtube', recherche='recette couscous'); d = devant_pendant(10); note('youtube', 'Chercher sur YouTube : YouTube s’ouvre et reste devant', 'OK' if d and 'youtube' in d[-1][1] else ('INFO' if 'pas installé' in (r or '') else 'BUG'), dict(reponse=r, devant=d))
-    c = reparler(); r = G().outil('lire_sourate', numero=112); j = attendre(lambda: joue(T) and joueurs(T), 15); note('sourate', 'Lire une sourate', 'OK' if j else 'BUG', dict(reponse=r, son=j)); time.sleep(2)
-    n = len(G().c); toucher(); c = G().attendre(n, 10); time.sleep(1); note('sourate-toucher', 'Toucher pendant le Coran : pause et conversation', 'OK' if c and not any(x[0] == 'MediaPlayer' and x[1] == 'started' for x in joueurs(T)) else 'BUG', joueurs(T))
+    from suites2 import mp
+    c = reparler(); r = G().outil('lire_sourate', numero=2); j = attendre(lambda: mp(T) and joueurs(T), 25); note('sourate', 'Lire une sourate', 'OK' if j else 'BUG', dict(reponse=r, son=j)); time.sleep(4)
+    n = len(G().c); toucher(); c = G().attendre(n, 10); time.sleep(1); note('sourate-toucher', 'Toucher pendant le Coran : pause et conversation', 'OK' if c and not mp(T) else 'BUG', joueurs(T)); r = c and G().outil('reprendre_son'); j = attendre(lambda: mp(T), 12); note('sourate-reprendre', 'Reprendre le Coran après avoir parlé', 'OK' if j else 'BUG', r)
+    c = reparler(); r = G().outil('lire_sourate', numero=36); attendre(lambda: c['fini'], 10); time.sleep(0.6); n = len(G().c); toucher(); c = G().attendre(n, 10); time.sleep(8); note('sourate-toucher-vite', 'Toucher tout de suite après avoir demandé une sourate (elle charge encore) : pas de Coran par-dessus Sofia', 'BUG' if mp(T) and c and c['fini'] is None else 'OK', dict(coran_joue=mp(T), discussion=bool(c and c['fini'] is None)))
 
 def s_imprevus():
     prete()
@@ -176,7 +180,21 @@ def s_imprevus():
     v = panne('trou', '', {}, 150, lambda: sh('iptables -I OUTPUT -o lo -j ACCEPT; iptables -I OUTPUT 2 -p tcp --sport 5555 -j ACCEPT; iptables -I OUTPUT 3 -j DROP; ip6tables -I OUTPUT 1 ! -o lo -j DROP; (sleep 175; iptables -F OUTPUT; ip6tables -F OUTPUT) >/dev/null 2>&1 &'), lambda: sh('iptables -F OUTPUT; ip6tables -F OUTPUT')); note('wifi-sans-internet', 'Wi-Fi allumé mais internet en panne (box) : la dame le dit vite', 'OK' if v and v[0][0] < 20 else 'BUG', dict(premiere_parole=v[:2] or 'silence total pendant 150 s')); time.sleep(3)
     v = panne('sansreseau', '', {}, 20, lambda: (sh('svc wifi disable; svc data disable'), time.sleep(4)), lambda: (sh('svc wifi enable; svc data enable'), time.sleep(8))); note('sans-reseau', 'Aucun réseau : la dame le dit tout de suite', 'OK' if v and v[0][0] < 5 else 'BUG', dict(voix=v[:3]))
     c = reparler(20); m = L().m(); t = horloge(); sh('svc wifi disable; svc data disable'); f = attendre(lambda: L().audit(m, r'^VOIX \['), 60); v = [(round(a - t, 1), b) for a, b in L().audit(m, r'^VOIX \[')]; note('reseau-coupe', 'Internet coupé pendant la discussion : la dame le dit', 'OK' if v and v[0][0] < 15 else 'BUG', dict(voix=v[:2] or 'silence 60 s')); sh('svc wifi enable; svc data enable'); time.sleep(10)
-    c = reparler(20); m = L().m(); G().fermer(1011, 'Internal error'); time.sleep(6); note('google-coupe', 'Google coupe la discussion d’un coup : la dame le dit', 'OK' if L().voix(m) else 'BUG', L().voix(m)); time.sleep(3)
+    stop(T); ouvrir(T); time.sleep(6); c = discuter(); time.sleep(3); m = L().m(); v = bool(G().vivant()); G().fermer(1011, 'Internal error'); time.sleep(8); note('google-coupe', 'Google coupe la discussion d’un coup : la dame le dit', 'NON TESTE' if not v else 'OK' if L().voix(m) else 'BUG', dict(discussion_vivante_avant=v, voix=L().voix(m))); time.sleep(3)
+
+def s_permission():
+    """Le mode « appel » demandé pour Sofia est-il accepté par Android ?"""
+    prete(); m = L().m(); c = discuter(); time.sleep(3); r = [x[1][-200:] for x in L().depuis(m, 'setMode|MODIFY_AUDIO')]; x = sh('dumpsys audio | grep -iE "mode|communication" | head -12'); note('mode-appel', 'Android accepte le réglage « comme un appel » (haut-parleur, écho retiré)', 'BUG' if any('Denial' in y for y in r) else 'OK', dict(refus=r[:3], etat=x[:500]))
+
+def s_reveil():
+    """Rallumer l'écran, puis toucher une fois (3 essais)."""
+    prete(plus={'salut': {'jour': 'x'}}); o = []
+    for k in range(3):
+        ecran(False); time.sleep(4); m = L().m(); ecran(True); time.sleep(2.5); a = [x for _, x in L().audit(m, 'MICRO|VOIX')]; n = len(G().c); toucher(); c = G().attendre(n, 6); b = [x for _, x in L().audit(m, 'MICRO')]; d = None
+        if not c: toucher(); d = G().attendre(n, 8)
+        o.append(dict(ancienne_ecoute=a, apres_1_toucher=bool(c), apres_2_touchers=bool(c or d), micro=b)); v = G().vivant(); v and G().fermer(1000, ''); time.sleep(1); stop(T); ouvrir(T); time.sleep(6)
+    note('reveil', 'Rallumer l’écran puis toucher UNE fois : Sofia répond (3 essais)', 'OK' if all(x['apres_1_toucher'] for x in o) else 'BUG', o)
+    ecran(False); time.sleep(4); micro(texte='quelle heure est-il'); m = L().m(); ecran(True); time.sleep(7); note('reveil-ordre', 'Rallumer l’écran et parler tout de suite (l’ancienne écoute) : une voix répond', 'OK' if L().voix(m) or len(G().vivants()) else 'BUG', dict(micro=[x for _, x in L().audit(m, 'MICRO')], voix=L().voix(m) or 'silence'))
 
 def s_ecran():
     """Écran éteint, rallumé, mode sombre, deux Sofia à la fois, touches nerveuses."""

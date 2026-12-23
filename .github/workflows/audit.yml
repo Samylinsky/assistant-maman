@@ -37,7 +37,7 @@ jobs:
       - uses: actions/checkout@v5
       - id: c
         uses: actions/cache@v4
-        with: { path: talkback.apk, key: talkback-16.2-phone }
+        with: { path: talkback.apk, key: talkback-16.2-phone-b }
       - uses: actions/setup-java@v5
         if: steps.c.outputs.cache-hit != 'true'
         with: { distribution: temurin, java-version: '17' }
@@ -48,7 +48,7 @@ jobs:
         if: steps.c.outputs.cache-hit != 'true'
         continue-on-error: true
         run: |
-          git clone -q --depth 1 https://github.com/google/talkback.git tb && cd tb && export ANDROID_SDK=$ANDROID_HOME && (timeout 1500 bash build.sh > ../tb.txt 2>&1; tail -25 ../tb.txt); find . -name '*.apk' | tee /dev/stderr | grep -i phone | head -1 | xargs -I{} cp {} ../talkback.apk; ls -l ../talkback.apk
+          git clone -q --depth 1 https://github.com/google/talkback.git tb && cd tb && grep -rlE 'toUnmodifiable(Set|List)\(\)' --include=*.java --include=*.kt . | xargs sed -i -E 's/toUnmodifiable(Set|List)\(\)/to\1()/' && export ANDROID_SDK=$ANDROID_HOME && (timeout 1500 bash build.sh > ../tb.txt 2>&1; tail -25 ../tb.txt); find . -name '*.apk' | tee /dev/stderr | grep -i phone | head -1 | xargs -I{} cp {} ../talkback.apk; ls -l ../talkback.apk
       - uses: actions/upload-artifact@v5
         with: { name: talkback, path: talkback.apk, if-no-files-found: warn }
   tel:
@@ -71,13 +71,16 @@ jobs:
       - name: Maestro
         if: contains(matrix.suite, 'maestro')
         run: curl -fsSL "https://get.maestro.mobile.dev" | bash && ~/.maestro/bin/maestro --version
+      - name: Shark (analyse de mémoire)
+        if: contains(matrix.suite, 'fuite') || contains(matrix.suite, 'stress')
+        run: curl -fsSL -o s.zip https://github.com/square/leakcanary/releases/download/v2.14/shark-cli-2.14.zip && unzip -q s.zip -d shark && find shark -name 'shark-cli*' | head
       - name: Outils
         run: |
           sudo ss -ltnp | grep ':443 ' || true; sudo fuser -k 443/tcp || true
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
-          pip install -q "websockets>=14"
+          pip install -q "websockets>=14" pillow
           sudo apt-get install -y -q imagemagick >/dev/null
           openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout ca.key -out ca.pem -subj "/CN=AC du banc d'essai" -addext "basicConstraints=critical,CA:TRUE" 2>/dev/null
           openssl req -newkey rsa:2048 -nodes -keyout srv.key -out srv.csr -subj "/CN=generativelanguage.googleapis.com" 2>/dev/null

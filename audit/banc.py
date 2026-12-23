@@ -15,7 +15,7 @@ def q(s): return shlex.quote(s)
 
 # ---------------------------------------------------------------- journal du téléphone
 class Log:
-    GARDE = re.compile(r'AUDIT|fr\.maman|AndroidRuntime|am_|DEBUG  |libc    |ANR|ForegroundService|AlarmManager.*maman|BackgroundActivity|FATAL|TalkBack|chromium.*maman')
+    GARDE = re.compile(r'AUDIT|setMode|MODIFY_AUDIO|fr\.maman|AndroidRuntime|am_|DEBUG  |libc    |ANR|ForegroundService|AlarmManager.*maman|BackgroundActivity|FATAL|TalkBack|chromium.*maman')
     def __init__(s): s.l = []; s.f = open(f'{OUT}/journal-{SUITE}.txt', 'w'); s.vivant = True; s.lancer()
     def lancer(s):
         s.p = subprocess.Popen(['adb', 'logcat', '-v', 'epoch', '-b', 'main,system,crash,events', '-T', '1'], stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
@@ -55,7 +55,11 @@ def note(ident, titre, statut, preuve):
 def verifier(c, ident, titre, preuve): note(ident, titre, 'OK' if c else 'BUG', preuve); return c
 
 def plantages(m, ident):
-    v = [x[1][-260:] for x in log.depuis(m, r'FATAL EXCEPTION|ANR in fr\.maman|am_crash.*fr\.maman|am_anr.*fr\.maman|>>> fr\.maman')]
+    v = [x[1][-260:] for x in log.depuis(m, r'ANR in fr\.maman|am_crash.*fr\.maman|am_anr.*fr\.maman|>>> fr\.maman')]; autres = []
+    for k in range(m, len(log.l)):
+        if 'FATAL EXCEPTION' not in log.l[k][1]: continue
+        b = [re.sub(r'^.*?AndroidRuntime: ', '', x[1]) for x in log.l[k:k + 14] if 'AndroidRuntime' in x[1]]; p = re.search(r'Process: (\S+?),', ' '.join(b)); (v if p and p.group(1).startswith('fr.maman') else autres).append(' / '.join(b)[:900])
+    if autres: note(ident + '-autres', 'Plantage d’une AUTRE appli de l’émulateur (pas la nôtre)', 'INFO', autres[:3])
     if v:
         os.makedirs(f'{OUT}/anr', exist_ok=True)
         for f in sh('ls -t /data/anr | head -4').split():
@@ -78,8 +82,12 @@ def haut():
     m = re.search(r'(?:topResumedActivity|mResumedActivity)[=:]\s*ActivityRecord\{\S+ \S+ (\S+)', sh('dumpsys activity activities | grep -E "topResumedActivity|mResumedActivity"')); return m.group(1) if m else ''
 def cmd(pkg, phrase): return sh(f'am start -n {pkg}/fr.maman.vocal.MainActivity --esal commande {q(phrase.replace(",", " "))}')
 def ouvrir(pkg): return sh(f'am start -n {pkg}/fr.maman.vocal.MainActivity')
-def toucher(x=540, y=1300): sh(f'input tap {x} {y}')
-def glisser(haut_=True): sh('input swipe 540 1700 540 700 200' if haut_ else 'input swipe 540 700 540 1700 200')
+def couche_ecran(): m = re.search(r'SurfaceOrientation:\s*(\d)', sh('dumpsys input | grep SurfaceOrientation')); return m and m.group(1) in '13' and m.group(1)
+def toucher(x=540, y=1300): sh(f'input tap {x} {y}' if not couche_ecran() else 'input tap 1200 540')
+def glisser(haut_=True):
+    o = couche_ecran()          # vidéo couchée : le pouce de maman bouge toujours vers le haut DU TÉLÉPHONE
+    if o: a, b = (1700, 600) if (o == '1') == haut_ else (600, 1700); sh(f'input swipe {a} 540 {b} 540 200')
+    else: sh('input swipe 540 1700 540 700 200' if haut_ else 'input swipe 540 700 540 1700 200')
 def appui(ms, x=540, y=1300): sh(f'input swipe {x} {y} {x} {y} {ms}')
 def accueil(): sh('input keyevent HOME')
 ACCES = None
@@ -97,6 +105,21 @@ def joue(pkg): return any(s == 'started' for _, s, _ in joueurs(pkg))
 def modeson(): m = re.search(r'(?:mMode|Mode|mode)\s*[:=]\s*(MODE_\w+)', sh('dumpsys audio')); return m.group(1) if m else '?'
 def tel(): m = re.search(r'mCallState=(\d)', sh('dumpsys telephony.registry')); return {'0': 'libre', '1': 'sonne', '2': 'en appel'}.get(m.group(1) if m else '', '?')
 def appels(): return re.findall(r'tel:[^\s,\]]*', sh('dumpsys telecom'))[:4]
+def lecteurs_depuis(pkg, t):
+    """Heure exacte de chaque son commencé par l'appli (journal d'Android)."""
+    u = uid(pkg); x = sh('dumpsys audio'); o = []; info = {}; an = time.localtime().tm_year
+    for l in x.split('\n'):
+        m = re.match(r'(\d\d)-(\d\d) (\d\d:\d\d:\d\d):(\d+) new player piid:(\d+) uid/pid:(\d+)/\d+ type:(\S+) attr:AudioAttributes: usage=(\w+)', l)
+        if m and m.group(6) == u: info[m.group(5)] = (m.group(7).split('.')[-1], m.group(8))
+        m = re.match(r'(\d\d)-(\d\d) (\d\d:\d\d:\d\d):(\d+) player piid:(\d+) state:started', l) or re.match(r'(\d\d)-(\d\d) (\d\d:\d\d:\d\d):(\d+) player piid:(\d+) new state:started', l)
+        if m and m.group(5) in info: o.append((m.group(3) + '.' + m.group(4)[:3], *info[m.group(5)]))
+    return [y for y in o if y[0] >= t]
+def heure(): return sh('date +%H:%M:%S').strip()
+def bouge(nom=None):
+    """Le visage bouge-t-il ? Compare deux photos d'écran à 1,2 s d'écart (0 = figé)."""
+    from PIL import Image, ImageChops, ImageStat; import io
+    def p(): return Image.open(io.BytesIO(adb('exec-out', 'screencap', '-p', binaire=True))).convert('L').crop((200, 500, 880, 1500)).resize((170, 250))
+    a = p(); time.sleep(1.2); b = p(); time.sleep(0.9); c = p(); return round(max(ImageStat.Stat(ImageChops.difference(x, y)).mean[0] for x, y in ((a, b), (b, c))), 2)
 def couches(pkg):  # fenêtres posées par-dessus les autres applis par le service d'accessibilité
     return len([b for b in sh('dumpsys window windows').split('  Window #')[1:] if 'package=fr.maman' in b and 'ty=BASE_APPLICATION' not in b and 'mHasSurface=true' in b])
 def ecran(on): 
@@ -129,7 +152,12 @@ CLE = 'AIzaFAUSSE_CLE_DE_TEST_AUDIT_0000000000'
 PERMS = ['RECORD_AUDIO', 'READ_CONTACTS', 'CALL_PHONE', 'ANSWER_PHONE_CALLS', 'READ_PHONE_STATE', 'CAMERA']
 def accessibilite(pkg):
     global ACCES; ACCES = pkg
-    sh('settings put secure enabled_accessibility_services ' + (f'{pkg}/fr.maman.vocal.AppuiWhatsApp' if pkg else '""')); sh(f'settings put secure accessibility_enabled {1 if pkg else 0}'); time.sleep(1.5)
+    for k in range(5):
+        sh('settings put secure enabled_accessibility_services ""; settings put secure accessibility_enabled 0'); time.sleep(0.7)
+        if not pkg: return
+        sh(f'settings put secure enabled_accessibility_services {pkg}/fr.maman.vocal.AppuiWhatsApp; settings put secure accessibility_enabled 1'); time.sleep(1.5)
+        if re.search(r'Bound services:\{Service\[', sh('dumpsys accessibility | grep "Bound services"')): return
+    print('ACCESSIBILITE PAS ACTIVE', pkg)
 def neuf(pkg, perms=True, acces=True, cle=False, plus=None):
     """Appli remise à zéro, avec ou sans autorisations, clé factice et accessibilité."""
     stop(pkg, False); sh(f'pm clear {pkg}')
@@ -160,7 +188,7 @@ class Gemini:
             s.srv = await serve(s.traiter, '0.0.0.0', port, ssl=ctx, process_request=s.porte, max_size=None, ping_interval=None)
         threading.Thread(target=s.b.run_forever, daemon=True).start(); asyncio.run_coroutine_threadsafe(go(), s.b).result(10)
     async def porte(s, cx, rq):
-        s.portes = getattr(s, 'portes', 0) + 1
+        s.portes = getattr(s, 'portes', 0) + 1; log and log.f.write(f'  SERVEUR porte {s.portes} {time.time():.2f}\n')
         if s.mode.get('http'): return cx.respond(http.HTTPStatus(s.mode['http']), 'refus du test\n')
         if s.mode.get('bloque'): await asyncio.sleep(600)
     async def traiter(s, ws):
@@ -169,7 +197,7 @@ class Gemini:
             async for x in ws:
                 m = json.loads(x)
                 if 'setup' in m:
-                    c['setup'] = m['setup']
+                    c['setup'] = m['setup']; c['sofia'] = 'tools' in m['setup']; log and log.f.write(f"  SERVEUR setup sofia={c['sofia']} {time.time():.2f}\n")
                     if s.mode.get('muet'): continue
                     if s.mode.get('refus'): await ws.close(*s.mode['refus']); continue
                     await asyncio.sleep(s.mode.get('delai', 0.2)); await s.env(c, {'setupComplete': {}}); c['pret'] = time.time()
@@ -197,12 +225,13 @@ class Gemini:
             if tour: await s.env(c, {'serverContent': {'turnComplete': True}})
         except Exception: pass
     def _(s, co): return asyncio.run_coroutine_threadsafe(co, s.b)
-    def vivant(s): return s.c[-1] if s.c and s.c[-1]['fini'] is None else None
-    def vivants(s): return [c for c in s.c if c['fini'] is None]
+    def vivants(s): return [c for c in s.c if c['fini'] is None and c.get('sofia')]
+    def vivant(s): v = s.vivants(); return v[-1] if v else None
     def attendre(s, n, timeout=20):  # une nouvelle conversation prête
         fin = time.time() + timeout
         while time.time() < fin:
-            if len(s.c) > n and s.c[-1].get('pret'): return s.c[-1]
+            v = [c for c in s.c[n:] if c.get('pret') and c.get('sofia')]
+            if v: return v[-1]
             time.sleep(0.05)
         return None
     def dire(s, texte, ms=1200, **k): return s._(s.parler_(s.vivant(), texte, ms, **k))
@@ -240,6 +269,7 @@ def branchement():
     sh('settings put secure tts_default_synth fr.audit.banc; settings put secure voice_recognition_service fr.audit.banc/fr.audit.FauxMicro; settings put global stay_on_while_plugged_in 0; settings put system screen_off_timeout 600000')
     sh('settings put secure immersive_mode_confirmations confirmed; locksettings set-disabled true; settings put global package_verifier_enable 0')
     for p in ('WRITE_CONTACTS', 'READ_CONTACTS', 'RECORD_AUDIO'): sh(f'pm grant fr.audit.banc android.permission.{p}')
+    sh('appops set --uid fr.audit.banc RECORD_AUDIO allow')
     note('banc', 'Le banc est prêt', 'INFO', dict(android=sh('getprop ro.build.version.release').strip(), api=sh('getprop ro.build.version.sdk').strip(), abi=sh('getprop ro.product.cpu.abilist').strip(), hote=sh('ping -c1 -W1 generativelanguage.googleapis.com | head -1').strip(), ecran=sh('wm size').strip()))
 DEJA = set()
 def contacts(nombre=0):

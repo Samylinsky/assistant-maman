@@ -66,7 +66,7 @@ def numero(pkg): s = re.search(r'sourate" value="(\d+)"', lire_prefs(pkg, 'coran
 def s_coran():
     for pkg, nom in [(N, 'Assistant Maman'), (T, 'Maman TEST Gemini')]:
         neuf(pkg, cle=pkg == T); contacts(); ouvrir(pkg); time.sleep(6)
-        for ph, num in [('coran', 1), ('coran yassine', 36), ('coran 112', 112), ('coran al baqara', 2), ('sourate yassine', 36), ('coran ayat el kursi', 2)]:
+        for ph, num in [('coran', 1), ('coran yassine', 36), ('coran 112', 112), ('coran al baqara', 2), ('sourate yassine', 36), ('coran ayat el kursi', 2), ('coran asr', 103), ('coran qaf', 50)]:
             cmd(pkg, 'stop'); time.sleep(4); m = L().m(); cmd(pkg, ph); j = attendre(lambda: numero(pkg) == num and mp(pkg), 16); s = numero(pkg); note(f'{nom} : {ph}', f'{nom} : « {ph} » lit la sourate {num}', 'OK' if j and s == num else 'BUG', dict(joue=bool(j), sourate=s, voix=L().voix(m)))
         cmd(pkg, 'coran 112'); attendre(lambda: numero(pkg) == 112 and mp(pkg), 14); z = [];
         for i in range(3): glisser(True); time.sleep(5); s = re.search(r'sourate" value="(\d+)"', lire_prefs(pkg, 'coran')); z.append((s and s.group(1), mp(pkg)))
@@ -87,16 +87,13 @@ def s_tele():
     prete(); dz(attente=0)
     def chrono(nom, duree=45, **k):
         """Demande une chaîne à Sofia et note tout, à la seconde près."""
-        c = reparler(20); dz(**k); m = L().m(); t = horloge(); r = G().outil('mettre_chaine', nom=nom); fin = time.time() + duree; dev = []; sof = None
+        c = reparler(20); dz(**k); m = L().m(); t = horloge(); h0 = heure(); r = G().outil('mettre_chaine', nom=nom); fin = time.time() + duree; dev = []; sof = None
         while time.time() < fin:
             h = haut().split('/')[0]; x = round(horloge() - t, 1)
             if not dev or dev[-1][1] != h: dev.append((x, h))
-            if L().audit(m, 'image et son partis') and sof is None:
-                j = [y for y in joueurs(T) if y[1] == 'started' and y[2] == 'USAGE_MEDIA']
-                if j: sof = x
-            if sof: break
+            if L().audit(m, 'image et son partis') and sof is None: time.sleep(6); sof = [y[0] for y in lecteurs_depuis(T, h0) if y[2] == 'USAGE_MEDIA']; break
         j = [(round(a - t, 1), b) for a, b in L().audit(m, 'DZTV')]; return dict(reponse=(r or '')[:150], devant=dev, journal=j, sofia_dit_c_est_bon=sof, dis=[(round(a, 0), b) for a, b in []])
-    p = chrono('Ennahar', attente=12000, play=2000); ok = any('image et son partis Hanar' in x[1] for x in p['journal']); son = [x[0] for x in p['journal'] if 'image et son' in x[1]]; retard = round(p['sofia_dit_c_est_bon'] - son[0], 1) if ok and p['sofia_dit_c_est_bon'] else None
+    p = chrono('Ennahar', attente=12000, play=2000); ok = any('image et son partis Hanar' in x[1] for x in p['journal']); son = [sh(f'date -d @{int(a)} +%H:%M:%S').strip() + f'.{int(a * 1000) % 1000:03d}' for a, b in L().audit(0, 'image et son partis')]; sec = lambda h: sum(float(y) * z for y, z in zip(h.split(':'), (3600, 60, 1))); retard = round(sec(p['sofia_dit_c_est_bon'][0]) - sec(son[-1]), 1) if ok and p['sofia_dit_c_est_bon'] else None
     note('dz-attente', 'DZ TV fait attendre 12 s : la chaîne s’ouvre toute seule', 'OK' if ok else 'BUG', p); note('dz-c-est-bon', '« C’est bon, tu peux écouter » arrive juste après le son', 'OK' if retard is not None and 0 <= retard < 4 else 'BUG', dict(son_a=son, sofia_a=p['sofia_dit_c_est_bon'], retard_s=retard)); photo('dz')
     revient = [x for x in p['devant'][1:] if x[1] == T]; note('dz-retour-parasite', 'Pendant l’attente, notre appli ne repasse pas devant DZ TV', 'BUG' if revient else 'OK', dict(devant=p['devant'], dz_ouverte=len([1 for x in p['journal'] if x[1] == 'DZTV ouverte'])))
     m = L().m(); glisser(True); x = L().attendre('image et son partis', 40, m); note('dz-pouce', 'Pouce vers le haut : chaîne suivante', 'OK' if x else 'BUG', [y for _, y in L().audit(m, 'DZTV')]); time.sleep(6)
@@ -104,7 +101,18 @@ def s_tele():
     c = reparler(20); dz(pub=True); m = L().m(); n = len(G().c); t = horloge(); G().outil('mettre_chaine', nom='Echorouk'); c = G().attendre(n, 40); time.sleep(1); note('dz-pub', 'DZ TV demande une pub : refusée, Sofia l’explique', 'OK' if c and L().audit(m, 'pub NON') and not L().audit(m, 'pub OUI') else 'BUG', dict(journal=[y for _, y in L().audit(m, 'DZTV')], sofia=[x[1][:200] for x in (c or {}).get('textes', [])])); stop(T)
     prete(); c = reparler(); dz(attente=999999); m = L().m(); n = len(G().c); t = time.time(); G().outil('mettre_chaine', nom='Samira'); c = G().attendre(n, 95); note('dz-jamais', 'DZ TV ne marche jamais : après 1 minute, Sofia l’explique', 'OK' if c else 'BUG', dict(apres_s=round(time.time() - t), sofia=[x[1][:220] for x in (c or {}).get('textes', [])], appuis=len(L().audit(m, 'pas encore')))); dz(); stop(T)
     # chaîne en direct (sans DZ TV)
-    prete(plus={'tv_admin': {'ok_makkah': True, 'droits_makkah': True, 'sanspub_makkah': True, 'lect_makkah': '✓ test', 'dztv': False}}); c = reparler(); r = G().outil('mettre_chaine', nom='La Mecque'); j = attendre(lambda: joue(T) and joueurs(T), 25); note('mecque', 'La Mecque en direct (vrai flux, depuis les États-Unis)', 'OK' if j else 'INFO', dict(reponse=r, son=j)); n = len(G().c); toucher(); c = G().attendre(n, 10); note('mecque-toucher', 'Toucher : pause et Sofia', 'OK' if c else 'BUG', bool(c)); r = c and G().outil('reprendre_son'); j = attendre(lambda: joue(T), 12); note('mecque-reprendre', 'Reprendre la chaîne', 'OK' if j else 'BUG', r)
+    prete(plus={'tv_admin': {'ok_makkah': True, 'droits_makkah': True, 'sanspub_makkah': True, 'lect_makkah': '✓ test', 'dztv': False}}); c = reparler(); r = G().outil('mettre_chaine', nom='La Mecque'); md = lambda: [y for y in joueurs(T) if y[1] == 'started' and y[2] == 'USAGE_MEDIA']; j = attendre(md, 25); note('mecque', 'La Mecque en direct (vrai flux, depuis les États-Unis)', 'OK' if j else 'INFO', dict(reponse=r, son=j)); n = len(G().c); toucher(); c = G().attendre(n, 10); note('mecque-toucher', 'Toucher : pause et Sofia', 'OK' if c and not md() else 'BUG', dict(sofia=bool(c), son=md())); r = c and G().outil('reprendre_son'); j = attendre(md, 12); note('mecque-reprendre', 'Reprendre la chaîne', 'OK' if j else 'BUG', r)
+
+def fuite(pkg):
+    """Pourquoi les anciens écrans restent en mémoire : photo de la mémoire, lue par Shark (LeakCanary)."""
+    sh(f'am dumpheap {pkg} /data/local/tmp/m.hprof', timeout=120); time.sleep(12); adb('pull', '/data/local/tmp/m.hprof', 'm.hprof', timeout=200)
+    b = [os.path.join(d, 'shark-cli') for d, _, f in os.walk('shark') if 'shark-cli' in f]
+    if b: x = subprocess.run(['bash', b[0], '-h', 'm.hprof', 'analyze'], capture_output=True, text=True, timeout=600); open(f'{OUT}/fuite-{pkg}.txt', 'w').write(x.stdout[-60000:] + x.stderr[-3000:]); print(x.stdout[:3500])
+def s_fuite():
+    for pkg in (N, T):
+        neuf(pkg, cle=pkg == T); ouvrir(pkg); time.sleep(8)
+        for k in range(4): sh(f'cmd uimode night {"yes" if k % 2 == 0 else "no"}'); time.sleep(3)
+        sh(f'kill -10 {pid(pkg)}'); time.sleep(4); note('fuite ' + pkg, 'Écran recréé 4 fois', 'INFO', memoire(pkg)); fuite(pkg); stop(pkg)
 
 def s_stress():
     for pkg, nom in [(N, 'Assistant Maman'), (T, 'Maman TEST Gemini')]:
@@ -112,14 +120,14 @@ def s_stress():
         for k in range(40): accueil(); time.sleep(0.35); ouvrir(pkg); time.sleep(0.5)
         time.sleep(5); m1 = memoire(pkg); note(f'{nom} : 40 ouvertures', f'{nom} : ouvrir et fermer 40 fois', 'OK' if m1['mo'] < m0['mo'] * 1.6 + 40 and pid(pkg) else 'BUG', dict(avant=m0, apres=m1))
         for k in range(12): sh(f'cmd uimode night {"yes" if k % 2 == 0 else "no"}'); time.sleep(2.5)
-        sh(f'am send-trim-memory {pkg} RUNNING_CRITICAL'); sh(f'kill -10 {pid(pkg)}'); time.sleep(4); m2 = memoire(pkg); note(f'{nom} : fuite', f'{nom} : écran recréé 12 fois (mode sombre) : pas de fuite de mémoire', 'OK' if m2['activites'] <= 2 else 'BUG', dict(apres=m2, note='activites = nombre d’écrans gardés en mémoire, 1 est normal'))
+        sh(f'am send-trim-memory {pkg} RUNNING_CRITICAL'); sh(f'kill -10 {pid(pkg)}'); time.sleep(4); m2 = memoire(pkg); fuite(pkg); note(f'{nom} : fuite', f'{nom} : écran recréé 12 fois (mode sombre) : pas de fuite de mémoire', 'OK' if m2['activites'] <= 2 else 'BUG', dict(apres=m2, note='activites = nombre d’écrans gardés en mémoire, 1 est normal'))
         for g_ in (11, 22, 33):
             m = L().m(); x = sh(f'monkey -p {pkg} -s {g_} --throttle 40 --pct-syskeys 0 --pct-appswitch 5 --ignore-security-exceptions -v 6000', timeout=700); f = re.search(r'Events injected: (\d+)', x); c = plantages(m, f'{nom} monkey {g_}'); note(f'{nom} : monkey {g_}', f'{nom} : Android Monkey, 6000 gestes au hasard (tirage {g_})', 'BUG' if c or 'CRASH' in x or 'NOT RESPONDING' in x else 'OK', dict(gestes=f and f.group(1), fin=x.strip().split('\n')[-1][:150], conversations_ouvertes_en_meme_temps=len(G().vivants()))); raccrocher(); sh('settings put system accelerometer_rotation 0; svc wifi enable; svc data enable'); accessibilite(pkg); ouvrir(pkg); time.sleep(4)
         note(f'{nom} : après', f'{nom} : après Monkey, l’appli répond encore', 'OK' if pid(pkg) and pkg in haut() else 'BUG', dict(memoire=memoire(pkg), devant=haut())); stop(pkg)
 
 def s_charge():
     """2 000 contacts, processeur au repos, batterie, mémoire après 25 discussions."""
-    neuf(T, cle=True); contacts(2000); m = L().m(); ouvrir(T); time.sleep(12); c = reparler(); t = time.time(); r = G().outil('appeler', nom='Personne Numero1234'); note('2000-contacts', '2 000 contacts : le bon est trouvé, et vite', 'OK' if r and 'Numero1234' in r else 'BUG', dict(secondes=round(time.time() - t, 2), reponse=(r or '')[:120], memoire=memoire(T)))
+    neuf(T, cle=True); contacts(2000); m = L().m(); nb = sh('content query --uri content://com.android.contacts/data/phones --projection display_name | grep -c Personne').strip(); ex = sh('content query --uri content://com.android.contacts/data/phones --projection display_name | grep -c "Numero1234$"').strip(); ouvrir(T); time.sleep(12); c = reparler(); t = time.time(); r = G().outil('appeler', nom='Personne Numero1234', moyen='telephone'); note('2000-contacts', '2 000 contacts : le bon est trouvé, et vite', 'OK' if r and 'Numero1234' in r else 'BUG', dict(secondes=round(time.time() - t, 2), reponse=(r or '')[:120], dans_le_telephone=nb, existe=ex, memoire=memoire(T)))
     v = G().vivant(); v and G().fermer(1000, ''); time.sleep(4); stop(T); ouvrir(T); time.sleep(8); m0 = memoire(T)
     for k in range(25):
         n = len(G().c); toucher(); c = G().attendre(n, 10)
@@ -141,5 +149,26 @@ def s_endurance():
     c = G().vivant(); t = time.time(); x = attendre(lambda: c and c['fini'], 420, 1); r = [y[1][:90] for y in c['textes'] if 'repose' in y[1]] if c else []; note('repos', '5 minutes de silence : Sofia dit qu’elle se repose et coupe le micro', 'OK' if x and r else 'BUG', dict(apres_s=round(time.time() - t), message=r)); n = len(G().c); toucher(); note('repos-toucher', 'Après le repos : un toucher et elle répond', 'OK' if G().attendre(n, 8) else 'BUG', '')
 
 def s_avatar():
-    """Le vrai visage de Sofia (Duix), téléchargé pour de vrai, dans l'émulateur."""
-    neuf(T, cle=True); banc.hotes(avatar=True); prefs(T, 'ecran', {'textes': True}); m = L().m(); ouvrir(T); t = time.time(); d = attendre(lambda: 'Sofia' in sh(f'run-as {T} sh -c "ls -R files 2>/dev/null | head -80"') and sh(f'run-as {T} sh -c "du -sm files | cut -f1"').strip(), 240, 5); time.sleep(60); photo('avatar'); note('visage', 'Le visage de Sofia se télécharge et s’affiche', 'INFO', dict(secondes=round(time.time() - t), mo=d, vivant=bool(pid(T)), fichiers=sh(f'run-as {T} sh -c "du -sm files/* ; ls files" 2>/dev/null')[-300:])); c = discuter(); G().dire('Bonjour Hajja, comment vas-tu ?', 5000) if c else None; time.sleep(3); photo('avatar-parle'); j = joueurs(T); note('visage-parle', 'Sofia parle avec le visage animé', 'INFO', dict(conversation=bool(c), son=j, memoire=memoire(T))); t = time.time(); n = len(c['textes']) if c else 0; toucher(); x = c and attendre(lambda: len(c['textes']) > n and c['textes'][n], 10, 0.05); note('visage-couper', 'Couper la parole avec le visage animé', 'OK' if x and x[0] - t < 1.5 else 'INFO', dict(s=round(x[0] - t, 2) if x else None)); banc.hotes()
+    """Le vrai visage de Sofia (Duix), téléchargé pour de vrai, dans l'émulateur : bouge-t-il toujours ?"""
+    neuf(T, cle=True, plus={'ecran': {'textes': True}}); banc.hotes(avatar=True); contacts(); m0 = memoire(T); t = time.time(); ouvrir(T); d = 0
+    while time.time() - t < 420 and d < 0.25: time.sleep(10); d = bouge()
+    note('visage', 'Le visage de Sofia se télécharge, s’affiche et bouge', 'OK' if d >= 0.25 else 'BUG', dict(secondes=round(time.time() - t), mouvement=d, memoire=memoire(T))); photo('avatar'); time.sleep(15)
+    def vif(ident, titre): d = max(bouge(), bouge()); photo('avatar-' + ident); note('visage-' + ident, titre, 'OK' if d >= 0.25 else 'BUG', dict(mouvement=d))
+    for k in range(5): accueil(); time.sleep(1.5); ouvrir(T); time.sleep(2)
+    vif('accueil', 'Après 5 allers-retours sur l’écran d’accueil : Sofia bouge encore')
+    for k in range(5): ecran(False); time.sleep(2); ecran(True); time.sleep(2)
+    v = G().vivant(); v and G().fermer(1000, ''); time.sleep(3); vif('ecran', 'Après 5 extinctions de l’écran : Sofia bouge encore')
+    c = reparler(20); 
+    if c: time.sleep(2); G().dire('Bonjour Hajja, comment vas-tu ?', 6000); time.sleep(1.5); vif('parle', 'Pendant qu’elle parle'); G().auto = False; G().dire('Une très longue histoire', 12000); time.sleep(2); toucher(); time.sleep(0.5); x = time.time(); r = G().outil('heure_et_date', timeout=20); G().auto = True; note('visage-couper', 'Couper la parole avec le visage animé : elle réagit tout de suite', 'OK' if r and time.time() - x < 2 else 'BUG', dict(delai_s=round(time.time() - x, 1)))
+    c = reparler(20); G().outil('ouvrir_application', nom='TikTok'); time.sleep(12); photo('avatar-tiktok'); a = haut(); d = bouge(); note('visage-tiktok', 'Sofia par-dessus TikTok bouge', 'OK' if d >= 0.05 else 'INFO', dict(devant=a, mouvement=d)); toucher(); time.sleep(6); vif('retour-tiktok', 'Retour de TikTok : Sofia bouge')
+    sh('cmd uimode night yes'); time.sleep(6); vif('sombre', 'Après le passage en mode sombre : Sofia bouge'); sh('cmd uimode night no'); x = [l for l in sh('top -b -n 2 -d 5 -o %CPU,ARGS', timeout=60).split('\n') if T in l]; note('visage-charge', 'Charge du téléphone avec le visage animé', 'INFO', dict(avant=m0, memoire=memoire(T), processeur=x[-1].split()[:1] if x else None, note='émulateur : puce différente d’un vrai téléphone')); banc.hotes()
+
+def s_maj():
+    """Mise à jour par-dessus l'appli : réglages, clé, rappels, accessibilité gardés ?"""
+    neuf(T, cle=True); r, t = rappel_prefs(T, 7200, 'prends tes cachets', unique=False); poser(T, [r]); a0 = [hm(x) for x in alarmes(T)]; accueil(); x = adb('install', '-r', '-t', 'apks/t.apk', timeout=200).strip().split('\n')[-1]; time.sleep(12); a1 = [hm(x) for x in alarmes(T)]; ac = bool(re.search(r'Bound services:\{Service\[', sh('dumpsys accessibility | grep "Bound services"'))); note('mise-a-jour', 'Mise à jour de l’appli : clé, rappels et accessibilité sont gardés', 'OK' if a0 and a0 == a1 and CLE in lire_prefs(T, 'ia') and ac else 'BUG', dict(installation=x, alarmes_avant=a0, apres=a1, cle=CLE in lire_prefs(T, 'ia'), accessibilite=ac))
+    stop(T, False); time.sleep(3); x = sh('settings get secure enabled_accessibility_services').strip(); note('forcer-arret', 'Bouton « Forcer l’arrêt » d’Android', 'INFO', dict(accessibilite_apres=x or 'coupée par Android', alarmes=[hm(x) for x in alarmes(T)]))
+
+def s_arabe():
+    """Téléphone réglé en arabe."""
+    sh('setprop persist.sys.locale ar-DZ; settings put system system_locales ar-DZ; setprop ctl.restart zygote'); time.sleep(25); attendre(lambda: sh('getprop sys.boot_completed').strip() == '1' and 'topResumed' in sh('dumpsys activity activities | grep topResumed'), 120, 2); time.sleep(15); banc.log.lancer(); neuf(N); contacts(); ouvrir(N); time.sleep(8); m = L().m(); cmd(N, 'quelle heure est-il'); time.sleep(6); v = L().voix(m); note('arabe-heure', 'Téléphone en arabe : l’heure est dite', 'OK' if any('Il est' in y for y in v) else 'BUG', dict(langue=sh('getprop persist.sys.locale').strip(), voix=v)); cmd(N, 'appelle Samia'); a = attendre(lambda: tel() == 'en appel', 12); time.sleep(4); toucher(); f = attendre(lambda: tel() == 'libre', 10); note('arabe-raccrocher', 'Téléphone en arabe : appeler puis raccrocher en touchant', 'OK' if a and f else 'BUG', dict(appel=bool(a), raccroche=bool(f))); photo('arabe'); time.sleep(4); accueil(); time.sleep(2); adb('emu', 'gsm', 'call', '0639980001'); attendre(lambda: tel() == 'sonne', 8); time.sleep(4); photo('arabe-sonne'); toucher(); d = attendre(lambda: tel() == 'en appel', 9); note('arabe-decrocher', 'Téléphone en arabe : décrocher en touchant', 'OK' if d else 'BUG', tel()); adb('emu', 'gsm', 'cancel', '0639980001'); raccroche = sh('input keyevent ENDCALL') if tel() != 'libre' else ''
+    ecran(True); neuf(T, cle=True); ouvrir(T); time.sleep(8); c = discuter(); r = G().outil('heures_priere') if c else None; note('arabe-prieres', 'Téléphone en arabe : heures de prière', 'OK' if r and '07:23' in r else 'BUG', r); r = G().outil('programmer_rappel', quoi='prends tes cachets', quoi_arabe='x', dans_minutes=1) if c else None; note('arabe-rappel', 'Téléphone en arabe : rappel', 'OK' if r and 'PAS ENCORE' in r else 'BUG', r)

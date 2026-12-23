@@ -4,4 +4,5 @@ S = {k[2:]: v for m in (suites, suites2, suites3) for k, v in vars(m).items() if
 banc.branchement()
 for n in sys.argv[1].split('+'):
     print('=' * 20, n, flush=True); essai(S[n])
+
 b = [r for r in banc.R if r['statut'] == 'BUG']; print(f'\nFIN {SUITE} : {len(banc.R)} resultats, {len(b)} BUG')
