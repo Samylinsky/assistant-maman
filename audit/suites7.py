@@ -65,3 +65,23 @@ def s_repete():
     for k in range(5): toucher(); time.sleep(2.2)
     b = oui(); note('repete', 'Cinq touchers sans parler : « Oui, Hajja ? » une seule fois', 'OK' if b - a == 1 and c['fini'] is None else 'BUG', dict(fois=b - a, discussion=c['fini'] is None))
     G().dire('Une longue phrase', 9000); time.sleep(2); a = oui(); toucher(); time.sleep(1.5); note('coupe', 'Toucher pendant une longue phrase : elle se tait et écoute', 'OK' if oui() - a == 1 else 'BUG', oui() - a); photo('barre')
+
+def sons(m): return [re.sub(r'^.*?SonsNour\s*:\s*', '', x[1])[:60] for x in L().depuis(m, 'SonsNour')]
+def double_bas():
+    touche_volume(114, 30) if 'VOL' not in vars(banc) else None
+    v = banc.VOL; e = lambda x: f'sendevent {v} 1 114 {x}; sendevent {v} 0 0 0'
+    sh(f'{e(1)}; sleep 0.05; {e(0)}; sleep 0.15; {e(1)}; sleep 0.05; {e(0)}')
+
+def s_quitter():
+    """Version 32 : sons, double volume bas, silence, fermeture vérifiée."""
+    prete(); m = L().m(); c = discuter(); time.sleep(5); b = sons(m); note('bip', 'Elle a fini sa phrase : un seul son « tu peux parler »', 'OK' if b == ['parle'] else 'BUG', b)
+    m = L().m(); G().dire('Une phrase', 4000); time.sleep(3); a = sons(m); time.sleep(3); b = sons(m); note('bip-apres', 'Pas de son pendant qu’elle parle, un son après', 'OK' if a == [] and b == ['parle'] else 'BUG', dict(pendant=a, apres=b))
+    for k in range(20): G().entendu('question'); G().dire('réponse', 500); time.sleep(1.9)
+    time.sleep(1); b = sons(m)[1:]; note('vingt', 'Vingt questions de suite sans toucher : vingt sons', 'OK' if len(b) == 20 and set(b) == {'parle'} and c['fini'] is None else 'BUG', dict(sons=len(b), vivante=c['fini'] is None))
+    touche_volume(114, 40); time.sleep(1.2); v1 = lire_prefs(T, 'conversation'); note('un-bas', 'Un seul appui : la voix baisse, la discussion continue', 'OK' if c['fini'] is None and '"volume_voix" value="90"' in v1 else 'BUG', c['fini'] is None)
+    m = L().m(); G().dire('Une longue phrase', 9000); time.sleep(1.5); t = time.time(); double_bas(); f = attendre(lambda: c['fini'], 6, .05); d = round(time.time() - t, 1); time.sleep(4); r = sh('dumpsys audio | grep -iE "rec update|recording activity" -A3 | tail -5'); v2 = lire_prefs(T, 'conversation'); note('double-bas', 'Volume bas deux fois vite : tout se ferme, son de fin, « Retour à l’accueil »', 'OK' if f and sons(m) == ['fin'] and any('Retour' in x for x in L().voix(m)) and '"volume_voix" value="90"' in v2 and T in haut() else 'BUG', dict(secondes=d, sons=sons(m), voix=L().voix(m), fils=sh(f'ps -T -p {pid(T)} | grep -cE "microConv|voixSortie"').strip()))
+    time.sleep(8); note('reste-ferme', 'Après, elle ne se rouvre pas toute seule', 'OK' if not G().vivants() else 'BUG', len(G().vivants())); n = len(G().c); toucher(); c = G().attendre(n, 10); note('rouvre', 'Un toucher : elle reparle', 'OK' if c else 'BUG', bool(c))
+    time.sleep(2); m = L().m(); touche_volume(114, 1300); f = attendre(lambda: c['fini'], 6); time.sleep(3); note('long-bas', 'Volume bas appuyé longtemps : la discussion se ferme aussi', 'OK' if f and not G().vivants() and sons(m) == ['fin'] else 'BUG', sons(m))
+    ouvrir(T); time.sleep(1); adb('emu', 'gsm', 'call', N1); attends_sonne(); toucher(); attendre(lambda: tel() == 'en appel', 9); time.sleep(4); double_bas(); time.sleep(3); note('appel', 'Pendant un appel, volume bas deux fois ne raccroche pas', 'OK' if tel() == 'en appel' else 'BUG', tel()); raccrocher(); time.sleep(4)
+    neuf(T, cle=True, plus={'conversation': {'silence_s': 10}}); contacts(); ouvrir(T); time.sleep(6); m = L().m(); t = time.time(); c = discuter(); f = attendre(lambda: c['fini'], 90); x = [y[:70] for _, y in c['textes']]; time.sleep(2); note('silence', 'Silence : elle demande une fois, puis se ferme', 'OK' if f and sum('toujours là' in y for _, y in c['textes']) == 1 and sons(m)[-1:] == ['fin'] else 'BUG', dict(secondes=round(time.time() - t), textes=x, sons=sons(m)))
+    c = reparler(); attendre(lambda: any('toujours là' in y for _, y in c['textes']), 30); time.sleep(3); G().entendu('oui je suis là'); time.sleep(8); note('silence-reponse', 'Elle répond « oui » : la discussion continue', 'OK' if c['fini'] is None else 'BUG', c['fini'] is None)

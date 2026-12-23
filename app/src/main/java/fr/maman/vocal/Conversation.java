@@ -39,7 +39,6 @@ class Conversation {
 
     static final String[] MODELES = {"gemini-3.8-live", "gemini-live-1", "gemini-3.1-flash-live-preview"};
     private static final long DUREE_MAX = 14 * 60_000L;   // Google coupe vers 15 min : on reconnecte sans rien dire
-    static long REPOS_MS = 5 * 60_000L;                    // 5 min sans que Hajja parle : la dame se repose
     private volatile long derniereVoix = 0;
     private volatile long derniereVoixReelle = 0;          // dernière fois qu'on a vraiment entendu quelqu'un
     volatile long dernierSon = 0;          // dernier morceau de voix reçu de Gemini
@@ -129,7 +128,8 @@ class Conversation {
     private volatile long parleJusqua = 0;
 
     static final String VOIX = "Aoede";       // voix de femme, douce
-    private final String contexte, debutTexte;
+    private final String contexte;
+    private volatile String debutTexte;
     static String souvenirs = "";  // ce que Hajja a raconté (outil retenir_info)
     static String parler = "";     // corrections de la famille sur sa façon de parler (outil retenir_parler)
     static String profil = "";     // « Qui est Hajja ? », écrit par le fils
@@ -158,23 +158,82 @@ class Conversation {
         connecter();
         main.postDelayed(() -> { if (actif) arreter("duree"); }, DUREE_MAX);
         derniereVoix = SystemClock.uptimeMillis();
-        main.postDelayed(surveilleRepos, 30_000);
+        main.postDelayed(surveilleRepos, 5_000);
     }
 
-    private boolean reposDemande = false;
+    // ------------------------------------------------------------------ silence : elle demande une fois, puis elle se repose
+    static final int REPONSE_MS = 30_000;
+    private long demandeA = 0;
+    private volatile boolean finit = false;            // elle dit au revoir : plus de son « tu peux parler »
+
+    /** Secondes de silence avant de demander si elle est là (réglage du fils, 0 = jamais). */
+    static int silenceS(Context c) { return c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getInt("silence_s", 60); }
+
+    void bientotFini() { finit = true; }
+
     private final Runnable surveilleRepos = new Runnable() {
         @Override public void run() {
             if (!actif) return;
-            if (!reposDemande && SystemClock.uptimeMillis() - derniereVoix > REPOS_MS && resteAParler() == 0) {
-                reposDemande = true;
-                envoyerTexte("Hajja ne parle plus depuis un moment. Dis seulement, en français et très court : "
-                        + "« Je me repose, touche-moi si tu as besoin. » N'utilise aucun outil.");
-                main.postDelayed(() -> { if (actif) arreter("repos"); }, 7000);
-                return;
+            main.postDelayed(this, 2000);
+            long now = SystemClock.uptimeMillis(), limite = silenceS(ctx) * 1000L;
+            if (tMarche || !pret || finit) { if (!finit) derniereVoix = now; return; }
+            if (yeux != null) limite *= 3;             // la caméra est ouverte : on lui laisse le temps
+            if (demandeA > 0 && derniereVoix > demandeA) demandeA = 0;
+            if (demandeA == 0) {
+                if (limite == 0 || now - Math.max(derniereVoix, parleJusqua) < limite) return;
+                demandeA = now;
+                envoyerTexte("Hajja ne parle plus. Dis seulement, avec douceur : « Hajja, tu es toujours là ? » (rien d'autre), puis tais-toi et écoute-la.");
+            } else if (now - Math.max(demandeA, parleJusqua) > REPONSE_MS) {
+                finit = true;
+                final long depuis = now;
+                envoyerTexte("Dis seulement, très court : « D'accord Hajja, je me repose. Touche l'écran si tu as besoin de moi. » N'utilise aucun outil.");
+                main.postDelayed(new Runnable() {
+                    @Override public void run() {
+                        if (!actif) return;
+                        if (derniereVoix > depuis) { finit = false; demandeA = 0; return; }        // finalement elle est là
+                        if (resteAParler() > 0) { main.postDelayed(this, 300); return; }
+                        arreter("repos");
+                    }
+                }, 5000);
             }
-            main.postDelayed(this, 15_000);
         }
     };
+
+    // ------------------------------------------------------------------ « tu peux parler » : seulement quand elle a fini ET que le micro marche
+    private long bipPour = 0;
+    private volatile long muetJusqua = 0, dernierMicro = 0;
+
+    private void bipQuandFini(final long son, final int essai) {
+        if (!actif || finit || tMarche || son == 0 || son <= bipPour || dernierSon != son || ouiA > son) return;
+        long reste = resteAParler(), now = SystemClock.uptimeMillis();
+        if (reste > 450) { main.postDelayed(() -> bipQuandFini(son, essai), reste - 430); return; }
+        if (now - derniereVoixReelle < 700 && derniereVoixReelle > son) return;       // elle parle déjà
+        if (!microMarche(now)) {
+            if (essai < 10) main.postDelayed(() -> bipQuandFini(son, essai + 1), 200); else arreter("micro");
+            return;
+        }
+        bipPour = son;
+        tuPeuxParler();
+    }
+
+    private boolean microMarche(long now) {
+        AudioRecord m = micro;
+        try { return m != null && m.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING && now - dernierMicro < 800; } catch (Exception e) { return false; }
+    }
+
+    private void tuPeuxParler() {
+        muetJusqua = SystemClock.uptimeMillis() + 420;  // le micro ne doit pas prendre ce petit son pour une voix
+        Sons.parle(ctx);
+    }
+
+    // ------------------------------------------------------------------ ce qui est vraiment ouvert, compté : on ne dit pas « c'est fermé » sans le savoir
+    private static final java.util.concurrent.atomic.AtomicInteger micros = new java.util.concurrent.atomic.AtomicInteger();
+    private static final java.util.Set<WebSocket> liens = java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    static boolean toutFerme() { return micros.get() == 0 && liens.isEmpty() && Yeux.ouvertes.get() == 0; }
+    static String ouvert() { return "micro " + micros.get() + ", Google " + liens.size() + ", camera " + Yeux.ouvertes.get(); }
+    /** Google ne répond pas à la fermeture : on coupe la ligne. */
+    static void couperLiens() { for (WebSocket w : liens) try { w.cancel(); } catch (Exception ignored) { } }
 
     /** Hajja touche la dame pendant la conversation : elle se tait tout de suite et dit « Oui, Hajja ? ». */
     void interrompre() {
@@ -207,12 +266,7 @@ class Conversation {
     }
 
     private void signalEcoute() {
-        AppuiWhatsApp.vibrer(ctx);
-        try {
-            final android.media.ToneGenerator t = new android.media.ToneGenerator(android.media.AudioManager.STREAM_VOICE_CALL, 45);
-            t.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 90);
-            new Handler(Looper.getMainLooper()).postDelayed(t::release, 400);
-        } catch (Exception ignored) { }
+        if (microMarche(SystemClock.uptimeMillis())) tuPeuxParler(); else AppuiWhatsApp.vibrer(ctx);
     }
 
     /** Pendant son petit « Oui ? », un son faible au micro est son propre écho : elle ne doit pas se répondre à elle-même. Une vraie voix passe. */
@@ -230,7 +284,10 @@ class Conversation {
                 .url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + cle)
                 .build();
         ws = http.newWebSocket(r, new WebSocketListener() {
+            @Override public void onClosed(WebSocket s, int code, String raison) { liens.remove(s); }
             @Override public void onOpen(WebSocket s, Response resp) {
+                liens.add(s);
+                if (arrete) { s.cancel(); return; }
                 try { s.send(setup(modele).toString()); } catch (Exception e) { echec("setup " + e.getMessage()); }
             }
             @Override public void onMessage(WebSocket s, String texte) { recu(texte); }
@@ -242,6 +299,7 @@ class Conversation {
                 else if (actif && !arrete) arreter("coupure " + code + " " + raison);
             }
             @Override public void onFailure(WebSocket s, Throwable t, Response resp) {
+                liens.remove(s);
                 if (s != ws) return;
                 String m = t.getClass().getSimpleName() + " " + t.getMessage();
                 if (resp != null) m = "http " + resp.code() + " " + m;
@@ -397,6 +455,7 @@ class Conversation {
                 jouer(pcm, taux);
             }
             if (tourFini && tMarche) main.post(this::paquetFini);
+            if (tourFini && BuildConfig.ESSAI) { final long d = dernierSon; main.post(() -> bipQuandFini(d, 0)); }
         } catch (Exception e) {
             etat("message illisible " + e.getClass().getSimpleName());
         }
@@ -421,6 +480,9 @@ class Conversation {
             ws.send(new JSONObject().put("toolResponse", new JSONObject().put("functionResponses", new JSONArray().put(r))).toString());
         } catch (Exception ignored) { }
     }
+
+    /** Une discussion s'ouvre déjà : elle commencera par cette phrase-là. */
+    void commencerPar(String t) { debutTexte = t; }
 
     /** L'appli demande à Sofia de dire quelque chose maintenant (rappel). Faux si elle n'est pas prête. */
     boolean demander(String t) {
@@ -683,23 +745,27 @@ class Conversation {
             } catch (Exception ignored) { }
             micro.startRecording();
         } catch (SecurityException e) { arreter("micro: permission"); return; }
-        catch (Exception e) { etat("micro " + e.getMessage()); return; }
+        catch (Exception e) { etat("micro " + e.getMessage()); arreter("micro"); return; }
 
         filMicro = new Thread(() -> {
             try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) { }      // entendre Hajja passe avant tout le reste
             byte[] buf = new byte[3200];              // 100 ms
             byte[] silence = new byte[3200];
-            while (actif && micro != null) {
-                int n = micro.read(buf, 0, buf.length);
-                if (n <= 0) continue;
+            micros.incrementAndGet();
+            try { while (actif) {
+                AudioRecord mi = micro;
+                if (mi == null) break;
+                int n = mi.read(buf, 0, buf.length);
+                if (n <= 0) { try { Thread.sleep(20); } catch (InterruptedException e) { break; } continue; }
+                dernierMicro = SystemClock.uptimeMillis();
                 // Pendant que l'IA parle, on envoie du silence : elle ne s'entend pas elle-même
-                byte[] envoi = tMarche || SystemClock.uptimeMillis() - ouiA < 4000 && resteAParler() > 300 && echo(buf, n) ? silence : buf;      // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
+                byte[] envoi = tMarche || SystemClock.uptimeMillis() - ouiA < 4000 && resteAParler() > 300 && echo(buf, n) || SystemClock.uptimeMillis() < muetJusqua && echo(buf, n) ? silence : buf;      // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
                 try {
                     ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("audio", new JSONObject()
                             .put("mimeType", "audio/pcm;rate=16000")
                             .put("data", Base64.encodeToString(envoi, 0, n, Base64.NO_WRAP)))).toString());
                 } catch (Exception ignored) { }
-            }
+            } } finally { micros.decrementAndGet(); }
         }, "microConv");
         filMicro.start();
     }
@@ -740,7 +806,8 @@ class Conversation {
         micro = null;
         synchronized (this) { if (hp != null) hp.fermer(); hp = null; }
         modeAppel(false);
-        try { if (ws != null) ws.close(1000, null); } catch (Exception ignored) { }
+        final WebSocket w = ws;
+        try { if (w != null && !w.close(1000, null)) w.cancel(); } catch (Exception ignored) { }
         ws = null;
         main.removeCallbacksAndMessages(null);
         final String r = raison;
