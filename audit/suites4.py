@@ -99,3 +99,45 @@ def s_fond():
             cmd(pkg, 'coran 2'); a = attendre(lambda: mp(pkg), 20); time.sleep(3); m = L().m(); f(); time.sleep(30); d = durci(m); note(f'{nom} : coran {ident}', f'{nom} : pendant le Coran, {t} : on l’entend toujours', 'NON TESTE' if not a else 'BUG' if d or not mp(pkg) else 'OK', dict(joue=mp(pkg), son_coupe_par_android=d, lecteurs=lect(pkg))); ecran(True); time.sleep(1); ouvrir(pkg); time.sleep(3); cmd(pkg, 'stop'); time.sleep(4)
     prete(); c = discuter(); time.sleep(2); m = L().m(); ecran(False); time.sleep(3); G().dire('Je te raconte une histoire', 8000); time.sleep(5); d = durci(m); note('sofia-ecran-eteint', 'Écran éteint pendant la discussion : on entend toujours Sofia', 'BUG' if d else 'OK', dict(son_coupe_par_android=d, lecteurs=lect(T), micro_recu=c and c['audio'])); ecran(True); v = G().vivant(); v and G().fermer(1000, ''); time.sleep(2)
     r, t = rappel_prefs(T, 80, 'prends tes cachets'); poser(T, [r]); accueil(); time.sleep(1); ecran(False); sh(f'am kill {T}'); m = L().m(); x = L().attendre('VOIX .*cachets', 110, m); time.sleep(3); d = durci(m); v = sh('cmd media_session volume --stream 4 --get').strip().split('\n')[-1]; note('rappel-fond', 'Rappel écran éteint, appli fermée : bips et voix passent', 'BUG' if d or not x else 'OK', dict(dit=bool(x), son_coupe_par_android=d, volume_alarme=v)); toucher()
+
+def s_eteint():
+    """Le téléphone est vraiment éteint (redémarrage) au moment du rendez-vous, puis il se rallume."""
+    neuf(T, cle=True); sh('settings put global auto_time 0; setprop persist.sys.timezone Europe/Paris'); time.sleep(1)
+    while maintenant() % 60 > 12: time.sleep(1)
+    r, t = rappel_prefs(T, 60, 'rendez-vous chez le cardiologue'); r2, _ = rappel_prefs(T, 60, 'prends tes cachets', unique=False, ident=2); poser(T, [r, r2]); a0 = [hm(x) for x in alarmes(T)]; av = [x['quoi'] for x in json.loads(re.sub('&quot;', '"', re.search(r'name="liste">(.*?)</string>', lire_prefs(T, 'rappels'), re.S).group(1)))]
+    while maintenant() < t - 9: time.sleep(0.5)
+    adb('reboot'); time.sleep(8); adb('wait-for-device', timeout=200); banc.log.lancer(); m = L().m(); attendre(lambda: sh('getprop sys.boot_completed').strip() == '1', 200, 1); d = maintenant(); time.sleep(75); adb('root'); time.sleep(4); adb('wait-for-device'); v = L().voix(m); l = re.search(r'name="liste">(.*?)</string>', lire_prefs(T, 'rappels'), re.S); ap = [x['quoi'] for x in json.loads(re.sub('&quot;', '"', l.group(1)))] if l else []
+    note('eteint', 'Téléphone éteint à l’heure du rendez-vous : quand il se rallume, le rendez-vous manqué est dit (ou au moins gardé)', 'OK' if any('cardio' in x for x in v) or 'rendez-vous chez le cardiologue' in ap else 'BUG', dict(heure_du_rappel=hm(t), telephone_rallume_a=hm(d), alarmes_avant=a0, liste_avant=av, liste_apres=ap, voix=v))
+    note('eteint-quotidien', 'Même chose pour un rappel de tous les jours : il est gardé pour demain', 'OK' if 'prends tes cachets' in ap else 'BUG', dict(liste_apres=ap, alarmes=[hm(x) for x in alarmes(T)]))
+
+def evenements():
+    """Journal d'Android pour le dernier appel : qui a décroché, qui a raccroché."""
+    x = sh('dumpsys telecom', timeout=60); b = re.split(r'\n\s*Call (?=TC@)', x); d = {}
+    for y in b[1:]:
+        m = re.match(r'TC@(\d+)', y)
+        if m: d.setdefault(int(m.group(1)), []).append(y)
+    if not d: return []
+    t = '\n'.join(d[max(d)]); o = []
+    for l in t.split('\n'):
+        m = re.search(r'(\d\d:\d\d:\d\d\.\d+) - ([A-Z_]{5,}[^\n]{0,150})', l)
+        if m and re.search('RING|ACCEPT|ANSWER|ACTIVE|DISCONNECT|REJECT|CREATED|MUTE|HOLD', m.group(2)) and (m.group(1), m.group(2)) not in o: o.append((m.group(1), m.group(2)))
+    return [f'{a} {b}' for a, b in o][-14:]
+
+def s_decroche():
+    """12 appels de suite avec l'appli (un toucher), et 6 appels témoins sans l'appli : combien restent en ligne ?"""
+    def un(contexte, appli):
+        accueil(); time.sleep(1)
+        if contexte == 'dame': ouvrir(N)
+        elif contexte == 'TikTok': cmd(N, 'TikTok') if appli else sh('am start -n com.zhiliaoapp.musically/fr.audit.Video')
+        time.sleep(5); adb('emu', 'gsm', 'call', '0639980001'); s = attends_sonne(); time.sleep(3); t = time.time(); (toucher() if appli else sh('input keyevent CALL')); e = []
+        while time.time() - t < 7:
+            x = tel()
+            if not e or e[-1][1] != x: e.append((round(time.time() - t, 1), x))
+        j = evenements(); f = None
+        if tel() == 'en appel' and appli: toucher(); f = attendre(lambda: tel() == 'libre', 9)
+        adb('emu', 'gsm', 'cancel', '0639980001'); raccrocher(); time.sleep(3)
+        return dict(contexte=contexte, sonne=bool(s), etats=e, reste_en_ligne=e[-1][1] == 'en appel', raccroche=bool(f) if appli else None, android=j)
+    accessibilite(None); neuf(N, acces=False); contacts(); r = [un(c, False) for c in ('accueil', 'TikTok') * 3]; n = sum(x['reste_en_ligne'] for x in r); note('decroche-temoin', '6 appels décrochés SANS l’appli : ils restent en ligne', 'OK' if n == 6 else 'INFO', dict(restent=n, sur=6, rates=[x for x in r if not x['reste_en_ligne']][:2]))
+    neuf(N); contacts(); r = [un(c, True) for c in ('dame', 'accueil', 'TikTok') * 4]; n = sum(x['reste_en_ligne'] for x in r); h = sum(bool(x['raccroche']) for x in r); note('decroche-appli', '12 appels décrochés d’un toucher avec l’appli : ils restent en ligne', 'OK' if n == 12 else 'BUG', dict(restent=n, sur=12, rates=[x for x in r if not x['reste_en_ligne']][:3])); note('raccroche-appli', 'Puis un toucher raccroche', 'OK' if h == n else 'BUG', dict(raccroches=h, sur=n, exemple=r[0]))
+    for x in r: print('   ', json.dumps(x, ensure_ascii=False)[:1500])
+    open(f'{OUT}/audio-{SUITE}.txt', 'w').write(sh('dumpsys audio', timeout=60)); open(f'{OUT}/telecom-{SUITE}.txt', 'w').write(sh('dumpsys telecom', timeout=60))
