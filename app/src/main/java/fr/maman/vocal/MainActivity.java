@@ -146,26 +146,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     };
 
-    private android.view.TextureView sofiaVue = null;
-
-    /** Filme une seule fois Sofia au repos (pour TikTok), quand l'écran est calme. */
-    private final Runnable filmerSofia = new Runnable() {
-        @Override public void run() {
-            if (sofiaVue == null || !visible || Attente.pret(MainActivity.this)) return;
-            Attente.filmer(sofiaVue, () -> visible && Avatar.pret() && conv == null && !RappelService.actif());
-            ui.postDelayed(this, 4000);
-        }
-    };
-
-    /** Sofia figée : elle se relance toute seule. */
-    private final Runnable surveilleSofia = new Runnable() {
-        @Override public void run() {
-            if (!visible) return;
-            Avatar.surveiller(sofiaVue);
-            ui.postDelayed(this, 4000);
-        }
-    };
-
     /** Boutons volume : pendant qu'on parle avec Sofia (ou devant son écran), ils règlent SA voix. false = comportement normal. */
     static boolean volumeSofia(boolean plus) {
         MainActivity m = ecran;
@@ -241,21 +221,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         cadreRacine = cadre;
         video = new VisageVideo(this);
         cadre.addView(video);
-        int photoSofia = BuildConfig.ESSAI ? getResources().getIdentifier("sofia", "drawable", getPackageName()) : 0;
-        if (photoSofia != 0) {                       // appli de test : une seule dame (l'ancienne vidéo est cachée)
+        android.view.View logo = BuildConfig.ESSAI ? Avatar.creer(this, false) : null;
+        if (logo != null) {                          // appli de test : le logo vivant, l'ancienne vidéo est cachée
             video.setVisibility(android.view.View.GONE);
-            android.widget.ImageView im = new android.widget.ImageView(this);
-            im.setScaleType(android.widget.ImageView.ScaleType.CENTER_CROP);
-            im.setImageResource(photoSofia);
-            cadre.addView(im);
-        }
-        if (BuildConfig.ESSAI) {                     // appli de test : Sofia, le visage qui parle (Duix)
-            android.view.View sofia = Avatar.creer(this, t -> {
-                if (Avatar.pret()) face.setEntendu(t); else face.messageFils(t);      // téléchargement ou erreur : le fils doit le voir
-                if (Avatar.pret()) video.setVisibility(android.view.View.GONE);
-            });
-            if (sofia != null) cadre.addView(sofia);
-            if (sofia instanceof android.view.TextureView) sofiaVue = (android.view.TextureView) sofia;
+            cadre.addView(logo);
         }
         face.setSansVisage(true);
         if (BuildConfig.ESSAI) face.setTextes(textesAffiches());
@@ -474,7 +443,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onResume() {
         super.onResume();
-        if (BuildConfig.ESSAI) Avatar.preparer();        // le visage attendait peut-être le Wi-Fi
         if (BuildConfig.ESSAI && reprendreApres && conv == null && !RappelService.actif() && SystemClock.uptimeMillis() - actionA < 30 * 60_000L
                 && SystemClock.uptimeMillis() - actionA > 3000 && !cleIA().isEmpty()) {
             reprendreApres = false;
@@ -482,10 +450,6 @@ public class MainActivity extends Activity implements SensorEventListener {
                     "Hajja revient dans l'application après l'action. " + Conversation.APRES_ARRET); }, 1200);
         }
         visible = true;
-        ui.removeCallbacks(filmerSofia);
-        ui.postDelayed(filmerSofia, 3000);
-        ui.removeCallbacks(surveilleSofia);
-        if (BuildConfig.ESSAI) ui.postDelayed(surveilleSofia, 4000);
         micropNeuf();
         libererGemini();
         AppuiWhatsApp sv = AppuiWhatsApp.instance;
@@ -1294,11 +1258,10 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private boolean textesAffiches() { return getSharedPreferences("ecran", MODE_PRIVATE).getBoolean("textes", false); }
 
-    /** Version, contacts, et la mention demandée par la licence de Duix. */
+    /** Version, contacts et mesures du logo. */
     private void adminAPropos() {
         new android.app.AlertDialog.Builder(this).setTitle("À propos")
-                .setMessage("Assistant Maman, créé par Kamal.\n\nVisage de Sofia : Powered by Duix.com\n"
-                        + "duix.com is licensed under the duix.com Community License, Copyright © duix.com Platforms, Inc. All Rights Reserved.\n\n"
+                .setMessage("Assistant Maman, créé par Kamal.\n\n"
                         + infoTechnique + "\n\n" + Avatar.diagnostic() + "\nVoix de Sofia : " + Conversation.volumeVoix(this) + " %")
                 .setPositiveButton("Fermer", null).show();
     }
@@ -3051,7 +3014,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 26 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 30 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

@@ -1,2 +1,7 @@
+logo
+logo~17
 apercu28
 apercu28~17
+sofia
+actions
+coran

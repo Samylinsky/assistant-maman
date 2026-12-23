@@ -35,8 +35,6 @@ jobs:
       - name: Version candidate (fabriquée ici pour les essais, pas publiée)
         run: |
           test -f audit/candidat.txt || exit 0
-          git clone -q https://github.com/duixcom/Duix-Mobile.git duix; git -C duix checkout -q 690fe81dd0bab842d6f7b033ebcefcf30e1b5111
-          NDK=$(ls "$ANDROID_HOME/ndk" | grep '^27\.' | sort -V | tail -1); python3 docs/duix/preparer.py duix/duix-android/dh_aigc_android/duix-sdk "$NDK"
           gradle testDebugUnitTest lintDebug assembleDebug assembleEssai --no-daemon -q
           echo "Erreurs Lint : $(grep -c 'severity="\(Error\|Fatal\)"' app/build/reports/lint-results-debug.xml || true)"; python3 -c "import glob,re;print('Tests automatiques :',sum(int(re.search(r'tests=.(\d+)',open(f).read()).group(1)) for f in glob.glob('app/build/test-results/testDebugUnitTest/*.xml')))"
           cp app/build/outputs/apk/debug/app-debug.apk apks/n.apk; cp app/build/outputs/apk/essai/app-essai.apk apks/t.apk; sha256sum apks/*.apk
@@ -139,8 +137,6 @@ jobs:
       - name: Android Lint et tests de non-régression
         if: steps.oui.outputs.go
         run: |
-          git clone -q https://github.com/duixcom/Duix-Mobile.git duix; git -C duix checkout -q 690fe81dd0bab842d6f7b033ebcefcf30e1b5111
-          NDK=$(ls "$ANDROID_HOME/ndk" | grep '^27\.' | sort -V | tail -1); python3 docs/duix/preparer.py duix/duix-android/dh_aigc_android/duix-sdk "$NDK"
           gradle testDebugUnitTest testEssaiUnitTest lintDebug lintEssai --no-daemon --continue > sortie/gradle.txt 2>&1 || true
           tail -5 sortie/gradle.txt; cp app/build/reports/lint-results-*.xml sortie/ || true; mkdir -p sortie/tests; cp -r app/build/test-results/* sortie/tests/ || true
       - uses: actions/upload-artifact@v5

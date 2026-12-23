@@ -6,9 +6,3 @@ dependencyResolutionManagement {
 }
 rootProject.name = "AssistantMaman"
 include ':app'
-// Visage Sofia (Duix Mobile) pour l'appli de test : téléchargé par GitHub Actions dans duix/
-def duixSdk = file('duix/duix-android/dh_aigc_android/duix-sdk')
-if (duixSdk.exists()) {
-    include ':duix-sdk'
-    project(':duix-sdk').projectDir = duixSdk
-}

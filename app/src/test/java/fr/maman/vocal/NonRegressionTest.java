@@ -316,4 +316,47 @@ public class NonRegressionTest {
         assertEquals("La Mecque", CatalogueTV.nomCourt("La Mecque — Saudi Quran TV"));
         assertEquals("Canal Algérie", CatalogueTV.nomCourt("TV2 — Canal Algérie"));
     }
+
+    private static byte[] ton(int n, int force) {
+        byte[] b = new byte[n * 2];
+        for (int i = 0; i < n; i++) { int v = (int) (force * Math.sin(i * 0.05)); b[2 * i] = (byte) v; b[2 * i + 1] = (byte) (v >> 8); }
+        return b;
+    }
+
+    /** Le logo suit la voix qu'on ENTEND, pas celle qui attend dans la file. */
+    @Test public void niveauSuitLaVoix() {
+        long[] lu = {0};
+        Niveau.Tete tete = () -> lu[0];
+        Niveau.ouvrir(24000, tete);
+        byte[] rien = new byte[24000], voix = ton(12000, 9000);
+        Niveau.ecrire(rien, 0, rien.length);                      // une demi-seconde de silence, puis de voix
+        for (int i = 0; i < voix.length; i += 482) Niveau.ecrire(voix, i, Math.min(482, voix.length - i));
+        assertEquals(0f, Niveau.maintenant(), 0f);
+        lu[0] = 18000;
+        assertTrue(Niveau.maintenant() > 0.5f && Niveau.maintenant() <= 1f);
+        lu[0] = 48000;                                            // plus rien d'écrit : silence
+        assertEquals(0f, Niveau.maintenant(), 0f);
+        Niveau.vider();
+        lu[0] = 0;
+        assertEquals(0f, Niveau.maintenant(), 0f);
+        Niveau.fermer(tete);
+    }
+
+    /** Le prénom apparaît quand elle parle, tient pendant les petites pauses, puis tout revient au repos. */
+    @Test public void logoParleEtRevient() {
+        LogoEtat e = new LogoEtat();
+        for (int i = 0; i < 120; i++) e.avancer(1 / 60f, 0f, true);
+        assertTrue(e.ecoute > 0.9f && e.fusion == 0f && !e.parle());
+        float avant = 0;
+        for (int i = 0; i < 180; i++) {
+            float n = i % 60 < 40 ? (float) Math.abs(Math.sin(i * 0.3)) : 0f;    // des syllabes et des pauses d'un tiers de seconde
+            e.avancer(1 / 60f, n, true);
+            assertTrue("saut", Math.abs(e.fusion - avant) < 0.03f && e.voix >= 0f && e.voix <= 1f);
+            avant = e.fusion;
+        }
+        assertEquals(1f, e.fusion, 0f);
+        assertTrue(e.syllabes[3] < 3f && e.syllabes[0] <= e.syllabes[1]);
+        for (int i = 0; i < 240; i++) e.avancer(1 / 60f, 0f, false);
+        assertTrue(e.fusion == 0f && e.parole == 0f && e.voix < 0.01f && !e.vif());
+    }
 }
