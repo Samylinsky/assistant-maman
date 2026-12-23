@@ -1,0 +1,6 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== repete
+[OK] repete Cinq touchers sans parler : « Oui, Hajja ? » une seule fois :: {"fois": 1, "discussion": true}
+[OK] coupe Toucher pendant une longue phrase : elle se tait et écoute :: 1
+
+FIN repete~17 : 3 resultats, 0 BUG

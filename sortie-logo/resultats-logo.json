@@ -1,0 +1,72 @@
+[
+ {
+  "suite": "logo",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "logo",
+  "id": "sans-carte",
+  "titre": "Pas de carte graphique : logo sans mouvement, tout de suite",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 2.4, \"journal\": [\"sans mouvement (pas de carte graphique), Android Emulator OpenGL ES Translator (Google SwiftShader)\"]}"
+ },
+ {
+  "suite": "logo",
+  "id": "ouverture",
+  "titre": "Toucher : la discussion s’ouvre",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 1.57}"
+ },
+ {
+  "suite": "logo",
+  "id": "micro",
+  "titre": "Le micro continue pendant qu’elle parle",
+  "statut": "OK",
+  "preuve": "{\"morceaux_en_2_s\": 20}"
+ },
+ {
+  "suite": "logo",
+  "id": "toucher",
+  "titre": "Toucher pendant qu’elle parle : elle se tait et écoute",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 0.06}"
+ },
+ {
+  "suite": "logo",
+  "id": "coupures",
+  "titre": "Douze coupures de parole de suite",
+  "statut": "OK",
+  "preuve": "{\"vivant\": true}"
+ },
+ {
+  "suite": "logo",
+  "id": "un-seul-son",
+  "titre": "Un seul haut-parleur ouvert",
+  "statut": "OK",
+  "preuve": "1"
+ },
+ {
+  "suite": "logo",
+  "id": "son-ferme",
+  "titre": "Discussion coupée : le haut-parleur est rendu",
+  "statut": "OK",
+  "preuve": "{\"fils\": \"0\", \"reprise\": false}"
+ },
+ {
+  "suite": "logo",
+  "id": "retrait",
+  "titre": "Trop lent : le logo s’allège puis reste sans mouvement",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 10.8, \"journal\": [\"0 images par seconde, 340 x 649, 0.0 ms par image\", \"sans mouvement (téléphone trop lent : 55 ms par image), Android Emulator OpenGL ES Translator (Google SwiftShader)\"]}"
+ },
+ {
+  "suite": "logo",
+  "id": "garde",
+  "titre": "La carte graphique plante deux fois : logo sans mouvement, l’appli s’ouvre et parle",
+  "statut": "OK",
+  "preuve": "{\"plantages\": [true, true], \"discussion\": true, \"journal\": [], \"reglages\": \"ncoding='utf-8' standalone='yes' ?>\\n<map>\\n    <int name=\\\"mode\\\" value=\\\"2\\\" />\\n    <int name=\\\"departs\\\" value=\\\"2\\\" />\\n</map>\\n\"}"
+ }
+]
