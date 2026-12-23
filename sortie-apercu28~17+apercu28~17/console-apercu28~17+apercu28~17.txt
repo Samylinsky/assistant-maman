@@ -1,0 +1,11 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== apercu28
+[OK] oui « oui » décroche :: {"tel": "en appel", "micro": ["MICRO ecoute fr-FR", "MICRO rend [oui]"]}
+[BUG] volume+ Volume + pendant l’appel : haut-parleur :: {"avant": [], "apres": [], "tel": "en appel"}
+[BUG] bouton Gros bouton : éteint le haut-parleur :: {"apres": [], "tel": "en appel"}
+[OK] raccrocher Toucher ailleurs raccroche :: libre
+[OK] non « non » refuse :: libre
+[OK] sofia Ça sonne pendant Sofia : deux touchers, ça décroche et ça reste en ligne :: {"tel": "en appel", "sofia_arretee": true}
+[OK] personnes Nom introuvable puis oui ; personne sans WhatsApp :: {"introuvable": "Aucun contact « Bertrand » dans le téléphone. Demande à Hajja de redire le nom.", "puis_oui": "Aucun appel préparé : utilise d'abord l'outil appeler.", "sans_whatsapp": "Contact trouvé : Hocine Voisin (telephone sans vidéo), il n'a pas WhatsApp donc appel normal. Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui."}
+
+FIN apercu28~17+apercu28~17 : 8 resultats, 2 BUG
