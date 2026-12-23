@@ -1,6 +1,6 @@
 """Version 30 : le logo Nour vivant suit la voix, sans gêner le toucher, le micro ni les appels."""
 from banc import *
-from suites import G, L, prete, raccrocher
+from suites import G, L, prete, reparler, raccrocher
 from suites4 import attends_sonne
 import struct, math
 N1 = '0639980001'
@@ -44,3 +44,16 @@ def s_dessin():
     f1 = sh(f'ps -T -p {pid(T)} | grep -c logoVivant').strip(); note('un-seul-fil', 'Un seul fil de dessin', 'OK' if f1 == '1' else 'BUG', f1)
     ecran(False); time.sleep(3); u = lambda: int(sh(f'cat /proc/{pid(T)}/stat').split(')')[1].split()[11]); a = u(); time.sleep(10); b = u(); note('ecran-eteint', 'Écran éteint : le logo ne travaille plus', 'OK' if b - a < 60 else 'BUG', dict(centiemes_de_seconde_en_10_s=b - a)); ecran(True); time.sleep(3); photo('12-rallume')
     sh('cmd uimode night yes'); time.sleep(5); photo('13-mode-sombre'); f2 = sh(f'ps -T -p {pid(T)} | grep -c logoVivant').strip(); note('mode-sombre', 'Passage en mode sombre : toujours un seul logo', 'OK' if f2 == '1' and not erreurs(m) else 'BUG', dict(fils=f2, journal=mesures(m)[-2:])); sh('cmd uimode night no')
+
+def s_personne():
+    """Samia, Hocine, puis encore Samia sur WhatsApp : c'est toujours la bonne personne qui est appelée."""
+    for pkg, nom in ((N, 'Assistant Maman'), (T, 'Maman TEST Gemini')):
+        stop(N, False); stop(T, False); neuf(pkg, cle=pkg == T); contacts(); stop('com.whatsapp', False); wa('raccroche'); ouvrir(pkg); time.sleep(6)
+        def appel(qui, mode='raccroche'):
+            wa(mode); time.sleep(1); m = L().m(); t = time.time()
+            if pkg == N: ouvrir(pkg); time.sleep(1.5); m = L().m(); t = time.time(); cmd(pkg, 'WhatsApp ' + qui)
+            else: reparler(); m = L().m(); t = time.time(); G().outil('appeler', nom=qui, moyen='whatsapp'); G().outil('confirmer_appel')
+            a = L().attendre(r'APPEL .faux. vers', 18, m); n = re.search(r'vers (\d+)', a[1]).group(1) if a else 'aucun appel'; d = round(time.time() - t, 1); time.sleep(3.5); wa('raccroche'); time.sleep(5); return n, d
+        voulu = [('Samia', '33639980001'), ('Hocine Cousin', '33639980020'), ('Samia', '33639980001'), ('Hocine Cousin', '33639980020'), ('Hocine Cousin', '33639980020'), ('Samia', '33639980001')]
+        r = [(q, n, *appel(q)) for q, n in voulu]; note(f'{nom} : bonne personne', f'{nom} : six appels WhatsApp de suite, toujours la bonne personne', 'OK' if all(x[1] == x[2] for x in r) else 'BUG', [dict(demande=x[0], appele=x[2], juste=x[1] == x[2], secondes=x[3]) for x in r])
+        n, d = appel('Samia', 'muet'); note(f'{nom} : discussion muette', f'{nom} : WhatsApp affiche ses boutons tard et sans le signaler : l’appel part quand même', 'OK' if n == '33639980001' else 'BUG', dict(appele=n, secondes=d)); stop(pkg, False)

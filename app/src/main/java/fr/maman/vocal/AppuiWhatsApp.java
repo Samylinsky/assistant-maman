@@ -109,7 +109,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private android.view.View tete = null;
     private FaceView teteFace = null;
     private VisageVideo teteVideo = null;
-    private android.view.View teteSofia = null;                 // appli de test
+    private android.view.View teteSofia = null;       // appli de test
     private AppelVue teteAppel = null;
     private boolean tBouton = false;
     private OuiNon ouiNon = null;
@@ -243,8 +243,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (e == AppelVue.SONNE) ouiNon.demarrer(); else ouiNon.arreter();
     }
 
-    /** Elle vient de décrocher ou de raccrocher : un deuxième toucher tout de suite ne compte pas. */
-    /** quand : l'heure où le doigt s'est posé. Un téléphone lent traite parfois le deuxième toucher bien plus tard : c'est l'heure du doigt qui compte. */
+    /** Elle vient de décrocher ou de raccrocher : un deuxième toucher tout de suite ne compte pas.
+     *  quand : l'heure où le doigt s'est posé (un téléphone lent traite parfois le deuxième toucher bien plus tard). */
     boolean vientDeRepondre(long quand) { return quand < bloqueJusqua; }
 
     /** « Non » : l'appel est refusé. */
@@ -1930,6 +1930,31 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         avecVideo = video;
         boutonAppui = false;
         actifJusqua = SystemClock.uptimeMillis() + 12000;
+        AppuiWhatsApp s = instance;
+        if (s != null) { s.ui.removeCallbacks(s.verifieAppel); s.ui.postDelayed(s.verifieAppel, 1500); }
+    }
+
+    /** Si Android ne nous a rien signalé quand la discussion s'est affichée, on regarde nous-mêmes jusqu'à trouver le bouton. */
+    private final Runnable verifieAppel = new Runnable() {
+        @Override public void run() {
+            if (SystemClock.uptimeMillis() > actifJusqua) return;
+            AccessibilityNodeInfo r = racineWhatsApp();
+            if (r != null) appuyerAppel(r);
+            ui.postDelayed(this, 600);
+        }
+    };
+
+    private AccessibilityNodeInfo racineWhatsApp() {
+        try {
+            AccessibilityNodeInfo r = getRootInActiveWindow();
+            if (r != null && r.getPackageName() != null && "com.whatsapp".contentEquals(r.getPackageName())) return r;
+            java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
+            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) {
+                r = w.getRoot();
+                if (r != null && r.getPackageName() != null && "com.whatsapp".contentEquals(r.getPackageName())) return r;
+            }
+        } catch (Exception ignored) { }
+        return null;
     }
 
     /** Appel vidéo demandé directement à WhatsApp : il reste seulement une éventuelle confirmation. */
@@ -1956,6 +1981,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         enMarche = false;
         instance = null;
         ui.removeCallbacks(surveilleAppel);
+        ui.removeCallbacks(verifieAppel);
         if (ouiNon != null) ouiNon.arreter();
         if (capteurs != null) capteurs.unregisterListener(this);
         return super.onUnbind(i);
@@ -1989,7 +2015,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (SystemClock.uptimeMillis() > actifJusqua) return;
         if (e.getPackageName() == null || !"com.whatsapp".contentEquals(e.getPackageName())) return;
         AccessibilityNodeInfo racine = getRootInActiveWindow();
-        if (racine == null) return;
+        if (racine != null) appuyerAppel(racine);
+    }
+
+    /** Appuie sur « Appel vocal », puis sur « Appeler » si WhatsApp demande confirmation. */
+    private void appuyerAppel(AccessibilityNodeInfo racine) {
         if (!boutonAppui) {
             if (cliquer(racine, avecVideo ? BOUTON_VIDEO : BOUTON_APPEL, true)) {
                 boutonAppui = true;

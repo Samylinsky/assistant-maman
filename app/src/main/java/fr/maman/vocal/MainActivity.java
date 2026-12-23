@@ -2644,7 +2644,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             i.setPackage("com.whatsapp");
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
             try {
-                startActivity(i);
+                startActivity(unique(i));
             } catch (ActivityNotFoundException e) {
                 dire("WhatsApp n'a pas pu lancer l'appel.", null);
             }
@@ -2657,7 +2657,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         i.setDataAndType(ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, id), WA_VIDEO);
         i.setPackage("com.whatsapp");
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try { startActivity(i); } catch (Exception e) { dire("WhatsApp n'a pas pu lancer l'appel.", null); }
+        try { startActivity(unique(i)); } catch (Exception e) { dire("WhatsApp n'a pas pu lancer l'appel.", null); }
+    }
+
+    /** Appeler Samia, puis Hocine, puis encore Samia : pour une demande déjà faite, Android remontre seulement WhatsApp comme il était,
+     *  donc la discussion de Hocine, et on appuierait sur SON bouton d'appel. Chaque demande est donc rendue unique. */
+    private static Intent unique(Intent i) {
+        if (android.os.Build.VERSION.SDK_INT >= 29) i.setIdentifier("maman-" + SystemClock.elapsedRealtimeNanos());
+        return i;
     }
 
     private void appelParDiscussion(String num, String nom, boolean enVideo) {
@@ -2667,7 +2674,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         AppuiWhatsApp.demander(enVideo);
         try {
-            startActivity(i);
+            startActivity(unique(i));
         } catch (Exception e) {
             dire("WhatsApp ne s'ouvre pas.", null);
         }
