@@ -1,5 +1,3 @@
 eteint
 eteint~17
-micro~17
-tele~17
-arabe
+eteint#2

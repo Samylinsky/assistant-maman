@@ -102,13 +102,13 @@ def s_fond():
 
 def s_eteint():
     """Le téléphone est vraiment éteint (redémarrage) au moment du rendez-vous, puis il se rallume."""
-    sh('settings put global auto_time 0; settings put global auto_time_zone 0; setprop persist.sys.timezone Europe/Paris; service call alarm 3 s16 Europe/Paris >/dev/null; cmd alarm set-timezone Europe/Paris'); time.sleep(3); neuf(T, cle=True); note('fuseau', 'Fuseau', 'INFO', sh('date').strip())
+    neuf(T, cle=True); note('fuseau', 'Fuseau', 'INFO', sh('date').strip())
     while maintenant() % 60 > 12: time.sleep(1)
     r, t = rappel_prefs(T, 60, 'rendez-vous chez le cardiologue'); r2, _ = rappel_prefs(T, 60, 'prends tes cachets', unique=False, ident=2); poser(T, [r, r2]); a0 = [hm(x) for x in alarmes(T)]; av = [x['quoi'] for x in json.loads(re.sub('&quot;', '"', re.search(r'name="liste">(.*?)</string>', lire_prefs(T, 'rappels'), re.S).group(1)))]
     while maintenant() < t - 9: time.sleep(0.5)
     adb('reboot'); time.sleep(8); adb('wait-for-device', timeout=200); banc.log.lancer(); m = L().m(); attendre(lambda: sh('getprop sys.boot_completed').strip() == '1', 200, 1); d = maintenant(); time.sleep(75); adb('root'); time.sleep(4); adb('wait-for-device'); v = L().voix(m); l = re.search(r'name="liste">(.*?)</string>', lire_prefs(T, 'rappels'), re.S); ap = [x['quoi'] for x in json.loads(re.sub('&quot;', '"', l.group(1)))] if l else []
     note('eteint', 'Téléphone éteint à l’heure du rendez-vous : quand il se rallume, le rendez-vous manqué est dit (ou au moins gardé)', 'OK' if any('cardio' in x for x in v) or 'rendez-vous chez le cardiologue' in ap else 'BUG', dict(heure_du_rappel=hm(t), telephone_rallume_a=hm(d), alarmes_avant=a0, liste_avant=av, liste_apres=ap, voix=v))
-    note('eteint-quotidien', 'Même chose pour un rappel de tous les jours : il est gardé pour demain', 'OK' if 'prends tes cachets' in ap else 'BUG', dict(liste_apres=ap, alarmes=[hm(x) for x in alarmes(T)]))
+    note('fuseau-apres', 'Fuseau après le redémarrage', 'INFO', sh('date').strip()); note('eteint-quotidien', 'Même chose pour un rappel de tous les jours : il est gardé pour demain', 'OK' if 'prends tes cachets' in ap else 'BUG', dict(liste_apres=ap, alarmes=[hm(x) for x in alarmes(T)]))
 
 def evenements():
     """Journal d'Android pour le dernier appel : qui a décroché, qui a raccroché."""
