@@ -1,0 +1,30 @@
+[
+ {
+  "suite": "audible~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "audible~17",
+  "id": "Assistant Maman : audible",
+  "titre": "Assistant Maman : niveau réel du Coran avant, pendant la sonnerie, pendant l’appel, après",
+  "statut": "INFO",
+  "preuve": "{\"avant\": [{\"colonnes\": \"Type Id Active Client(pid/uid) Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB PortVol dB PortMuted Server FrmCnt FrmRdy F Underruns Flushed \", \"a_nous\": [\"58 yes 3805/ 10238 105 18 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 -33 false 0001579C 11477 8851 A 0 0 false false 436.53 t\"], \"autres\": []}, [\"ducked players piids:\", \"faded out players piids:\", \"muted player piids due to call/ring:\", \"muted players (piids) awaiting device connection:\"]], \"sonnerie\": [{\"colonnes\": \"Type Id Active Client(pid/uid) Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB PortVol dB PortMuted Server FrmCnt FrmRdy F Underruns Flushed \", \"a_nous\": [\"58 yes 3805/ 10238 105 18 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 -33 false 000360E3 11477 7478 A 0 0 false false 409.19 t\"], \"autres\": []}, [\"ducked players piids:\", \"faded out players piids:\", \"muted player piids due to call/ring:\", \"muted players (piids) awaiting device connection:\"]], \"appel\": [{\"colonnes\": \"Type Id Active Client(pid/uid) Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB PortVol dB PortMuted Server FrmCnt FrmRdy F Underruns Flushed \", \"a_nous\": [\"58 yes 3805/ 10238 105 18 A 0x000 00000001 00000003 22050 3 1 1 -inf -inf -inf 0 -33 false 00081963 11477 10977 A 0 0 false false 541.47 k\"], \"autres\": [\"60 yes 670/ 1000 121 20 S 0x201 00000001 00000003 44100 2 6 4 -8.7 0 0 0 -8.7 false 0004C04C 22977 13492 A 3009 0 false false 349.59 k\"]}, [\"AudioPlaybackConfiguration piid:111 deviceIds:[2] type:android.media.MediaPlayer u/pid:10238/3805 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC) tags= bund\", \"ducked players piids:\", \"faded out players piids:\", \"m"
+ },
+ {
+  "suite": "audible~17",
+  "id": "Maman TEST Gemini : audible",
+  "titre": "Maman TEST Gemini : niveau réel du Coran avant, pendant la sonnerie, pendant l’appel, après",
+  "statut": "INFO",
+  "preuve": "{\"avant\": [{\"colonnes\": \"Type Id Active Client(pid/uid) Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB PortVol dB PortMuted Server FrmCnt FrmRdy F Underruns Flushed \", \"a_nous\": [\"61 yes 5481/ 10239 153 21 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 -33 false 00016D16 11477 9478 A 0 0 false false 518.46 t\"], \"autres\": []}, [\"ducked players piids:\", \"faded out players piids:\", \"muted player piids due to call/ring:\", \"muted players (piids) awaiting device connection:\", \"12-23 03:53:31:350 AudioHardening background playback muted for fr.maman.vocal (10238), level: partial, reason: 6, usage: USAGE_MEDIA\"]], \"sonnerie\": [{\"colonnes\": \"Type Id Active Client(pid/uid) Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB PortVol dB PortMuted Server FrmCnt FrmRdy F Underruns Flushed \", \"a_nous\": [\"61 yes 5481/ 10239 153 21 A 0x000 00000001 00000003 22050 3 1 1 -inf -inf -inf 0 -33 false 0002FB5D 11477 8478 A 0 0 false false 473.13 t\"], \"autres\": [\"63 yes 670/ 1000 169 23 A 0x000 00000001 00000003 44100 2 6 4 -8.7 0 0 0 -8.7 false 00020752 22977 19979 A 0 0 false false 541.70 t\"]}, [\"AudioPlaybackConfiguration piid:135 deviceIds:[2] type:android.media.MediaPlayer u/pid:10239/5481 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC) tags= bund\", \"ducked players piids:\", \"faded out players piids:\", \"muted player piids due to call/ring: 135\", \"muted players (piids) awaiting device connection:\", \"12-23 03:53:31:350 AudioHardening background playback muted for fr.maman.vocal (10238), level: partial, reason: 6, usage: USAGE_MEDIA\"]], \"appel\": [{\"colonnes\": \"Type Id Active Client(pid/uid) Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB PortVol "
+ },
+ {
+  "suite": "audible~17",
+  "id": "rappel : audible",
+  "titre": "Niveau réel du Coran pendant le rappel",
+  "statut": "INFO",
+  "preuve": "{\"rappel\": [{\"colonnes\": \"Type Id Active Client(pid/uid) Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB PortVol dB PortMuted Server FrmCnt FrmRdy F Underruns Flushed \", \"a_nous\": [\"69 yes 6120/ 10239 185 29 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 -33 false 000D4ED6 11477 10478 A 0 0 false false 565.22 t\"], \"autres\": [\"71 yes 4023/ 10234 201 31 A 0x000 00000001 00000001 16000 4 4 1 -4.8 0 0 0 -4.8 false 00004400 4096 4096 A 0 0 false false 346.02 t\"]}, [\"ducked players piids:\", \"faded out players piids:\", \"muted player piids due to call/ring:\", \"muted players (piids) awaiting device connection:\", \"12-23 03:53:31:350 AudioHardening background playback muted for fr.maman.vocal (10238), level: partial, reason: 6, usage: USAGE_MEDIA\", \"12-23 03:54:08:966 AudioHardening background playback muted for fr.maman.vocal.essai (10239), level: partial, reason: 6, usage: USAGE_MEDIA\"]]}"
+ }
+]

@@ -1,0 +1,18 @@
+{
+ "rappel": [
+  {
+   "colonnes": "Type Id Active Client Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB Server FrmCnt FrmRdy F Underruns Flushed Latency",
+   "a_nous": [
+    "68 yes 8220 377 28 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 00103030 11224 9760 A 0 0 717.31 t"
+   ],
+   "autres": [
+    "70 yes 5507 393 30 A 0x000 00000001 00000001 16000 4 4 1 -4.8 0 0 0 00004102 4096 2326 A 0 0 420.30 t"
+   ]
+  },
+  [
+   "ducked players piids:",
+   "faded out players piids:",
+   "muted player piids:"
+  ]
+ ]
+}

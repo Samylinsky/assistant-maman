@@ -1,0 +1,68 @@
+{
+ "avant": [
+  {
+   "colonnes": "Type Id Active Client(pid/uid) Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB PortVol dB PortMuted Server FrmCnt FrmRdy F Underruns Flushed ",
+   "a_nous": [
+    "58 yes 3805/ 10238 105 18 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 -33 false 0001579C 11477 8851 A 0 0 false false 436.53 t"
+   ],
+   "autres": []
+  },
+  [
+   "ducked players piids:",
+   "faded out players piids:",
+   "muted player piids due to call/ring:",
+   "muted players (piids) awaiting device connection:"
+  ]
+ ],
+ "sonnerie": [
+  {
+   "colonnes": "Type Id Active Client(pid/uid) Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB PortVol dB PortMuted Server FrmCnt FrmRdy F Underruns Flushed ",
+   "a_nous": [
+    "58 yes 3805/ 10238 105 18 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 -33 false 000360E3 11477 7478 A 0 0 false false 409.19 t"
+   ],
+   "autres": []
+  },
+  [
+   "ducked players piids:",
+   "faded out players piids:",
+   "muted player piids due to call/ring:",
+   "muted players (piids) awaiting device connection:"
+  ]
+ ],
+ "appel": [
+  {
+   "colonnes": "Type Id Active Client(pid/uid) Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB PortVol dB PortMuted Server FrmCnt FrmRdy F Underruns Flushed ",
+   "a_nous": [
+    "58 yes 3805/ 10238 105 18 A 0x000 00000001 00000003 22050 3 1 1 -inf -inf -inf 0 -33 false 00081963 11477 10977 A 0 0 false false 541.47 k"
+   ],
+   "autres": [
+    "60 yes 670/ 1000 121 20 S 0x201 00000001 00000003 44100 2 6 4 -8.7 0 0 0 -8.7 false 0004C04C 22977 13492 A 3009 0 false false 349.59 k"
+   ]
+  },
+  [
+   "AudioPlaybackConfiguration piid:111 deviceIds:[2] type:android.media.MediaPlayer u/pid:10238/3805 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC) tags= bund",
+   "ducked players piids:",
+   "faded out players piids:",
+   "muted player piids due to call/ring: 111",
+   "muted players (piids) awaiting device connection:"
+  ]
+ ],
+ "apres": [
+  {
+   "colonnes": "Type Id Active Client(pid/uid) Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB PortVol dB PortMuted Server FrmCnt FrmRdy F Underruns Flushed ",
+   "a_nous": [
+    "58 yes 3805/ 10238 105 18 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 -33 false 000A6ECE 11477 9977 A 0 0 false false 532.31 t"
+   ],
+   "autres": []
+  },
+  [
+   "ducked players piids:",
+   "faded out players piids:",
+   "muted player piids due to call/ring:",
+   "muted players (piids) awaiting device connection:"
+  ],
+  {
+   "joue": true
+  }
+ ]
+}

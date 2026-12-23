@@ -1,0 +1,63 @@
+{
+ "avant": [
+  {
+   "colonnes": "Type Id Active Client Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB Server FrmCnt FrmRdy F Underruns Flushed Latency",
+   "a_nous": [
+    "64 yes 6972 289 24 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 00016290 11224 9760 A 0 0 651.61 t"
+   ],
+   "autres": []
+  },
+  [
+   "ducked players piids:",
+   "faded out players piids:",
+   "muted player piids:"
+  ]
+ ],
+ "sonnerie": [
+  {
+   "colonnes": "Type Id Active Client Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB Server FrmCnt FrmRdy F Underruns Flushed Latency",
+   "a_nous": [
+    "64 yes 6972 289 24 A 0x000 00000001 00000003 22050 3 1 1 -inf -inf -inf 0 0002EF10 11224 8784 A 0 0 607.23 t"
+   ],
+   "autres": [
+    "66 yes 552 345 26 S 0x200 00000001 00000003 44100 2 6 4 -8.7 0 0 0 00027A80 22448 0 A 0 0 196.55 t"
+   ]
+  },
+  [
+   "ducked players piids:",
+   "faded out players piids:",
+   "muted player piids: 207"
+  ]
+ ],
+ "appel": [
+  {
+   "colonnes": "Type Id Active Client Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB Server FrmCnt FrmRdy F Underruns Flushed Latency",
+   "a_nous": [
+    "64 yes 6972 289 24 A 0x000 00000001 00000003 22050 3 1 1 -inf -inf -inf 0 0004B4C0 11224 9760 A 0 0 646.95 t"
+   ],
+   "autres": []
+  },
+  [
+   "ducked players piids:",
+   "faded out players piids:",
+   "muted player piids: 207"
+  ]
+ ],
+ "apres": [
+  {
+   "colonnes": "Type Id Active Client Session Port Id S Flags Format Chn mask SRate ST Usg CT G db L dB R dB VS dB Server FrmCnt FrmRdy F Underruns Flushed Latency",
+   "a_nous": [
+    "64 yes 6972 289 24 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 0006C6B0 11224 6832 A 0 0 518.17 t"
+   ],
+   "autres": []
+  },
+  [
+   "ducked players piids:",
+   "faded out players piids:",
+   "muted player piids:"
+  ],
+  {
+   "joue": true
+  }
+ ]
+}
