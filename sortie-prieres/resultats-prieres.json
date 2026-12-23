@@ -1,0 +1,23 @@
+[
+ {
+  "suite": "prieres",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "prieres",
+  "id": "bips 2026-12-23",
+  "titre": "Les 5 prières, aujourd’hui : bips 10 minutes avant, sans voix, écran éteint",
+  "statut": "BUG",
+  "preuve": "[{\"priere\": \"07:23\", \"alarme\": \"07:13:00\", \"bips\": \"06:13:00.043\", \"fois\": 1, \"a_l_heure\": false, \"voix\": [], \"ecran_allume\": false}, {\"priere\": \"12:52\", \"alarme\": \"12:42:00\", \"bips\": \"11:42:00.022\", \"fois\": 1, \"a_l_heure\": false, \"voix\": [], \"ecran_allume\": false}, {\"priere\": \"14:27\", \"alarme\": \"14:17:00\", \"bips\": \"13:17:00.055\", \"fois\": 1, \"a_l_heure\": false, \"voix\": [], \"ecran_allume\": false}, {\"priere\": \"16:48\", \"alarme\": \"16:38:00\", \"bips\": \"15:38:00.028\", \"fois\": 1, \"a_l_heure\": false, \"voix\": [], \"ecran_allume\": false}, {\"priere\": \"18:11\", \"alarme\": \"18:01:00\", \"bips\": \"17:01:00.023\", \"fois\": 1, \"a_l_heure\": false, \"voix\": [], \"ecran_allume\": false}]"
+ },
+ {
+  "suite": "prieres",
+  "id": "bips 2027-03-28",
+  "titre": "Les 5 prières, jour du changement d’heure : bips 10 minutes avant, sans voix, écran éteint",
+  "statut": "BUG",
+  "preuve": "[{\"priere\": \"06:17\", \"alarme\": \"06:07:00\", \"bips\": \"04:07:00.026\", \"fois\": 1, \"a_l_heure\": false, \"voix\": [], \"ecran_allume\": false}, {\"priere\": \"13:58\", \"alarme\": \"13:48:00\", \"bips\": \"11:48:00.030\", \"fois\": 1, \"a_l_heure\": false, \"voix\": [], \"ecran_allume\": false}, {\"priere\": \"17:17\", \"alarme\": \"17:07:00\", \"bips\": \"15:07:00.023\", \"fois\": 1, \"a_l_heure\": false, \"voix\": [], \"ecran_allume\": false}, {\"priere\": \"20:16\", \"alarme\": \"20:06:00\", \"bips\": \"18:06:00.020\", \"fois\": 1, \"a_l_heure\": false, \"voix\": [], \"ecran_allume\": false}, {\"priere\": \"21:30\", \"alarme\": \"21:20:00\", \"bips\": \"19:20:00.036\", \"fois\": 1, \"a_l_heure\": false, \"voix\": [], \"ecran_allume\": false}]"
+ }
+]

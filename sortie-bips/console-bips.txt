@@ -1,0 +1,33 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== bips
+Performing Streamed Install
+Success
+
+[BUG] maj Mise à jour de la version 26 vers la 27, sans rouvrir l’appli : des bips, plus de voix :: {"mise_a_jour": "Success", "alarme_avant": ["12:42:00"], "attendu": "12:42:00", "bips": {"debut": "11:42:00.040", "type": "AudioTrack", "baisses": "", "alarme": 6}, "voix": []}
+[BUG] eteint Écran éteint, appli fermée : 3 bips à l’heure, pas de voix, l’écran reste éteint :: {"appli_tuee": false, "attendu": "14:17:00", "bips": {"debut": "13:17:00.018", "type": "AudioTrack", "baisses": "", "alarme": 6}, "voix": [], "ecran_allume": false, "son_fini": [{"type": "AudioTrack", "contenu": "CONTENT_TYPE_SONIFICATION", "debut": "13:17:00.018", "fin": "13:17:02.520"}], "service_encore_la": "0", "notifications": 0}
+[OK] rien-ne-reste Après les bips : plus rien en arrière-plan, pas de notification qui reste :: {"service": "0", "notifications": 0}
+[BUG] tiktok Pendant TikTok : bips, la vidéo continue :: {"attendu": "16:38:00", "bips": {"debut": "15:38:00.211", "type": "AudioTrack", "baisses": "", "alarme": 6}, "tiktok_joue": true, "devant": "com.zhiliaoapp.musically/fr.audit.Video", "journal_tiktok": [], "encore_baisse_apres": "", "voix": []}
+[BUG] coran Pendant le Coran : bips, la récitation continue :: {"attendu": "18:01:00", "bips": {"debut": "17:01:00.027", "type": "AudioTrack", "baisses": "", "alarme": 6}, "coran_joue_apres": true, "voix": []}
+[INFO] coran-niveau Niveau du Coran avant, pendant, après les bips :: {"avant": ["60 yes 10334 169 20 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 00011A20 11224 8784 A 0 0 720.39 t"], "pendant": ["S 61 yes 10334 177 21 A 0x000 00000001 00000001 44100 4 4 4 -4.8 0 0 0 00001310 97020 92140 A 0 0 110.66 t", "60 yes 10334 169 20 A 0x000 00000001 00000003 22050 3 1 1 -49 -16 -16 0 0005E008 11224 6832 A 0 0 631.36 t"], "apres": ["60 yes 10334 169 20 A 0x000 00000001 00000003 22050 3 1 1 -33 0 0 0 00073AF8 11224 8784 A 0 0 720.40 t"]}
+[BUG] sofia Pendant une discussion avec Sofia : bips, Sofia ne s’arrête pas et ne l’annonce pas :: {"attendu": "12:43:00", "bips": {"debut": "11:43:00.018", "type": "AudioTrack", "baisses": "", "alarme": 6}, "discussion_ouverte": true, "textes": ["Dis seulement, en français et en une phrase : « Qu'est-ce que tu veux, Hajja ? T"], "elle_connait_les_bips": true, "outil": "12:53, Asr 14:28, Maghrib 16:50, Isha 18:12. Prochaine prière : Dohr à 12:53, dans 10 min."}
+[OK] toucher Elle touche l’écran pendant les bips : Sofia écoute comme d’habitude :: {"bips": {"debut": "13:17:00.022", "type": "AudioTrack", "baisses": "", "alarme": 6}, "sofia": true}
+[OK] appel Pendant un appel : pas de bip, il revient 3 minutes après :: {"telephone": "en appel", "bips_pendant": null, "redit_a": ["16:42:00"], "bips_apres": {"debut": "15:42:00.029", "type": "AudioTrack", "baisses": "", "alarme": 6}, "voix": []}
+[OK] sonnerie Pendant que le téléphone sonne : pas de bip, il revient 3 minutes après :: {"telephone": "sonne", "bips_pendant": null, "redit_a": ["18:05:00"], "bips_apres": {"debut": "17:05:00.023", "type": "AudioTrack", "baisses": "", "alarme": 6}, "voix": []}
+[OK] medicament Un médicament à la même minute que la prière : la voix dit toujours le médicament :: {"attendu": "12:43:00", "alarmes": ["12:43:00"], "voix": ["[fra] Hajja, c'est l'heure : prends tes cachets."], "retard_s": 1.7, "sons": [{"type": "AudioTrack", "contenu": "CONTENT_TYPE_SONIFICATION", "debut": "11:43:00.014", "fin": "11:43:00.018"}], "ecran_allume": true}
+[OK] volume-bas Son des alarmes presque à zéro : un peu plus fort pendant les bips, puis comme avant :: {"avant": 1, "pendant": 2, "apres": 1}
+[BUG] heure-exacte Option du fils : bips 10 minutes avant ET à l’heure exacte, sans voix :: {"priere": "16:50:00", "bips": {"debut": "15:40:00.014", "type": "AudioTrack", "baisses": "", "alarme": 6}, "suivant": ["16:50:00"], "bips_a_l_heure": {"debut": "15:50:00.014", "type": "AudioTrack", "baisses": "", "alarme": 6}, "voix": []}
+[BUG] veille Téléphone posé la nuit (veille profonde) : bips à l’heure :: {"etat": "Unable to go deep idle; stopped at INACTIVE", "attendu": "18:02:00", "bips": {"debut": "17:02:00.021", "type": "AudioTrack", "baisses": "", "alarme": 6}}
+[OK] dnd priority Ne pas déranger (prioritaires) : bips :: {"bips": {"debut": "11:44:00.015", "type": "AudioTrack", "baisses": "", "alarme": 6}, "son_alarme_coupe": false}
+[INFO] dnd none Ne pas déranger (silence total) : bips :: {"bips": {"debut": "13:18:00.013", "type": "AudioTrack", "baisses": "", "alarme": 0}, "son_alarme_coupe": true}
+[NON TESTE] s_bips Erreur du banc (pas de l’appli) :: PatternError: global flags not at the start of the expression at position 7 | emsappend(_parse(source, state, verbose, nested + 1,
+                ~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                       not nested and not items))
+                       ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/re/_parser.py", line 834, in _parse
+    raise source.error('global flags not at the start '
+                       'of the expression',
+                       source.tell() - start)
+re.PatternError: global flags not at the start of the expression at position 7
+
+
+FIN bips : 18 resultats, 7 BUG
