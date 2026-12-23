@@ -1,0 +1,58 @@
+[
+ {
+  "suite": "dessin",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "dessin",
+  "id": "dessin",
+  "titre": "La carte graphique accepte le logo et il bouge",
+  "statut": "OK",
+  "preuve": "{\"repos\": 16.72, \"parole\": 34.83, \"journal\": [\"0 images par seconde, 200 x 382, 27.0 ms par image\", \"24 images par seconde, 200 x 382, 18.9 ms par image\"]}"
+ },
+ {
+  "suite": "dessin",
+  "id": "memoire",
+  "titre": "Mémoire",
+  "statut": "INFO",
+  "preuve": "{'mo': 49, 'activites': 1, 'vues': 13}"
+ },
+ {
+  "suite": "dessin",
+  "id": "retours",
+  "titre": "Douze retours à l’écran d’accueil : le logo revient et bouge",
+  "statut": "OK",
+  "preuve": "[\"24 images par seconde, 200 x 382, 18.9 ms par image\", \"0 images par seconde, 200 x 406, 27.8 ms par image\", \"11 images par seconde, 200 x 382, 25.4 ms par image\"]"
+ },
+ {
+  "suite": "dessin",
+  "id": "memoire2",
+  "titre": "Mémoire après",
+  "statut": "INFO",
+  "preuve": "{'mo': 57, 'activites': 1, 'vues': 13}"
+ },
+ {
+  "suite": "dessin",
+  "id": "un-seul-fil",
+  "titre": "Un seul fil de dessin",
+  "statut": "OK",
+  "preuve": "1"
+ },
+ {
+  "suite": "dessin",
+  "id": "ecran-eteint",
+  "titre": "Écran éteint : le logo ne travaille plus",
+  "statut": "OK",
+  "preuve": "{\"centiemes_de_seconde_en_10_s\": 2}"
+ },
+ {
+  "suite": "dessin",
+  "id": "mode-sombre",
+  "titre": "Passage en mode sombre : toujours un seul logo",
+  "statut": "OK",
+  "preuve": "{\"fils\": \"1\", \"journal\": [\"11 images par seconde, 200 x 382, 25.4 ms par image\", \"4 images par seconde, 200 x 382, 12.5 ms par image\"]}"
+ }
+]

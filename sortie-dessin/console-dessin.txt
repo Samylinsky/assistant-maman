@@ -1,0 +1,11 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== dessin
+[OK] dessin La carte graphique accepte le logo et il bouge :: {"repos": 16.72, "parole": 34.83, "journal": ["0 images par seconde, 200 x 382, 27.0 ms par image", "24 images par seconde, 200 x 382, 18.9 ms par image"]}
+[INFO] memoire Mémoire :: {'mo': 49, 'activites': 1, 'vues': 13}
+[OK] retours Douze retours à l’écran d’accueil : le logo revient et bouge :: ["24 images par seconde, 200 x 382, 18.9 ms par image", "0 images par seconde, 200 x 406, 27.8 ms par image", "11 images par seconde, 200 x 382, 25.4 ms par image"]
+[INFO] memoire2 Mémoire après :: {'mo': 57, 'activites': 1, 'vues': 13}
+[OK] un-seul-fil Un seul fil de dessin :: 1
+[OK] ecran-eteint Écran éteint : le logo ne travaille plus :: {"centiemes_de_seconde_en_10_s": 2}
+[OK] mode-sombre Passage en mode sombre : toujours un seul logo :: {"fils": "1", "journal": ["11 images par seconde, 200 x 382, 25.4 ms par image", "4 images par seconde, 200 x 382, 12.5 ms par image"]}
+
+FIN dessin : 8 resultats, 0 BUG

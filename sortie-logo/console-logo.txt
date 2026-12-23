@@ -1,0 +1,13 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== logo
+[OK] sans-carte Pas de carte graphique : logo sans mouvement, tout de suite :: {"secondes": 2.7, "journal": ["sans mouvement (pas de carte graphique), Android Emulator OpenGL ES Translator (Google SwiftShader)"]}
+[OK] ouverture Toucher : la discussion s’ouvre :: {"secondes": 1.49}
+[OK] micro Le micro continue pendant qu’elle parle :: {"morceaux_en_2_s": 20}
+[OK] toucher Toucher pendant qu’elle parle : elle se tait et écoute :: {"secondes": 0.03}
+[OK] coupures Douze coupures de parole de suite :: {"vivant": true}
+[OK] un-seul-son Un seul haut-parleur ouvert :: 1
+[OK] son-ferme Discussion coupée : le haut-parleur est rendu :: {"fils": "0", "reprise": false}
+[OK] retrait Trop lent : le logo s’allège puis reste sans mouvement :: {"secondes": 11.8, "journal": ["0 images par seconde, 340 x 649, 0.0 ms par image", "sans mouvement (téléphone trop lent : 71 ms par image), Android Emulator OpenGL ES Translator (Google SwiftShader)"]}
+[OK] garde La carte graphique plante deux fois : logo sans mouvement, l’appli s’ouvre et parle :: {"plantages": [true, true], "discussion": true, "journal": [], "reglages": "ncoding='utf-8' standalone='yes' ?>\n<map>\n    <int name=\"mode\" value=\"2\" />\n    <int name=\"departs\" value=\"2\" />\n</map>\n"}
+
+FIN logo : 10 resultats, 0 BUG
