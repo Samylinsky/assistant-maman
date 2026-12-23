@@ -1,0 +1,13 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== avatar
+[OK] visage Le visage de Sofia se télécharge, s’affiche et bouge :: {"secondes": 50, "mouvement": 17.81, "memoire": {"mo": 527, "activites": 1, "vues": 11}}
+[OK] visage-accueil Après 5 allers-retours sur l’écran d’accueil : Sofia bouge encore :: {"mouvement": 23.05}
+[OK] visage-ecran Après 5 extinctions de l’écran : Sofia bouge encore :: {"mouvement": 20.63}
+[OK] visage-parle Pendant qu’elle parle :: {"mouvement": 7.22}
+[BUG] visage-couper Couper la parole avec le visage animé : elle réagit tout de suite :: {"delai_s": 2.3}
+[OK] visage-tiktok Sofia par-dessus TikTok bouge :: {"devant": "com.zhiliaoapp.musically/fr.audit.Video", "mouvement": 14.02}
+[OK] visage-retour-tiktok Retour de TikTok : Sofia bouge :: {"mouvement": 16.98}
+[OK] visage-sombre Après le passage en mode sombre : Sofia bouge :: {"mouvement": 23.28}
+[INFO] visage-charge Charge du téléphone avec le visage animé :: {"avant": {"mo": 45, "activites": 0, "vues": 0}, "memoire": {"mo": 688, "activites": 3, "vues": 33}, "processeur": ["116"], "note": "émulateur : puce différente d’un vrai téléphone"}
+
+FIN avatar~17 : 10 resultats, 1 BUG

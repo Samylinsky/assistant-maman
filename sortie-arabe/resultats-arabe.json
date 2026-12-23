@@ -1,0 +1,44 @@
+[
+ {
+  "suite": "arabe",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "arabe",
+  "id": "arabe-heure",
+  "titre": "Téléphone en arabe : l’heure est dite",
+  "statut": "OK",
+  "preuve": "{\"langue\": \"ar-DZ\", \"voix\": [\"[fra] Il est 3 heures 16.\", \"[fra] Il est 3 heures 16.\"]}"
+ },
+ {
+  "suite": "arabe",
+  "id": "arabe-raccrocher",
+  "titre": "Téléphone en arabe : appeler puis raccrocher en touchant",
+  "statut": "BUG",
+  "preuve": "{\"appel\": false, \"raccroche\": true}"
+ },
+ {
+  "suite": "arabe",
+  "id": "arabe-decrocher",
+  "titre": "Téléphone en arabe : décrocher en touchant",
+  "statut": "OK",
+  "preuve": "en appel"
+ },
+ {
+  "suite": "arabe",
+  "id": "arabe-prieres",
+  "titre": "Téléphone en arabe : heures de prière",
+  "statut": "OK",
+  "preuve": "Aujourd'hui : Fajr 07:23, Dohr 12:52, Asr 14:27, Maghrib 16:48, Isha 18:11. Demain : Fajr 07:23, Dohr 12:53, Asr 14:27, Maghrib 16:49, Isha 18:12. Prochaine prière : Fajr à 07:23, dans 3 h 6 min."
+ },
+ {
+  "suite": "arabe",
+  "id": "arabe-rappel",
+  "titre": "Téléphone en arabe : rappel",
+  "statut": "OK",
+  "preuve": "PAS ENCORE enregistré : prends tes cachets, le 2026-12-23 à 3 h 18. Répète-le à Hajja et demande si c'est bien ça, puis confirmer_rappel si elle dit oui."
+ }
+]

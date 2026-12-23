@@ -1,0 +1,9 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== arabe
+[OK] arabe-heure Téléphone en arabe : l’heure est dite :: {"langue": "ar-DZ", "voix": ["[fra] Il est 3 heures 16.", "[fra] Il est 3 heures 16."]}
+[BUG] arabe-raccrocher Téléphone en arabe : appeler puis raccrocher en touchant :: {"appel": false, "raccroche": true}
+[OK] arabe-decrocher Téléphone en arabe : décrocher en touchant :: en appel
+[OK] arabe-prieres Téléphone en arabe : heures de prière :: Aujourd'hui : Fajr 07:23, Dohr 12:52, Asr 14:27, Maghrib 16:48, Isha 18:11. Demain : Fajr 07:23, Dohr 12:53, Asr 14:27, Maghrib 16:49, Isha 18:12. Prochaine prière : Fajr à 07:23, dans 3 h 6 min.
+[OK] arabe-rappel Téléphone en arabe : rappel :: PAS ENCORE enregistré : prends tes cachets, le 2026-12-23 à 3 h 18. Répète-le à Hajja et demande si c'est bien ça, puis confirmer_rappel si elle dit oui.
+
+FIN arabe : 6 resultats, 1 BUG

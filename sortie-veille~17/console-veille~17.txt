@@ -1,0 +1,12 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== veille
+[OK] veille Rappel en veille profonde (téléphone posé la nuit) :: {"etat": "Unable to go deep idle; stopped at INACTIVE / ACTIVE", "retard_s": 1.8}
+[OK] sans-internet Rappel sans internet : la voix du téléphone le dit :: ["[fra] Hajja, c'est l'heure : prends tes cachets."]
+[OK] dnd priority Ne pas déranger (prioritaires) : le rappel s’entend :: {"parle": ["[fra] Hajja, c'est l'heure : prends tes cachets."], "son_alarme_coupe": false, "detail": "- STREAM_ALARM:    Muted: false    Muted Internally: false    Min: 1    Max: 7 --    Volume Group: AUDIO_STREAM_ALARM   - STREAM_NOTIFICATION:    Muted: false -- - VOLUME GROUP AUDIO_STREAM_ALARM:    "}
+[ATTENTION] dnd none Ne pas déranger (silence total) : le rappel s’entend :: {"parle": ["[fra] Hajja, c'est l'heure : prends tes cachets."], "son_alarme_coupe": true, "detail": "- STREAM_ALARM:    Muted: true    Muted Internally: false    Min: 1    Max: 7 --    Volume Group: AUDIO_STREAM_ALARM   - STREAM_NOTIFICATION:    Muted: true -- - VOLUME GROUP AUDIO_STREAM_ALARM:    Mu"}
+[BUG] pendant-coran Rappel pendant le Coran : le Coran se met en pause :: {"coran_jouait": true, "pendant_le_rappel": [["MediaPlayer", "started", "USAGE_MEDIA"]]}
+[OK] pendant-discussion Rappel pendant la discussion : Sofia le dit elle-même :: ["RAPPEL À DIRE MAINTENANT : interromps gentiment la discussion et dis à Hajja, en français avec un mot algérien : « Hajja, c'est l'heure : prends tes cachets ». "]
+[OK] pendant-discussion-2 Hajja ne répond pas à Sofia : ça sonne une minute après :: ["[fra] Hajja, c'est l'heure : prends tes cachets."]
+[OK] redemarrage Après un vrai redémarrage, sans ouvrir l’appli : les rappels sont reprogrammés :: {"avant": ["03:25:00", "06:13:00"], "apres": ["03:25:00", "06:13:00"], "attendu": "03:25:00"}
+
+FIN veille~17 : 9 resultats, 1 BUG

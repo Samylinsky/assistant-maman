@@ -1,0 +1,72 @@
+[
+ {
+  "suite": "avatar~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "avatar~17",
+  "id": "visage",
+  "titre": "Le visage de Sofia se télécharge, s’affiche et bouge",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 50, \"mouvement\": 17.81, \"memoire\": {\"mo\": 527, \"activites\": 1, \"vues\": 11}}"
+ },
+ {
+  "suite": "avatar~17",
+  "id": "visage-accueil",
+  "titre": "Après 5 allers-retours sur l’écran d’accueil : Sofia bouge encore",
+  "statut": "OK",
+  "preuve": "{\"mouvement\": 23.05}"
+ },
+ {
+  "suite": "avatar~17",
+  "id": "visage-ecran",
+  "titre": "Après 5 extinctions de l’écran : Sofia bouge encore",
+  "statut": "OK",
+  "preuve": "{\"mouvement\": 20.63}"
+ },
+ {
+  "suite": "avatar~17",
+  "id": "visage-parle",
+  "titre": "Pendant qu’elle parle",
+  "statut": "OK",
+  "preuve": "{\"mouvement\": 7.22}"
+ },
+ {
+  "suite": "avatar~17",
+  "id": "visage-couper",
+  "titre": "Couper la parole avec le visage animé : elle réagit tout de suite",
+  "statut": "BUG",
+  "preuve": "{\"delai_s\": 2.3}"
+ },
+ {
+  "suite": "avatar~17",
+  "id": "visage-tiktok",
+  "titre": "Sofia par-dessus TikTok bouge",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"mouvement\": 14.02}"
+ },
+ {
+  "suite": "avatar~17",
+  "id": "visage-retour-tiktok",
+  "titre": "Retour de TikTok : Sofia bouge",
+  "statut": "OK",
+  "preuve": "{\"mouvement\": 16.98}"
+ },
+ {
+  "suite": "avatar~17",
+  "id": "visage-sombre",
+  "titre": "Après le passage en mode sombre : Sofia bouge",
+  "statut": "OK",
+  "preuve": "{\"mouvement\": 23.28}"
+ },
+ {
+  "suite": "avatar~17",
+  "id": "visage-charge",
+  "titre": "Charge du téléphone avec le visage animé",
+  "statut": "INFO",
+  "preuve": "{\"avant\": {\"mo\": 45, \"activites\": 0, \"vues\": 0}, \"memoire\": {\"mo\": 688, \"activites\": 3, \"vues\": 33}, \"processeur\": [\"116\"], \"note\": \"émulateur : puce différente d’un vrai téléphone\"}"
+ }
+]
