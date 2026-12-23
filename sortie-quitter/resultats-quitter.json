@@ -1,0 +1,86 @@
+[
+ {
+  "suite": "quitter",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "quitter",
+  "id": "bip",
+  "titre": "Elle a fini sa phrase : un seul son « tu peux parler »",
+  "statut": "OK",
+  "preuve": "[\"parle\"]"
+ },
+ {
+  "suite": "quitter",
+  "id": "bip-apres",
+  "titre": "Pas de son pendant qu’elle parle, un son après",
+  "statut": "OK",
+  "preuve": "{\"pendant\": [], \"apres\": [\"parle\"]}"
+ },
+ {
+  "suite": "quitter",
+  "id": "vingt",
+  "titre": "Vingt questions de suite sans toucher : vingt sons",
+  "statut": "OK",
+  "preuve": "{\"sons\": 20, \"vivante\": true}"
+ },
+ {
+  "suite": "quitter",
+  "id": "un-bas",
+  "titre": "Un seul appui : la voix baisse, la discussion continue",
+  "statut": "OK",
+  "preuve": "true"
+ },
+ {
+  "suite": "quitter",
+  "id": "double-bas",
+  "titre": "Volume bas deux fois vite : tout se ferme, son de fin, « Retour à l’accueil »",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 0.6, \"sons\": [\"fin\"], \"voix\": [\"[fra] Retour à l'accueil, Hajja.\"], \"fils\": \"0\"}"
+ },
+ {
+  "suite": "quitter",
+  "id": "reste-ferme",
+  "titre": "Après, elle ne se rouvre pas toute seule",
+  "statut": "OK",
+  "preuve": "0"
+ },
+ {
+  "suite": "quitter",
+  "id": "rouvre",
+  "titre": "Un toucher : elle reparle",
+  "statut": "OK",
+  "preuve": "true"
+ },
+ {
+  "suite": "quitter",
+  "id": "long-bas",
+  "titre": "Volume bas appuyé longtemps : la discussion se ferme aussi",
+  "statut": "OK",
+  "preuve": "[\"fin\"]"
+ },
+ {
+  "suite": "quitter",
+  "id": "appel",
+  "titre": "Pendant un appel, volume bas deux fois ne raccroche pas",
+  "statut": "OK",
+  "preuve": "en appel"
+ },
+ {
+  "suite": "quitter",
+  "id": "silence",
+  "titre": "Silence : elle demande une fois, puis se ferme",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 54, \"textes\": [\"Dis seulement, en français et en une phrase : « Qu'est-ce que tu veux,\", \"Hajja ne parle plus. Dis seulement, avec douceur : « Hajja, tu es touj\", \"Dis seulement, très court : « D'accord Hajja, je me repose. Touche l'é\"], \"sons\": [\"parle\", \"parle\", \"fin\"]}"
+ },
+ {
+  "suite": "quitter",
+  "id": "silence-reponse",
+  "titre": "Elle répond « oui » : la discussion continue",
+  "statut": "OK",
+  "preuve": "true"
+ }
+]
