@@ -1,0 +1,13 @@
+ATF menu chaînes | TOTAL | 0
+ATF menu Sofia | TOTAL | 0
+ATF Heures de prière | TOTAL | 0
+ATF Qui est Hajja ? | TOTAL | 0
+ATF Ce que Sofia a retenu | ERROR | TouchTargetSizeCheck | RecycleListView « null » | La hauteur de cet élément est de 4dp. Nous vous conseillons d'utiliser une hauteur de 48dp minimum pour cette zone cible tactile.
+ATF Ce que Sofia a retenu | TOTAL | 1
+ATF Comment Sofia parle (corrections) | ERROR | TouchTargetSizeCheck | RecycleListView « null » | La hauteur de cet élément est de 4dp. Nous vous conseillons d'utiliser une hauteur de 48dp minimum pour cette zone cible tactile.
+ATF Comment Sofia parle (corrections) | TOTAL | 1
+ATF Rappels (médicaments, rendez-vous) | ERROR | TouchTargetSizeCheck | RecycleListView « null » | La hauteur de cet élément est de 4dp. Nous vous conseillons d'utiliser une hauteur de 48dp minimum pour cette zone cible tactile.
+ATF Rappels (médicaments, rendez-vous) | TOTAL | 1
+ATF Ajouter une chaîne | TOTAL | 0
+ATF À propos | TOTAL | 0
+ATF écran principal | TOTAL | 0

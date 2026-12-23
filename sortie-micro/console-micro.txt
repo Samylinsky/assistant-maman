@@ -1,0 +1,17 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== micro
+[BUG] micro premier toucher du jour (vidéo « Salam ») Toucher puis parler : premier toucher du jour (vidéo « Salam ») :: {"voix": [], "micro": []}
+[BUG] micro deuxième fois (« Oui, hajja ») Toucher puis parler : deuxième fois (« Oui, hajja ») :: {"voix": ["[fra] Il faut autoriser le micro."], "micro": []}
+[BUG] micro phrase mal comprise puis bonne (2e proposition) Toucher puis parler : phrase mal comprise puis bonne (2e proposition) :: {"voix": ["[fra] نعم يا الحاجة؟", "[fra] Il faut autoriser le micro."], "micro": []}
+[BUG] micro erreur rien compris Toucher puis parler : erreur rien compris :: {"voix": ["[fra] نعم يا الحاجة؟", "[fra] Il faut autoriser le micro."], "micro": []}
+[BUG] micro erreur silence Toucher puis parler : erreur silence :: {"voix": ["[fra] نعم يا الحاجة؟", "[fra] Il faut autoriser le micro."], "micro": []}
+[BUG] micro erreur pas de réseau Toucher puis parler : erreur pas de réseau :: {"voix": ["[fra] نعم يا الحاجة؟", "[fra] Il faut autoriser le micro."], "micro": []}
+[BUG] micro erreur micro occupé une fois Toucher puis parler : erreur micro occupé une fois :: {"voix": ["[fra] نعم يا الحاجة؟", "[fra] Il faut autoriser le micro."], "micro": []}
+[OK] micro erreur micro interdit Toucher puis parler : erreur micro interdit :: {"voix": ["[fra] نعم يا الحاجة؟", "[fra] Il faut autoriser le micro."], "micro": []}
+[BUG] micro-muet La reconnaissance vocale ne répond jamais : la dame finit par le dire :: {"apres_40_s": ["[fra] نعم يا الحاجة؟", "[fra] Il faut autoriser le micro."]}
+[BUG] micro-muet-toucher Toucher encore annule bien :: []
+[BUG] volume-long TikTok : appui long sur volume +, « suivant » passe à la vidéo suivante :: ["BANC phrase en attente", "TIKTOK plus devant", "TIKTOK son en pause (quitté)", "VOIX [fra] Oui ?", "TIKTOK devant", "TIKTOK son joue", "TIKTOK focus -1", "TIKTOK son en pause (focus perdu)"]
+[OK] volume-moins-long TikTok : appui long sur volume − arrête tout et la dame revient :: {"devant": "fr.maman.vocal/.MainActivity", "journal": ["TIKTOK plus devant", "TIKTOK focus -1"]}
+[OK] tete-tiktok TikTok : pouce haut, pouce bas, toucher = suivante, précédente, pause :: {"couches": 1, "journal": ["TIKTOK glisse suivante -> video 2", "TIKTOK glisse precedente -> video 1", "TIKTOK toucher en 540,1036", "TIKTOK toucher centre", "TIKTOK son en pause (toucher)"]}
+
+FIN micro : 14 resultats, 10 BUG

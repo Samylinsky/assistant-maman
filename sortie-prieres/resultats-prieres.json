@@ -1,0 +1,37 @@
+[
+ {
+  "suite": "prieres",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "prieres",
+  "id": "prieres 2026-12-23",
+  "titre": "Les 5 prières, aujourd’hui : rappel 10 minutes avant",
+  "statut": "OK",
+  "preuve": "[{\"priere\": \"07:23\", \"alarme\": \"07:13:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Fajr dans 10 minutes.\"}, {\"priere\": \"12:52\", \"alarme\": \"12:42:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Dohr dans 10 minutes.\"}, {\"priere\": \"14:27\", \"alarme\": \"14:17:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière de l'Asr dans 10 minutes.\"}, {\"priere\": \"16:48\", \"alarme\": \"16:38:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Maghrib dans 10 minutes.\"}, {\"priere\": \"18:11\", \"alarme\": \"18:01:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière de l'Isha dans 10 minutes.\"}]"
+ },
+ {
+  "suite": "prieres",
+  "id": "prieres 2027-06-21",
+  "titre": "Les 5 prières, un jour d’été, heure d’été : rappel 10 minutes avant",
+  "statut": "OK",
+  "preuve": "[{\"priere\": \"04:00\", \"alarme\": \"03:50:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Fajr dans 10 minutes.\"}, {\"priere\": \"13:55\", \"alarme\": \"13:45:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Dohr dans 10 minutes.\"}, {\"priere\": \"18:08\", \"alarme\": \"17:58:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière de l'Asr dans 10 minutes.\"}, {\"priere\": \"22:07\", \"alarme\": \"21:57:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Maghrib dans 10 minutes.\"}, {\"priere\": \"00:04\", \"alarme\": \"23:54:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière de l'Isha dans 10 minutes.\"}]"
+ },
+ {
+  "suite": "prieres",
+  "id": "prieres 2027-03-28",
+  "titre": "Les 5 prières, jour du changement d’heure : rappel 10 minutes avant",
+  "statut": "OK",
+  "preuve": "[{\"priere\": \"06:17\", \"alarme\": \"06:07:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Fajr dans 10 minutes.\"}, {\"priere\": \"13:58\", \"alarme\": \"13:48:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Dohr dans 10 minutes.\"}, {\"priere\": \"17:17\", \"alarme\": \"17:07:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière de l'Asr dans 10 minutes.\"}, {\"priere\": \"20:16\", \"alarme\": \"20:06:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Maghrib dans 10 minutes.\"}, {\"priere\": \"21:30\", \"alarme\": \"21:20:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière de l'Isha dans 10 minutes.\"}]"
+ },
+ {
+  "suite": "prieres",
+  "id": "prieres 2028-02-29",
+  "titre": "Les 5 prières, 29 février : rappel 10 minutes avant",
+  "statut": "OK",
+  "preuve": "[{\"priere\": \"06:18\", \"alarme\": \"06:08:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Fajr dans 10 minutes.\"}, {\"priere\": \"13:06\", \"alarme\": \"12:56:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Dohr dans 10 minutes.\"}, {\"priere\": \"15:48\", \"alarme\": \"15:38:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière de l'Asr dans 10 minutes.\"}, {\"priere\": \"18:31\", \"alarme\": \"18:21:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière du Maghrib dans 10 minutes.\"}, {\"priere\": \"19:43\", \"alarme\": \"19:33:00\", \"dit\": \"VOIX [fra] Al-Hajja, c'est l'heure de la prière de l'Isha dans 10 minutes.\"}]"
+ }
+]

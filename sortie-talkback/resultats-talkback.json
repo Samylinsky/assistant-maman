@@ -1,0 +1,79 @@
+[
+ {
+  "suite": "talkback",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-ouverture",
+  "titre": "TalkBack (code source de Google, version 16.2) : ce qu’on entend à l’ouverture",
+  "statut": "INFO",
+  "preuve": "{\"paquet\": \"package:com.android.talkback\", \"etat\": \"attributes:{id=0, touchExplorationEnabled=false, serviceHandlesDoubleTap=false, requestMultiFingerGestures=false, requestTwoFingerPassthrough=false, sendMotionEventsEnabledfalse, displayMagnificationEnabled=false, autoclickEnabled=false, nonInteractiveUiTimeout=0, interactiveUiTimeout=0, installedSe\", \"voix\": []}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-un",
+  "titre": "TalkBack : un toucher lit l’écran, sans rien lancer",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Il faut autoriser le micro.\"], \"micro\": []}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-deux",
+  "titre": "TalkBack : deux touchers = parler",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"micro\": []}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-glisser",
+  "titre": "TalkBack : glisser un doigt change de sourate",
+  "statut": "OK",
+  "preuve": "{\"coran_joue\": true, \"avant\": [\"112\"], \"apres\": [\"113\"], \"note\": \"TalkBack garde ce geste pour lui ; à deux doigts, il le laisse passer\"}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-pause",
+  "titre": "TalkBack : deux touchers = pause du Coran",
+  "statut": "BUG",
+  "preuve": "[[\"MediaPlayer\", \"started\", \"USAGE_UNKNOWN\"], [\"MediaPlayer\", \"started\", \"USAGE_MEDIA\"]]"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-tiktok",
+  "titre": "TalkBack : deux touchers par-dessus TikTok = pause",
+  "statut": "OK",
+  "preuve": "{\"couches\": 1, \"journal\": [\"TIKTOK toucher en 540,1036\", \"TIKTOK toucher centre\", \"TIKTOK son en pause (toucher)\"]}"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-decrocher",
+  "titre": "TalkBack : deux touchers = décrocher",
+  "statut": "OK",
+  "preuve": "en appel"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-raccrocher",
+  "titre": "TalkBack : deux touchers = raccrocher",
+  "statut": "BUG",
+  "preuve": "en appel"
+ },
+ {
+  "suite": "talkback",
+  "id": "talkback-sofia",
+  "titre": "TalkBack : deux touchers = parler avec Sofia",
+  "statut": "OK",
+  "preuve": "{\"conversation\": true, \"voix_de_talkback_en_meme_temps\": []}"
+ },
+ {
+  "suite": "talkback",
+  "id": "s_talkback-plantage",
+  "titre": "Plantage ou blocage pendant s_talkback",
+  "statut": "BUG",
+  "preuve": "[\"         1797992298.717  5495  5495 E AndroidRuntime: FATAL EXCEPTION: main\", \"         1797992300.832  5904  5904 E AndroidRuntime: FATAL EXCEPTION: main\", \"         1797992403.658  7649  7649 E AndroidRuntime: FATAL EXCEPTION: main\", \"         1797992405.282  7691  7691 E AndroidRuntime: FATAL EXCEPTION: main\"]"
+ }
+]

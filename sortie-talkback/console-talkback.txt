@@ -1,0 +1,17 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== talkback
+Performing Streamed Install
+Success
+
+[INFO] talkback-ouverture TalkBack (code source de Google, version 16.2) : ce qu’on entend à l’ouverture :: {"paquet": "package:com.android.talkback", "etat": "attributes:{id=0, touchExplorationEnabled=false, serviceHandlesDoubleTap=false, requestMultiFingerGestures=false, requestTwoFingerPassthrough=false, sendMotionEventsEnabledfalse, displayMagnificationEnabled=false, autoclickEnabled=false, nonInteractiveUiTimeout=0, interactiveUiTimeout=0, installedSe", "voix": []}
+[OK] talkback-un TalkBack : un toucher lit l’écran, sans rien lancer :: {"voix": ["[fra] Il faut autoriser le micro."], "micro": []}
+[BUG] talkback-deux TalkBack : deux touchers = parler :: {"voix": ["[fra] نعم يا الحاجة؟", "[fra] نعم يا الحاجة؟", "[fra] Il faut autoriser le micro."], "micro": []}
+[OK] talkback-glisser TalkBack : glisser un doigt change de sourate :: {"coran_joue": true, "avant": ["112"], "apres": ["113"], "note": "TalkBack garde ce geste pour lui ; à deux doigts, il le laisse passer"}
+[BUG] talkback-pause TalkBack : deux touchers = pause du Coran :: [["MediaPlayer", "started", "USAGE_UNKNOWN"], ["MediaPlayer", "started", "USAGE_MEDIA"]]
+[OK] talkback-tiktok TalkBack : deux touchers par-dessus TikTok = pause :: {"couches": 1, "journal": ["TIKTOK toucher en 540,1036", "TIKTOK toucher centre", "TIKTOK son en pause (toucher)"]}
+[OK] talkback-decrocher TalkBack : deux touchers = décrocher :: en appel
+[BUG] talkback-raccrocher TalkBack : deux touchers = raccrocher :: en appel
+[OK] talkback-sofia TalkBack : deux touchers = parler avec Sofia :: {"conversation": true, "voix_de_talkback_en_meme_temps": []}
+[BUG] s_talkback-plantage Plantage ou blocage pendant s_talkback :: ["         1797992298.717  5495  5495 E AndroidRuntime: FATAL EXCEPTION: main", "         1797992300.832  5904  5904 E AndroidRuntime: FATAL EXCEPTION: main", "         1797992403.658  7649  7649 E AndroidRuntime: FATAL EXCEPTION: main", "         1797992405.282  7691  7691 E AndroidRuntime: FATAL EXCEPTION: main"]
+
+FIN talkback : 11 resultats, 4 BUG

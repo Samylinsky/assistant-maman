@@ -1,0 +1,36 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== sofia
+[OK] connexion Toucher Sofia : la conversation démarre :: {"connexions": 1, "portes": 1, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+[INFO] reglages Réglages envoyés à Gemini :: {"modele": "models/gemini-3.8-live", "voix": {"voiceConfig": {"prebuiltVoiceConfig": {"voiceName": "Aoede"}}}, "outils": ["appeler", "confirmer_appel", "ouvrir_application", "chercher_youtube", "mettre_chaine", "lire_sourate", "regler_volume", "heure_et_date", "tasbih", "heures_priere", "regarder", "arreter_regarder", "reprendre_son", "retenir_info", "qui_parle", "retenir_parler", "oublier_info", "programmer_rappel", "confirmer_rappel", "lister_rappels", "supprimer_rappel", "terminer_conversation"], "consigne_caracteres": 7158}
+[OK] micro-envoye Le micro est bien envoyé en continu :: 30 morceaux de 100 ms en 3 s
+[OK] accueil Sofia dit bonjour en premier :: ["Dis seulement, en français et en une phrase : « Qu'est-ce que tu veux, Hajja ? TikTok, le "]
+[OK] voix-sortie Sa voix sort du téléphone :: [["AudioTrack", "started", "USAGE_VOICE_COMMUNICATION"]]
+[OK] heure Heure et date :: Nous sommes le mercredi 23 décembre 2026, 02 heures 18. Date de l'hégire : 14 du mois 7, année 1448.
+[OK] prieres Heures de prière :: Aujourd'hui : Fajr 07:23, Dohr 12:52, Asr 14:27, Maghrib 16:48, Isha 18:11. Demain : Fajr 07:23, Dohr 12:53, Asr 14:27, Maghrib 16:49, Isha 18:12. Prochaine prière : Fajr à 07:23, dans 4 h 5 min.
+[OK] appeler Samia Appeler « Samia » : contact trouvé, demande confirmation :: Contact trouvé : Samia Test (whatsapp sans vidéo). Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui.
+[OK] appeler Farid Appeler « Farid » : demande quel Farid :: Plusieurs contacts possibles : J'ai trouvé plusieurs personnes : Farid Beta, Farid Alpha. Touchez l'écran et dites le nom complet. Demande à Hajja lequel.
+[BUG] appeler Leila Appeler « Leila » : deux personnes différentes nommées Leila : demande laquelle :: Contact trouvé : Leila (whatsapp sans vidéo). Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui.
+[BUG] appeler محمد Appeler « محمد » : contact écrit en arabe :: Aucun contact « محمد » dans le téléphone. Demande à Hajja de redire le nom.
+[BUG] appeler Mohamed Appeler « Mohamed » : contact écrit en arabe, demandé en français :: Aucun contact « Mohamed » dans le téléphone. Demande à Hajja de redire le nom.
+[OK] appeler Bertrand Appeler « Bertrand » : contact inconnu :: Aucun contact « Bertrand » dans le téléphone. Demande à Hajja de redire le nom.
+[BUG] confirmer-sans-preparer Confirmer un appel sans contact valide : refusé :: Appel en cours de lancement vers Leila.
+[OK] retenir Retenir une information :: Retenu pour toujours : Hajja aime le couscous du vendredi
+[OK] retenir-garde L’information est gardée dans le téléphone :: ["couscous du vendredi"]
+[OK] oublier Oublier une information :: Effacé : Hajja aime le couscous du vendredi. N'en reparle plus.
+[BUG] oublier-garde Elle est bien effacée du téléphone :: cherché dans les réglages
+[OK] qui-parle Changer de personne :: C'est Samy qui parle maintenant, PAS Hajja. Appelle cette personne Samy, JAMAIS « Hajja », accorde au masculin ou au féminin selon la personne, et tutoie-la. Parle-lui gentiment et simplement, comme à quelqu'un de la famille. Pas de sarcasme, pas de moquerie. Si Hajja se met à parler, utilise qui_parle avec nom = Hajja.
+[OK] qui-parle-retour Revenir à Hajja :: C'est Hajja qui parle maintenant. Sois douce, tendre et très respectueuse, et appelle-la « Hajja ».
+[OK] parler Retenir une correction d’accent :: Retenu pour toujours : dis wach raki. Parle comme ça dès maintenant.
+[BUG] volume plus Volume : plus  :: AUCUNE RÉPONSE en 10 s
+[NON TESTE] s_sofia Erreur du banc (pas de l’appli) :: TypeError: 'NoneType' object is not subscriptable | le "/usr/lib/python3.14/concurrent/futures/_base.py", line 450, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
+    raise self._exception
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/banc.py", line 190, in env
+    async def env(s, c, o): await c['ws'].send(json.dumps(o).encode())
+                                  ~^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+
+FIN sofia : 24 resultats, 6 BUG

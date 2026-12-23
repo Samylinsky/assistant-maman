@@ -1,0 +1,14 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== tele
+[OK] dz-attente DZ TV fait attendre 12 s : la chaîne s’ouvre toute seule :: {"reponse": "La chaîne Ennahar TV se prépare, elle n'est PAS encore prête. Dis seulement, tout de suite : « Patiente un petit peu, Hajja, il y en a pour 10 à 15 se", "devant": [[0.3, "fr.maman.vocal.essai"], [3.0, "dz.audit.faux"], [21.6, ""], [21.9, "dz.audit.faux"]], "journal": [[-0.0, "DZTV reglage {play=2000, attente=12000, silence=1500, pub=false}"], [3.0, "DZTV ouverte"], [5.2, "DZTV bouton PLAY TV affiche"], [6.0, "DZTV PLAY TV"], [6.1, "DZTV liste"], [7.4, "DZTV Hanar : pas encore (4371 ms)"], [14.0, "DZTV Hanar : pas encore (11022 ms)"], [21.5, "DZTV chaine Hanar (18492 ms)"], [22.1, "DZTV lecteur Hanar"], [23.6, "DZTV image et son partis Hanar"], [23.6, "DZTV son joue"]], "sofia_di
+[OK] dz-c-est-bon « C’est bon, tu peux écouter » arrive juste après le son :: {"son_a": [23.6], "sofia_a": 23.6, "retard_s": 0.0}
+[OK] dz-retour-parasite Pendant l’attente, notre appli ne repasse pas devant DZ TV :: {"devant": [[0.3, "fr.maman.vocal.essai"], [3.0, "dz.audit.faux"], [21.6, ""], [21.9, "dz.audit.faux"]], "dz_ouverte": 1}
+[BUG] dz-pouce Pouce vers le haut : chaîne suivante :: []
+[BUG] dz-toucher Toucher : la télé s’arrête et Sofia revient :: {"devant": "dz.audit.faux/fr.audit.Lecteur", "sofia": false, "dit": [], "journal": []}
+[BUG] dz-pub DZ TV demande une pub : refusée, Sofia l’explique :: {"journal": [], "sofia": ["[DIS] C'est bon, Hajja ! Voilà Echorouk TV, tu peux écouter."]}
+[OK] dz-jamais DZ TV ne marche jamais : après 1 minute, Sofia l’explique :: {"apres_s": 4, "sofia": ["[DIS] C'est bon, Hajja ! Voilà Samira TV, tu peux écouter."], "appuis": 0}
+[OK] mecque La Mecque en direct (vrai flux, depuis les États-Unis) :: {"reponse": "La chaîne La Mecque se lance.", "son": [["AudioTrack", "started", "USAGE_VOICE_COMMUNICATION"]]}
+[BUG] mecque-toucher Toucher : pause et Sofia :: false
+[OK] mecque-reprendre Reprendre la chaîne :: null
+
+FIN tele : 11 resultats, 4 BUG

@@ -1,0 +1,37 @@
+[
+ {
+  "suite": "charge",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "charge",
+  "id": "2000-contacts",
+  "titre": "2 000 contacts : le bon est trouvé, et vite",
+  "statut": "BUG",
+  "preuve": "{\"secondes\": 0.38, \"reponse\": \"Plusieurs contacts possibles : J'ai trouvé plusieurs personnes : Personne Numero1398, Personne Numero1047, Personne Nume\", \"memoire\": {\"mo\": 97, \"activites\": 1, \"vues\": 11}}"
+ },
+ {
+  "suite": "charge",
+  "id": "25-discussions",
+  "titre": "25 discussions de suite : toutes démarrent, la mémoire ne gonfle pas",
+  "statut": "OK",
+  "preuve": "{\"avant\": {\"mo\": 135, \"activites\": 1, \"vues\": 11}, \"apres\": {\"mo\": 75, \"activites\": 1, \"vues\": 11}, \"discussions\": 26, \"encore_ouvertes\": 0}"
+ },
+ {
+  "suite": "charge",
+  "id": "processeur fr.maman.vocal",
+  "titre": "Processeur au repos (écran de la dame / en arrière-plan)",
+  "statut": "INFO",
+  "preuve": "{\"pour_cent_d_un_coeur_devant\": [\"86.2\"], \"arriere_plan\": [\"2.0\"], \"cpuinfo\": \"\"}"
+ },
+ {
+  "suite": "charge",
+  "id": "processeur fr.maman.vocal.essai",
+  "titre": "Processeur au repos (écran de la dame / en arrière-plan)",
+  "statut": "INFO",
+  "preuve": "{\"pour_cent_d_un_coeur_devant\": [\"1.6\"], \"arriere_plan\": [\"0.4\"], \"cpuinfo\": \"+0% 6677/fr.maman.vocal.essai: 0% user + 0% kernel\"}"
+ }
+]
