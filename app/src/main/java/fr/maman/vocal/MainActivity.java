@@ -330,6 +330,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         AppuiWhatsApp.dzGlisse = sens -> {
             if (!modeChaines) return;
             sensChaine = sens;
+            teleSOuvre = false;
             annoncerEtJouer(Chaines.courante() + sens);
         };
         AppuiWhatsApp.dzToucher = () -> {
@@ -358,7 +359,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (!modeChaines) return;
             final int k = Chaines.courante();
             verifierSon(k, 15000);
-            if (BuildConfig.ESSAI) annoncerQuandSon(k, jetonChaine, SystemClock.uptimeMillis() + 24000, 0);
+            if (BuildConfig.ESSAI && teleSOuvre) annoncerQuandSon(k, jetonChaine, SystemClock.uptimeMillis() + 24000, 0);
         };
         AppuiWhatsApp.dzParti = () -> {                               // on a quitté DZ TV soi-même : tout s'arrête
             if (!modeChaines) return;
@@ -470,11 +471,11 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             if (t.contains(" suivant") || contientMot(t, "apres") || contientMot(t, "next") || contientMot(t, "autre")
                     || contientMot(t, "baadha") || contientMot(t, "ba3dha") || phrase.contains("بعدها") || phrase.contains("التالية")) {
-                sensChaine = 1; annoncerEtJouer(Chaines.courante() + 1); return true;
+                sensChaine = 1; teleSOuvre = false; annoncerEtJouer(Chaines.courante() + 1); return true;
             }
             if (t.contains(" precedent") || contientMot(t, "avant") || contientMot(t, "derniere")
                     || contientMot(t, "9belha") || contientMot(t, "qbelha") || phrase.contains("قبلها") || phrase.contains("السابقة")) {
-                sensChaine = -1; annoncerEtJouer(Chaines.courante() - 1); return true;
+                sensChaine = -1; teleSOuvre = false; annoncerEtJouer(Chaines.courante() - 1); return true;
             }
             int ch = Chaines.chercher(this, phrase);
             if (ch >= 0) { sensChaine = 1; demanderChaine(ch); return true; }
@@ -786,6 +787,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ---------------------------------------------------------------- radio / télé (Chaines)
 
     private boolean modeChaines = false;
+    private boolean teleSOuvre = false;     // la télé vient d'être demandée : elle dira « c'est bon » une fois. Quand on zappe : aucune phrase
     private boolean ecouteChaine = false;   // elle a touché l'écran pendant la télé : on attend une commande télé
     private android.widget.FrameLayout cadreRacine;
     private android.webkit.WebView yt;
@@ -844,6 +846,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!modeChaines || jeton != jetonChaine || sv == null || SystemClock.uptimeMillis() > limite) return;
         final int n = sv.sonActif() ? deSuite + 1 : 0;
         if (n >= 3) {
+            teleSOuvre = false;
             final String t = SofiaDit.prete(Chaines.LISTE[k].nom);
             SofiaDit.dire(this, t, 5000, () -> modeChaines && jeton == jetonChaine);
             ui.postDelayed(() -> {                     // sa vraie voix n'a pas pu être préparée : la voix du téléphone le dit, jamais un silence
@@ -857,7 +860,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Pendant l'attente : on prépare les phrases, et si c'est plus long que prévu Sofia rassure Hajja. */
     private void patienterDz(final int k, final int jeton) {
-        if (!BuildConfig.ESSAI) return;
+        if (!BuildConfig.ESSAI || !teleSOuvre) return;
         SofiaDit.preparer(this, cleIA(), SofiaDit.prete(Chaines.LISTE[k].nom), SofiaDit.ENCORE);
         for (long d : new long[]{18000, 34000, 50000}) ui.postDelayed(() -> {
             AppuiWhatsApp sv = AppuiWhatsApp.instance;
@@ -1012,6 +1015,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         modeChaines = true;
+        teleSOuvre = true;
         LecteurService.demarrer(this);
         sensChaine = 1;
         chainesSautees = 0;
@@ -1536,6 +1540,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (ecoute) return;
         if (modeChaines) {
             sensChaine = versLeHaut ? 1 : -1;
+            teleSOuvre = false;
             annoncerEtJouer(Chaines.courante() + sensChaine);
             return;
         }
@@ -3116,7 +3121,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 33 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 34 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
