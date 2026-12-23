@@ -1,0 +1,105 @@
+Subject: Input dispatching timed out (dee859 fr.maman.vocal.essai/fr.maman.vocal.MainActivity (server) is not responding. Waited 5000ms for FocusEvent(hasFocus=false))
+
+----- pid 3741 at 2026-12-23 22:57:29.594449865+0000 -----
+Cmd line: fr.maman.vocal.essai
+Build fingerprint: 'google/sdk_gphone64_x
+...
+Subject: Input dispatching timed out (dee859 fr.maman.vocal.essai/fr.maman.vocal.MainActivity (server) is not responding. Waited 5000ms for FocusEvent(hasFocus=false))
+
+----- pid 3741 at 2026-12-23 22:57:29.594449865+0000 -----
+Cmd line: fr.maman.vocal.essai
+Build fingerprint: 'google/sdk_gphone64_x86_64/emulator64_x86_64_arm64:12/SE1A.220826.008/10564458:userdebug/dev-keys'
+ABI: 'x86_64'
+Build type: optimized
+Zygote loaded classes=19557 pos
+...
+"main" prio=5 tid=1 TimedWaiting
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x731ba4a8 self=0x761cf690b010
+  | sysTid=3741 nice=0 cgrp=foreground sched=0/0 handle=0x761e3c2624f8
+  | state=S schedstat=( 784632772 1522578993 1710 ) utm=62 stm=15 core=3 HZ=100
+  | stack=0x7ffc1ea25000-0x7ffc1ea27000 stackSize=8188KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x00416c77> (a java.lang.Object)
+  at java.lang.Object.wait(Object.java:442)
+  at android.view.accessibility.AccessibilityInteractionClient.waitForResultTimedLocked(AccessibilityInteractionClient.java:1058)
+  at android.view.accessibility.AccessibilityInteractionClient.getFindAccessibilityNodeInfoResultAndClear(AccessibilityInteractionClient.java:872)
+  - locked <0x00416c77> (a java.lang.Object)
+  at android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId(AccessibilityInteractionClient.java:502)
+  at android.view.accessibility.AccessibilityWindowInfo.getRoot(AccessibilityWindowInfo.java:218)
+  at fr.maman.vocal.AppuiWhatsApp.trouverDansFenetres(AppuiWhatsApp.java:487)
+  at fr.maman.vocal.AppuiWhatsApp.ecranSonnerie(AppuiWhatsApp.java:480)
+  at fr.maman.vocal.AppuiWhatsApp.ecranAppelEnCours(AppuiWhatsApp.java:586)
+  at fr.maman.vocal.AppuiWhatsApp.enAppel(AppuiWhatsApp.java:579)
+  at fr.maman.vocal.AppuiWhatsApp.doitMontrerTete(AppuiWhatsApp.java:179)
+  at fr.maman.vocal.AppuiWhatsApp.majTete(AppuiWhatsApp.java:207)
+  at fr.maman.vocal.AppuiWhatsApp.onAccessibilityEvent(AppuiWhatsApp.java:2039)
+  at android.accessibilityservice.AccessibilityService$2.onAccessibilityEvent(AccessibilityService.java:2170)
+  at android.accessibilityservice.AccessibilityService$IAccessibilityServiceClientWrapper.executeMessage(AccessibilityService.java:2376)
+  at com.android.internal.os.HandlerCaller$MyHandler.handleMessage(HandlerCaller.java:44)
+  at android.os.Handler.dispatchMessage(Handler.java:106)
+  at android.os.Looper.loopOnce(Looper.java:201)
+  at android.os.Looper.loop(Looper.java:288)
+  at android.app.ActivityThread.main(ActivityThread.java:7839)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1003)
+
+"perfetto_hprof_listener" prio=10 tid=7 Native (still starting up)
+  | group="" sCount=1 ucsCount=0 flags=1 obj=0x0 self=0x761cf691c630
+  | sysTid=3756 nice=-20 cgrp=foreground sched=0/0 handle=0x761b6581acf0
+  | state=S schedstat=( 162551 1435548 2 ) utm=0 stm=0 core=2 HZ=100
+  | stack=0x761b65724000-0x761b65726000 stackSize=987KB
+  | held mutexes=
+  native: #00 pc 00000000000b2745  /apex/com.android.runtime/lib64/bionic/libc.so (read+5)
+  native: #01 pc 0000000000029790  /apex/com.android.art/lib64/libperfetto_hprof.so (void* std::__1::__thread_proxy<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std::__1::__thread_struct> >, ArtPlugin_Initialize::$_33> >(void*)+288)
+  native: #02 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #03 pc 000000000005fd87  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+55)
+  (no managed stack frames)
+
+"ADB-JDWP Connection Control Thread" daemon prio=0 tid=8 WaitingInMainDebuggerLoop
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x12e41228 self=0x761cf6939f00
+  | sysTid=3757 nice=-20 cgrp=foreground sched=0/0 handle=0x761b6571dcf0
+  | state=S schedstat=( 473241 1184220 5 ) utm=0 stm=0 core=1 HZ=100
+  | stack=0x761b65627000-0x761b65629000 stackSize=987KB
+  | held mutexes=
+  native: #00 pc 00000000000b3aaa  /apex/com.android.runtime/lib64/bionic/libc.so (__ppoll+10)
+  native: #01 pc 000000000006a26a  /apex/com.android.runtime/lib64/bionic/libc.so (poll+74)
+  native: #02 pc 000000000000a711  /apex/com.android.art/lib64/libadbconnection.so (adbconnection::AdbConnectionState::RunPollLoop(art::Thread*)+849)
+  native: #03 pc 0000000000008c01  /apex/com.android.art/lib64/libadbconnection.so (adbconnection::CallbackFunction(void*)+1425)
+  native: #04 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #05 pc 000000000005fd87  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+55)
+  (no managed stack frames)
+
+"ReferenceQueueDaemon" daemon prio=5 tid=9 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x12e412a0 self=0x761cf6932fc0
+  | sysTid=3760 nice=4 cgrp=foreground sched=0/0 handle=0x761b17c8fcf0
+  | state=S schedstat=( 137555 18673262 3 ) utm=0 stm=0 core=2 HZ=100
+  | stack=0x761b17b8d000-0x761b17b8f000 stackSize=1035KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x05f1a0e4> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Object.wait(Object.java:442)
+  at java.lang.Object.wait(Object.java:568)
+  at java.lang.Daemons$ReferenceQueueDaemon.runInternal(Daemons.java:217)
+  - locked <0x05f1a0e4> (a java.lang.Class<java.lang.ref.ReferenceQueue>)
+  at java.lang.Daemons$Daemon.run(Daemons.java:139)
+  at java.lang.Thread.run(Thread.java:920)
+
+"FinalizerDaemon" daemon prio=5 tid=10 Waiting
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x12e41318 self=0x761cf6938330
+  | sysTid=3761 nice=4 cgrp=foreground sched=0/0 handle=0x761b17b86cf0
+  | state=S schedstat=( 210326 18794623 3 ) utm=0 stm=0 core=2 HZ=100
+  | stack=0x761b17a84000-0x761b17a86000 stackSize=1035KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x0b3f294d> (a java.lang.Object)
+  at java.lang.Object.wait(Object.java:442)
+  at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:190)
+  - locked <0x0b3f294d> (a java.lang.Object)
+  at java.lang.ref.ReferenceQueue.remove(ReferenceQueue.java:211)
+  at java.lang.Daemons$FinalizerDaemon.runInternal(Daemons.java:273)
+  at java.lang.Daemons$Daemon.run(Daemons.java:139)
+  at java.lang.Thread.run(Thread.java:920)
+
+"FinalizerWatchd

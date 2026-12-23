@@ -1,0 +1,30 @@
+[
+ {
+  "suite": "imprevus",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "appel-pendant-sofia",
+  "titre": "Le téléphone sonne pendant la discussion : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"decroche\": true, \"sofia_a_recu\": [], \"discussion_continue\": false}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "s_imprevus",
+  "titre": "Erreur du banc (pas de l’appli)",
+  "statut": "NON TESTE",
+  "preuve": "TypeError: 'NoneType' object is not subscriptable | tendre(lambda: len(c['textes']) > n and c['textes'][n], 25, 0.05); note('couper-parole', 'Toucher pour couper la parole : Sofia s’arrête en moins de 1,5 s', 'OK' if x and x[0] - t < 1.5 else 'BUG', dict(secondes=round(x[0] - t, 2) if x else None, message=x[1][:60] if x else None, note='sans le visage animé (pas encore téléchargé)'))\n                                                                                                       ~^^^^^^^^^^\nTypeError: 'NoneType' object is not subscriptable\n"
+ },
+ {
+  "suite": "imprevus",
+  "id": "s_imprevus-plantage",
+  "titre": "Plantage ou blocage pendant s_imprevus",
+  "statut": "BUG",
+  "preuve": "[\"         1798066649.120   544   662 I WindowManager: ANR in fr.maman.vocal.essai/fr.maman.vocal.MainActivity. Reason:dee859 fr.maman.vocal.essai/fr.maman.vocal.MainActivity (server) is not responding. Waited 5000ms for FocusEvent(hasFocus=false)\", \"         1798066649.179   544  6714 I am_anr  : [0,3741,fr.maman.vocal.essai,547929670,Input dispatching timed out (dee859 fr.maman.vocal.essai/fr.maman.vocal.MainActivity (server) is not responding. Waited 5000ms for FocusEvent(hasFocus=false))]\", \"         1798066653.037   544  6714 E ActivityManager: ANR in fr.maman.vocal.essai (fr.maman.vocal.essai/fr.maman.vocal.MainActivity)\"]"
+ }
+]

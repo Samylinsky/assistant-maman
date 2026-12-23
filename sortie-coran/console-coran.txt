@@ -1,0 +1,32 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== coran
+[OK] Assistant Maman : coran Assistant Maman : « coran » lit la sourate 1 :: {"joue": true, "sourate": 1, "voix": ["[fra] Sourate Fatiha."]}
+[OK] Assistant Maman : coran yassine Assistant Maman : « coran yassine » lit la sourate 36 :: {"joue": true, "sourate": 36, "voix": ["[fra] Sourate Yasin."]}
+[OK] Assistant Maman : coran 112 Assistant Maman : « coran 112 » lit la sourate 112 :: {"joue": true, "sourate": 112, "voix": ["[fra] Sourate Ikhlas."]}
+[OK] Assistant Maman : coran al baqara Assistant Maman : « coran al baqara » lit la sourate 2 :: {"joue": true, "sourate": 2, "voix": ["[fra] Sourate Baqara."]}
+[BUG] Assistant Maman : sourate yassine Assistant Maman : « sourate yassine » lit la sourate 36 :: {"joue": false, "sourate": 2, "voix": []}
+[OK] Assistant Maman : coran ayat el kursi Assistant Maman : « coran ayat el kursi » lit la sourate 2 :: {"joue": true, "sourate": 2, "voix": []}
+[BUG] Assistant Maman : coran asr Assistant Maman : « coran asr » lit la sourate 103 :: {"joue": false, "sourate": 59, "voix": ["[fra] Sourate Hashr."]}
+[BUG] Assistant Maman : coran qaf Assistant Maman : « coran qaf » lit la sourate 50 :: {"joue": false, "sourate": 18, "voix": ["[fra] Sourate Kahf."]}
+[OK] Assistant Maman : pouce Assistant Maman : pouce vers le haut = sourate suivante (jusqu’à 114) :: [["113", true], ["114", true], ["114", true]]
+[OK] Assistant Maman : appui long Assistant Maman : appui long arrête le Coran :: [["MediaPlayer", "started", "USAGE_UNKNOWN"]]
+[OK] Assistant Maman : pause pendant chargement Assistant Maman : internet lent, elle touche pour arrêter pendant le chargement : le Coran ne démarre pas tout seul après :: {"coran_demarre_quand_meme": false, "discussion_en_cours": false}
+[OK] Assistant Maman : site en panne Assistant Maman : le site du Coran est en panne : la dame le dit :: {"voix_du_telephone": ["[fra] Sourate Yasin."], "phrases_enregistrees": [["23:00:11", "MediaPlayer", "USAGE_UNKNOWN"]]}
+[BUG] Assistant Maman : appel pendant Coran Assistant Maman : le téléphone sonne pendant le Coran : la récitation se tait :: {"coran_jouait": true, "joue_pendant_la_sonnerie": true, "joue_pendant_l_appel": true, "decroche": true}
+[OK] Assistant Maman : écran éteint Assistant Maman : le Coran continue 40 s écran éteint :: {"joue": true, "son_coupe_par_android": [], "service": false}
+[OK] Maman TEST Gemini : coran Maman TEST Gemini : « coran » lit la sourate 1 :: {"joue": true, "sourate": 1, "voix": []}
+[OK] Maman TEST Gemini : coran yassine Maman TEST Gemini : « coran yassine » lit la sourate 36 :: {"joue": true, "sourate": 36, "voix": []}
+[OK] Maman TEST Gemini : coran 112 Maman TEST Gemini : « coran 112 » lit la sourate 112 :: {"joue": true, "sourate": 112, "voix": []}
+[OK] Maman TEST Gemini : coran al baqara Maman TEST Gemini : « coran al baqara » lit la sourate 2 :: {"joue": true, "sourate": 2, "voix": []}
+[BUG] Maman TEST Gemini : sourate yassine Maman TEST Gemini : « sourate yassine » lit la sourate 36 :: {"joue": false, "sourate": 2, "voix": []}
+[OK] Maman TEST Gemini : coran ayat el kursi Maman TEST Gemini : « coran ayat el kursi » lit la sourate 2 :: {"joue": true, "sourate": 2, "voix": []}
+[BUG] Maman TEST Gemini : coran asr Maman TEST Gemini : « coran asr » lit la sourate 103 :: {"joue": false, "sourate": 59, "voix": []}
+[BUG] Maman TEST Gemini : coran qaf Maman TEST Gemini : « coran qaf » lit la sourate 50 :: {"joue": false, "sourate": 18, "voix": []}
+[OK] Maman TEST Gemini : pouce Maman TEST Gemini : pouce vers le haut = sourate suivante (jusqu’à 114) :: [["113", true], ["114", true], ["114", true]]
+[OK] Maman TEST Gemini : appui long Maman TEST Gemini : appui long arrête le Coran :: []
+[BUG] Maman TEST Gemini : pause pendant chargement Maman TEST Gemini : internet lent, elle touche pour arrêter pendant le chargement : le Coran ne démarre pas tout seul après :: {"coran_demarre_quand_meme": true, "discussion_en_cours": true}
+[BUG] Maman TEST Gemini : site en panne Maman TEST Gemini : le site du Coran est en panne : la dame le dit :: {"voix_du_telephone": "aucune pendant 18 s", "phrases_enregistrees": "aucune (le premier lecteur est celui du Coran)"}
+[BUG] Maman TEST Gemini : appel pendant Coran Maman TEST Gemini : le téléphone sonne pendant le Coran : la récitation se tait :: {"coran_jouait": true, "joue_pendant_la_sonnerie": true, "joue_pendant_l_appel": true, "decroche": true}
+[OK] Maman TEST Gemini : écran éteint Maman TEST Gemini : le Coran continue 40 s écran éteint :: {"joue": true, "son_coupe_par_android": [], "service": false}
+
+FIN coran : 29 resultats, 10 BUG

@@ -1,0 +1,16 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== personne
+[BUG] Assistant Maman : bonne personne Assistant Maman : six appels WhatsApp de suite, toujours la bonne personne :: [{"demande": "Samia", "appele": "aucun appel", "juste": false, "secondes": 18.2}, {"demande": "Hocine Cousin", "appele": "aucun appel", "juste": false, "secondes": 18.1}, {"demande": "Samia", "appele": "aucun appel", "juste": false, "secondes": 18.1}, {"demande": "Hocine Cousin", "appele": "aucun appel", "juste": false, "secondes": 18.1}, {"demande": "Hocine Cousin", "appele": "aucun appel", "juste": false, "secondes": 18.1}, {"demande": "Samia", "appele": "aucun appel", "juste": false, "secondes": 18.1}]
+[BUG] Assistant Maman : discussion muette Assistant Maman : WhatsApp affiche ses boutons tard et sans le signaler : l’appel part quand même :: {"appele": "aucun appel", "secondes": 18.1}
+[NON TESTE] s_personne Erreur du banc (pas de l’appli) :: TypeError: 'NoneType' object is not subscriptable | le "/usr/lib/python3.14/concurrent/futures/_base.py", line 450, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
+    raise self._exception
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/banc.py", line 225, in env
+    async def env(s, c, o): await c['ws'].send(json.dumps(o).encode())
+                                  ~^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+
+FIN personne : 4 resultats, 2 BUG

@@ -1,0 +1,10 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== tv
+[OK] phrase Phrase de 9 secondes : dite en entier avant d’ouvrir la télé :: {"ouverte_apres_s": 10.6}
+[OK] cache La page PLAY TV et la liste sont cachées par le logo :: {"pendant": [true, true], "appui_apres_s": 0.8}
+[OK] ouvert La chaîne part, le logo s’enlève, elle dit « c’est bon » :: {"rideau": false, "dit_apres_s": 1.4, "total_s": 30.3}
+[OK] toucher-tv Un toucher : la télé s’arrête, elle revient :: fr.maman.vocal.essai/fr.maman.vocal.MainActivity
+[OK] appel-tv Ça sonne pendant l’attente : le logo de la télé s’enlève :: {"avant": true, "pendant": false}
+[OK] parti Bouton rond : plus rien par-dessus l’écran :: false
+
+FIN tv~17 : 7 resultats, 0 BUG

@@ -1,0 +1,15 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== quitter
+[OK] bip Elle a fini sa phrase : un seul son « tu peux parler » :: ["parle"]
+[OK] bip-apres Pas de son pendant qu’elle parle, un son après :: {"pendant": [], "apres": ["parle"]}
+[OK] vingt Vingt questions de suite sans toucher : vingt sons :: {"sons": 20, "vivante": true}
+[OK] un-bas Un seul appui : la voix baisse, la discussion continue :: true
+[OK] double-bas Volume bas deux fois vite : tout se ferme, son de fin, « Retour à l’accueil » :: {"secondes": 0.6, "sons": ["fin"], "voix": ["[fra] Retour à l'accueil, Hajja."], "fils": "0"}
+[OK] reste-ferme Après, elle ne se rouvre pas toute seule :: 0
+[OK] rouvre Un toucher : elle reparle :: true
+[OK] long-bas Volume bas appuyé longtemps : la discussion se ferme aussi :: ["fin"]
+[OK] appel Pendant un appel, volume bas deux fois ne raccroche pas :: en appel
+[OK] silence Silence : elle demande une fois, puis se ferme :: {"secondes": 52, "textes": ["Hajja ne parle plus. Dis seulement, avec douceur : « Hajja, tu es touj", "Dis seulement, très court : « D'accord Hajja, je me repose. Touche l'é"], "sons": ["parle", "parle", "fin"]}
+[OK] silence-reponse Elle répond « oui » : la discussion continue :: true
+
+FIN quitter : 12 resultats, 0 BUG
