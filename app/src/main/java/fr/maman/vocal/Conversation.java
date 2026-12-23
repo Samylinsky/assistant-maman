@@ -44,9 +44,6 @@ class Conversation {
     volatile long dernierSon = 0;          // dernier morceau de voix reçu de Gemini
     static final String APRES_ARRET = "Dis seulement, en français : « Oui, Hajja ? Tu veux autre chose, ou on discute ? » "
             + "(rien d'autre), puis tais-toi et écoute-la.";
-    static final String OUI_HAJJA = "Dis seulement, en français : « Oui, Hajja ? » une seule fois (rien d'autre, ne propose rien), puis tais-toi et écoute-la. Ensuite, ne redis plus cette phrase de toi-même : réponds à ce qu'elle te dit.";
-    static final String ACCUEIL = "Dis seulement, en français et en une phrase : « Qu'est-ce que tu veux, Hajja ? TikTok, le Coran, un appel, "
-            + "ou autre chose ? » Puis tais-toi et écoute-la.";
 
     static final String CONSIGNE =
             "Tu es une amie proche et la compagne de tous les jours d'une dame de 84 ans, algérienne, musulmane, aveugle, qui vit en France. "
@@ -171,6 +168,19 @@ class Conversation {
 
     void bientotFini() { finit = true; }
 
+    private volatile long tourFiniA = 0;
+
+    /** Une action a été demandée à « depuis » : a-t-elle fini de l'annoncer ? Jamais au milieu d'une phrase. */
+    boolean annonceFinie(long depuis, long now) { return annonceFinie(now - depuis, dernierSon - depuis, tourFiniA - depuis, resteAParler(), now - Math.max(depuis, Math.max(dernierSon, parleJusqua))); }
+
+    /** Temps en ms depuis la demande ; sonA et tourA : négatif si c'était avant. calme : depuis combien de temps elle se tait. */
+    static boolean annonceFinie(long passe, long sonA, long tourA, long reste, long calme) {
+        if (passe > 30_000) return true;               // sécurité : jamais bloqué
+        if (reste > 200) return false;                 // elle parle encore
+        if (sonA > 0) return tourA >= sonA || calme > 2500;       // annonce dite en entier (ou Google a oublié de dire « fini »)
+        return tourA > 0 && passe > 1500 || calme > 4000;         // rien à ajouter : elle avait annoncé avant
+    }
+
     private final Runnable surveilleRepos = new Runnable() {
         @Override public void run() {
             if (!actif) return;
@@ -204,7 +214,7 @@ class Conversation {
     private volatile long muetJusqua = 0, dernierMicro = 0;
 
     private void bipQuandFini(final long son, final int essai) {
-        if (!actif || finit || tMarche || son == 0 || son <= bipPour || dernierSon != son || ouiA > son) return;
+        if (!actif || finit || tMarche || son == 0 || son <= bipPour || dernierSon != son) return;
         long reste = resteAParler(), now = SystemClock.uptimeMillis();
         if (reste > 450) { main.postDelayed(() -> bipQuandFini(son, essai), reste - 430); return; }
         if (now - derniereVoixReelle < 700 && derniereVoixReelle > son) return;       // elle parle déjà
@@ -214,6 +224,12 @@ class Conversation {
         }
         bipPour = son;
         tuPeuxParler();
+    }
+
+    private void bipQuandPret(int essai) {
+        if (!actif) return;
+        if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); tuPeuxParler(); return; }
+        if (essai < 25) main.postDelayed(() -> bipQuandPret(essai + 1), 120); else arreter("micro");
     }
 
     private boolean microMarche(long now) {
@@ -235,18 +251,15 @@ class Conversation {
     /** Google ne répond pas à la fermeture : on coupe la ligne. */
     static void couperLiens() { for (WebSocket w : liens) try { w.cancel(); } catch (Exception ignored) { } }
 
-    /** Hajja touche la dame pendant la conversation : elle se tait tout de suite et dit « Oui, Hajja ? ». */
+    private volatile boolean jette = false;            // elle a été coupée : la fin de sa phrase, encore en route, n'est pas jouée
+    private volatile long jetteA = 0;
+
+    /** Hajja touche l'écran pendant la conversation : elle se tait tout de suite, un petit bip, et elle écoute. Aucune phrase. */
     void interrompre() {
         if (!actif || !pret) return;
-        // Elle vient déjà de dire « Oui ? » et personne n'a parlé depuis : elle ne le répète pas, un petit signal dit qu'elle écoute
         long now = SystemClock.uptimeMillis();
-        if (!tMarche && dejaDit(now, ouiA, derniereVoixReelle, resteAParler())) {
-            derniereVoix = now;
-            signalEcoute();
-            return;
-        }
         viderHp();
-        derniereVoix = SystemClock.uptimeMillis();
+        derniereVoix = now;
         fermerYeux();                                  // toucher : elle arrête de regarder
         if (tMarche) {                                 // pendant le tasbih : pause, et elle peut parler
             tMarche = false;
@@ -254,22 +267,16 @@ class Conversation {
                     + "Puis tais-toi et écoute-la. Si elle veut continuer : outil tasbih avec reprendre = true. Sinon, discutez normalement.");
             return;
         }
-        envoyerTexte(QuiParle.hajja() ? OUI_HAJJA : OUI_HAJJA.replace("Hajja", QuiParle.nom()));
-        ouiA = now;
-    }
-
-    private volatile long ouiA = 0;                    // quand on lui a demandé de dire « Oui, Hajja ? » (0 : elle a eu autre chose à dire depuis)
-
-    /** resteMs : ce qu'il lui reste à dire. Au-delà d'un petit « Oui ? », c'est une vraie phrase : le toucher doit la couper. */
-    static boolean dejaDit(long now, long ouiA, long voixReelle, long resteMs) {
-        return ouiA > 0 && now - ouiA < 20_000 && voixReelle <= ouiA && resteMs < 1800;
+        if (dernierSon > tourFiniA) { jette = true; jetteA = now; }
+        bipPour = dernierSon;
+        signalEcoute();
     }
 
     private void signalEcoute() {
         if (microMarche(SystemClock.uptimeMillis())) tuPeuxParler(); else AppuiWhatsApp.vibrer(ctx);
     }
 
-    /** Pendant son petit « Oui ? », un son faible au micro est son propre écho : elle ne doit pas se répondre à elle-même. Une vraie voix passe. */
+    /** Pendant le petit bip, un son faible au micro est le bip lui-même. Une vraie voix passe. */
     static boolean echo(byte[] b, int n) {
         double s = 0;
         for (int i = 0; i + 1 < n; i += 2) { int v = (short) ((b[i] & 0xff) | (b[i + 1] << 8)); s += (double) v * v; }
@@ -424,25 +431,26 @@ class Conversation {
                     return;
                 }
                 tContinuer = false;
-                if (debutTexte == null) envoyerTexte(ACCUEIL);
+                if (debutTexte == null) main.post(() -> bipQuandPret(0));      // aucune phrase : le bip, et elle écoute
                 else if (!debutTexte.isEmpty()) envoyerTexte(debutTexte);     // vide : on reprend sans rien dire
 
                 return;
             }
             if (m.has("goAway")) { etat("Google va couper bientôt"); return; }
             JSONObject tc = m.optJSONObject("toolCall");
-            if (tc != null) { appelsOutils(tc.optJSONArray("functionCalls")); return; }
+            if (tc != null) { jette = false; appelsOutils(tc.optJSONArray("functionCalls")); return; }
             JSONObject sc = m.optJSONObject("serverContent");
             if (sc == null) return;
-            if (sc.optBoolean("interrupted", false)) viderHp();
+            if (sc.optBoolean("interrupted", false)) { viderHp(); jette = false; }
             boolean tourFini = sc.optBoolean("turnComplete", false);
+            if (jette && SystemClock.uptimeMillis() - jetteA > 8000) jette = false;
             JSONObject tr = sc.optJSONObject("outputTranscription");
             if (tr != null && tr.optString("text", "").length() > 0) { final String t = tr.optString("text"); main.post(() -> ec.parole(t)); }
             JSONObject in = sc.optJSONObject("inputTranscription");
             if (in != null && in.optString("text", "").length() > 0) { derniereVoix = SystemClock.uptimeMillis(); derniereVoixReelle = derniereVoix; final String t = in.optString("text"); main.post(() -> ec.entendu(t)); }
             JSONObject tour = sc.optJSONObject("modelTurn");
             JSONArray parts = tour == null ? null : tour.optJSONArray("parts");
-            if (parts != null) for (int i = 0; i < parts.length(); i++) {
+            if (parts != null && !jette) for (int i = 0; i < parts.length(); i++) {
                 JSONObject d = parts.getJSONObject(i).optJSONObject("inlineData");
                 if (d == null) continue;
                 String mime = d.optString("mimeType", "");
@@ -455,6 +463,7 @@ class Conversation {
                 jouer(pcm, taux);
             }
             if (tourFini && tMarche) main.post(this::paquetFini);
+            if (tourFini) { tourFiniA = SystemClock.uptimeMillis(); jette = false; }
             if (tourFini && BuildConfig.ESSAI) { final long d = dernierSon; main.post(() -> bipQuandFini(d, 0)); }
         } catch (Exception e) {
             etat("message illisible " + e.getClass().getSimpleName());
@@ -684,7 +693,6 @@ class Conversation {
     }
 
     private void envoyerTexte(String t) {
-        ouiA = 0;
         try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", t)).toString()); } catch (Exception ignored) { }
     }
 
@@ -759,7 +767,7 @@ class Conversation {
                 if (n <= 0) { try { Thread.sleep(20); } catch (InterruptedException e) { break; } continue; }
                 dernierMicro = SystemClock.uptimeMillis();
                 // Pendant que l'IA parle, on envoie du silence : elle ne s'entend pas elle-même
-                byte[] envoi = tMarche || SystemClock.uptimeMillis() - ouiA < 4000 && resteAParler() > 300 && echo(buf, n) || SystemClock.uptimeMillis() < muetJusqua && echo(buf, n) ? silence : buf;      // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
+                byte[] envoi = tMarche || SystemClock.uptimeMillis() < muetJusqua && echo(buf, n) ? silence : buf;      // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
                 try {
                     ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("audio", new JSONObject()
                             .put("mimeType", "audio/pcm;rate=16000")

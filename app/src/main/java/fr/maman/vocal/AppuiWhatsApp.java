@@ -1106,6 +1106,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         AccessibilityNodeInfo r0 = dejaDedans ? getRootInActiveWindow() : null;
         boolean surListe = r0 != null && (dzNbChaines(r0) >= 2 || dzTexte(r0, "PLAY TV") != null);
         enleverDzCouche();
+        mettreRideau();
         dzPkg = pkg;
         dzCible = bouton;
         dzClics = 0; dzCliqueA = 0; dzPlayA = 0; dzCoucheApres = 0; dzVibreA = SystemClock.uptimeMillis();
@@ -1119,7 +1120,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         } else {
             dzOuvrir();
         }
-        ui.postDelayed(() -> dzBoucle(gen), 1200);
+        ui.postDelayed(() -> dzBoucle(gen), 500);
     }
 
     private void dzBoucle(int gen) {
@@ -1128,7 +1129,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (dzCouche == null && SystemClock.uptimeMillis() > dzCoucheApres && pkgDevant(dzPkg)) mettreDzCouche();
         if (SystemClock.uptimeMillis() - dzVibreA > 4000) { dzVibreA = SystemClock.uptimeMillis(); vibrerDoux(); }   // « ça arrive »
         dzEtape();
-        if (gen == dzGen && dzEtapeN != 0 && dzPkg != null) ui.postDelayed(() -> dzBoucle(gen), dzCliqueA > 0 ? 400 : 900);
+        if (gen == dzGen && dzEtapeN != 0 && dzPkg != null) ui.postDelayed(() -> dzBoucle(gen), 400);
     }
 
     private void dzOuvrir() {
@@ -1384,6 +1385,46 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             } catch (Exception ignored) { }
         }, devant ? 800 : 0);
     }
+
+    /** Pendant que DZ TV se prépare (« PLAY TV », liste des chaînes), on voit seulement notre logo. Les touchers passent au travers. */
+    private android.view.View rideau = null;
+    private long rideauA = 0, rideauFiniA = 0;
+
+    private void mettreRideau() {
+        rideauA = SystemClock.uptimeMillis();
+        rideauFiniA = 0;
+        if (rideau != null) return;
+        android.view.View v = BuildConfig.ESSAI ? Avatar.creer(this, true) : null;
+        if (v == null) return;
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
+                android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
+                android.graphics.PixelFormat.OPAQUE);
+        lp.setTitle("rideau");
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).addView(v, lp); rideau = v; } catch (Exception e) { return; }
+        ui.removeCallbacks(surveilleRideau);
+        ui.postDelayed(surveilleRideau, 300);
+    }
+
+    private void enleverRideau() {
+        if (rideau == null) return;
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(rideau); } catch (Exception ignored) { }
+        rideau = null;
+    }
+
+    /** Il s'enlève toujours tout seul : la chaîne est partie, on a quitté la télé, ça sonne, ou c'est trop long. */
+    private final Runnable surveilleRideau = new Runnable() {
+        @Override public void run() {
+            if (rideau == null) return;
+            long now = SystemClock.uptimeMillis();
+            boolean cherche = dzPkg != null && dzEtapeN != 0;
+            if (cherche) rideauFiniA = 0; else if (rideauFiniA == 0) rideauFiniA = now;
+            if (!cherche && (dzPkg == null || now - rideauFiniA > 1500) || sonne() || vraiAppel() || now - rideauA > DzTv.MAX_MS + 3000) { enleverRideau(); return; }
+            ui.postDelayed(this, 300);
+        }
+    };
 
     private void mettreDzCouche() {
         if (dzCouche != null || dzPkg == null) return;
@@ -1983,6 +2024,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         instance = null;
         ui.removeCallbacks(surveilleAppel);
         ui.removeCallbacks(verifieAppel);
+        enleverRideau();
         if (ouiNon != null) ouiNon.arreter();
         if (capteurs != null) capteurs.unregisterListener(this);
         return super.onUnbind(i);

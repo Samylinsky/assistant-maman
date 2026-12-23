@@ -844,7 +844,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!modeChaines || jeton != jetonChaine || sv == null || SystemClock.uptimeMillis() > limite) return;
         final int n = sv.sonActif() ? deSuite + 1 : 0;
         if (n >= 3) {
-            SofiaDit.dire(this, SofiaDit.prete(Chaines.LISTE[k].nom), 6000, () -> modeChaines && jeton == jetonChaine);
+            final String t = SofiaDit.prete(Chaines.LISTE[k].nom);
+            SofiaDit.dire(this, t, 5000, () -> modeChaines && jeton == jetonChaine);
+            ui.postDelayed(() -> {                     // sa vraie voix n'a pas pu être préparée : la voix du téléphone le dit, jamais un silence
+                if (modeChaines && jeton == jetonChaine && !SofiaDit.gardee(this, t) && ttsPret)
+                    try { tts.setLanguage(Locale.FRANCE); tts.speak(t, TextToSpeech.QUEUE_FLUSH, new Bundle(), "vite"); } catch (Exception ignored) { }
+            }, 5300);
             return;
         }
         ui.postDelayed(() -> annoncerQuandSon(k, jeton, limite, n), 250);
@@ -1707,6 +1712,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         if (!Chaines.internet(this)) { dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
+        String aSavoir = "";
+        if (BuildConfig.ESSAI && debut != null && debut.contains(Conversation.APRES_ARRET)) {      // pas de phrase : elle le sait, un bip, et elle écoute
+            aSavoir = debut.replace(Conversation.APRES_ARRET, "").trim();
+            debut = null;
+            if (conv != null && conv.actif()) { conv.interrompre(); return; }
+        }
         if (BuildConfig.ESSAI && conv != null && conv.actif()) {      // jamais deux à la fois : c'est la même discussion qui continue
             if (debut != null && !debut.isEmpty() && !conv.demander(debut)) conv.commencerPar(debut);
             return;
@@ -1718,7 +1729,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         Conversation.profil = getSharedPreferences("conversation", MODE_PRIVATE).getString("profil", "");
         Conversation.souvenirs = String.join("\n", souvenirs());
         Conversation.parler = String.join("\n", corrections());
-        String contexte = String.join("\n", memoire);
+        String contexte = String.join("\n", memoire) + (aSavoir.isEmpty() ? "" : "\n(À savoir, n'en parle pas de toi-même : " + aSavoir + ")");
         final Conversation[] moi = new Conversation[1];
         moi[0] = conv = new Conversation(this, cleIA(), contexte, debut, new Conversation.Ecouteur() {
             final StringBuilder dit = new StringBuilder();
@@ -1780,14 +1791,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void apresConversation(Runnable action, boolean sortDeLAppli) {
         if (conv != null) conv.bientotFini();
         final long debut = SystemClock.uptimeMillis();
-        final long[] calme = {0};
         final Runnable[] attendre = new Runnable[1];
-        attendre[0] = () -> {                                 // laisser Gemini finir sa phrase (« Voilà, je t'ouvre TikTok »)
-            long now = SystemClock.uptimeMillis();
-            boolean parle = conv != null && conv.resteAParler() > 0;
-            boolean aParle = conv != null && conv.dernierSon > debut - 2000;
-            if (parle) calme[0] = 0; else if (calme[0] == 0) calme[0] = now;
-            boolean fini = (aParle && !parle && now - calme[0] > 600) || now - debut > 5000 || conv == null;
+        attendre[0] = () -> {                                 // laisser Gemini finir sa phrase (« Voilà, je t'ouvre TikTok »), même longue
+            boolean fini = conv == null || !conv.actif() || conv.annonceFinie(debut, SystemClock.uptimeMillis());
             if (!fini) { ui.postDelayed(attendre[0], 150); return; }
             if (conv != null) conv.arreter("action");
             sonEnPause = false;
@@ -1879,7 +1885,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (ch >= 0 && !Chaines.permise(this, ch)) { rep.accept(Chaines.LISTE[ch].nom + " n'est pas disponible. Propose une autre chaîne."); return; }
                     final int k = ch >= 0 ? ch : Chaines.derniere(this);
                     if (Chaines.parDz(this, k)) rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se prépare, elle n'est PAS encore prête. "
-                            + "Dis seulement, tout de suite : « Patiente un petit peu, Hajja, il y en a pour 10 à 15 secondes. » "
+                            + "Dis seulement, tout de suite : « Patiente un petit peu, Hajja, il y en a pour 10 à 15 secondes. » Dis la phrase en entier. "
                             + "Ne dis pas que c'est prêt : l'application le dira avec ta voix quand la chaîne démarrera.");
                     else rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance.");
                     apresConversation(() -> ouvrirChaine(k), false);
@@ -3110,7 +3116,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 32 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 33 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
