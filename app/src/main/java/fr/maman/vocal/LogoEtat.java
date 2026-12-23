@@ -6,7 +6,7 @@ package fr.maman.vocal;
  */
 final class LogoEtat {
     /** Silence avant de dire « elle a fini » : les petites pauses entre les mots ne cassent pas le prénom. */
-    static final float PAUSE_S = 0.9f;
+    static final float PAUSE_S = 2f;
     /** Les angles repartent de zéro après un nombre entier de tours : ça ne se voit pas, et les nombres restent précis. */
     static final float TOUR_ANGLE = (float) (2 * Math.PI), TOUR_PHASE = (float) (20 * Math.PI), TOUR_COURANT = (float) (16 * Math.PI);
 

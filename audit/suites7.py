@@ -57,3 +57,11 @@ def s_personne():
         voulu = [('Samia', '33639980001'), ('Hocine Cousin', '33639980020'), ('Samia', '33639980001'), ('Hocine Cousin', '33639980020'), ('Hocine Cousin', '33639980020'), ('Samia', '33639980001')]
         r = [(q, n, *appel(q)) for q, n in voulu]; note(f'{nom} : bonne personne', f'{nom} : six appels WhatsApp de suite, toujours la bonne personne', 'OK' if all(x[1] == x[2] for x in r) else 'BUG', [dict(demande=x[0], appele=x[2], juste=x[1] == x[2], secondes=x[3]) for x in r])
         n, d = appel('Samia', 'muet'); note(f'{nom} : discussion muette', f'{nom} : WhatsApp affiche ses boutons tard et sans le signaler : l’appel part quand même', 'OK' if n == '33639980001' else 'BUG', dict(appele=n, secondes=d)); stop(pkg, False)
+
+def s_repete():
+    """Version 31 : toucher plusieurs fois sans parler, elle ne répète pas « Oui, Hajja ? »."""
+    prete(); c = discuter(); time.sleep(3); oui = lambda: sum('Oui' in y and 'une seule fois' in y for _, y in c['textes'])
+    a = oui()
+    for k in range(5): toucher(); time.sleep(2.2)
+    b = oui(); note('repete', 'Cinq touchers sans parler : « Oui, Hajja ? » une seule fois', 'OK' if b - a == 1 and c['fini'] is None else 'BUG', dict(fois=b - a, discussion=c['fini'] is None))
+    G().dire('Une longue phrase', 9000); time.sleep(2); a = oui(); toucher(); time.sleep(1.5); note('coupe', 'Toucher pendant une longue phrase : elle se tait et écoute', 'OK' if oui() - a == 1 else 'BUG', oui() - a); photo('barre')

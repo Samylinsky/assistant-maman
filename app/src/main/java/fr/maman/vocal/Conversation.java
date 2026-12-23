@@ -45,7 +45,7 @@ class Conversation {
     volatile long dernierSon = 0;          // dernier morceau de voix reçu de Gemini
     static final String APRES_ARRET = "Dis seulement, en français : « Oui, Hajja ? Tu veux autre chose, ou on discute ? » "
             + "(rien d'autre), puis tais-toi et écoute-la.";
-    static final String OUI_HAJJA = "Dis seulement, en français : « Oui, Hajja ? » (rien d'autre, ne propose rien), puis tais-toi et écoute-la.";
+    static final String OUI_HAJJA = "Dis seulement, en français : « Oui, Hajja ? » une seule fois (rien d'autre, ne propose rien), puis tais-toi et écoute-la. Ensuite, ne redis plus cette phrase de toi-même : réponds à ce qu'elle te dit.";
     static final String ACCUEIL = "Dis seulement, en français et en une phrase : « Qu'est-ce que tu veux, Hajja ? TikTok, le Coran, un appel, "
             + "ou autre chose ? » Puis tais-toi et écoute-la.";
 
@@ -179,6 +179,13 @@ class Conversation {
     /** Hajja touche la dame pendant la conversation : elle se tait tout de suite et dit « Oui, Hajja ? ». */
     void interrompre() {
         if (!actif || !pret) return;
+        // Elle vient déjà de dire « Oui ? » et personne n'a parlé depuis : elle ne le répète pas, un petit signal dit qu'elle écoute
+        long now = SystemClock.uptimeMillis();
+        if (!tMarche && dejaDit(now, ouiA, derniereVoixReelle, resteAParler())) {
+            derniereVoix = now;
+            signalEcoute();
+            return;
+        }
         viderHp();
         derniereVoix = SystemClock.uptimeMillis();
         fermerYeux();                                  // toucher : elle arrête de regarder
@@ -189,6 +196,30 @@ class Conversation {
             return;
         }
         envoyerTexte(QuiParle.hajja() ? OUI_HAJJA : OUI_HAJJA.replace("Hajja", QuiParle.nom()));
+        ouiA = now;
+    }
+
+    private volatile long ouiA = 0;                    // quand on lui a demandé de dire « Oui, Hajja ? » (0 : elle a eu autre chose à dire depuis)
+
+    /** resteMs : ce qu'il lui reste à dire. Au-delà d'un petit « Oui ? », c'est une vraie phrase : le toucher doit la couper. */
+    static boolean dejaDit(long now, long ouiA, long voixReelle, long resteMs) {
+        return ouiA > 0 && now - ouiA < 20_000 && voixReelle <= ouiA && resteMs < 1800;
+    }
+
+    private void signalEcoute() {
+        AppuiWhatsApp.vibrer(ctx);
+        try {
+            final android.media.ToneGenerator t = new android.media.ToneGenerator(android.media.AudioManager.STREAM_VOICE_CALL, 45);
+            t.startTone(android.media.ToneGenerator.TONE_PROP_BEEP, 90);
+            new Handler(Looper.getMainLooper()).postDelayed(t::release, 400);
+        } catch (Exception ignored) { }
+    }
+
+    /** Pendant son petit « Oui ? », un son faible au micro est son propre écho : elle ne doit pas se répondre à elle-même. Une vraie voix passe. */
+    static boolean echo(byte[] b, int n) {
+        double s = 0;
+        for (int i = 0; i + 1 < n; i += 2) { int v = (short) ((b[i] & 0xff) | (b[i + 1] << 8)); s += (double) v * v; }
+        return Math.sqrt(s / Math.max(1, n / 2)) < 1200;
     }
 
     private void connecter() {
@@ -591,6 +622,7 @@ class Conversation {
     }
 
     private void envoyerTexte(String t) {
+        ouiA = 0;
         try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", t)).toString()); } catch (Exception ignored) { }
     }
 
@@ -661,7 +693,7 @@ class Conversation {
                 int n = micro.read(buf, 0, buf.length);
                 if (n <= 0) continue;
                 // Pendant que l'IA parle, on envoie du silence : elle ne s'entend pas elle-même
-                byte[] envoi = tMarche ? silence : buf;      // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
+                byte[] envoi = tMarche || SystemClock.uptimeMillis() - ouiA < 4000 && resteAParler() > 300 && echo(buf, n) ? silence : buf;      // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
                 try {
                     ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("audio", new JSONObject()
                             .put("mimeType", "audio/pcm;rate=16000")

@@ -233,6 +233,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         cadre.addView(boutonNormal);
         if (BuildConfig.ESSAI) { appelVue = new AppelVue(this); cadre.addView(appelVue); }      // les touchers passent au travers
         setContentView(cadre);
+        if (BuildConfig.ESSAI) {                       // la barre du bas en noir, comme le fond du logo
+            getWindow().setNavigationBarColor(0xFF000000);
+            if (android.os.Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
+            cadre.setSystemUiVisibility(cadre.getSystemUiVisibility() & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+        }
         ecouterAllumage();
         // Toucher = parler (ou pause / reprise pendant le Coran)
         // Appui long = toujours parler
@@ -3028,7 +3033,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 30 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 31 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
