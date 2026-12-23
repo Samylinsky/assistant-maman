@@ -1,0 +1,58 @@
+[
+ {
+  "suite": "logo~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "logo~17",
+  "id": "retrait",
+  "titre": "Sans carte graphique : le logo s’allège puis reste sans mouvement",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 7.7, \"journal\": [\"0 images par seconde, 340 x 673, 0.0 ms par image\", \"sans mouvement (téléphone trop lent : 50 ms par image)\"]}"
+ },
+ {
+  "suite": "logo~17",
+  "id": "ouverture",
+  "titre": "Toucher : la discussion s’ouvre",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 1.15}"
+ },
+ {
+  "suite": "logo~17",
+  "id": "micro",
+  "titre": "Le micro continue pendant qu’elle parle",
+  "statut": "OK",
+  "preuve": "{\"morceaux_en_2_s\": 20}"
+ },
+ {
+  "suite": "logo~17",
+  "id": "toucher",
+  "titre": "Toucher pendant qu’elle parle : elle se tait et écoute",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 0.08}"
+ },
+ {
+  "suite": "logo~17",
+  "id": "coupures",
+  "titre": "Douze coupures de parole de suite",
+  "statut": "OK",
+  "preuve": "{\"vivant\": true}"
+ },
+ {
+  "suite": "logo~17",
+  "id": "un-seul-son",
+  "titre": "Un seul haut-parleur ouvert",
+  "statut": "OK",
+  "preuve": "1"
+ },
+ {
+  "suite": "logo~17",
+  "id": "son-ferme",
+  "titre": "Discussion coupée : le haut-parleur est rendu",
+  "statut": "OK",
+  "preuve": "{\"fils\": \"0\", \"reprise\": false}"
+ }
+]

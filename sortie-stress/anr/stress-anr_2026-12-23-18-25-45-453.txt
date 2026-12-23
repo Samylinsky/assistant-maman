@@ -1,0 +1,85 @@
+Subject: Input dispatching timed out (91989f1 fr.maman.vocal.essai/fr.maman.vocal.MainActivity (server) is not responding. Waited 5000ms for KeyEvent(deviceId=-1, eventTime=898842000000, source=0x00000101, displayId=-1, action=DOWN, flags=0x00000008, keyCode=20, scanCode=0, metaState=0x00000000, rep
+...
+Subject: Input dispatching timed out (91989f1 fr.maman.vocal.essai/fr.maman.vocal.MainActivity (server) is not responding. Waited 5000ms for KeyEvent(deviceId=-1, eventTime=898842000000, source=0x00000101, displayId=-1, action=DOWN, flags=0x00000008, keyCode=20, scanCode=0, metaState=0x00000000, repeatCount=0), policyFlags=0x6b000000)
+
+----- pid 10965 at 2026-12-23 18:25:45.494442381+0000 -----
+Cmd line: fr.maman.vocal.essai
+Build fingerprint
+...
+"main" prio=5 tid=1 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x72136048 self=0x75e14cc16010
+  | sysTid=10965 nice=-10 cgrp=top-app sched=0/0 handle=0x75e2919574f8
+  | state=S schedstat=( 13230759073 14346311256 21580 ) utm=923 stm=399 core=1 HZ=100
+  | stack=0x7fff85fcb000-0x7fff85fcd000 stackSize=8188KB
+  | held mutexes=
+  native: #00 pc 000000000005adf6  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+22)
+  native: #01 pc 0000000000425c9e  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks(art::Thread*)+110)
+  native: #02 pc 0000000000957ac1  /apex/com.android.art/lib64/libart.so (art::GoToRunnable(art::Thread*)+401)
+  native: #03 pc 00000000009578ff  /apex/com.android.art/lib64/libart.so (art::JniMethodEnd(unsigned int, art::Thread*)+15)
+  at android.view.InputEventReceiver.nativeFinishInputEvent(Native method)
+  at android.view.InputEventReceiver.finishInputEvent(InputEventReceiver.java:207)
+  at android.view.ViewRootImpl.finishInputEvent(ViewRootImpl.java:8596)
+  at android.view.ViewRootImpl.access$2000(ViewRootImpl.java:226)
+  at android.view.ViewRootImpl$InputStage.onDeliverToNext(ViewRootImpl.java:5685)
+  at android.view.ViewRootImpl$SyntheticInputStage.onDeliverToNext(ViewRootImpl.java:6531)
+  at android.view.ViewRootImpl$InputStage.forward(ViewRootImpl.java:5649)
+  at android.view.ViewRootImpl$InputStage.deliver(ViewRootImpl.java:5619)
+  at android.view.ViewRootImpl$InputStage.onDeliverToNext(ViewRootImpl.java:5683)
+  at android.view.ViewRootImpl$ViewPostImeInputStage.onDeliverToNext(ViewRootImpl.java:6166)
+  at android.view.ViewRootImpl$InputStage.forward(ViewRootImpl.java:5649)
+  at android.view.ViewRootImpl$InputStage.finish(ViewRootImpl.java:5642)
+  at android.view.ViewRootImpl$InputStage.apply(ViewRootImpl.java:5659)
+  at android.view.ViewRootImpl$InputStage.deliver(ViewRootImpl.java:5630)
+  at android.view.ViewRootImpl$InputStage.onDeliverToNext(ViewRootImpl.java:5683)
+  at android.view.ViewRootImpl$InputStage.forward(ViewRootImpl.java:5649)
+  at android.view.ViewRootImpl$AsyncInputStage.forward(ViewRootImpl.java:5814)
+  at android.view.ViewRootImpl$InputStage.apply(ViewRootImpl.java:5657)
+  at android.view.ViewRootImpl$AsyncInputStage.apply(ViewRootImpl.java:5871)
+  at android.view.ViewRootImpl$InputStage.deliver(ViewRootImpl.java:5630)
+  at android.view.ViewRootImpl$InputStage.onDeliverToNext(ViewRootImpl.java:5683)
+  at android.view.ViewRootImpl$InputStage.forward(ViewRootImpl.java:5649)
+  at android.view.ViewRootImpl$InputStage.apply(ViewRootImpl.java:5657)
+  at android.view.ViewRootImpl$InputStage.deliver(ViewRootImpl.java:5630)
+  at android.view.ViewRootImpl$InputStage.onDeliverToNext(ViewRootImpl.java:5683)
+  at android.view.ViewRootImpl$InputStage.forward(ViewRootImpl.java:5649)
+  at android.view.ViewRootImpl$AsyncInputStage.forward(ViewRootImpl.java:5847)
+  at android.view.ViewRootImpl$ImeInputStage.onFinishedInputEvent(ViewRootImpl.java:6005)
+  at android.view.inputmethod.InputMethodManager$PendingEvent.run(InputMethodManager.java:3158)
+  at android.view.inputmethod.InputMethodManager.invokeFinishedInputEventCallback(InputMethodManager.java:2722)
+  at android.view.inputmethod.InputMethodManager.finishedInputEvent(InputMethodManager.java:2713)
+  at android.view.inputmethod.InputMethodManager$ImeInputEventSender.onInputEventFinished(InputMethodManager.java:3135)
+  at android.view.InputEventSender.dispatchInputEventFinished(InputEventSender.java:154)
+  at android.os.MessageQueue.nativePollOnce(Native method)
+  at android.os.MessageQueue.next(MessageQueue.java:335)
+  at android.os.Looper.loopOnce(Looper.java:161)
+  at android.os.Looper.loop(Looper.java:288)
+  at android.app.ActivityThread.main(ActivityThread.java:7839)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1003)
+
+"perfetto_hprof_listener" prio=10 tid=5 Native (still starting up)
+  | group="" sCount=1 ucsCount=0 flags=1 obj=0x0 self=0x75e14cc29200
+  | sysTid=10976 nice=-20 cgrp=top-app sched=0/0 handle=0x75dfc0819cf0
+  | state=S schedstat=( 225806 327791 1 ) utm=0 stm=0 core=0 HZ=100
+  | stack=0x75dfc0723000-0x75dfc0725000 stackSize=987KB
+  | held mutexes=
+  native: #00 pc 00000000000b2745  /apex/com.android.runtime/lib64/bionic/libc.so (read+5)
+  native: #01 pc 0000000000029790  /apex/com.android.art/lib64/libperfetto_hprof.so (void* std::__1::__thread_proxy<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std::__1::__thread_struct> >, ArtPlugin_Initialize::$_33> >(void*)+288)
+  native: #02 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #03 pc 000000000005fd87  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+55)
+  (no managed stack frames)
+
+"Jit thread pool worker thread 0" daemon prio=5 tid=6 Native
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x12cc0270 self=0x75e14cc44f00
+  | sysTid=10978 nice=9 cgrp=top-app sched=0/0 handle=0x75dfb5fcecf0
+  | state=S schedstat=( 3379822463 7994452888 2908 ) utm=130 stm=207 core=3 HZ=100
+  | stack=0x75dfb5ed0000-0x75dfb5ed2000 stackSize=1019KB
+  | held mutexes=
+  native: #00 pc 000000000005adf6  /apex/com.android.runtime/lib64/bionic/libc.so (syscall+22)
+  native: #01 pc 0000000000425c9e  /apex/com.android.art/lib64/libart.so (art::ConditionVariable::WaitHoldingLocks(art::Thread*)+110)
+  native: #02 pc 00000000008a4e17  /apex/com.android.art/lib64/libart.so (art::ThreadPool::GetTask(art::Thread*)+103)
+  native: #03 pc 00000000008a4131  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Run()+113)
+  native: #04 pc 00000000008a3c28  /apex/com.android.art/lib64/libart.so (art::ThreadPoolWorker::Callback(void*)+264)
+  native: #05 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #06 pc 0000
