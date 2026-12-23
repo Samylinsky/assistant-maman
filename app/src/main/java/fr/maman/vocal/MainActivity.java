@@ -1187,6 +1187,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         return conv != null && conv.actif() && conv.demander("RAPPEL À DIRE MAINTENANT : interromps gentiment la discussion et dis à Hajja, "
                 + "en français avec un mot algérien : « Hajja, " + quoi + " ». Demande-lui si elle a bien entendu, puis écoute-la.");
     }
+    boolean discute() { return conv != null && conv.actif(); }
     boolean sofiaAParleDepuis(long t) { return conv != null && conv.dernierSon > t; }
     boolean hajjaAParleDepuis(long t) { return conv != null && conv.hajjaAParleDepuis(t); }
 
@@ -1277,7 +1278,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         java.time.ZonedDateTime[] t = Prieres.duJour(j);
         String[] x = new String[6];
         boolean[] ok = new boolean[6];
-        for (int i = 0; i < 6; i++) { x[i] = i < 5 ? Prieres.NOMS[i] + "   " + Prieres.hm(t[i]) : "Le redire à l'heure exacte"; ok[i] = Prieres.active(this, i); }
+        for (int i = 0; i < 6; i++) { x[i] = i < 5 ? Prieres.NOMS[i] + "   " + Prieres.hm(t[i]) : "3 bips aussi à l'heure exacte"; ok[i] = Prieres.active(this, i); }
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Prières du " + j.getDayOfMonth() + "/" + j.getMonthValue() + " · Assalam Tourcoing\n" + "Calendrier MAWAQIT de la mosquée")
                 .setMultiChoiceItems(x, ok, (d, i, oui) -> { Prieres.activer(this, i, oui); Prieres.programmer(this); })

@@ -224,6 +224,26 @@ public class NonRegressionTest {
         assertFalse("trop tard : rien", Prieres.preparer(r, q[1] + 20 * 60_000L));
     }
 
+    /** Prière : exactement 3 fois « bip bip », doux, en 2 secondes. */
+    @Test public void bipsDePriere() {
+        short[] s = Bips.son();
+        assertEquals(Bips.TAUX * Bips.DUREE_MS / 1000, s.length);
+        int max = 0, fin = -1;
+        java.util.List<Integer> debuts = new java.util.ArrayList<>();
+        for (int i = 0; i < s.length; i++) {
+            max = Math.max(max, Math.abs(s[i]));
+            if (Math.abs(s[i]) < 300) continue;
+            if (fin < 0 || i - fin > Bips.TAUX / 20) debuts.add(i * 100 / Bips.TAUX);     // plus de 0,05 s de silence : un autre bip
+            fin = i;
+        }
+        assertEquals("6 bips : " + debuts, 6, debuts.size());
+        for (int k = 0; k < 6; k += 2) assertTrue("« bip bip » bien groupés", debuts.get(k + 1) - debuts.get(k) < 30);
+        for (int k = 2; k < 6; k += 2) assertTrue("un silence entre deux", debuts.get(k) - debuts.get(k - 1) > 40);
+        assertTrue("doux : " + max, max > 32767 / 5 && max < 32767 * 2 / 5);
+        assertTrue("commence et finit en silence", debuts.get(0) >= 15 && s.length - fin > Bips.TAUX / 10);
+        assertTrue("pas de voix demandée à Sofia", Conversation.CONSIGNE.contains("bip bip"));
+    }
+
     @Test public void tasbih() throws Exception {
         assertArrayEquals(new int[][]{{0, 33}, {1, 33}, {2, 34}}, Tasbih.programme("", 0, 34));
         assertArrayEquals(new int[][]{{0, 33}, {1, 33}, {2, 33}}, Tasbih.programme(" on fait le tasbih ", 0, 33));

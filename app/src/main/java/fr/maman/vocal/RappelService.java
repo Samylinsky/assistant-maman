@@ -10,7 +10,9 @@ import android.content.Intent;
 import android.content.pm.ServiceInfo;
 import android.media.AudioAttributes;
 import android.media.AudioFocusRequest;
+import android.media.AudioFormat;
 import android.media.AudioManager;
+import android.media.AudioTrack;
 import android.media.ToneGenerator;
 import android.os.Build;
 import android.os.Handler;
@@ -27,6 +29,7 @@ import java.util.Locale;
  *  - Sofia est en train de parler avec Hajja : c'est elle qui le dit. Si Hajja ne répond pas en 1 minute, ça sonne.
  *  - Sinon : l'écran s'allume, ça sonne, ça vibre, et la voix du téléphone le dit (marche sans internet).
  *  - Pas de réponse : encore 10 minutes après, 3 fois en tout.
+ *  - Prière : seulement 3 « bip bip » doux. Pas de voix, l'écran ne s'allume pas, rien ne s'arrête.
  */
 public class RappelService extends Service {
 
@@ -41,6 +44,9 @@ public class RappelService extends Service {
     private ToneGenerator bip;
     private AudioFocusRequest focus;
     private PowerManager.WakeLock veille;
+    private AudioTrack bips;                                            // les 3 « bip bip » de la prière
+    private int volumeAvant = -1;
+    private boolean coranBaisse = false;
 
     /** Un rappel est en train de sonner ? */
     static boolean actif() { return instance != null && instance.sonne; }
@@ -53,27 +59,35 @@ public class RappelService extends Service {
         if (i != null && OK.equals(i.getAction())) { if (r != null) finir(true); else stopSelf(); return START_NOT_STICKY; }
         Rappels.R nouveau = null;
         try { nouveau = Rappels.R.de(new org.json.JSONObject(i.getStringExtra("rappel"))); } catch (Exception ignored) { }
-        if (nouveau != null && r != null && r.id != nouveau.id) {       // deux rappels à la même heure : l'autre juste après
-            Rappels.redire(this, nouveau, i.getIntExtra("essai", 1), 2);
-            return START_NOT_STICKY;
+        if (nouveau != null && r != null && r.id != nouveau.id) {
+            if (r.priere > 0) {                                         // un médicament pendant les bips de la prière : il passe devant
+                taireBips();
+                stopForeground(STOP_FOREGROUND_REMOVE);                 // l'écran s'allume pour lui comme d'habitude
+                Rappels.redire(this, r, 1, 3);                          // et les bips reviennent 3 minutes après
+            } else {                                                      // deux rappels à la même heure : l'autre juste après
+                Rappels.redire(this, nouveau, i.getIntExtra("essai", 1), 2);
+                return START_NOT_STICKY;
+            }
         }
         if (nouveau == null) nouveau = r == null ? new Rappels.R() : r;
         r = nouveau;
         essai = i == null ? 1 : i.getIntExtra("essai", 1);
+        boolean dire = !r.quoi.isEmpty() && (r.priere == 0 || Prieres.preparer(r, System.currentTimeMillis()));
         try {
             if (Build.VERSION.SDK_INT >= 29) startForeground(9, notification(), ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             else startForeground(9, notification());
         } catch (Exception ignored) { }
-        if (r.quoi.isEmpty() || (r.priere > 0 && !Prieres.preparer(r, System.currentTimeMillis()))) { finir(true); return START_NOT_STICKY; }
+        if (!dire) { finir(true); return START_NOT_STICKY; }
         if (veille == null) {
             veille = ((PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "maman:rappel");
             veille.acquire(4 * 60_000L);
         }
         ui.removeCallbacksAndMessages(null);
+        if (r.priere > 0) { priere(); return START_NOT_STICKY; }
 
         final long debut = SystemClock.uptimeMillis();
         final MainActivity a = MainActivity.ecran;
-        if (a != null && a.rappelParSofia(r.priere > 0 ? r.quoi : "c'est l'heure : " + r.quoi)) {
+        if (a != null && a.rappelParSofia("c'est l'heure : " + r.quoi)) {
             ui.postDelayed(() -> { if (!a.sofiaAParleDepuis(debut)) sonner(); }, 10_000);
             ui.postDelayed(() -> { if (!sonne) { if (a.hajjaAParleDepuis(debut + 3000)) finir(true); else sonner(); } }, 60_000);
             return START_NOT_STICKY;
@@ -92,6 +106,11 @@ public class RappelService extends Service {
 
     private Notification notification() {
         NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (r.priere > 0) {                                             // rien en grand sur l'écran, juste une ligne pendant les bips
+            nm.createNotificationChannel(new NotificationChannel("prieres", "Prière (3 bips)", NotificationManager.IMPORTANCE_LOW));
+            return new Notification.Builder(this, "prieres").setSmallIcon(android.R.drawable.ic_lock_idle_alarm)
+                    .setContentTitle("Prière").setContentText(r.quoi).build();
+        }
         NotificationChannel ch = new NotificationChannel("rappels", "Rappels (médicaments, rendez-vous)", NotificationManager.IMPORTANCE_HIGH);
         ch.setSound(null, null);                                        // le son est fait ici
         nm.createNotificationChannel(ch);
@@ -111,6 +130,54 @@ public class RappelService extends Service {
 
     private Intent ouvrir() {
         return new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
+    }
+
+    /** Prière : 3 « bip bip » doux, et c'est tout. Si ça sonne ou si elle est au téléphone : 3 minutes après. */
+    private void priere() {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        AppuiWhatsApp sv = AppuiWhatsApp.instance;
+        boolean discute = MainActivity.ecran != null && MainActivity.ecran.discute();     // Sofia parle « comme un appel » : ce n'en est pas un
+        if (am.getMode() == AudioManager.MODE_RINGTONE
+                || (!discute && (am.getMode() != AudioManager.MODE_NORMAL || (sv != null && (sv.sonne() || sv.enAppel()))))) {
+            Rappels.redire(this, r, essai, 3);
+            finir(false);
+            return;
+        }
+        AudioAttributes son = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build();
+        try {                                                           // son des alarmes presque à zéro : un tiers pendant les bips, puis comme avant
+            int tiers = am.getStreamMaxVolume(AudioManager.STREAM_ALARM) / 3, v = am.getStreamVolume(AudioManager.STREAM_ALARM);
+            if (v < tiers) { am.setStreamVolume(AudioManager.STREAM_ALARM, tiers, 0); volumeAvant = v; }
+        } catch (Exception ignored) { }
+        try {                                                           // TikTok, télé, Coran : un peu moins fort pendant 2 secondes, sans s'arrêter
+            focus = new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(son).build();
+            am.requestAudioFocus(focus);
+        } catch (Exception ignored) { }
+        coranBaisse = CoranLecteur.enLecture();
+        if (coranBaisse) CoranLecteur.baisser(true);
+        try {
+            short[] s = Bips.son();
+            bips = new AudioTrack.Builder().setAudioAttributes(son)
+                    .setAudioFormat(new AudioFormat.Builder().setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .setSampleRate(Bips.TAUX).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
+                    .setBufferSizeInBytes(s.length * 2).setTransferMode(AudioTrack.MODE_STATIC).build();
+            bips.write(s, 0, s.length);
+            bips.play();
+        } catch (Exception ignored) { }
+        ui.postDelayed(() -> finir(true), Bips.DUREE_MS + 600);
+    }
+
+    /** Fin des bips : le son revient comme il était. */
+    private void taireBips() {
+        try { if (bips != null) bips.release(); } catch (Exception ignored) { }
+        bips = null;
+        if (coranBaisse) CoranLecteur.baisser(false);
+        coranBaisse = false;
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        try { if (volumeAvant >= 0) am.setStreamVolume(AudioManager.STREAM_ALARM, volumeAvant, 0); } catch (Exception ignored) { }
+        volumeAvant = -1;
+        try { if (focus != null) am.abandonAudioFocusRequest(focus); } catch (Exception ignored) { }
+        focus = null;
     }
 
     private void sonner() {
@@ -144,8 +211,8 @@ public class RappelService extends Service {
     private final Runnable tour = new Runnable() {
         @Override public void run() {
             if (!sonne) return;
-            if (tours++ >= (r.priere > 0 ? 3 : 6)) {                     // prière : dit 3 fois, sans insister
-                if (r.priere == 0 && essai < Rappels.SONNERIES_MAX) Rappels.redire(RappelService.this, r, essai + 1, Rappels.REPETER_MIN);
+            if (tours++ >= 6) {
+                if (essai < Rappels.SONNERIES_MAX) Rappels.redire(RappelService.this, r, essai + 1, Rappels.REPETER_MIN);
                 finir(false);
                 return;
             }
@@ -160,7 +227,7 @@ public class RappelService extends Service {
         if (!sonne || !ttsPret || tts == null) return;
         try {
             tts.setLanguage(Locale.FRANCE);
-            tts.speak(r.priere > 0 ? "Al-Hajja, " + r.quoi + "." : "Hajja, c'est l'heure : " + r.quoi + ".", TextToSpeech.QUEUE_FLUSH, null, "fr");
+            tts.speak("Hajja, c'est l'heure : " + r.quoi + ".", TextToSpeech.QUEUE_FLUSH, null, "fr");
             if (!r.quoiAr.isEmpty() && tts.setLanguage(new Locale("ar")) >= TextToSpeech.LANG_AVAILABLE)
                 tts.speak("يا الحاجة، " + r.quoiAr, TextToSpeech.QUEUE_ADD, null, "ar");
         } catch (Exception ignored) { }
@@ -176,8 +243,7 @@ public class RappelService extends Service {
         tts = null; ttsPret = false;
         try { if (bip != null) bip.release(); } catch (Exception ignored) { }
         bip = null;
-        try { if (focus != null) ((AudioManager) getSystemService(AUDIO_SERVICE)).abandonAudioFocusRequest(focus); } catch (Exception ignored) { }
-        focus = null;
+        taireBips();
         try { if (veille != null && veille.isHeld()) veille.release(); } catch (Exception ignored) { }
         veille = null;
         stopForeground(garderTrace ? STOP_FOREGROUND_DETACH : STOP_FOREGROUND_REMOVE);

@@ -11,14 +11,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /**
- * Appli de test : heures de prière de la mosquée Assalam (Tourcoing), rappel 10 minutes avant. Marche sans internet.
+ * Appli de test : heures de prière de la mosquée Assalam (Tourcoing), 3 « bip bip » 10 minutes avant, sans voix. Marche sans internet.
  * Les 366 jours viennent du calendrier annuel 2026 de la mosquée (MAWAQIT), envoyé par le fils. Il se répète chaque année.
  */
 class Prieres {
 
     static final String[] NOMS = {"Fajr", "Dohr", "Asr", "Maghrib", "Isha"};
     private static final String[] SUR = {"du Fajr", "du Dohr", "de l'Asr", "du Maghrib", "de l'Isha"};
-    private static final String[] AR = {"الفجر", "الظهر", "العصر", "المغرب", "العشاء"};
     static final int AVANT_MIN = 10, ID = 900_000;
     static final ZoneId ZONE = ZoneId.of("Europe/Paris");
 
@@ -412,7 +411,7 @@ class Prieres {
 
     // ------------------------------------------------------------------ réglages du fils
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("prieres", Context.MODE_PRIVATE); }
-    /** 0 à 4 : une prière ; 5 : le redire aussi à l'heure exacte. */
+    /** 0 à 4 : une prière ; 5 : 3 bips aussi à l'heure exacte. */
     static boolean active(Context c, int i) { return prefs(c).getBoolean("p" + i, i < 5); }
     static void activer(Context c, int i, boolean oui) { prefs(c).edit().putBoolean("p" + i, oui).commit(); }
 
@@ -452,13 +451,12 @@ class Prieres {
         return r;
     }
 
-    /** La phrase au moment où elle est dite. Faux : c'est passé depuis trop longtemps, on ne dit rien. */
+    /** Quelle prière, dans combien de temps (écrit sur l'écran pendant les bips). Faux : c'est passé depuis trop longtemps, pas de bip. */
     static boolean preparer(Rappels.R r, long now) {
         long reste = Math.round((r.priere - now) / 60_000.0);
         if (reste < -10) return false;
         String quand = reste > 1 ? "dans " + reste + " minutes" : reste == 1 ? "dans 1 minute" : "maintenant";
         r.quoi = "c'est l'heure de la prière " + SUR[r.numero] + " " + quand;
-        r.quoiAr = "صلاة " + AR[r.numero] + (reste > 1 ? " بعد " + reste + " دقايق" : reste == 1 ? " بعد دقيقة" : " دروك");
         return true;
     }
 
