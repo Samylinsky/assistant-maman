@@ -62,6 +62,7 @@ class Chaines {
             JSONArray p = new JSONArray(admin(c).getString("perso", "[]"));
             for (int i = 0; i < p.length(); i++) l.add(CatalogueTV.entree(p.getJSONObject(i)));
         } catch (Exception ignored) { }
+        if (BuildConfig.ESSAI) DzTv.completer(l);
         entrees = l;
         Chaine[] t = new Chaine[l.size()];
         for (int i = 0; i < t.length; i++) t[i] = new Chaine(l.get(i));
@@ -132,14 +133,24 @@ class Chaines {
         long t = pref(c).getLong("t" + id(i), 0);
         return pref(c).contains("p" + id(i)) && System.currentTimeMillis() - t < PANNE_MS;
     }
+    /** Appli de test : DZ TV est installée, l'accès est actif et le fils l'a laissée activée (mis à jour par MainActivity). */
+    static volatile boolean dz = false;
+    /** Cette chaîne passe par l'appli DZ TV (le flux direct approuvé reste prioritaire). */
+    static boolean parDz(Context c, int i) { return BuildConfig.ESSAI && dz && DzTv.bouton(id(i)) != null && !directe(c, i); }
+    private static boolean enPanneDz(Context c, int i) { return System.currentTimeMillis() - pref(c).getLong("dz" + id(i), 0) < 3600_000L; }
+    static boolean dzActivee(Context c) { return admin(c).getBoolean("dztv", true); }
+    static void setDzActivee(Context c, boolean oui) { admin(c).edit().putBoolean("dztv", oui).apply(); }
+
     static void mettreEnPanne(Context c, int i, String raison) {
+        if (parDz(c, i)) { pref(c).edit().putLong("dz" + id(i), System.currentTimeMillis()).apply(); return; }   // réessayée dans 1 heure
         pref(c).edit().putString("p" + id(i), raison).putLong("t" + id(i), System.currentTimeMillis()).apply();
     }
     static void enlevePanne(Context c, int i) { pref(c).edit().remove("p" + id(i)).remove("t" + id(i)).apply(); }
     static void toutRemettre(Context c) { pref(c).edit().clear().apply(); }
 
     /** Maman ne peut écouter que les chaînes approuvées, favorites, avec un flux, et pas en panne. */
-    static boolean permise(Context c, int i) {
+    static boolean permise(Context c, int i) { return directe(c, i) || (parDz(c, i) && favori(c, i) && !enPanneDz(c, i)); }
+    private static boolean directe(Context c, int i) {
         return LISTE[norm(i)].type == 'A' && approuvee(c, i) && favori(c, i) && !enPanne(c, i)
                 && (!strict(c) || sansPub(c, i));
     }

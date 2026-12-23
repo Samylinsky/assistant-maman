@@ -302,13 +302,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         AppuiWhatsApp.dzToucher = () -> {
             boolean etait = modeChaines;
             arreterChaines();
-            if (etait) dire("C'est arrêté.", null);
+            if (etait) { if (BuildConfig.ESSAI) sofiaRevient("Hajja a arrêté la télé en touchant l'écran. " + Conversation.APRES_ARRET); else dire("C'est arrêté.", null); }
         };
         // Pas trouvée (fenêtre, pub, lenteur) : on passe, mais on ne l'enlève PAS
         AppuiWhatsApp.dzEchec = () -> {
             if (!modeChaines) return;
             jetonChaine++;
             face.setEntendu("DZ TV : « " + Chaines.LISTE[Chaines.courante()].nom + " » pas trouvée (gardée)");
+            if (BuildConfig.ESSAI) { telePasPrete("DZ TV n'a pas lancé la chaîne après une minute d'attente", null); return; }
             if (++pannesDeSuite >= 3) { pannesDeSuite = 0; arreterChaines(); dire("La télé ne marche pas pour le moment.", null); return; }
             annoncerEtJouer(Chaines.courante() + sensChaine);
         };
@@ -317,6 +318,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             jetonChaine++;
             dzBloqueJusqua = android.os.SystemClock.elapsedRealtime() + 3600_000L;
             face.setEntendu("DZ TV demande une pub → chaînes DZ TV sautées pendant 1 heure");
+            if (BuildConfig.ESSAI) { telePasPrete("l'application de télé demande de regarder une publicité", "DZ TV demande une publicité : refusée. Chaînes DZ TV arrêtées pendant 1 heure."); return; }
             annoncerEtJouer(Chaines.courante() + sensChaine);
         };
         AppuiWhatsApp.dzJoue = () -> { if (modeChaines) verifierSon(Chaines.courante(), 15000); };
@@ -769,9 +771,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             boolean son = false;
             try { son = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); } catch (Exception ignored) { }
             if (son) { pannesDeSuite = 0; face.setEntendu("✓ " + Chaines.LISTE[k].nom); return; }
-            if ((Chaines.LISTE[k].type == 'T' || Chaines.LISTE[k].type == 'W') && essai == 0) { verifierSon(k, 10000, 1); return; }   // une page met du temps à démarrer
+            if ((Chaines.LISTE[k].type == 'T' || Chaines.LISTE[k].type == 'W' || Chaines.parDz(this, k)) && essai == 0) { verifierSon(k, 10000, 1); return; }   // une page met du temps à démarrer
             AppuiWhatsApp sv = AppuiWhatsApp.instance;
-            if (Chaines.LISTE[k].type == 'D' && sv != null) {
+            if (Chaines.parDz(this, k) && sv != null) {
                 if (sv.dzNonVientDEtreClique()) {          // « NON » n'a pas suffi : la prochaine fois « OUI »
                     AppuiWhatsApp.dzMettreOui(this);
                     face.setEntendu("DZ TV : NON ne suffit pas → OUI la prochaine fois");
@@ -794,11 +796,37 @@ public class MainActivity extends Activity implements SensorEventListener {
         final String nom = Chaines.LISTE[k].nom;
         if (++pannesDeSuite >= 3 || Chaines.nbPermises(this) == 0) {   // trop de pannes : on s'arrête, pas de boucle sans fin
             pannesDeSuite = 0;
+            if (BuildConfig.ESSAI) { telePasPrete("la chaîne " + nom + " n'a pas de son", null); return; }
             arreterChaines();
             dire(nom + " n'est pas disponible. La télé ne marche pas pour le moment.", null);
             return;
         }
         dire(nom + " n'est pas disponible pour le moment. Je mets la suivante.", () -> { if (modeChaines) annoncerEtJouer(k + sensChaine); });
+    }
+
+    /** La télé n'a pas marché : on ferme DZ TV et Sofia l'explique elle-même (jamais un silence). */
+    private void telePasPrete(String raison, String pourLeFils) {
+        pannesDeSuite = 0;
+        arreterChaines();
+        if (pourLeFils != null) face.messageFils(pourLeFils, 15000);
+        sofiaRevient("La télévision n'a pas marché (" + raison + "). Dis-le à Hajja en une phrase simple et douce, sans détail technique, "
+                + "et propose-lui autre chose, par exemple du Coran, ou de réessayer plus tard.");
+    }
+
+    /** Quand notre appli est revenue devant, Sofia reprend la discussion. */
+    private void sofiaRevient(String debut) { sofiaRevient(debut, 0); }
+    private void sofiaRevient(String debut, int essai) {
+        ui.postDelayed(() -> {
+            if (modeChaines || conv != null || RappelService.actif()) return;
+            if (!visible) { if (essai < 8) sofiaRevient(debut, essai + 1); return; }
+            if (!cleIA().isEmpty() && Chaines.internet(this)) demarrerConversation(debut);
+        }, essai == 0 ? 1800 : 1000);
+    }
+
+    /** Met à jour ce qu'on sait de DZ TV : installée, accès actif, activée par le fils, pas de publicité demandée. */
+    private void majDz() {
+        Chaines.dz = BuildConfig.ESSAI && Chaines.dzActivee(this) && AppuiWhatsApp.instance != null && dzPkg() != null
+                && android.os.SystemClock.elapsedRealtime() >= dzBloqueJusqua;
     }
 
     /** L'appli DZ TV installée (trouvée par son nom). */
@@ -916,6 +944,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (CoranLecteur.existe()) CoranLecteur.arreter();
         Chaines.arreter();
         if (!Chaines.internet(this)) { sansInternet(); return; }
+        majDz();
         if (Chaines.nbPermises(this) == 0) {
             dire("Aucune chaîne n'est encore choisie. Votre fils doit les choisir dans le mode administrateur.", null);
             return;
@@ -943,6 +972,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void annoncerEtJouer(int i) {
         final int n = Chaines.LISTE.length;
         jetonChaine++;
+        majDz();
         final int k = Chaines.prochaineQuiMarche(this, i, sensChaine);
         if (k < 0) {
             arreterChaines();
@@ -954,7 +984,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         arreterYoutube();
         Chaines.choisir(this, k);
         final AppuiWhatsApp sv = AppuiWhatsApp.instance;
-        if (c.type == 'D') {
+        if (Chaines.parDz(this, k)) {
             final String pkg = dzPkg();
             if (pkg == null || sv == null || android.os.SystemClock.elapsedRealtime() < dzBloqueJusqua) {             // DZ TV absente ou accès coupé : on saute sans rien dire
                 if (++chainesSautees < n) { annoncerEtJouer(k + sensChaine); return; }
@@ -965,7 +995,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             chainesSautees = 0;
             face.setEntendu("Chaîne → " + c.nom + " (DZ TV)  (" + (k + 1) + "/" + n + ")");
-            dire(c.nom + ".", () -> { if (modeChaines) sv.dzJouer(pkg, c.adresses[0]); });
+            dire(c.nom + ".", () -> { if (modeChaines) sv.dzJouer(pkg, DzTv.bouton(c.id)); });
             return;
         }
         chainesSautees = 0;
@@ -982,11 +1012,13 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ================================================================ MODE ADMINISTRATEUR (le fils)
     /** Liste de toutes les chaînes : état, source, droits, publicité. Toucher une chaîne pour la régler. */
     private void adminTV() {
+        majDz();
         int n = Chaines.LISTE.length;
         String[] lignes = new String[n];
         for (int i = 0; i < n; i++) {
             Chaines.Chaine c = Chaines.LISTE[i];
-            String etat = c.type != 'A' ? "pas de flux officiel"
+            String etat = Chaines.parDz(this, i) ? (Chaines.permise(this, i) ? "✅ par DZ TV" : "DZ TV : en panne ou pas favorite")
+                    : c.type != 'A' ? "pas de flux officiel"
                     : Chaines.permise(this, i) ? "✅ pour maman"
                     : Chaines.approuvee(this, i) ? "approuvée, " + (Chaines.enPanne(this, i) ? "en panne" : "pas favorite / pub")
                     : Chaines.lecture(this, i).isEmpty() ? "non testée" : Chaines.lecture(this, i).startsWith("✓") ? "lisible, à approuver" : "ne marche pas";
@@ -1172,10 +1204,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Menu du fils : qui est Hajja, ce que Sofia a retenu, les rappels. */
     private void adminSofia() {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
-                .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne",
+                .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
                         textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos"}, (d, i0) -> {
                     if (i0 == 4) { adminCorrections(); return; }
-                    final int i = (i0 > 4 ? i0 - 1 : i0) - 2;
+                    if (i0 == 8) { Chaines.setDzActivee(this, !Chaines.dzActivee(this)); dzBloqueJusqua = 0; majDz(); adminSofia(); return; }
+                    final int i = (i0 > 8 ? i0 - 2 : i0 > 4 ? i0 - 1 : i0) - 2;
                     if (i == -2) { Tasbih.takbir(this, Tasbih.takbir(this) == 34 ? 33 : 34); adminSofia(); }
                     else if (i < 0) adminPrieres();
                     else if (i == 0) adminProfil();
@@ -1719,12 +1752,15 @@ public class MainActivity extends Activity implements SensorEventListener {
                     return;
                 }
                 case "mettre_chaine": {
+                    majDz();
                     String q = a.optString("nom", "");
                     if (Chaines.nbPermises(this) == 0) { rep.accept("Aucune chaîne n'est encore choisie par son fils."); return; }
                     int ch = q.isEmpty() ? Chaines.derniere(this) : Chaines.chercher(this, q);
                     if (ch >= 0 && !Chaines.permise(this, ch)) { rep.accept(Chaines.LISTE[ch].nom + " n'est pas disponible. Propose une autre chaîne."); return; }
                     final int k = ch >= 0 ? ch : Chaines.derniere(this);
-                    rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance.");
+                    if (Chaines.parDz(this, k)) rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se prépare : c'est un peu long, 10 à 30 secondes. "
+                            + "Dis en une phrase courte à Hajja d'attendre un petit peu, que le téléphone vibre doucement pendant l'attente, et qu'elle touche l'écran pour arrêter.");
+                    else rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance.");
                     apresConversation(() -> ouvrirChaine(k), false);
                     return;
                 }
@@ -2930,7 +2966,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 23 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 24 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

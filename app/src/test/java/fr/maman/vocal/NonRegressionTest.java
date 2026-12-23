@@ -85,6 +85,27 @@ public class NonRegressionTest {
         assertEquals(-1, CatalogueTV.prochaine(0, 1, new boolean[0]));
     }
 
+    @Test public void dzTv() {
+        java.util.List<CatalogueTV.Entree> l = new java.util.ArrayList<>(cat);
+        DzTv.completer(l);
+        assertEquals("3 chaînes ajoutées", cat.size() + 3, l.size());
+        String[][] dits = {{"mets Ennahar", "ennahar"}, {"Dawla 5", "tv5"}, {"mets Echorouk News", "echorouk_news"}, {"Echorouk", "echorouk"},
+                {"Samira TV", "samira"}, {"mets El Bilad", "elbilad"}, {"Berbère TV", "berbere"}, {"mets Canal Algérie", "tv2"}, {"La Mecque", "makkah"}};
+        for (String[] d : dits) {
+            int k = CatalogueTV.chercher(l, d[0], null);
+            assertTrue(d[0], k >= 0);
+            assertEquals(d[0], d[1], l.get(k).id);
+        }
+        Set<String> noms = new HashSet<>();
+        for (CatalogueTV.Entree e : l) assertTrue("même nom : " + e.nomFr, noms.add(CatalogueTV.nomCourt(e.nomFr)));
+        for (String[] c : DzTv.CHAINES) assertTrue(c[0], DzTv.memeBouton(c[2].split("\\|")[0].toUpperCase(java.util.Locale.ROOT), DzTv.bouton(c[0])));
+        assertTrue(DzTv.memeBouton("Play TV", "PLAY TV"));
+        assertFalse(DzTv.memeBouton("PLAY", "PLAY TV"));
+        assertFalse(DzTv.memeBouton("", "PLAY TV"));
+        assertFalse(DzTv.estChaine("PLAY TV"));
+        assertNull(DzTv.bouton("makkah"));
+    }
+
     @Test public void nomsDitsAVoixHauteTousDifferents() {
         Set<String> noms = new HashSet<>();
         for (CatalogueTV.Entree e : cat)

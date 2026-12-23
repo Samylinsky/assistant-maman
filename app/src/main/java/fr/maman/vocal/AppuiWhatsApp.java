@@ -871,6 +871,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private volatile int dzEtapeN = 0;
     private volatile long dzJusqua = 0, dzDebut = 0, dzDernierRetour = 0;
     private int dzRetours = 0, dzScroll = 0, dzRelance = 0;
+    private int dzClics = 0;                                       // combien de fois on a appuyé sur la chaîne
+    private long dzCliqueA = 0, dzPlayA = 0, dzCoucheApres = 0, dzVibreA = 0;
     private volatile long dzPubJusqua = 0;     // une pub « Récompense » tourne : on attend, pas de « retour »
     /** Vrai pendant que l'appli cherche ou relance la chaîne (la chaîne ne joue pas encore). */
     boolean dzOccupe() { return dzPkg != null && dzEtapeN != 0; }
@@ -952,16 +954,19 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     void dzJouer(String pkg, String bouton) {
         boolean dejaDedans = dzPkg != null && pkgDevant(pkg);
+        AccessibilityNodeInfo r0 = dejaDedans ? getRootInActiveWindow() : null;
+        boolean surListe = r0 != null && (dzNbChaines(r0) >= 2 || dzTexte(r0, "PLAY TV") != null);
         enleverDzCouche();
         dzPkg = pkg;
         dzCible = bouton;
+        dzClics = 0; dzCliqueA = 0; dzPlayA = 0; dzCoucheApres = 0; dzVibreA = SystemClock.uptimeMillis();
         dzEtapeN = 1;
         dzDebut = SystemClock.uptimeMillis();
-        dzJusqua = dzDebut + 30000;
+        dzJusqua = dzDebut + DzTv.MAX_MS;
         dzRetours = 0; dzScroll = 0; dzRelance = 0; dzRecompenses = 0;
         final int gen = ++dzGen;                              // l'ancienne recherche s'arrête
         if (dejaDedans) {
-            performGlobalAction(GLOBAL_ACTION_BACK);          // on quitte le lecteur : retour à la liste des chaînes
+            if (!surListe) performGlobalAction(GLOBAL_ACTION_BACK);          // on quitte le lecteur : retour à la liste des chaînes
         } else {
             dzOuvrir();
         }
@@ -970,6 +975,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     private void dzBoucle(int gen) {
         if (gen != dzGen || dzEtapeN == 0 || dzPkg == null) return;
+        // La vitre dès le début : pendant l'attente, un toucher arrête tout et elle n'appuie sur rien par erreur
+        if (dzCouche == null && SystemClock.uptimeMillis() > dzCoucheApres && pkgDevant(dzPkg)) mettreDzCouche();
+        if (SystemClock.uptimeMillis() - dzVibreA > 4000) { dzVibreA = SystemClock.uptimeMillis(); vibrerDoux(); }   // « ça arrive »
         dzEtape();
         if (gen == dzGen && dzEtapeN != 0 && dzPkg != null) ui.postDelayed(() -> dzBoucle(gen), 900);
     }
@@ -1037,20 +1045,37 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (b != null) { cliquerNoeud(b); info("DZ TV : pub fermée"); }
             return;
         }
+        // DZ TV fait attendre (publicité bloquée) : au début les chaînes ne répondent pas. On vérifie que la chaîne
+        // s'est vraiment ouverte, sinon on rappuie toutes les 7 secondes, pendant 1 minute au plus.
+        boolean liste1 = dzNbChaines(r) >= 2;
+        AccessibilityNodeInfo play = dzTexte(r, "PLAY TV");
+        if (dzCliqueA > 0) {
+            long depuis = now - dzCliqueA;
+            boolean parti = !liste1 && play == null && depuis > 1500;
+            if (parti || (depuis > 2500 && sonActif())) {
+                dzEtapeN = 0;
+                dzGen++;
+                info("DZ TV → " + dzCible + " (" + (now - dzDebut) / 1000 + " s, " + dzClics + " appui(s))");
+                final int g = dzGen;
+                ui.postDelayed(() -> { if (g == dzGen) { mettreDzCouche(); dzGarde(g); } }, 1500);
+                if (dzJoue != null) ui.post(dzJoue);
+                return;
+            }
+            if (depuis < DzTv.RECLIC_MS) return;
+        }
         AccessibilityNodeInfo n = dzTexte(r, dzCible);
         if (n != null) {
-            cliquerNoeud(n);
-            dzEtapeN = 0;
-            dzGen++;
-            info("DZ TV → " + dzCible);
-            final int g = dzGen;
-            ui.postDelayed(() -> { mettreDzCouche(); dzGarde(g); }, 1500);
-            if (dzJoue != null) ui.post(dzJoue);
+            dzClics++;
+            dzCliqueA = now;
+            dzCliquer(n, dzClics % 3 == 0);
             return;
         }
-        AccessibilityNodeInfo play = dzTexte(r, "PLAY TV");
-        if (play != null) { cliquerNoeud(play); return; }
-        if (contientMot(r, "dawla")) {                      // la liste est là, mais pas la chaîne : on fait défiler
+        if (play == null && !liste1) play = dzTexte(r, "PLAY|JOUER");
+        if (play != null) {
+            if (now - dzPlayA > 4000) { dzPlayA = now; dzCliquer(play, false); }
+            return;
+        }
+        if (liste1) {                      // la liste est là, mais pas la chaîne : on fait défiler
             AccessibilityNodeInfo liste = defilable(r);
             if (liste != null) {
                 boolean ok = liste.performAction(dzScroll < 15 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
@@ -1064,7 +1089,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (!aDuTexte(r)) return;
         if (now < dzPubJusqua) return;
         // Ni « PLAY TV », ni la liste : sûrement une publicité → « retour » (2 fois au plus)
-        if (now - dzDebut > 6000 && now - dzDernierRetour > 3000 && dzRetours < 2) {
+        if (now - dzDebut > 25000 && now - dzDernierRetour > 6000 && dzRetours < 2) {   // patience : DZ TV est lente
             dzRetours++;
             dzDernierRetour = now;
             performGlobalAction(GLOBAL_ACTION_BACK);
@@ -1072,13 +1097,40 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
     }
 
-    /** Un bouton dont le texte est exactement celui-là (sans tenir compte des majuscules). */
+    /** Appuie sur le bouton. geste = avec un vrai toucher (la vitre est enlevée un instant, sinon elle le prendrait). */
+    private void dzCliquer(AccessibilityNodeInfo b, boolean geste) {
+        AccessibilityNodeInfo c = b;
+        while (c != null && !c.isClickable()) c = c.getParent();
+        if (!geste && c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return;
+        enleverDzCouche();
+        dzCoucheApres = SystemClock.uptimeMillis() + 900;
+        final int g = dzGen;
+        ui.postDelayed(() -> { if (g == dzGen && dzPkg != null && pkgDevant(dzPkg)) toucherNoeud(b); }, 200);
+    }
+
+    /** Combien de boutons de chaînes sont à l'écran (2 ou plus = la liste est là). */
+    private int dzNbChaines(AccessibilityNodeInfo n) {
+        if (n == null) return 0;
+        int k = DzTv.estChaine(n.getText()) || DzTv.estChaine(n.getContentDescription()) ? 1 : 0;
+        for (int i = 0; i < n.getChildCount(); i++) k += dzNbChaines(n.getChild(i));
+        return k;
+    }
+
+    private boolean sonActif() {
+        try { return ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); } catch (Exception e) { return false; }
+    }
+
+    private void vibrerDoux() {
+        try {
+            android.os.Vibrator v = (android.os.Vibrator) getSystemService(VIBRATOR_SERVICE);
+            if (v != null) v.vibrate(android.os.VibrationEffect.createOneShot(60, android.os.VibrationEffect.DEFAULT_AMPLITUDE));
+        } catch (Exception ignored) { }
+    }
+
+    /** Un bouton dont le texte est exactement celui-là, ou l'un de ceux-là (séparés par |). */
     private AccessibilityNodeInfo dzTexte(AccessibilityNodeInfo n, String texte) {
         if (n == null) return null;
-        String cible = MainActivity.norm(texte).trim();
-        CharSequence t = n.getText(), d = n.getContentDescription();
-        if (t != null && MainActivity.norm(t.toString()).trim().equals(cible)) return n;
-        if (d != null && MainActivity.norm(d.toString()).trim().equals(cible)) return n;
+        if (DzTv.memeBouton(n.getText(), texte) || DzTv.memeBouton(n.getContentDescription(), texte)) return n;
         for (int i = 0; i < n.getChildCount(); i++) {
             AccessibilityNodeInfo c = dzTexte(n.getChild(i), texte);
             if (c != null) return c;
@@ -1105,7 +1157,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             info("DZ TV : fenêtre ou liste revenue → on relance « " + dzCible + " »");
             dzEtapeN = 1;
             dzDebut = SystemClock.uptimeMillis();
-            dzJusqua = dzDebut + 30000;
+            dzJusqua = dzDebut + DzTv.MAX_MS;
+            dzClics = 0; dzCliqueA = 0; dzPlayA = 0; dzVibreA = dzDebut;
             dzRetours = 0; dzScroll = 0;
             final int g = ++dzGen;
             ui.postDelayed(() -> dzBoucle(g), 600);

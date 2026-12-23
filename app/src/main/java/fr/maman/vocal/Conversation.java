@@ -241,7 +241,7 @@ class Conversation {
                 new String[][]{{"nom", "STRING", "Nom de l'application"}}, new String[]{"nom"}));
         f.put(outil("chercher_youtube", "Cherche une vidéo sur YouTube (récitation, nachid, émission…).",
                 new String[][]{{"recherche", "STRING", "Ce qu'il faut chercher"}}, new String[]{"recherche"}));
-        f.put(outil("mettre_chaine", "Met une chaîne de télévision ou de radio approuvée par son fils (La Mecque, Médine, Canal Algérie, Radio Coran…).",
+        f.put(outil("mettre_chaine", "Met une chaîne de télévision ou de radio approuvée par son fils (La Mecque, Médine, Radio Coran, et les chaînes algériennes : Canal Algérie, Ennahar, Echorouk, El Bilad, Samira TV, Coran TV Algérie…). Lis la réponse : certaines chaînes demandent d'attendre.",
                 new String[][]{{"nom", "STRING", "Nom de la chaîne, ou vide pour la dernière"}}, new String[0]));
         f.put(outil("lire_sourate", "Lit une sourate du Coran (récitation).",
                 new String[][]{{"numero", "INTEGER", "Numéro de la sourate, de 1 à 114"}}, new String[]{"numero"}));
