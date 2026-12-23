@@ -2,13 +2,5 @@ bips
 bips~17
 prieres
 prieres2
-prieres~17
 rappels
 rappels~17
-veille
-veille~17
-sofia+actions
-commandes
-appels
-espresso
-maestro

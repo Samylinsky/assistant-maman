@@ -3,3 +3,4 @@ build/
 *.apk
 local.properties
 /duix/
+__pycache__/

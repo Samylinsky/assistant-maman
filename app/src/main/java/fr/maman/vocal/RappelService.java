@@ -63,6 +63,7 @@ public class RappelService extends Service {
             if (r.priere > 0) {                                         // un médicament pendant les bips de la prière : il passe devant
                 taireBips();
                 stopForeground(STOP_FOREGROUND_REMOVE);                 // l'écran s'allume pour lui comme d'habitude
+                Rappels.redire(this, r, 1, 3);                          // et les bips reviennent 3 minutes après
             } else {                                                      // deux rappels à la même heure : l'autre juste après
                 Rappels.redire(this, nouveau, i.getIntExtra("essai", 1), 2);
                 return START_NOT_STICKY;
@@ -163,7 +164,7 @@ public class RappelService extends Service {
             bips.write(s, 0, s.length);
             bips.play();
         } catch (Exception ignored) { }
-        ui.postDelayed(() -> finir(true), Bips.DUREE_MS + 300);
+        ui.postDelayed(() -> finir(true), Bips.DUREE_MS + 600);
     }
 
     /** Fin des bips : le son revient comme il était. */
