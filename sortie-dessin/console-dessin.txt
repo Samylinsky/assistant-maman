@@ -1,0 +1,16 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== dessin
+[OK] dessin La carte graphique accepte le logo et il bouge :: {"repos": 4.12, "parole": 14.09, "journal": ["0 images par seconde, 200 x 382, 25.3 ms par image", "18 images par seconde, 200 x 382, 29.0 ms par image", "19 images par seconde, 200 x 382, 57.5 ms par image"]}
+[INFO] memoire Mémoire :: {'mo': 80, 'activites': 1, 'vues': 13}
+[NON TESTE] s_dessin Erreur du banc (pas de l’appli) :: TypeError: 'NoneType' object is not subscriptable | le "/usr/lib/python3.14/concurrent/futures/_base.py", line 443, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
+    raise self._exception
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/banc.py", line 225, in env
+    async def env(s, c, o): await c['ws'].send(json.dumps(o).encode())
+                                  ~^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+
+FIN dessin : 4 resultats, 0 BUG

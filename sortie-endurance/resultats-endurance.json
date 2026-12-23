@@ -1,0 +1,30 @@
+[
+ {
+  "suite": "endurance",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "endurance",
+  "id": "17-minutes",
+  "titre": "Discussion de 17 minutes : la coupure de Google à 14-15 min passe inaperçue",
+  "statut": "OK",
+  "preuve": "{\"reprises\": [[838, \"reprise sans rien dire\"]], \"vivante\": true, \"memoire_avant\": {\"mo\": 83, \"activites\": 1, \"vues\": 13}, \"memoire_apres\": {\"mo\": 49, \"activites\": 1, \"vues\": 12}}"
+ },
+ {
+  "suite": "endurance",
+  "id": "repos",
+  "titre": "5 minutes de silence : Sofia dit qu’elle se repose et coupe le micro",
+  "statut": "OK",
+  "preuve": "{\"apres_s\": 299, \"message\": [\"Hajja ne parle plus depuis un moment. Dis seulement, en français et très court : « Je me r\"]}"
+ },
+ {
+  "suite": "endurance",
+  "id": "repos-toucher",
+  "titre": "Après le repos : un toucher et elle répond",
+  "statut": "OK",
+  "preuve": ""
+ }
+]

@@ -1,0 +1,100 @@
+====================================
+HEAP ANALYSIS RESULT
+====================================
+2 APPLICATION LEAKS
+
+References underlined with "~~~" are likely causes.
+Learn more at https://squ.re/leaks.
+
+8472960 bytes retained by leaking objects
+Displaying only 1 leak trace out of 2 with the same signature
+Signature: 3a018645aedfdbbf5b06b73e70bc74a27b68a537
+┬───
+│ GC Root: Global variable in native code
+│
+├─ android.speech.tts.TextToSpeech$Connection$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 528 B in 1 objects
+│    Anonymous subclass of android.speech.tts.ITextToSpeechCallback$Stub
+│    ↓ TextToSpeech$Connection$1.this$1
+│                                ~~~~~~
+├─ android.speech.tts.TextToSpeech$SystemConnection instance
+│    Leaking: UNKNOWN
+│    Retaining 4.2 MB in 601 objects
+│    ↓ TextToSpeech$SystemConnection.this$0
+│                                    ~~~~~~
+├─ android.speech.tts.TextToSpeech instance
+│    Leaking: UNKNOWN
+│    Retaining 4.2 MB in 598 objects
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = true
+│    ↓ TextToSpeech.mContext
+│                   ~~~~~~~~
+╰→ fr.maman.vocal.MainActivity instance
+​     Leaking: YES (Activity#mDestroyed is true)
+​     Retaining 4.2 MB in 585 objects
+​     mApplication instance of android.app.Application
+​     mBase instance of android.app.ContextImpl
+
+4270258 bytes retained by leaking objects
+Displaying only 1 leak trace out of 2 with the same signature
+Signature: cd38f3d85e9addef61e52b0017636b9d813b9ee0
+┬───
+│ GC Root: Global variable in native code
+│
+├─ android.speech.tts.TextToSpeech$SystemConnection$1 instance
+│    Leaking: UNKNOWN
+│    Retaining 40.9 kB in 617 objects
+│    Anonymous subclass of android.speech.tts.ITextToSpeechSessionCallback$Stub
+│    ↓ TextToSpeech$SystemConnection$1.this$1
+│                                      ~~~~~~
+├─ android.speech.tts.TextToSpeech$SystemConnection instance
+│    Leaking: UNKNOWN
+│    Retaining 40.3 kB in 616 objects
+│    ↓ TextToSpeech$SystemConnection.this$0
+│                                    ~~~~~~
+├─ android.speech.tts.TextToSpeech instance
+│    Leaking: UNKNOWN
+│    Retaining 38.7 kB in 612 objects
+│    mContext instance of fr.maman.vocal.MainActivity with mDestroyed = true
+│    ↓ TextToSpeech.mContext
+│                   ~~~~~~~~
+╰→ fr.maman.vocal.MainActivity instance
+​     Leaking: YES (Activity#mDestroyed is true)
+​     Retaining 38.4 kB in 599 objects
+​     mApplication instance of android.app.Application
+​     mBase instance of android.app.ContextImpl
+====================================
+0 LIBRARY LEAKS
+
+A Library Leak is a leak caused by a known bug in 3rd party code that you do not have control over.
+See https://square.github.io/leakcanary/fundamentals-how-leakcanary-works/#4-categorizing-leaks
+====================================
+0 UNREACHABLE OBJECTS
+
+An unreachable object is still in memory but LeakCanary could not find a strong reference path
+from GC roots.
+====================================
+METADATA
+
+Please include this in bug reports and Stack Overflow questions.
+
+Build.VERSION.SDK_INT: 31
+Build.MANUFACTURER: Google
+LeakCanary version: Unknown
+App process name: fr.maman.vocal.essai
+Class count: 19900
+Instance count: 174696
+Primitive array count: 122018
+Object array count: 21122
+Thread count: 20
+Heap total bytes: 22135851
+Bitmap count: 4
+Bitmap total bytes: 16777220
+Large bitmap count: 0
+Large bitmap total bytes: 0
+Stats: LruCache[maxSize=3000,hits=104608,misses=164380,hitRate=38%] RandomAccess[bytes=8427407,reads=164380,travel=65183246266,range=27019608,size=33504506]
+Analysis duration: 2546 ms
+Heap dump file path: /home/runner/work/assistant-maman/assistant-maman/m.hprof
+Heap dump timestamp: 1798047809320
+Heap dump duration: Unknown
+====================================

@@ -1,0 +1,15 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== limites
+[INFO] double-appel Pendant un appel, un deuxième appel arrive et elle touche l’écran :: {"premier_decroche": true, "avant": [["TC@1", "ACTIVE"], ["TC@1", "ACTIVE"], "OK", "OK"], "apres_1_toucher": [], "apres_2_touchers": []}
+[BUG] volume-zero Volume du téléphone à zéro (boutons appuyés par erreur) : la dame redevient audible :: {"voix": ["[fra] Il est 17 heures 41."], "volume": "[V] volume is 0 in range [0..15]"}
+[INFO] volume-zero-coran Volume à zéro : le Coran joue sans qu’on l’entende :: {"joue": true, "volume": "[V] volume is 0 in range [0..15]"}
+[INFO] volume-sofia-bas 12 appuis sur volume − pendant qu’elle parle avec Sofia, puis on relance l’appli :: {"volume_voix": 20, "apres_relance": "20", "force_reelle_pourcent": 6.5}
+[OK] internet-lent Internet très lent (2G) : la discussion démarre ou une voix prévient :: {"secondes": 0.9, "connectee": true, "voix": []}
+[INFO] internet-lent-2 Internet très lent : réponse de l’appli à une demande :: {"secondes": 0.0, "reponse": "Nous sommes le mercredi 23 décembre 2026, 17 heures 43. Date", "morceaux_micro_en_attente": 28}
+[OK] economie-energie Batterie à 9 % et économie d’énergie, écran éteint : le rappel sonne à l’heure :: {"economie": "1", "retard_s": 1.7}
+[OK] rappel-tiktok Rappel pendant TikTok : il se fait entendre, un toucher l’arrête et Sofia répond :: {"avant": "com.zhiliaoapp.musically/fr.audit.Video", "pendant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "dit": true, "sofia": true, "parle_encore": []}
+[BUG] appli-tuee L’appli s’arrête d’un coup pendant la discussion : elle revient toute seule :: {"devant_apres_2s": "com.zhiliaoapp.musically/fr.audit.Video", "devant_apres_15s": "com.zhiliaoapp.musically/fr.audit.Video", "accessibilite_revenue": true, "un_toucher_suffit": false}
+[BUG] telephone-plein Mémoire du téléphone pleine : la discussion marche, et ce que Sofia dit avoir enregistré l’est vraiment :: {"libre_avant_ko": 7620844, "libre_pendant_ko": "16384", "discussion": false, "rappel_reponse": null, "rappel_garde": false, "info_reponse": null, "info_gardee": false}
+[OK] telephone-plein-apres Après avoir fait de la place : réglages et clé toujours là :: {"cle": true, "rappel": false, "info": false}
+
+FIN limites : 12 resultats, 3 BUG

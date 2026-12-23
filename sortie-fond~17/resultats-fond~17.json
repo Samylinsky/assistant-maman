@@ -1,0 +1,51 @@
+[
+ {
+  "suite": "fond~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "Assistant Maman : coran bouton-rond",
+  "titre": "Assistant Maman : pendant le Coran, elle appuie sur le bouton rond : on l’entend toujours",
+  "statut": "OK",
+  "preuve": "{\"joue\": true, \"son_coupe_par_android\": [], \"lecteurs\": [\" AudioPlaybackConfiguration piid:95 deviceIds:[] type:android.media.MediaPlayer u/pid:10238/3685 state:started attr:AudioAttributes: usage=USAGE_UNKNOWN content=CONTENT_TYPE_UNKNOWN flags=0x800(FLAG_MUTE_HAPTIC) tags= bundle=null sessionId:89 mutedState:none F\", \" AudioPlaybackConfiguration piid:127 deviceIds:[2] type:android.media.MediaPlayer u/pid:10238/3685 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC) tags= bundle=null sessionId:121 mutedState:none F\"]}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "Assistant Maman : coran ecran-eteint",
+  "titre": "Assistant Maman : pendant le Coran, l’écran s’éteint : on l’entend toujours",
+  "statut": "OK",
+  "preuve": "{\"joue\": true, \"son_coupe_par_android\": [], \"lecteurs\": [\" AudioPlaybackConfiguration piid:95 deviceIds:[] type:android.media.MediaPlayer u/pid:10238/3685 state:started attr:AudioAttributes: usage=USAGE_UNKNOWN content=CONTENT_TYPE_UNKNOWN flags=0x800(FLAG_MUTE_HAPTIC) tags= bundle=null sessionId:89 mutedState:none F\", \" AudioPlaybackConfiguration piid:159 deviceIds:[2] type:android.media.MediaPlayer u/pid:10238/3685 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC) tags= bundle=null sessionId:169 mutedState:none F\"]}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "Maman TEST Gemini : coran bouton-rond",
+  "titre": "Maman TEST Gemini : pendant le Coran, elle appuie sur le bouton rond : on l’entend toujours",
+  "statut": "OK",
+  "preuve": "{\"joue\": true, \"son_coupe_par_android\": [], \"lecteurs\": [\" AudioPlaybackConfiguration piid:175 deviceIds:[2] type:android.media.MediaPlayer u/pid:10239/5893 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC) tags= bundle=null sessionId:185 mutedState:none F\"]}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "Maman TEST Gemini : coran ecran-eteint",
+  "titre": "Maman TEST Gemini : pendant le Coran, l’écran s’éteint : on l’entend toujours",
+  "statut": "OK",
+  "preuve": "{\"joue\": true, \"son_coupe_par_android\": [], \"lecteurs\": [\" AudioPlaybackConfiguration piid:183 deviceIds:[2] type:android.media.MediaPlayer u/pid:10239/5893 state:started attr:AudioAttributes: usage=USAGE_MEDIA content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC) tags= bundle=null sessionId:193 mutedState:none F\"]}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "sofia-ecran-eteint",
+  "titre": "Écran éteint pendant la discussion : on entend toujours Sofia",
+  "statut": "OK",
+  "preuve": "{\"son_coupe_par_android\": [], \"lecteurs\": [\" AudioPlaybackConfiguration piid:191 deviceIds:[2] type:android.media.AudioTrack u/pid:10239/6531 state:started attr:AudioAttributes: usage=USAGE_VOICE_COMMUNICATION content=CONTENT_TYPE_SPEECH flags=0x800(FLAG_MUTE_HAPTIC) tags= bundle=null sessionId:201 mute\"], \"micro_recu\": 82}"
+ },
+ {
+  "suite": "fond~17",
+  "id": "rappel-fond",
+  "titre": "Rappel écran éteint, appli fermée : bips et voix passent",
+  "statut": "OK",
+  "preuve": "{\"dit\": true, \"son_coupe_par_android\": [], \"volume_alarme\": \"[V] volume is 6 in range [1..7]\"}"
+ }
+]
