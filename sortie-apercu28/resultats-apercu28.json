@@ -1,0 +1,58 @@
+[
+ {
+  "suite": "apercu28",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "apercu28",
+  "id": "oui",
+  "titre": "« oui » décroche",
+  "statut": "OK",
+  "preuve": "{\"tel\": \"en appel\", \"micro\": [\"MICRO ecoute fr-FR\", \"MICRO erreur 7\", \"MICRO ecoute fr-FR\", \"MICRO rend [oui]\"]}"
+ },
+ {
+  "suite": "apercu28",
+  "id": "volume+",
+  "titre": "Volume + pendant l’appel : haut-parleur",
+  "statut": "BUG",
+  "preuve": "{\"avant\": [], \"apres\": [], \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "apercu28",
+  "id": "bouton",
+  "titre": "Gros bouton : éteint le haut-parleur",
+  "statut": "BUG",
+  "preuve": "{\"apres\": [], \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "apercu28",
+  "id": "raccrocher",
+  "titre": "Toucher ailleurs raccroche",
+  "statut": "OK",
+  "preuve": "libre"
+ },
+ {
+  "suite": "apercu28",
+  "id": "non",
+  "titre": "« non » refuse",
+  "statut": "OK",
+  "preuve": "libre"
+ },
+ {
+  "suite": "apercu28",
+  "id": "sofia",
+  "titre": "Ça sonne pendant Sofia : deux touchers, ça décroche et ça reste en ligne",
+  "statut": "OK",
+  "preuve": "{\"tel\": \"en appel\", \"sofia_arretee\": true}"
+ },
+ {
+  "suite": "apercu28",
+  "id": "personnes",
+  "titre": "Nom introuvable puis oui ; personne sans WhatsApp",
+  "statut": "OK",
+  "preuve": "{\"introuvable\": \"Aucun contact « Bertrand » dans le téléphone. Demande à Hajja de redire le nom.\", \"puis_oui\": \"Aucun appel préparé : utilise d'abord l'outil appeler.\", \"sans_whatsapp\": \"Contact trouvé : Hocine Voisin (telephone sans vidéo), il n'a pas WhatsApp donc appel normal. Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui.\"}"
+ }
+]
