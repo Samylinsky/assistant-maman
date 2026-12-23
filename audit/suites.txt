@@ -1,6 +1,4 @@
-personne
-personne~17
-personne+appels
-imprevus
-logo
 tv
+tv~17
+tele
+repete
