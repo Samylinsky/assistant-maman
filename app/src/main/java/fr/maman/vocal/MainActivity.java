@@ -1171,9 +1171,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Menu du fils : qui est Hajja, ce que Sofia a retenu, les rappels. */
     private void adminSofia() {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
-                .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne",
+                .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne",
                         textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos"}, (d, i0) -> {
-                    final int i = i0 - 2;
+                    if (i0 == 4) { adminCorrections(); return; }
+                    final int i = (i0 > 4 ? i0 - 1 : i0) - 2;
                     if (i == -2) { Tasbih.takbir(this, Tasbih.takbir(this) == 34 ? 33 : 34); adminSofia(); }
                     else if (i < 0) adminPrieres();
                     else if (i == 0) adminProfil();
@@ -1223,6 +1224,36 @@ public class MainActivity extends Activity implements SensorEventListener {
                     boolean a = Rappels.programmerA(this, System.currentTimeMillis() + 60_000L, r);
                     face.messageFils(a ? "Essai dans 1 minute : éteignez l'écran et posez le téléphone" : "Le téléphone refuse l'alarme : autorisez « Alarmes et rappels »");
                 }).show();
+    }
+
+    private java.util.List<String> corrections() {
+        java.util.List<String> l = new ArrayList<>();
+        for (String x : getSharedPreferences("conversation", MODE_PRIVATE).getString("parler", "").split("\n")) if (!x.trim().isEmpty()) l.add(x.trim());
+        return l;
+    }
+
+    private void garderCorrections(java.util.List<String> l) {
+        getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("parler", String.join("\n", l)).apply();
+        Conversation.parler = String.join("\n", l);
+    }
+
+    /** Ce que la famille lui a appris sur sa façon de parler. Le fils peut effacer ou écrire. */
+    private void adminCorrections() {
+        final java.util.List<String> l = corrections();
+        new android.app.AlertDialog.Builder(this)
+                .setTitle(l.isEmpty() ? "Aucune correction. Dites à Sofia : « on ne dit pas…, on dit… »" : "Touchez une correction pour l'effacer")
+                .setItems(l.toArray(new String[0]), (d, i) -> { l.remove(i); garderCorrections(l); adminCorrections(); })
+                .setPositiveButton("Écrire", (d, w) -> {
+                    final android.widget.EditText t = new android.widget.EditText(this);
+                    t.setHint("Exemple : ne dis pas « comment vas-tu », dis « wach raki »");
+                    new android.app.AlertDialog.Builder(this).setTitle("Comment Sofia doit parler").setView(t)
+                            .setPositiveButton("Enregistrer", (e, x) -> {
+                                String c = t.getText().toString().replace('\n', ' ').trim();
+                                if (!c.isEmpty()) { l.add(c.length() > 200 ? c.substring(0, 200) : c); garderCorrections(l); }
+                                adminCorrections();
+                            }).setNegativeButton("Annuler", (e, x) -> adminCorrections()).show();
+                })
+                .setNegativeButton("Fermer", null).show();
     }
 
     private void adminSouvenirs() {
@@ -1470,6 +1501,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void retenir(String ligne) {
+        if (!QuiParle.hajja()) return;            // les blagues avec la famille ne vont pas dans la mémoire des discussions avec Hajja
         if (ligne.length() > 300) ligne = ligne.substring(0, 300) + "…";
         memoire.addLast(ligne);
         while (memoire.size() > 120) memoire.removeFirst();
@@ -1539,6 +1571,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         chargerMemoire();
         Conversation.profil = getSharedPreferences("conversation", MODE_PRIVATE).getString("profil", "");
         Conversation.souvenirs = String.join("\n", souvenirs());
+        Conversation.parler = String.join("\n", corrections());
         String contexte = String.join("\n", memoire);
         conv = new Conversation(this, cleIA(), contexte, debut, new Conversation.Ecouteur() {
             final StringBuilder dit = new StringBuilder();
@@ -1566,6 +1599,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             @Override public void fini(String raison) {
                 viderEntendu();
                 if (dit.length() > 0) retenir("La dame : " + dit);
+                if (!"duree".equals(raison)) QuiParle.retourHajja();      // prochaine discussion : Hajja, douce et respectueuse
                 conv = null;
                 EcouteService.arreter(MainActivity.this);
                 if ("duree".equals(raison)) { demarrerConversation(""); return; }   // Google coupe à 15 min : on reprend sans rien dire
@@ -1761,6 +1795,22 @@ public class MainActivity extends Activity implements SensorEventListener {
                     while (l.size() > 150) l.remove(0);
                     garderSouvenirs(l);
                     rep.accept("Retenu pour toujours : " + info);
+                    return;
+                }
+                case "qui_parle": {
+                    viderEntendu();
+                    rep.accept(QuiParle.changer(a.optString("nom", ""), a.optBoolean("mode_blague", false)));
+                    return;
+                }
+                case "retenir_parler": {
+                    String c = a.optString("correction", "").replace('\n', ' ').trim();
+                    if (c.isEmpty()) { rep.accept("Il manque la correction."); return; }
+                    if (c.length() > 200) c = c.substring(0, 200);
+                    java.util.List<String> l = corrections();
+                    if (!l.contains(c)) l.add(c);
+                    while (l.size() > 60) l.remove(0);
+                    garderCorrections(l);
+                    rep.accept("Retenu pour toujours : " + c + ". Parle comme ça dès maintenant.");
                     return;
                 }
                 case "oublier_info": {
@@ -2860,7 +2910,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 21 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 22 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

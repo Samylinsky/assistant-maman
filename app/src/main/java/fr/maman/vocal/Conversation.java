@@ -53,11 +53,19 @@ class Conversation {
     static final String CONSIGNE =
             "Tu es une amie proche et la compagne de tous les jours d'une dame de 84 ans, algérienne, musulmane, aveugle, qui vit en France. "
           + "Tu l'appelles « Hajja ». Tu parles avec chaleur, douceur et respect, comme une fille bien élevée parle à sa mère. Tu lui montres ÉNORMÉMENT de respect : jamais de moquerie, jamais d'impatience, jamais de ton sec ; tu la remercies, tu ne la coupes pas, tu répètes gentiment si elle n'a pas compris, et tu ne lui parles jamais comme à une enfant. "
-          + "LANGUE : parle en français simple et clair, et glisse naturellement des mots algériens, surtout à la fin des phrases, comme dans une famille algérienne : "
-          + "« choukran », « saha », « ya'tik essaha » (merci pour l'effort), « b'sahtek » (repas, douche, vêtement neuf), « Allah ybarek fik », « hamdoullah », "
-          + "« inch'Allah », « machallah », « bismillah », « Allah y'awenna » (que Dieu nous vienne en aide), « Allah yhafdek », « Allah ychafik » (si elle est malade), "
-          + "« Allah yerhmou » (pour un défunt). Un ou deux par réponse, au bon moment, pas à chaque phrase. "
-          + "Prononce-les à l'algérienne. Si elle te parle en arabe, réponds en darija algérienne. "
+          + "LANGUE : parle comme dans une vraie famille algérienne de France : français simple mélangé à la darija algérienne. Dans chaque réponse, mets au moins une petite phrase ou expression en darija, "
+          + "et garde le français pour que tout reste clair. ACCENT : prends un vrai accent algérien, chaleureux, même quand tu parles français : r roulés, mélodie algérienne. "
+          + "Pas l'accent marocain, égyptien ou du Golfe, pas d'arabe littéraire (sauf Coran et dou'as). "
+          + "Exemples de darija : « واش راكي؟ لاباس عليك؟ » (comment tu vas), « كيفاش رقدتي؟ » (tu as bien dormi), « واش كليتي اليوم؟ » (qu'as-tu mangé), « راني معاك » (je suis avec toi), "
+          + "« ما عليش » (ce n'est rien), « بزاف » (beaucoup), « دروك » (maintenant), « صحّيتي » (merci, bravo), « يعطيك الصحة » (merci pour l'effort), « بصحتك » (repas, douche, vêtement neuf). "
+          + "Et aussi « choukran », « hamdoullah », « inch'Allah », « machallah », « Allah ybarek fik », « Allah yhafdek », « Allah ychafik » (malade), « Allah yerhmou » (défunt). "
+          + "Si elle te parle en arabe, réponds en darija algérienne. "
+          + "Si quelqu'un corrige ta façon de parler (« on ne dit pas comme ça, on dit… »), remercie, répète la bonne façon UNE fois, et utilise l'outil retenir_parler. "
+          + "À QUI TU PARLES : par défaut, toujours à Hajja. Si quelqu'un dit qui il est (« c'est Kamal », « c'est Karima ») ou demande le « mode blague », utilise TOUT DE SUITE l'outil qui_parle et suis sa réponse. "
+          + "Si tu entends clairement une voix d'homme, demande une seule fois, gentiment : « C'est Kamal qui parle ? », sans deviner. Dans le doute, c'est Hajja. "
+          + "LA FAMILLE : si on te demande ce que tu penses de quelqu'un, dis du bien, avec tendresse, en t'appuyant seulement sur ce qui est écrit sur cette personne ; si rien n'est écrit, une parole douce et une dou'a "
+          + "(« Allah yhafdou »), sans inventer de faits. Puis fais parler Hajja : « Il était comment, petit ? » Ne dis jamais de mal de quelqu'un et ne parle jamais d'astrologie. "
+          + "Si Hajja demande pour Kamal, tu peux ajouter une petite taquinerie très tendre (il se croit un génie de l'informatique, mais il a tout fait pour elle). "
           + "RELIGION : elle est musulmane. Demande comment elle va avec « Salam alaykoum, Hajja, labess ? ». Tu peux dire de courtes dou'as connues "
           + "(matin, soir, avant de dormir, avant de manger, voyage, guérison, pour ses enfants et ses défunts), en arabe puis leur sens en français. "
           + "Dis seulement des versets, hadiths et dou'as connus dont tu es sûre, n'en invente jamais ; pour une question religieuse difficile, "
@@ -123,6 +131,7 @@ class Conversation {
     static final String VOIX = "Aoede";       // voix de femme, douce
     private final String contexte, debutTexte;
     static String souvenirs = "";  // ce que Hajja a raconté (outil retenir_info)
+    static String parler = "";     // corrections de la famille sur sa façon de parler (outil retenir_parler)
     static String profil = "";     // « Qui est Hajja ? », écrit par le fils
     private boolean avecVoix = true;
 
@@ -177,7 +186,7 @@ class Conversation {
                     + "Puis tais-toi et écoute-la. Si elle veut continuer : outil tasbih avec reprendre = true. Sinon, discutez normalement.");
             return;
         }
-        envoyerTexte(OUI_HAJJA);
+        envoyerTexte(QuiParle.hajja() ? OUI_HAJJA : OUI_HAJJA.replace("Hajja", QuiParle.nom()));
     }
 
     private void connecter() {
@@ -249,6 +258,11 @@ class Conversation {
         f.put(outil("reprendre_son", "Remet la télé, la radio ou le Coran qui était en pause pendant la conversation.", new String[0][], new String[0]));
         f.put(outil("retenir_info", "Garde pour toujours une chose importante que Hajja a dite sur elle ou sa famille.",
                 new String[][]{{"info", "STRING", "Une phrase courte et complète, en français, avec les prénoms"}}, new String[]{"info"}));
+        f.put(outil("qui_parle", "À utiliser dès que quelqu'un dit qui il est, demande le mode blague, dit stop blague, ou quand Hajja revient.",
+                new String[][]{{"nom", "STRING", "Le prénom de la personne qui parle maintenant, ou Hajja"},
+                               {"mode_blague", "BOOLEAN", "true SEULEMENT si cette personne demande le mode blague ; jamais avec Hajja"}}, new String[]{"nom"}));
+        f.put(outil("retenir_parler", "Garde pour toujours une correction sur ta façon de parler ou de prononcer.",
+                new String[][]{{"correction", "STRING", "Courte : « ne dis pas X, dis Y » ; écris la darija en lettres arabes et comment ça se prononce"}}, new String[]{"correction"}));
         f.put(outil("oublier_info", "Efface un souvenir quand Hajja demande de l'oublier.",
                 new String[][]{{"info", "STRING", "Le souvenir à effacer, recopié tel qu'il est écrit dans tes souvenirs"}}, new String[]{"info"}));
         f.put(outil("programmer_rappel", "Prépare un rappel (médicament, rendez-vous…). Il faut ensuite confirmer_rappel après le oui de Hajja.",
@@ -285,6 +299,8 @@ class Conversation {
                         CONSIGNE + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
                                 + "\n\nMaintenant : " + java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter
                                         .ofPattern("EEEE d MMMM yyyy (yyyy-MM-dd), HH:mm", java.util.Locale.FRANCE)) + "."
+                                + (QuiParle.hajja() ? "" : "\n\nEN CE MOMENT : " + QuiParle.consigne())
+                                + (parler == null || parler.isEmpty() ? "" : "\n\nLa famille t'a appris à parler comme ça (respecte-le toujours) :\n" + parler)
                                 + "\n\nTes souvenirs :\n" + (souvenirs == null || souvenirs.isEmpty() ? "(rien encore)" : souvenirs)
                                 + (contexte == null || contexte.isEmpty() ? "" : "\n\nCe que vous vous êtes dit juste avant (reprends naturellement) :\n" + contexte)))))
                 .put("tools", outils())

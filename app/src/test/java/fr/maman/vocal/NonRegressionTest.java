@@ -205,6 +205,24 @@ public class NonRegressionTest {
         assertEquals(1, Tasbih.paquet(5, 10));
     }
 
+    @Test public void quiParle() {
+        QuiParle.retourHajja();
+        assertTrue(QuiParle.hajja());
+        assertFalse("jamais de blague avec Hajja", QuiParle.changer("Hajja", true).contains("MODE BLAGUE"));
+        assertFalse(QuiParle.blague());
+        for (String x : new String[]{"", null, "hadja", "Maman", "la Hajja", "???"}) { QuiParle.changer(x, true); assertTrue("doute = Hajja : " + x, QuiParle.hajja() && !QuiParle.blague()); }
+        String k = QuiParle.changer("kamal", true);
+        assertEquals("Kamal", QuiParle.nom());
+        assertTrue(k.contains("bouffon"));
+        assertFalse("pas de blague sans demande", QuiParle.changer("Kamal", false).contains("bouffon"));
+        String s = QuiParle.changer("Karima", true);
+        assertTrue(s.contains("MODE BLAGUE"));
+        assertFalse("les insultes sont pour Kamal seulement", s.contains("bouffon"));
+        QuiParle.retourHajja();
+        assertEquals("Hajja", QuiParle.nom());
+        assertFalse("la consigne de tous les jours ne contient pas les insultes", Conversation.CONSIGNE.contains("bouffon"));
+    }
+
     @Test public void normalisationDesPhrases() {
         assertEquals(" television algerienne ", MainActivity.norm("Télévision Algérienne !"));
         assertEquals(" chaine suivante ", CatalogueTV.norm("Chaîne suivante"));
