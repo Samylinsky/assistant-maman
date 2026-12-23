@@ -10,6 +10,7 @@ import android.opengl.EGLDisplay;
 import android.opengl.EGLSurface;
 import android.opengl.GLES20;
 import android.opengl.GLUtils;
+import android.os.Build;
 import android.os.Handler;
 import android.os.HandlerThread;
 import android.os.Looper;
@@ -218,10 +219,10 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
                 depuis = ns;
                 images = 0;
             }
-            if (ns - energieVue > 10_000_000_000L) {   // économie d'énergie du téléphone : deux fois moins d'images
+            if (ns - energieVue > 10_000_000_000L) {   // batterie économisée, ou téléphone chaud : deux fois moins d'images
                 energieVue = ns;
                 PowerManager p = (PowerManager) getContext().getSystemService(Context.POWER_SERVICE);
-                economie = p != null && p.isPowerSaveMode();
+                economie = p != null && (p.isPowerSaveMode() || Build.VERSION.SDK_INT >= 29 && p.getCurrentThermalStatus() >= PowerManager.THERMAL_STATUS_MODERATE);
             }
         }
         private int depuisJournal = 0;

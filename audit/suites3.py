@@ -47,7 +47,8 @@ FLUX = {
  'correction': ('administrateur', '- tapOn: "Sofia et rappels"\n- tapOn: "Comment Sofia parle .corrections."\n- tapOn: "Écrire"\n- tapOn: "Exemple : ne dis pas.*"\n- inputText: "dis wach raki"\n- hideKeyboard\n- tapOn: "Enregistrer"\n- assertVisible: "dis wach raki"\n- tapOn: "dis wach raki"\n- assertVisible: "Aucune correction.*"\n'),
  'chaine-refusee': ('administrateur', '- tapOn: "Sofia et rappels"\n- tapOn: "Ajouter une chaîne"\n- tapOn: "Nom .dit à voix haute."\n- inputText: "Essai"\n- hideKeyboard\n- tapOn: "Ajouter"\n- assertVisible: "Chaînes de maman.*"\n'),
  'dz-tv': ('administrateur', '- tapOn: "Sofia et rappels"\n- scrollUntilVisible:\n    element: "DZ TV : .*"\n- tapOn: "DZ TV : .*"\n- assertVisible: "DZ TV : désactivée.*"\n- tapOn: "DZ TV : désactivée.*"\n- assertNotVisible: "DZ TV : désactivée.*"\n'),
- 'a-propos': ('administrateur', '- tapOn: "Sofia et rappels"\n- scrollUntilVisible:\n    element: "À propos"\n- tapOn: "À propos"\n- assertVisible: ".*Powered by Duix.com.*"\n- tapOn: "Fermer"\n'),
+ 'a-propos': ('administrateur', '- tapOn: "Sofia et rappels"\n- scrollUntilVisible:\n    element: "À propos"\n- tapOn: "À propos"\n- assertVisible: ".*Logo : .*Voix de Sofia.*"\n- tapOn: "Fermer"\n'),
+ 'logo': ('administrateur', '- tapOn: "Sofia et rappels"\n- scrollUntilVisible:\n    element: "Logo : animé .changer."\n- tapOn: "Logo : animé .changer."\n- scrollUntilVisible:\n    element: "Logo : sans mouvement .changer."\n- tapOn: "Logo : sans mouvement .changer."\n- scrollUntilVisible:\n    element: "Logo : animé .changer."\n- tapOn: "Fermer"\n'),
 }
 def s_maestro():
     neuf(T, cle=True, plus={'conversation': {'profil': ''}}); M = os.path.expanduser('~/.maestro/bin/maestro'); os.makedirs('flux', exist_ok=True); print(subprocess.run([M, '--version'], capture_output=True, text=True))

@@ -27,7 +27,9 @@ final class Avatar {
 
     /** Menu du fils : le logo bouge, ou reste sans mouvement. */
     static void changer(Context c, View logo) {
-        c.getSharedPreferences("logo", Context.MODE_PRIVATE).edit().putInt("mode", fixe(c) ? VIVANT : FIXE).putInt("departs", 0).apply();
+        boolean rallume = fixe(c);
+        c.getSharedPreferences("logo", Context.MODE_PRIVATE).edit().putInt("mode", rallume ? VIVANT : FIXE).putInt("departs", 0).apply();
+        if (rallume) LogoVue.rythme.recommencer();
         if (logo instanceof Cadre) ((Cadre) logo).appliquer();
     }
 

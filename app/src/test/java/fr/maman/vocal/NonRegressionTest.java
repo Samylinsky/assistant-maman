@@ -438,6 +438,8 @@ public class NonRegressionTest {
         logiciel.jamais();
         assertTrue(logiciel.arrete());
         assertFalse(logiciel.reessayer(100_000_000L));
+        logiciel.recommencer();                                   // sauf si le fils le rallume lui-même dans le menu
+        assertTrue(!logiciel.arrete() && !logiciel.pret() && logiciel.finesse() == 340);
     }
 
     /** Un ralentissement passager : l'image s'allège, puis redevient belle toute seule, sans hésiter sans fin. */

@@ -46,12 +46,19 @@ final class LogoRythme {
     synchronized boolean reessayer(long maintenantMs) {
         if (!arrete) return true;
         if (arrets >= ESSAIS_MAX || maintenantMs - arreteA < REPOS_MS) return false;
+        repartir();
+        return true;
+    }
+
+    /** Le fils l'a rallumé dans le menu : on oublie les arrêts d'avant. */
+    synchronized void recommencer() { arrets = montees = 0; lent = false; repartir(); }
+
+    private void repartir() {
         arrete = false;
         chauffe = true;
         trop = 0;
         niveau = DERNIER;
         surfaceNeuve();
-        return true;
     }
 
     /** Une image vient d'être dessinée en ms millisecondes. Vrai si la finesse a changé. */
