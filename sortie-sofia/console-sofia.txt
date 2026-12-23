@@ -1,0 +1,26 @@
+Traceback (most recent call last):
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/lancer.py", line 4, in <module>
+    banc.branchement()
+    ~~~~~~~~~~~~~~~~^^
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/banc.py", line 233, in branchement
+    g = Gemini(os.environ['CERT'], os.environ['CLEF'])
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/banc.py", line 157, in __init__
+    threading.Thread(target=s.b.run_forever, daemon=True).start(); asyncio.run_coroutine_threadsafe(go(), s.b).result(10)
+                                                                   ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 450, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
+    raise self._exception
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/banc.py", line 156, in go
+    s.srv = await serve(s.traiter, '0.0.0.0', port, ssl=ctx, process_request=s.porte, max_size=None, ping_interval=None)
+            ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/.local/lib/python3.14/site-packages/websockets/asyncio/server.py", line 451, in _await
+    self.server = await self.create_server()
+                  ^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/.local/lib/python3.14/site-packages/websockets/asyncio/server.py", line 686, in create_server
+    return await loop.create_server(protocol_factory, host, port, **kwargs)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.14/asyncio/base_events.py", line 1638, in create_server
+    raise OSError(err.errno, msg) from None
+OSError: [Errno 98] error while attempting to bind on address ('0.0.0.0', 443): [errno 98] address already in use

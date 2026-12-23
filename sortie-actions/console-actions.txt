@@ -1,0 +1,10 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== actions
+[NON TESTE] s_actions Erreur du banc (pas de l’appli) :: TypeError: Gemini.outil() got multiple values for argument 'nom' | ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/suites.py", line 137, in action
+    m = L().m(); r = G().outil(nom, **args); d = devant_pendant(duree); j = [x for _, x in L().audit(m, r'^(?!VOIX|MICRO|BANC)')]; ok = any(re.search(motif, x) for x in j); return dict(reponse=r, devant=d, journal=j[:14]), ok
+                     ~~~~~~~~~^^^^^^^^^^^^^
+TypeError: Gemini.outil() got multiple values for argument 'nom'
+
+
+FIN actions : 2 resultats, 0 BUG

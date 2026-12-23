@@ -1,0 +1,463 @@
+To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.7/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
+Daemon will be stopped at the end of the build 
+> Task :app:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
+> Task :app:generateDebugBuildConfig
+> Task :app:javaPreCompileDebug
+> Task :app:generateDebugResValues
+> Task :app:checkDebugAarMetadata
+> Task :app:mapDebugSourceSetPaths
+> Task :app:generateDebugResources
+> Task :app:packageDebugResources
+> Task :app:mergeDebugResources
+> Task :app:createDebugCompatibleScreenManifests
+> Task :app:extractDeepLinksDebug
+> Task :app:parseDebugLocalResources
+> Task :app:processDebugMainManifest
+> Task :app:processDebugManifest
+> Task :app:preDebugUnitTestBuild UP-TO-DATE
+> Task :app:processDebugManifestForPackage
+> Task :app:javaPreCompileDebugUnitTest
+> Task :app:processDebugJavaRes NO-SOURCE
+> Task :app:processDebugUnitTestJavaRes NO-SOURCE
+> Task :duix-sdk:preBuild UP-TO-DATE
+> Task :duix-sdk:preDebugBuild UP-TO-DATE
+> Task :duix-sdk:generateDebugBuildConfig
+> Task :duix-sdk:generateDebugResValues
+> Task :duix-sdk:generateDebugResources
+> Task :duix-sdk:packageDebugResources
+> Task :duix-sdk:preDebugUnitTestBuild UP-TO-DATE
+> Task :duix-sdk:parseDebugLocalResources
+> Task :duix-sdk:javaPreCompileDebug
+> Task :duix-sdk:javaPreCompileDebugUnitTest
+> Task :duix-sdk:processDebugJavaRes NO-SOURCE
+> Task :duix-sdk:processDebugUnitTestJavaRes NO-SOURCE
+> Task :app:preEssaiBuild UP-TO-DATE
+> Task :app:generateEssaiBuildConfig
+> Task :duix-sdk:generateDebugRFile
+> Task :app:javaPreCompileEssai
+> Task :duix-sdk:writeDebugAarMetadata
+> Task :app:processDebugResources
+
+> Task :duix-sdk:compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:compileDebugJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:bundleDebugClassesToRuntimeJar
+> Task :app:bundleDebugClassesToCompileJar
+> Task :duix-sdk:bundleLibCompileToJarDebug
+> Task :duix-sdk:bundleLibRuntimeToJarDebug
+> Task :app:compileDebugUnitTestJavaWithJavac
+> Task :app:testDebugUnitTest
+> Task :duix-sdk:generateDebugUnitTestStubRFile
+> Task :app:checkEssaiAarMetadata
+> Task :duix-sdk:compileDebugUnitTestJavaWithJavac NO-SOURCE
+> Task :duix-sdk:testDebugUnitTest NO-SOURCE
+> Task :app:generateEssaiResValues
+> Task :app:mapEssaiSourceSetPaths
+> Task :app:generateEssaiResources
+> Task :app:packageEssaiResources
+> Task :app:createEssaiCompatibleScreenManifests
+> Task :app:extractDeepLinksEssai
+> Task :duix-sdk:extractDeepLinksDebug
+> Task :app:parseEssaiLocalResources
+> Task :app:mergeEssaiResources
+> Task :app:preEssaiUnitTestBuild UP-TO-DATE
+> Task :duix-sdk:compileDebugLibraryResources
+> Task :duix-sdk:processDebugManifest
+> Task :app:javaPreCompileEssaiUnitTest
+> Task :app:processEssaiMainManifest
+> Task :app:processEssaiManifest
+> Task :app:processEssaiJavaRes NO-SOURCE
+> Task :app:processEssaiUnitTestJavaRes NO-SOURCE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:generateDebugAndroidTestResValues
+> Task :app:generateDebugAndroidTestLintModel
+> Task :app:extractProguardFiles
+> Task :app:generateDebugLintReportModel
+> Task :app:generateDebugUnitTestLintModel
+> Task :app:processEssaiManifestForPackage
+> Task :app:processEssaiResources
+
+> Task :app:compileEssaiJavaWithJavac
+Note: Some input files use or override a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+
+> Task :app:bundleEssaiClassesToRuntimeJar
+> Task :app:bundleEssaiClassesToCompileJar
+> Task :app:compileEssaiUnitTestJavaWithJavac
+> Task :app:testEssaiUnitTest
+> Task :app:lintAnalyzeDebugAndroidTest
+
+> Task :duix-sdk:configureCMakeDebug[arm64-v8a]
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/CMakeDetermineSystem.cmake:146 (include)
+C/C++:   CMakeLists.txt:2 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/CMakeDetermineSystem.cmake:146 (include)
+C/C++:   CMakeLists.txt:2 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   CMakeLists.txt:2 (project)
+
+> Task :app:lintAnalyzeDebugUnitTest
+
+> Task :duix-sdk:configureCMakeDebug[arm64-v8a]
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
+C/C++:   CMakeLists.txt:2 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-G2xh2c/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-G2xh2c/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-G2xh2c/CMakeLists.txt:4 (project)
+
+> Task :app:lintAnalyzeDebug
+
+> Task :duix-sdk:configureCMakeDebug[arm64-v8a]
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-Je5f9X/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-Je5f9X/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang-CXX.cmake:1 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/CMakeCXXInformation.cmake:48 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-Je5f9X/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-zMjunN/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-zMjunN/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-zMjunN/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-hoEZxb/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-hoEZxb/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang-CXX.cmake:1 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/CMakeCXXInformation.cmake:48 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-hoEZxb/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-0dCNrk/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-0dCNrk/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-0dCNrk/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-pwFUeD/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-pwFUeD/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang-CXX.cmake:1 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/CMakeCXXInformation.cmake:48 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-pwFUeD/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-BPccXN/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-BPccXN/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-BPccXN/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-qpSf5t/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android-legacy.toolchain.cmake:35 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/android.toolchain.cmake:55 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/3.31.5/CMakeSystem.cmake:6 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-qpSf5t/CMakeLists.txt:4 (project)
+C/C++: CMake Deprecation Warning at /usr/local/lib/android/sdk/ndk/27.3.13750724/build/cmake/flags.cmake:18 (cmake_minimum_required):
+C/C++:   Compatibility with CMake < 3.10 will be removed from a future version of
+C/C++:   CMake.
+C/C++:   Update the VERSION argument <min> value.  Or, use the <min>...<max> syntax
+C/C++:   to tell CMake that the project requires at least <min> but has been updated
+C/C++:   to work with policies introduced by <max> or earlier.
+C/C++: Call Stack (most recent call first):
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang.cmake:23 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/Platform/Android-Clang-C.cmake:1 (include)
+C/C++:   /usr/local/lib/android/sdk/cmake/3.31.5/share/cmake-3.31/Modules/CMakeCInformation.cmake:48 (include)
+C/C++:   /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a/CMakeFiles/CMakeScratch/TryCompile-qpSf5t/CMakeLists.txt:4 (project)
+
+> Task :app:lintReportDebug
+Wrote HTML report to file:///home/runner/work/assistant-maman/assistant-maman/app/build/reports/lint-results-debug.html
+
+> Task :duix-sdk:buildCMakeDebug[arm64-v8a]
+C/C++: ninja: Entering directory `/home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/.cxx/Debug/4z284t6f/arm64-v8a'
+C/C++: /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/src/main/cpp/iostest/testsimp.cpp:59:31: warning: ISO C++11 does not allow conversion from string literal to 'char *' [-Wwritable-strings]
+C/C++:    59 |   rst = dhduix_initMunetex(dg,"model/xinyan_opt.param","model/xinyan_opt.bin","model/weight_168u.bin",128);
+C/C++:       |                               ^
+C/C++: /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/src/main/cpp/iostest/testsimp.cpp:59:56: warning: ISO C++11 does not allow conversion from string literal to 'char *' [-Wwritable-strings]
+C/C++:    59 |   rst = dhduix_initMunetex(dg,"model/xinyan_opt.param","model/xinyan_opt.bin","model/weight_168u.bin",128);
+C/C++:       |                                                        ^
+C/C++: /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/src/main/cpp/iostest/testsimp.cpp:59:79: warning: ISO C++11 does not allow conversion from string literal to 'char *' [-Wwritable-strings]
+C/C++:    59 |   rst = dhduix_initMunetex(dg,"model/xinyan_opt.param","model/xinyan_opt.bin","model/weight_168u.bin",128);
+C/C++:       |                                                                               ^
+C/C++: /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/src/main/cpp/iostest/testsimp.cpp:61:19: warning: ISO C++11 does not allow conversion from string literal to 'char *' [-Wwritable-strings]
+C/C++:    61 |   char* fnwenet = "model/wenet.onnx";
+C/C++:       |                   ^
+C/C++: /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/src/main/cpp/iostest/testsimp.cpp:116:19: warning: ISO C++11 does not allow conversion from string literal to 'char *' [-Wwritable-strings]
+C/C++:   116 |   char* fnwenet = "model/wenet.onnx";
+C/C++:       |                   ^
+C/C++: /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/src/main/cpp/iostest/testsimp.cpp:120:5: warning: ISO C++11 does not allow conversion from string literal to 'char *' [-Wwritable-strings]
+C/C++:   120 |     "mdl128/pro128/dh_model.param",
+C/C++:       |     ^
+C/C++: /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/src/main/cpp/iostest/testsimp.cpp:121:7: warning: ISO C++11 does not allow conversion from string literal to 'char *' [-Wwritable-strings]
+C/C++:   121 |       "mdl128/pro128/dh_model.bin","model/weight_168u.bin",128);
+C/C++:       |       ^
+C/C++: /home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/src/main/cpp/iostest/testsimp.cpp:121:36: warning: ISO C++11 does not allow conversion from string literal to 'char *' [-Wwritable-strings]
+C/C++:   121 |       "mdl128/pro128/dh_model.bin","model/weight_168u.bin",128);
+C/C++:       |                                    ^
+C/C++: 8 warnings generated.
+
+> Task :app:lintDebug
+> Task :duix-sdk:mergeDebugJniLibFolders
+> Task :duix-sdk:extractDebugAnnotations
+> Task :duix-sdk:extractDeepLinksForAarDebug
+> Task :duix-sdk:mergeDebugGeneratedProguardFiles
+> Task :duix-sdk:mergeDebugConsumerProguardFiles
+> Task :duix-sdk:mergeDebugShaders
+> Task :duix-sdk:compileDebugShaders NO-SOURCE
+> Task :duix-sdk:generateDebugAssets UP-TO-DATE
+> Task :duix-sdk:packageDebugAssets
+> Task :duix-sdk:prepareDebugArtProfile
+> Task :duix-sdk:prepareLintJarForPublish
+> Task :duix-sdk:mergeDebugNativeLibs
+> Task :duix-sdk:createFullJarDebug
+> Task :duix-sdk:preDebugAndroidTestBuild UP-TO-DATE
+> Task :duix-sdk:generateDebugAndroidTestResValues
+> Task :duix-sdk:writeDebugLintModelMetadata
+> Task :duix-sdk:extractProguardFiles
+> Task :duix-sdk:generateDebugLintReportModel
+> Task :duix-sdk:generateDebugLintModel
+> Task :app:generateEssaiLintReportModel
+> Task :duix-sdk:mergeDebugJavaResource
+> Task :duix-sdk:syncDebugLibJars
+> Task :duix-sdk:stripDebugDebugSymbols
+> Task :duix-sdk:copyDebugJniLibsProjectAndLocalJars
+> Task :duix-sdk:bundleDebugLocalLintAar
+> Task :app:generateEssaiUnitTestLintModel
+> Task :duix-sdk:generateDebugAndroidTestLintModel
+> Task :duix-sdk:generateDebugUnitTestLintModel
+> Task :duix-sdk:lintAnalyzeDebugAndroidTest
+> Task :duix-sdk:lintAnalyzeDebugUnitTest
+> Task :app:lintAnalyzeEssaiUnitTest
+> Task :duix-sdk:lintAnalyzeDebug
+
+> Task :duix-sdk:lintReportDebug
+Wrote HTML report to file:///home/runner/work/assistant-maman/assistant-maman/duix/duix-android/dh_aigc_android/duix-sdk/build/reports/lint-results-debug.html
+
+> Task :duix-sdk:lintDebug
+> Task :app:lintAnalyzeEssai
+
+> Task :app:lintReportEssai
+Wrote HTML report to file:///home/runner/work/assistant-maman/assistant-maman/app/build/reports/lint-results-essai.html
+
+> Task :app:lintEssai
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1797991192390.json
+
+BUILD SUCCESSFUL in 39s
+104 actionable tasks: 104 executed

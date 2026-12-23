@@ -1,0 +1,7 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== endurance
+[OK] 17-minutes Discussion de 17 minutes : la coupure de Google à 14-15 min passe inaperçue :: {"reprises": [[839, "reprise sans rien dire"]], "vivante": true, "memoire_avant": {"mo": 88, "activites": 1, "vues": 11}, "memoire_apres": {"mo": 65, "activites": 1, "vues": 11}}
+[OK] repos 5 minutes de silence : Sofia dit qu’elle se repose et coupe le micro :: {"apres_s": 300, "message": ["Hajja ne parle plus depuis un moment. Dis seulement, en français et très court : « Je me r"]}
+[BUG] repos-toucher Après le repos : un toucher et elle répond :: 
+
+FIN endurance : 4 resultats, 1 BUG

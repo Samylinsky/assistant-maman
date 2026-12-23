@@ -1,0 +1,37 @@
+[
+ {
+  "suite": "imprevus",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "appel-pendant-sofia",
+  "titre": "Le téléphone sonne pendant la discussion : toucher l’écran décroche",
+  "statut": "BUG",
+  "preuve": "{\"sonne\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"decroche\": false, \"sofia_a_recu\": [\"Dis seulement, en français : « Oui, Hajja ? » (rien d'autre, ne propose rien), p\"], \"discussion_continue\": true}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "appel-pendant-sofia-2",
+  "titre": "Deuxième toucher",
+  "statut": "BUG",
+  "preuve": "{\"decroche\": false, \"tel\": \"sonne\"}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "couper-parole",
+  "titre": "Toucher pour couper la parole : Sofia s’arrête en moins de 1,5 s",
+  "statut": "OK",
+  "preuve": "{\"secondes\": 0.24, \"message\": \"Dis seulement, en français : « Oui, Hajja ? » (rien d'autre,\", \"note\": \"sans le visage animé (pas encore téléchargé)\"}"
+ },
+ {
+  "suite": "imprevus",
+  "id": "s_imprevus",
+  "titre": "Erreur du banc (pas de l’appli)",
+  "statut": "NON TESTE",
+  "preuve": "TimeoutError:  | .fermer(1000, ''); time.sleep(4)\n          ~~~~~~~~~~^^^^^^^^^^\n  File \"/home/runner/work/assistant-maman/assistant-maman/audit/banc.py\", line 207, in fermer\n    def fermer(s, code=1011, raison='panne du test'): return s._(s.vivant()['ws'].close(code, raison)).result(5)\n                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^\n  File \"/usr/lib/python3.14/concurrent/futures/_base.py\", line 452, in result\n    raise TimeoutError()\nTimeoutError\n"
+ }
+]

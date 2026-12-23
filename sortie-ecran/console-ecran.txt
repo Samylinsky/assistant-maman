@@ -1,0 +1,14 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== ecran
+[OK] rallumer Rallumer l’écran puis toucher UNE fois : Sofia répond :: {"ancienne_ecoute_lancee": [], "conversation_apres_1_toucher": true}
+[BUG] ecran-eteint L’écran s’éteint pendant la discussion : Sofia écoute encore :: {"vivante": true, "micro": 0}
+[BUG] mode-sombre Le téléphone passe en mode sombre écran éteint : une seule Sofia après :: {"discussions_avant": 1, "apres_un_toucher": 2, "nouvelles": 1}
+[OK] dix-touchers Dix touchers d’affilée : une seule discussion :: {"ouvertes": 1, "vivantes": 1}
+[BUG] deux-sofia Deux demandes rapprochées : une seule Sofia parle :: {"ouvertes": 2, "vivantes_en_meme_temps": 2}
+[OK] bouton-rond Bouton rond pendant la discussion : le micro se coupe :: {"coupee": true}
+[OK] retour Retour dans l’appli : un toucher et elle répond :: true
+[OK] volume-touches Bouton volume − pendant la discussion : la voix baisse :: {"avant": null, "apres": "80"}
+[OK] volume-long-sofia Appui long volume + pendant la discussion : rien de bizarre :: {"vivante": true, "sofia_a_recu": [], "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+[BUG] intent-appel Une autre appli du téléphone peut-elle lancer un appel à travers Assistant Maman ? :: {"appel_parti": "en appel", "journal": []}
+
+FIN ecran : 11 resultats, 4 BUG

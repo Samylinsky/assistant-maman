@@ -1,0 +1,79 @@
+[
+ {
+  "suite": "rappels",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "rappels",
+  "id": "fuseau",
+  "titre": "Fuseau de l’émulateur",
+  "statut": "INFO",
+  "preuve": "Wed Dec 23 03:00:08 CET 2026"
+ },
+ {
+  "suite": "rappels",
+  "id": "alarme-posee",
+  "titre": "Le rappel est bien programmé dans Android",
+  "statut": "OK",
+  "preuve": "{\"prevu\": \"03:02:00\", \"alarmes\": [\"03:02:00\", \"07:13:00\"]}"
+ },
+ {
+  "suite": "rappels",
+  "id": "ecran-eteint",
+  "titre": "Rappel médicament : écran éteint, appli fermée : il sonne à l’heure",
+  "statut": "OK",
+  "preuve": "{\"appli_tuee_avant\": false, \"retard_s\": 1.8, \"voix\": [\"VOIX [fra] Hajja, c'est l'heure : prends tes cachets.\"]}"
+ },
+ {
+  "suite": "rappels",
+  "id": "ecran-rallume",
+  "titre": "L’écran s’allume et Sofia est devant",
+  "statut": "OK",
+  "preuve": "{\"ecran\": \"mWakefulness=Awake\", \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ },
+ {
+  "suite": "rappels",
+  "id": "rappel-toucher",
+  "titre": "Toucher l’écran : le rappel se tait et Sofia répond",
+  "statut": "OK",
+  "preuve": "{\"parle_encore\": [], \"sofia\": true}"
+ },
+ {
+  "suite": "rappels",
+  "id": "rappel-repete",
+  "titre": "Personne ne répond : il répète, puis redit 10 minutes plus tard",
+  "statut": "OK",
+  "preuve": "{\"repetitions_s\": [2, 15, 28, 41, 54, 67], \"prochaines\": [\"03:14:18\", \"07:13:00\"], \"notification\": 1}"
+ },
+ {
+  "suite": "rappels",
+  "id": "eteint-a-l-heure",
+  "titre": "Téléphone éteint à l’heure du rendez-vous : au rallumage, le rappel manqué est dit",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [], \"rappel_encore_dans_la_liste\": false}"
+ },
+ {
+  "suite": "rappels",
+  "id": "deux-rappels",
+  "titre": "Deux rappels à la même minute : les deux sont dits",
+  "statut": "OK",
+  "preuve": "[[2, \"eure : le cachet bleu.\"], [122, \"ure : le cachet rouge.\"], [135, \"ure : le cachet rouge.\"], [148, \"ure : le cachet rouge.\"]]"
+ },
+ {
+  "suite": "rappels",
+  "id": "pendant-appel",
+  "titre": "Pendant un appel : il ne coupe pas, il redit après",
+  "statut": "OK",
+  "preuve": "{\"voix\": [], \"redit_a\": [\"03:12:00\", \"07:13:00\"]}"
+ },
+ {
+  "suite": "rappels",
+  "id": "s_rappels-plantage",
+  "titre": "Plantage ou blocage pendant s_rappels",
+  "statut": "BUG",
+  "preuve": "[\"         1797991577.809  4695  4695 E AndroidRuntime: FATAL EXCEPTION: main\"]"
+ }
+]

@@ -1,0 +1,10 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== tele
+[NON TESTE] s_tele Erreur du banc (pas de l’appli) :: TypeError: Gemini.outil() got multiple values for argument 'nom' |  = round(p['sofia_dit_c_est_bon'] - son[0], 1) if ok and p['sofia_dit_c_est_bon'] else None
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/suites2.py", line 87, in chrono
+    c = reparler(20); dz(**k); m = L().m(); t = horloge(); r = G().outil('mettre_chaine', nom=nom); fin = time.time() + duree; dev = []; sof = None
+                                                               ~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^
+TypeError: Gemini.outil() got multiple values for argument 'nom'
+
+
+FIN tele : 2 resultats, 0 BUG

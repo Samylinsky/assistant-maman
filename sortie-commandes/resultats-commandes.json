@@ -1,0 +1,198 @@
+[
+ {
+  "suite": "commandes",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "demarrage",
+  "titre": "Temps d’ouverture de l’appli (ms)",
+  "statut": "OK",
+  "preuve": "{\"ms\": [1616, 1200, 936, 1445], \"note\": \"émulateur, un vrai téléphone est différent\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd quelle heure est-il",
+  "titre": "« quelle heure est-il » : donne l’heure",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Il est 2 heures.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd quel jour on est",
+  "titre": "« quel jour on est » : donne la date",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Nous sommes le mercredi 23 décembre 2026.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd aide",
+  "titre": "« aide » : explique",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Dites : appel, puis le prénom. Ou : WhatsApp, puis le prénom. Ou le nom d'une application, comme TikTok ou YouTube. Pour chercher, dites : TikTok, puis ce que vous voulez voir. Pendant une vidéo, gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. Pour le Coran, dites : Coran, ou Coran puis le nom de la sourate. Pendant le Coran, touchez l'écran pour pause, touchez encore pour reprendre. Dites stop pour arrêter. Pour que la caméra vous dise ce qu'il y a autour, dites : regarde. Vous pouvez aussi demander l'heure.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd test",
+  "titre": "« test » : compte les contacts",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] J'ai trouvé 9 contacts, dont 8 avec WhatsApp.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd WhatsApp Samia",
+  "titre": "« WhatsApp Samia » : appel WhatsApp vers Samia",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] Samia Test\"], \"autres\": [\"WHATSAPP discussion https://wa.me/33639980001 mode normal\"], \"haut\": \"com.whatsapp/fr.audit.Discussion\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd WhatsApp Nadia",
+  "titre": "« WhatsApp Nadia » : dit que Nadia n’a pas WhatsApp",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Nadia Test n'a pas WhatsApp, ou WhatsApp ne l'a pas encore trouvé. Voulez-vous un appel normal ? Dites : appel Nadia Test.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd WhatsApp",
+  "titre": "« WhatsApp » : ouvre WhatsApp",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] J'ouvre WhatsApp.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd appelle Farid",
+  "titre": "« appelle Farid » : demande quel Farid",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] J'ai trouvé plusieurs personnes : Farid Beta, Farid Alpha. Touchez l'écran et dites le nom complet.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd appelle Leila",
+  "titre": "« appelle Leila » : 2 personnes différentes nommées Leila : demande laquelle",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] Leila\"], \"autres\": [], \"haut\": \"com.android.dialer/com.android.incallui.InCallActivity\", \"tel\": \"en appel\", \"journal\": \"un appel est parti\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd appelle Bertrand",
+  "titre": "« appelle Bertrand » : dit que le contact n’existe pas",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd appelle",
+  "titre": "« appelle » : demande le prénom",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd TikTok",
+  "titre": "« TikTok » : ouvre TikTok",
+  "statut": "OK",
+  "preuve": "{\"voix\": [], \"autres\": [\"TIKTOK ouvert\", \"TIKTOK devant\", \"TIKTOK son joue\"], \"haut\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd tic tac",
+  "titre": "« tic tac » : ouvre TikTok même mal prononcé",
+  "statut": "OK",
+  "preuve": "{\"voix\": [], \"autres\": [\"TIKTOK devant\", \"TIKTOK son joue\", \"TIKTOK focus -1\", \"TIKTOK son en pause (focus perdu)\"], \"haut\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd TikTok chats",
+  "titre": "« TikTok chats » : cherche dans TikTok",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] chats\"], \"autres\": [\"TIKTOK devant\", \"TIKTOK son joue\", \"TIKTOK focus -1\", \"TIKTOK son en pause (focus perdu)\", \"TIKTOK loupe\", \"TIKTOK toucher centre\", \"TIKTOK son joue\", \"TIKTOK focus -1\", \"TIKTOK son en pause (focus perdu)\"], \"haut\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd blablabla",
+  "titre": "« blablabla » : dit qu’elle n’a pas compris",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd télé",
+  "titre": "« télé » : explique qu’aucune chaîne n’est choisie",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Aucune chaîne n'est encore choisie. Votre fils doit les choisir dans le mode administrateur.\", \"[fra] Il faut autoriser le micro.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd mets La Mecque",
+  "titre": "« mets La Mecque » : explique",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Aucune chaîne n'est encore choisie. Votre fils doit les choisir dans le mode administrateur.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd bilan des chaînes",
+  "titre": "« bilan des chaînes » : bilan",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] 0 chaînes disponibles pour maman. La liste est écrite à l'écran.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "cmd regarde",
+  "titre": "« regarde » : dit qu’il manque la clé",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Il manque la clé Gemini. Demandez à votre fils.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\"}"
+ },
+ {
+  "suite": "commandes",
+  "id": "appel appelle Samia",
+  "titre": "« appelle Samia » : appelle Samia",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Samia Test\"], \"autres\": [\"TIKTOK focus -2\"], \"haut\": \"com.android.dialer/com.android.incallui.InCallActivity\", \"tel\": \"en appel\", \"tel2\": \"en appel\", \"journal\": [\"0639980001\", \"0639980005\"]}"
+ },
+ {
+  "suite": "commandes",
+  "id": "appel appelle Farid Beta",
+  "titre": "« appelle Farid Beta » : appelle le bon Farid",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Farid Beta\"], \"autres\": [\"TIKTOK focus -2\"], \"haut\": \"com.android.dialer/com.android.incallui.InCallActivity\", \"tel\": \"en appel\", \"tel2\": \"en appel\", \"journal\": [\"0639980004\", \"0639980001\", \"0639980005\"]}"
+ },
+ {
+  "suite": "commandes",
+  "id": "appel appelle Zoé Anaïs",
+  "titre": "« appelle Zoé Anaïs » : nom avec accents et tiret",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] Zoé-Anaïs\"], \"autres\": [\"TIKTOK focus -2\"], \"haut\": \"com.android.dialer/com.android.incallui.InCallActivity\", \"tel\": \"libre\", \"tel2\": \"libre\", \"journal\": [\"+33639980011\", \"0639980004\", \"0639980001\"]}"
+ },
+ {
+  "suite": "commandes",
+  "id": "appel appelle محمد",
+  "titre": "« appelle محمد » : contact écrit en arabe",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\", \"tel2\": \"libre\", \"journal\": [\"+33639980011\", \"0639980004\", \"0639980001\"]}"
+ },
+ {
+  "suite": "commandes",
+  "id": "appel appelle Omar",
+  "titre": "« appelle Omar » : nom avec un emoji",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\", \"tel2\": \"libre\", \"journal\": [\"+33639980011\", \"0639980004\", \"0639980001\"]}"
+ },
+ {
+  "suite": "commandes",
+  "id": "appel Samia",
+  "titre": "« Samia » : prénom seul",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\", \"tel2\": \"libre\", \"journal\": [\"+33639980011\", \"0639980004\", \"0639980001\"]}"
+ },
+ {
+  "suite": "commandes",
+  "id": "appel-sans-numero",
+  "titre": "« appelle Yasmina » : contact WhatsApp sans numéro de téléphone",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"autres\": [], \"haut\": \"fr.maman.vocal/.MainActivity\", \"tel\": \"libre\", \"journal\": [\"+33639980011\", \"0639980004\", \"0639980001\"], \"ecran\": \"fr.maman.vocal/.MainActivity\"}"
+ }
+]

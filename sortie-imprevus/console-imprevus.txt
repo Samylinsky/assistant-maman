@@ -1,0 +1,16 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== imprevus
+[BUG] appel-pendant-sofia Le téléphone sonne pendant la discussion : toucher l’écran décroche :: {"sonne": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "decroche": false, "sofia_a_recu": ["Dis seulement, en français : « Oui, Hajja ? » (rien d'autre, ne propose rien), p"], "discussion_continue": true}
+[BUG] appel-pendant-sofia-2 Deuxième toucher :: {"decroche": false, "tel": "sonne"}
+[OK] couper-parole Toucher pour couper la parole : Sofia s’arrête en moins de 1,5 s :: {"secondes": 0.24, "message": "Dis seulement, en français : « Oui, Hajja ? » (rien d'autre,", "note": "sans le visage animé (pas encore téléchargé)"}
+[NON TESTE] s_imprevus Erreur du banc (pas de l’appli) :: TimeoutError:  | .fermer(1000, ''); time.sleep(4)
+          ~~~~~~~~~~^^^^^^^^^^
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/banc.py", line 207, in fermer
+    def fermer(s, code=1011, raison='panne du test'): return s._(s.vivant()['ws'].close(code, raison)).result(5)
+                                                             ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 452, in result
+    raise TimeoutError()
+TimeoutError
+
+
+FIN imprevus : 5 resultats, 2 BUG

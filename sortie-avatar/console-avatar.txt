@@ -1,0 +1,7 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== avatar
+[INFO] visage Le visage de Sofia se télécharge et s’affiche :: {"secondes": 307, "mo": null, "vivant": true, "fichiers": "7\tfiles/sofia_attente_2\nsofia_attente_2\n"}
+[INFO] visage-parle Sofia parle avec le visage animé :: {"conversation": true, "son": [["AudioTrack", "started", "USAGE_VOICE_COMMUNICATION"], ["AudioTrack", "started", "USAGE_VOICE_COMMUNICATION"]], "memoire": {"mo": 581, "activites": 1, "vues": 11}}
+[OK] visage-couper Couper la parole avec le visage animé :: {"s": 0.06}
+
+FIN avatar : 4 resultats, 0 BUG

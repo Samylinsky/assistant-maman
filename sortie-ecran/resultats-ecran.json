@@ -1,0 +1,79 @@
+[
+ {
+  "suite": "ecran",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "ecran",
+  "id": "rallumer",
+  "titre": "Rallumer l’écran puis toucher UNE fois : Sofia répond",
+  "statut": "OK",
+  "preuve": "{\"ancienne_ecoute_lancee\": [], \"conversation_apres_1_toucher\": true}"
+ },
+ {
+  "suite": "ecran",
+  "id": "ecran-eteint",
+  "titre": "L’écran s’éteint pendant la discussion : Sofia écoute encore",
+  "statut": "BUG",
+  "preuve": "{\"vivante\": true, \"micro\": 0}"
+ },
+ {
+  "suite": "ecran",
+  "id": "mode-sombre",
+  "titre": "Le téléphone passe en mode sombre écran éteint : une seule Sofia après",
+  "statut": "BUG",
+  "preuve": "{\"discussions_avant\": 1, \"apres_un_toucher\": 2, \"nouvelles\": 1}"
+ },
+ {
+  "suite": "ecran",
+  "id": "dix-touchers",
+  "titre": "Dix touchers d’affilée : une seule discussion",
+  "statut": "OK",
+  "preuve": "{\"ouvertes\": 1, \"vivantes\": 1}"
+ },
+ {
+  "suite": "ecran",
+  "id": "deux-sofia",
+  "titre": "Deux demandes rapprochées : une seule Sofia parle",
+  "statut": "BUG",
+  "preuve": "{\"ouvertes\": 2, \"vivantes_en_meme_temps\": 2}"
+ },
+ {
+  "suite": "ecran",
+  "id": "bouton-rond",
+  "titre": "Bouton rond pendant la discussion : le micro se coupe",
+  "statut": "OK",
+  "preuve": "{\"coupee\": true}"
+ },
+ {
+  "suite": "ecran",
+  "id": "retour",
+  "titre": "Retour dans l’appli : un toucher et elle répond",
+  "statut": "OK",
+  "preuve": "true"
+ },
+ {
+  "suite": "ecran",
+  "id": "volume-touches",
+  "titre": "Bouton volume − pendant la discussion : la voix baisse",
+  "statut": "OK",
+  "preuve": "{\"avant\": null, \"apres\": \"80\"}"
+ },
+ {
+  "suite": "ecran",
+  "id": "volume-long-sofia",
+  "titre": "Appui long volume + pendant la discussion : rien de bizarre",
+  "statut": "OK",
+  "preuve": "{\"vivante\": true, \"sofia_a_recu\": [], \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ },
+ {
+  "suite": "ecran",
+  "id": "intent-appel",
+  "titre": "Une autre appli du téléphone peut-elle lancer un appel à travers Assistant Maman ?",
+  "statut": "BUG",
+  "preuve": "{\"appel_parti\": \"en appel\", \"journal\": []}"
+ }
+]

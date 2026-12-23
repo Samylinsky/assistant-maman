@@ -1,0 +1,219 @@
+[
+ {
+  "suite": "appels+micro",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "raccrocher-toucher",
+  "titre": "Toucher l’écran pendant un appel : raccroche",
+  "statut": "OK",
+  "preuve": "{\"appel\": true, \"couche_dame\": 0, \"raccroche_s\": 3.8}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "retour-apres-appel",
+  "titre": "Après l’appel, la dame revient devant",
+  "statut": "OK",
+  "preuve": "fr.maman.vocal/.MainActivity"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "decrocher dame à l’écran",
+  "titre": "Appel entrant (dame à l’écran) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 0, \"devant\": \"fr.maman.vocal/.MainActivity\", \"decroche_s\": 1.2, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "raccrocher dame à l’écran",
+  "titre": "Puis toucher l’écran raccroche (dame à l’écran)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "decrocher écran d’accueil du téléphone",
+  "titre": "Appel entrant (écran d’accueil du téléphone) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 0, \"devant\": \"com.google.android.apps.nexuslauncher/.NexusLauncherActivity\", \"decroche_s\": 6.2, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "raccrocher écran d’accueil du téléphone",
+  "titre": "Puis toucher l’écran raccroche (écran d’accueil du téléphone)",
+  "statut": "BUG",
+  "preuve": "{\"raccroche\": false}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "decrocher pendant TikTok",
+  "titre": "Appel entrant (pendant TikTok) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 0, \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"decroche_s\": 1.4, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "raccrocher pendant TikTok",
+  "titre": "Puis toucher l’écran raccroche (pendant TikTok)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "decrocher écran éteint",
+  "titre": "Appel entrant (écran éteint) : toucher l’écran décroche",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"couche_dame\": 0, \"devant\": \"com.android.dialer/com.android.incallui.InCallActivity\", \"decroche_s\": 3.7, \"tel\": \"en appel\"}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "raccrocher écran éteint",
+  "titre": "Puis toucher l’écran raccroche (écran éteint)",
+  "statut": "OK",
+  "preuve": "{\"raccroche\": true}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "appel-manque",
+  "titre": "L’autre raccroche avant qu’elle réponde : tout redevient normal",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal/.MainActivity\", \"couches\": 0}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "wa-confirmation",
+  "titre": "WhatsApp demande « Appeler ? » : l’appli confirme toute seule",
+  "statut": "OK",
+  "preuve": "[\"WHATSAPP discussion https://wa.me/33639980001 mode confirmation\", \"WHATSAPP bouton Appel vocal\", \"WHATSAPP confirmation\", \"WHATSAPP APPEL (faux) vers 33639980001 video=false\"]"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "wa-raccrocher",
+  "titre": "Appel WhatsApp : toucher raccroche",
+  "statut": "OK",
+  "preuve": "[\"WHATSAPP connecte\", \"WHATSAPP bouton Raccrocher\", \"WHATSAPP appel termine\"]"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "wa-sans-bouton",
+  "titre": "WhatsApp ouvert mais bouton d’appel introuvable : la dame le dit et revient",
+  "statut": "BUG",
+  "preuve": "{\"apres_25_s\": \"com.whatsapp/fr.audit.Appel\", \"voix\": [\"[fra] Samia Test\"], \"whatsapp\": [\"WHATSAPP bouton Appel vocal\", \"WHATSAPP confirmation\", \"WHATSAPP APPEL (faux) vers 33639980001 video=false\", \"WHATSAPP connecte\"]}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "wa-entrant",
+  "titre": "Appel WhatsApp entrant : toucher décroche, toucher encore raccroche",
+  "statut": "OK",
+  "preuve": "{\"couche\": 0, \"journal\": [\"WHATSAPP SONNE (faux appel entrant)\", \"WHATSAPP decroche\", \"WHATSAPP APPEL (faux) vers entrant video=false\", \"WHATSAPP connecte\", \"WHATSAPP bouton Raccrocher\", \"WHATSAPP appel termine\"]}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "faux-appel",
+  "titre": "Après un appel raté : un écran ordinaire avec un bouton « Terminer » reste normal",
+  "statut": "BUG",
+  "preuve": "{\"couche_dame_par_dessus\": 0, \"bouton_clique_tout_seul\": true}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "s_appels-plantage",
+  "titre": "Plantage ou blocage pendant s_appels",
+  "statut": "BUG",
+  "preuve": "[\"tionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000)]\", \"         1797991292.753   549  7427 E ActivityManager: ANR in fr.maman.vocal\"]"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "micro premier toucher du jour (vidéo « Salam »)",
+  "titre": "Toucher puis parler : premier toucher du jour (vidéo « Salam »)",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] Il faut autoriser le micro.\"], \"micro\": []}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "micro deuxième fois (« Oui, hajja »)",
+  "titre": "Toucher puis parler : deuxième fois (« Oui, hajja »)",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"micro\": []}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "micro phrase mal comprise puis bonne (2e proposition)",
+  "titre": "Toucher puis parler : phrase mal comprise puis bonne (2e proposition)",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"micro\": []}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "micro erreur rien compris",
+  "titre": "Toucher puis parler : erreur rien compris",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"micro\": []}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "micro erreur silence",
+  "titre": "Toucher puis parler : erreur silence",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"micro\": []}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "micro erreur pas de réseau",
+  "titre": "Toucher puis parler : erreur pas de réseau",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"micro\": []}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "micro erreur micro occupé une fois",
+  "titre": "Toucher puis parler : erreur micro occupé une fois",
+  "statut": "BUG",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"micro\": []}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "micro erreur micro interdit",
+  "titre": "Toucher puis parler : erreur micro interdit",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"micro\": []}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "micro-muet",
+  "titre": "La reconnaissance vocale ne répond jamais : la dame finit par le dire",
+  "statut": "BUG",
+  "preuve": "{\"apres_40_s\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"]}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "micro-muet-toucher",
+  "titre": "Toucher encore annule bien",
+  "statut": "BUG",
+  "preuve": "[]"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "volume-long",
+  "titre": "TikTok : appui long sur volume +, « suivant » passe à la vidéo suivante",
+  "statut": "BUG",
+  "preuve": "[\"BANC phrase en attente\", \"TIKTOK plus devant\", \"VOIX [fra] Oui ?\", \"TIKTOK devant\", \"TIKTOK son joue\", \"TIKTOK focus -1\", \"TIKTOK son en pause (focus perdu)\"]"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "volume-moins-long",
+  "titre": "TikTok : appui long sur volume − arrête tout et la dame revient",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal/.MainActivity\", \"journal\": [\"TIKTOK plus devant\", \"TIKTOK focus -1\"]}"
+ },
+ {
+  "suite": "appels+micro",
+  "id": "tete-tiktok",
+  "titre": "TikTok : pouce haut, pouce bas, toucher = suivante, précédente, pause",
+  "statut": "OK",
+  "preuve": "{\"couches\": 0, \"journal\": [\"TIKTOK glisse suivante -> video 2\", \"TIKTOK glisse precedente -> video 1\", \"TIKTOK toucher centre\", \"TIKTOK son en pause (toucher)\"]}"
+ }
+]
