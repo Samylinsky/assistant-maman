@@ -658,6 +658,14 @@ public class NonRegressionTest {
         }
     }
 
+    /** Un « oui » a presque la même force du début à la fin : ce n'est pas un ventilateur pour autant. */
+    @Test public void oreilleEntendUnOuiTenu() {
+        byte[] b = new byte[16000 * 2 * 3];
+        for (int i = 16000; i < 16000 + 3520; i++) { double v = 0; for (int h = 1; h < 10; h++) v += Math.sin(2 * Math.PI * 210 * h * i / 16000) / h; int x = (int) (2500 * v); b[2 * i] = (byte) x; b[2 * i + 1] = (byte) (x >> 8); }
+        b[2] = 1;
+        assertEquals(1, finis(ecouter(new Oreille(), b)));
+    }
+
     @Test public void voletDesNotifications() {
         Volet v = new Volet();
         assertEquals(Volet.RIEN, v.doigt(0, 500, 20, 3));

@@ -28,7 +28,7 @@ final class Oreille {
     private int nForces = 0;
     private int suite = 0, calme = 0, voisees = 0;
     private boolean parle = false, commence = false;
-    private double somme = 0, somme2 = 0;                       // la force de la voix pendant le mot
+    private double somme = 0, sommeCalme = 0;                   // la force pendant le mot, et après lui
     private int comptees = 0;
     private static final short EFFACE = 1;                      // ce que laisse sansBip : presque zéro, mais reconnaissable
     private long debut = 0, fin = 0;                            // du dernier mot, en octets
@@ -85,25 +85,21 @@ final class Oreille {
             parle = true;
             voisees = suite;
             calme = 0;
-            somme = somme2 = 0;
+            somme = sommeCalme = 0;
             comptees = 0;
             debut = Math.max(0, ecrit - (long) (suite + AVANT) * TRAME);
             return COMMENCE;
         }
-        if (voix) { voisees++; calme = 0; somme += force; somme2 += force * force; comptees++; } else calme++;
+        if (voix) { voisees++; calme = 0; sommeCalme = 0; somme += force; comptees++; } else { calme++; sommeCalme += force; }
         if (calme < SILENCE && (ecrit - debut) / 32 < MOT_MAX_MS + 1500) return RIEN;
         parle = false;
         suite = 0;
         fin = ecrit - (long) Math.max(0, calme - 10) * TRAME;             // avec 200 ms de silence derrière
-        return voisees < MOT_MIN || regulier() || dureeMs() > MOT_MAX_MS ? BRUIT : FINI;
+        return voisees < MOT_MIN || continu() || dureeMs() > MOT_MAX_MS ? BRUIT : FINI;
     }
 
-    /** Un ventilateur, un moteur : toujours la même force. Une voix monte et descend sans arrêt. */
-    private boolean regulier() {
-        if (comptees < 6) return false;
-        double moyenne = somme / comptees;
-        return Math.sqrt(Math.max(0, somme2 / comptees - moyenne * moyenne)) < 0.22 * moyenne;
-    }
+    /** Un ventilateur, un moteur : après le « mot », le même bruit continue. Après une voix, c'est calme. */
+    private boolean continu() { return comptees > 0 && calme > 5 && sommeCalme / calme > 0.6 * somme / comptees; }
 
     /** Le dernier mot entendu, en entier. */
     synchronized byte[] dernier() { return morceau(debut, fin); }

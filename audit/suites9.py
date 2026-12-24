@@ -145,7 +145,7 @@ def s_micro37():
     essai_('voix-ecrit', 'Google a entendu « TikTok » mais ne fait rien : l’appli l’ouvre', 'ecrit', au_plus=6)
     G().mode['delai'] = 1.6; r = []; google('normal')
     for _ in range(3):
-        fermer_tout(); G().mode['delai'] = 1.6; c, t, b, m = toucher_et_dire(mot, avant_bip=.15); x = L().attendre('TIKTOK devant', 12, m); r.append(dict(ouvert=bool(x), bip=b, journal=vn(m)[:7])); time.sleep(1)
+        fermer_tout(); G().mode['delai'] = 1.6; c, t, b, m = toucher_et_dire(mot, avant_bip=.6); x = L().attendre('TIKTOK devant', 12, m); r.append(dict(ouvert=bool(x), bip=b, journal=vn(m)[:7])); time.sleep(1)
     note('voix-avant-le-bip', 'Elle dit « TikTok » sans attendre le bip : le mot n’est pas perdu', 'OK' if all(x['ouvert'] for x in r) else 'BUG', r); google_simple()
     essai_('voix-sur-le-bip', 'Elle parle en même temps que le bip', 'normal', apres_bip=0, au_plus=5)
     # Google accepte la ligne et ne répond jamais
@@ -181,7 +181,7 @@ def s_boucle37():
 def volet_ouvert(): return bool(re.search(r'mCurrentFocus=.*NotificationShade', sh('dumpsys window')))
 def s_page37():
     """Les notifications malgré la page de Nour ; la page s'enlève d'un coup ; le bouton du côté la ramène."""
-    prete(); reference(); d = D(); w, h = taille(); tirer = lambda: doigt(trace(260 * d, 260, x=w * .4, y=5 * d, garde=20))
+    prete(); reference(); d = D(); w, h = taille(); tirer = lambda: doigt(trace(430 * d, 260, x=w * .4, y=5 * d, garde=20))
     m = L().m(); tirer(); time.sleep(2); a = volet_ouvert(); photo('1-notifs-nour'); sh('cmd statusbar collapse'); time.sleep(2); note('notifs-nour', 'Le doigt descend du haut de l’écran de Nour : les notifications s’ouvrent du premier coup, Nour est là après', 'OK' if a and T in haut() and not volet_ouvert() else 'BUG', dict(ouvert=a, devant=haut(), journal=vn(m)[-4:]))
     r = []
     for k in range(3):
