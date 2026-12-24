@@ -132,7 +132,7 @@ class Conversation {
           + "Deux personnes qui se répondent, un prénom qui n'est pas le tien, une phrase sans rapport avec votre discussion : c'est entre eux, utilise se_taire.";
 
     static final String MESSAGES =
-            "\n\nMESSAGES ET APPELS MANQUÉS. « Envoie un vocal à Sabrina », « enregistre un message pour Sabrina » : outil vocal_whatsapp ; l'application s'occupe de tout, ne dis rien. "
+            "\n\nMESSAGES ET APPELS MANQUÉS. « Envoie un vocal à Sabrina », « enregistre un message pour Sabrina » : outil vocal_whatsapp tout de suite, sans rien dire avant ni après. L'application enregistre, envoie, et dit elle-même si c'est parti : ne dis JAMAIS toi-même qu'un vocal est envoyé. "
           + "« Envoie un SMS à Sabrina », « écris à Sabrina que… » : demande ce qu'il faut écrire si elle ne l'a pas dit, puis outil preparer_sms, relis-lui le message mot pour mot avec le nom, demande « Je l'envoie ? », et utilise confirmer_sms SEULEMENT si elle dit oui. "
           + "« Est-ce que j'ai des messages ? », « lis mes messages », « lis les SMS » : outil lire_messages. L'application les lit elle-même avec la voix du téléphone : tu ne connais jamais leur contenu, ne l'invente jamais. "
           + "« Qui m'a appelée ? », « j'ai raté un appel ? » : outil appels_manques, dis qui et à quelle heure, puis propose de rappeler la personne la plus récente avec l'outil appeler. "

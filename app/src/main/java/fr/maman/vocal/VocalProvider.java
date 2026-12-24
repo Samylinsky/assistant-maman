@@ -14,6 +14,8 @@ import java.io.FileNotFoundException;
 
 /** Appli de test : prête à WhatsApp le message vocal qui vient d'être enregistré, et rien d'autre. Fermé à toutes les autres applications. */
 public class VocalProvider extends ContentProvider {
+    /** WhatsApp a-t-il vraiment ouvert l'enregistrement ? */
+    static volatile boolean pris = false;
     static File dossier(Context c) { File d = new File(c.getCacheDir(), "vocal"); d.mkdirs(); return d; }
     static Uri uri(Context c, File f) { return Uri.parse("content://" + c.getPackageName() + ".vocal/" + f.getName()); }
     static String type(String nom) { return nom.endsWith(".ogg") ? "audio/ogg" : "audio/mp4"; }
@@ -27,7 +29,9 @@ public class VocalProvider extends ContentProvider {
     @Override public boolean onCreate() { return true; }
     @Override public String getType(Uri u) { return type(String.valueOf(u.getLastPathSegment())); }
     @Override public ParcelFileDescriptor openFile(Uri u, String mode) throws FileNotFoundException {
-        return ParcelFileDescriptor.open(fichier(u), ParcelFileDescriptor.MODE_READ_ONLY);
+        ParcelFileDescriptor f = ParcelFileDescriptor.open(fichier(u), ParcelFileDescriptor.MODE_READ_ONLY);
+        pris = true;
+        return f;
     }
     @Override public Cursor query(Uri u, String[] colonnes, String s, String[] a, String tri) {
         String[] k = colonnes == null ? new String[]{OpenableColumns.DISPLAY_NAME, OpenableColumns.SIZE} : colonnes;

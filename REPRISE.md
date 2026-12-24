@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **appli de test 40** = release `v126` = commit `3b4dd60` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **appli de test 42** = release `v128` = commit `4277743` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,12 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Versions 41 et 42 : le vocal WhatsApp
+- Samy, vrai téléphone, version 40 : messages et appels manqués marchent ; le vocal ne partait pas (bouton Envoyer jamais trouvé en 15 s). Cause exacte inconnue, correction à l'aveugle.
+- `vocalSuite` : gère la discussion, la liste « Envoyer à… » (nom exact, sinon recherche), la question « OK », et une deuxième ouverture sans `jid`. « Envoyé » seulement si WhatsApp a ouvert le fichier (`VocalProvider.pris`) et que plus rien n'attend.
+- En cas d'échec, le Journal des pannes donne l'étape et les noms techniques de l'écran.
+- La croix est visible pendant l'envoi du vocal : elle enlève l'image sans annuler. Un toucher ailleurs annule.
 
 ## Version 40 : comment ça marche (aucun essai, ni téléphone simulé ni vrai)
 - Outils Gemini : `vocal_whatsapp`, `preparer_sms`/`confirmer_sms`, `lire_messages`, `appels_manques` (`MainActivity.executerOutil`), consigne `Conversation.MESSAGES`.
