@@ -67,3 +67,16 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 
 ## Redessiner le décor
 `outils/decor` : `grand.jpg` (image de départ, à convertir en `/home/claude/apercu/grand.png`), `prep.py` (fond, détails, vagues), `mots.py` (message en étoiles, police Great Vibes, licence OFL), `rendu.py`, `film.py`, `scene.py`, `jouer.py` (aperçu : `python3 jouer.py 19.9` donne `v.jpg`). Les shaders sont ceux de `app/src/essai/assets/logo/` : garder les deux copies pareilles.
+
+## Idées étudiées, rien de commencé (attendre l'accord avant tout code)
+Ordre proposé après les vrais essais de la 36 :
+1. Étiquettes NFC (NTAG213) et QR avec sa propre voix : rien n'existe. Faire nos propres QR (les codes NaviLens passent par leurs serveurs).
+2. Recherche d'objets guidée et mémoire visuelle (dernier endroit vu, date, heure) : « regarder » sait déjà chercher un peu ; la mémoire visuelle n'existe pas.
+3. Essai des lunettes Ray-Ban Meta : outils de Meta en mode développeur, pays autorisés à vérifier. En appel vidéo WhatsApp, les lunettes peuvent montrer leur vue (double appui sur le bouton de prise de vue).
+4. « Montre à … » : appel vidéo WhatsApp vers un proche. L'appel vidéo existe déjà.
+5. Mémoire de la maison et aide pour les vêtements : en partie possible avec « regarder ».
+6. Radar sonore : bips seulement, jamais de distance inventée. ARCore est fiable entre 0,5 et 5 m, selon le téléphone. Ne remplace jamais la canne blanche.
+7. Reconnaissance des proches : avec leur accord seulement ; aujourd'hui les consignes données à Gemini l'interdisent.
+
+À savoir : avec l'offre gratuite de Gemini, Google peut utiliser ce qui est envoyé. Garder le plus possible dans le téléphone.
+Plus tard : réouverture après un plantage, tutoriel vocal, météo, appel d'urgence, calendrier de prières 2027, fusion des deux applis.
