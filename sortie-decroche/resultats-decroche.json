@@ -1,0 +1,30 @@
+[
+ {
+  "suite": "decroche",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "decroche",
+  "id": "decroche-temoin",
+  "titre": "6 appels décrochés SANS l’appli : ils restent en ligne",
+  "statut": "OK",
+  "preuve": "{\"restent\": 6, \"sur\": 6, \"rates\": []}"
+ },
+ {
+  "suite": "decroche",
+  "id": "decroche-appli",
+  "titre": "12 appels décrochés d’un toucher avec l’appli : ils restent en ligne",
+  "statut": "OK",
+  "preuve": "{\"restent\": 12, \"sur\": 12, \"rates\": []}"
+ },
+ {
+  "suite": "decroche",
+  "id": "raccroche-appli",
+  "titre": "Puis un toucher raccroche",
+  "statut": "OK",
+  "preuve": "{\"raccroches\": 12, \"sur\": 12, \"exemple\": {\"contexte\": \"dame\", \"sonne\": true, \"etats\": [[0.8, \"sonne\"], [1.0, \"en appel\"]], \"reste_en_ligne\": true, \"raccroche\": true, \"android\": [\"04:43:36.157 REQUEST_ACCEPT:TSI.aRC->CSFM.rF@Ai0\", \"04:43:36.157 SET_ANSWERED (answered):TSI.aRC->CSFM.rF@Ai0\", \"04:43:36.230 SET_ACTIVE (active set explicitly):CSW.sA(cap)@AjM\", \"04:43:43.137 SET_DISCONNECTED (disconnected set explicitly> DisconnectCause [ Code: (REMOTE) Label: () Description: () Reason: (NORMAL) Tone: (27)  TelephonyCause: 2/-1 ImsReasonI\", \"04:43:55.648 CREATED:TSI.aNIC@Alw\", \"04:43:55.804 FILTERING_INITIATED:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC(cap/cast)@E-E-Al0\", \"04:43:55.860 SET_RINGING (successful incoming call):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.\", \"04:43:55.877 FILTERING_COMPLETED ([Allow, logged, notified, contact exists]):(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gB\", \"04:43:56.004 START_RINGER:(...->CS.crCo->H.CS.crCo->H.CS.crCo.pICR)->CSW.hCCC->ICFG.sF->ICFG.sF->ICFG.sF->CILH.sL->CILH.oQC->BCF.gBS->BCF.gBS->ICFG.sF->ICFG.sF->ICFG.sF->ICFG.\", \"04:43:59.689 STOP_RINGER:ICA.aC->CSFM.rF(cad)@AnI\", \"04:43:59.689 REQUEST_ACCEPT:ICA.aC->CSFM.rF(cad)@AnI\", \"04:43:59.690 SET_ANSWERED (answered):ICA.aC->CSFM.rF(cad)@AnI\", \"04:43:59.700 UNMUTE:ICA.aC->CSFM.rF->CARSM.pM_MUTE_OFF(cad)@AnI\", \"04:43:59.982 SET_ACTIVE (active set explicitly):CSW.sA(cap)@Anw\"]}}"
+ }
+]

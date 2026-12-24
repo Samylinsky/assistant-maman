@@ -1,0 +1,17 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== android36
+[OK] bulle La bulle « plein écran » d’Android (la première fois) se ferme toute seule :: {"vue": true, "partie": true, "reglage": "confirmed", "journal": ["bulle « plein écran » d'Android fermée"]}
+[OK] assistant Appui long sur le bouton du côté : l’assistant Google reste derrière le logo, un toucher ramène Nour :: {"logo": true, "assistant_ouvert": false, "nour_repond": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "film": {"images": 83, "autre_chose_que_nour": 0, "quand": [], "pire": [1.0]}, "journal": []}
+[BUG] menu Appui long sur le bouton du côté : le menu Éteindre se voit, puis le logo revient :: {"vu": false, "logo_pendant": true, "logo_apres": true, "menu_ouvert": true, "devant": "com.zhiliaoapp.musically/fr.audit.Video", "journal": ["menu Éteindre : le logo s'écarte"]}
+[NON TESTE] s_android36 Erreur du banc (pas de l’appli) :: TypeError: 'NoneType' object is not subscriptable | le "/usr/lib/python3.14/concurrent/futures/_base.py", line 450, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
+    raise self._exception
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/banc.py", line 225, in env
+    async def env(s, c, o): await c['ws'].send(json.dumps(o).encode())
+                                  ~^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+
+FIN android36~17 : 5 resultats, 1 BUG

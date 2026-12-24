@@ -1,0 +1,37 @@
+[
+ {
+  "suite": "android36~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "bulle",
+  "titre": "La bulle « plein écran » d’Android (la première fois) se ferme toute seule",
+  "statut": "OK",
+  "preuve": "{\"vue\": true, \"partie\": true, \"reglage\": \"confirmed\", \"journal\": [\"bulle « plein écran » d'Android fermée\"]}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "assistant",
+  "titre": "Appui long sur le bouton du côté : l’assistant Google reste derrière le logo, un toucher ramène Nour",
+  "statut": "OK",
+  "preuve": "{\"logo\": true, \"assistant_ouvert\": false, \"nour_repond\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"film\": {\"images\": 83, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [1.0]}, \"journal\": []}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "menu",
+  "titre": "Appui long sur le bouton du côté : le menu Éteindre se voit, puis le logo revient",
+  "statut": "BUG",
+  "preuve": "{\"vu\": false, \"logo_pendant\": true, \"logo_apres\": true, \"menu_ouvert\": true, \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"journal\": [\"menu Éteindre : le logo s'écarte\"]}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "s_android36",
+  "titre": "Erreur du banc (pas de l’appli)",
+  "statut": "NON TESTE",
+  "preuve": "TypeError: 'NoneType' object is not subscriptable | le \"/usr/lib/python3.14/concurrent/futures/_base.py\", line 450, in result\n    return self.__get_result()\n           ~~~~~~~~~~~~~~~~~^^\n  File \"/usr/lib/python3.14/concurrent/futures/_base.py\", line 395, in __get_result\n    raise self._exception\n  File \"/home/runner/work/assistant-maman/assistant-maman/audit/banc.py\", line 225, in env\n    async def env(s, c, o): await c['ws'].send(json.dumps(o).encode())\n                                  ~^^^^^^\nTypeError: 'NoneType' object is not subscriptable\n"
+ }
+]

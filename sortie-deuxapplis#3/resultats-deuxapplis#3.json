@@ -1,0 +1,58 @@
+[
+ {
+  "suite": "deuxapplis#3",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "deuxapplis#3",
+  "id": "deux-applis appli de test devant",
+  "titre": "Deux applis installées (appli de test devant) : toucher décroche UNE fois, puis raccroche",
+  "statut": "OK",
+  "preuve": "{\"services_actifs\": 1, \"decroche\": true, \"cinq_secondes_apres\": \"en appel\", \"raccroche\": true, \"devant\": \"fr.maman.vocal/.MainActivity\", \"journal\": [\"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\"]}"
+ },
+ {
+  "suite": "deuxapplis#3",
+  "id": "deux-image appli de test devant",
+  "titre": "Deux applis (appli de test devant) : on voit Nour quand ça sonne, pendant l’appel et après, jamais l’ancienne dame",
+  "statut": "BUG",
+  "preuve": "{\"ressemble\": [0.0, 0.05, 1.0]}"
+ },
+ {
+  "suite": "deuxapplis#3",
+  "id": "deux-applis écran d’accueil",
+  "titre": "Deux applis installées (écran d’accueil) : toucher décroche UNE fois, puis raccroche",
+  "statut": "OK",
+  "preuve": "{\"services_actifs\": 1, \"decroche\": true, \"cinq_secondes_apres\": \"en appel\", \"raccroche\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"journal\": [\"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\", \"une autre image est passée devant : Nour repasse devant\"]}"
+ },
+ {
+  "suite": "deuxapplis#3",
+  "id": "deux-image écran d’accueil",
+  "titre": "Deux applis (écran d’accueil) : on voit Nour quand ça sonne, pendant l’appel et après, jamais l’ancienne dame",
+  "statut": "BUG",
+  "preuve": "{\"ressemble\": [0.05, 0.05, 1.0]}"
+ },
+ {
+  "suite": "deuxapplis#3",
+  "id": "deux-applis appli normale devant",
+  "titre": "Deux applis installées (appli normale devant) : toucher décroche UNE fois, puis raccroche",
+  "statut": "OK",
+  "preuve": "{\"services_actifs\": 1, \"decroche\": true, \"cinq_secondes_apres\": \"en appel\", \"raccroche\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"journal\": [\"décroché (bouton Répondre)\", \"raccrocher…\", \"l'ancienne appli est passée devant après l'appel : Nour revient\", \"raccroché (2e essai)\"]}"
+ },
+ {
+  "suite": "deuxapplis#3",
+  "id": "deux-image appli normale devant",
+  "titre": "Deux applis (appli normale devant) : on voit Nour quand ça sonne, pendant l’appel et après, jamais l’ancienne dame",
+  "statut": "OK",
+  "preuve": "{\"ressemble\": [0.96, 0.96, 1.0]}"
+ },
+ {
+  "suite": "deuxapplis#3",
+  "id": "deux-applis tiktok",
+  "titre": "Deux applis : TikTok ouvert par Sofia, un pouce vers le haut = UNE vidéo",
+  "statut": "OK",
+  "preuve": "{\"couches\": 2, \"journal\": [\"TIKTOK glisse suivante -> video 2\"]}"
+ }
+]

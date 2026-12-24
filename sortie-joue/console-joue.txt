@@ -1,0 +1,6 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== joue
+[OK] joue Téléphone à l’oreille : les touchers de la joue ne raccrochent pas ; loin de l’oreille, un toucher raccroche :: {"a_l_oreille": "en appel", "juste_apres_l_oreille": "en appel", "avant_le_vrai_toucher": "en appel", "raccroche": true, "journal": ["décroché (bouton Répondre)", "la joue : toucher ignoré", "la joue : toucher ignoré", "raccrocher…"]}
+[OK] joue-haut-parleur Haut-parleur : une main près du téléphone n’empêche pas de raccrocher :: libre
+
+FIN joue : 3 resultats, 0 BUG
