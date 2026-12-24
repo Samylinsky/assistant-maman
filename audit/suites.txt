@@ -1,6 +1,4 @@
 page37
 page37~17
-boucle37
-eteint36
+page37~17#2
 eteint36~17
-croix~17

@@ -1637,7 +1637,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private long menuJusqua = 0, menuA = 0;
     private boolean menuVu = false;
     private void menuEteindre(CharSequence classe) {
-        if (classe != null && classe.toString().toLowerCase(java.util.Locale.ROOT).contains("globalactions")) { ecarterLogo(30_000); ui.removeCallbacks(finirVolet); }
+        if (classe != null && classe.toString().toLowerCase(java.util.Locale.ROOT).contains("globalactions")) { ecarterLogo(30_000); voletAFinir = false; }
     }
     private void ecarterLogo(long auPlus) {
         Journal.note(this, "une fenêtre du téléphone s'ouvre : le logo s'écarte");
@@ -1654,19 +1654,23 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (voile == null || !voileVu || prepFin != 0 || now < finVoile || !allume || nourLa() || sonne() || vraiAppel()) return;
             if (!fenetreSysteme()) menuVu = false; else if (!menuVu) {                              // une seule fois par menu
                 ecarterLogo(120_000);
-                ui.postDelayed(finirVolet, 700);
+                voletAFinir = true;
             }
             return;
         }
-        if (now - menuA < 1000 || now < menuJusqua && fenetreSysteme()) return;
+        boolean ouverte = fenetreSysteme();
+        if (voletAFinir && !ouverte && now - menuA >= 600) {
+            voletAFinir = false;
+            if (now - menuA < 1800 && allume && !nourLa() && !sonne() && !vraiAppel()) { rouvrirVolet(); return; }
+        }
+        if (now - menuA < 1000 || now < menuJusqua && ouverte) return;
         menuJusqua = 0;
         if (dzCouche != null) dzCouche.setVisibility(android.view.View.VISIBLE);
         majTete();
     }
     /** Android a commencé à ouvrir les notifications puis les a refermées (le logo s'est écarté pendant le geste) : on les ouvre pour de bon. */
-    private final Runnable finirVolet = this::rouvrirVolet;
+    private boolean voletAFinir = false;
     private void rouvrirVolet() {
-        if (menuJusqua == 0 || !allume || nourLa() || sonne() || vraiAppel() || fenetreSysteme()) return;
         Journal.note(this, "notifications refermées trop tôt : on les rouvre");
         menuA = SystemClock.uptimeMillis();
         performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);
