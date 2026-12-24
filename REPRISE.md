@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **appli de test 47** = release `v133` = commit `8b3402e` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **appli de test 48** = release `v135` = commit `7a12d63` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,14 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 48
+Retour de Samy sur la 47 : l'image s'en allait pendant un appel, le haut-parleur ne marchait pas (le micro oui). Son téléphone est un Samsung.
+- Défaut trouvé dans le code : la discussion avec Nour utilise MODE_IN_COMMUNICATION ; quand elle finissait, `surveilleAppel` croyait l'appel fini et remettait `appelLance` à faux, donc plus d'image. Maintenant `appelFini` ne compte que les vrais appels.
+- `appelNormalVu` : tout appel normal (`CALL_STATE_OFFHOOK` ou MODE_IN_CALL), même composé au clavier, met l'image une fois ; si on l'enlève, elle ne revient pas toute seule avant la fin.
+- « Enlever l'image » : vrai toucher court (doigt levé), plus au premier contact. Capteur couvert : on attend 1 s (`lancerBouton`).
+- `reglage` : bouton de l'écran, puis notification (`Notifs.boutonAppel`), puis vrai toucher, puis AudioManager. Cause de la panne du haut-parleur inconnue ; en cas d'échec, `noterBoutons` écrit dans le Journal les noms des boutons de l'écran d'appel.
+- Pas essayé sur un téléphone.
 
 ## Version 47
 Demande de Samy : pendant un appel normal, la croix et le haut-parleur ne marchaient pas, l'écran s'éteignait, l'appel se coupait. Cause probable (non prouvée) : la main couvre le capteur de proximité en haut, et `joue()` ignorait le toucher ; la croix demandait 2 secondes.

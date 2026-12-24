@@ -321,10 +321,13 @@ public class MainActivity extends Activity implements SensorEventListener {
                 int zone = appelVue.zone(e.getX(), e.getY());
                 if (zone != AppelVue.RACCROCHER) {
                     boutonAppel = true;
-                    if (!AppuiWhatsApp.instance.vientDeRepondre(e.getDownTime()) && !AppuiWhatsApp.instance.joueBouton(e)) AppuiWhatsApp.instance.boutonAppelTouche(zone);
+                    zoneAppel = zone;
                 }
             }
-            if (boutonAppel) return true;
+            if (boutonAppel) {
+                if (AppuiWhatsApp.instance != null) AppuiWhatsApp.instance.boutonAppel(e, zoneAppel);
+                return true;
+            }
             if (a == android.view.MotionEvent.ACTION_DOWN) {
                 doigtY = e.getY(); doigtX = e.getX(); doigtA = e.getDownTime(); glisseFait = false; coranLongFait = false;
                 if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
@@ -1503,6 +1506,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ------------------------------------------------------------------ appli de test : l'hologramme des appels
     private AppelVue appelVue;
     private boolean boutonAppel = false;
+    private int zoneAppel = 0;
     private android.view.View boutonNormal;
     private boolean sonneVu = false;
 
@@ -3618,7 +3622,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 47 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 48 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

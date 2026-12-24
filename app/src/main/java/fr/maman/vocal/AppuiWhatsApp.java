@@ -121,6 +121,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private FaceView teteFace = null;
     private VisageVideo teteVideo = null;
     private boolean tBouton = false;
+    private int tZone = 0;
     private OuiNon ouiNon = null;
     private float tY, tX;
     private long tDebut;
@@ -302,16 +303,40 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     private boolean vraiAppel() {
         AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
-        if (am != null && am.getMode() == AudioManager.MODE_IN_CALL) return true;
+        if (am != null && am.getMode() == AudioManager.MODE_IN_CALL || telephoneDecroche()) return true;
         boolean sofia = MainActivity.ecran != null && MainActivity.ecran.discute();
         return appelLance && !sofia && enAppel();
     }
 
+    /** Le téléphone lui-même dit qu'un appel normal est en cours, dès la numérotation. */
+    @SuppressWarnings("deprecation")
+    @android.annotation.SuppressLint("MissingPermission")   // vérifiée juste dessous (permis)
+    private boolean telephoneDecroche() {
+        if (!BuildConfig.ESSAI) return false;
+        try {
+            if (!permis(android.Manifest.permission.READ_PHONE_STATE)) return false;
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+            return tm != null && tm.getCallState() == android.telephony.TelephonyManager.CALL_STATE_OFFHOOK;
+        } catch (Exception e) { return false; }
+    }
+    private boolean appelNormal() {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        return am != null && am.getMode() == AudioManager.MODE_IN_CALL || telephoneDecroche();
+    }
+
+    private boolean appelNormalVu = false;                       // l'image a déjà été mise pour cet appel : si quelqu'un l'enlève, on ne la remet pas
     private int etatVu = AppelVue.RIEN;
     private void majAppel() {
         final int e = etatAppel();
         if (e == AppelVue.SONNE && etatVu != e && yeux) { yeux = false; enleverPastille(); }       // un appel arrive : maman doit pouvoir répondre en touchant n'importe où
         etatVu = e;
+        if (e == AppelVue.APPEL && !appelNormalVu && appelNormal()) {        // tout appel normal, même fait avec le clavier du téléphone : l'image et les trois boutons
+            appelNormalVu = true;
+            appelLance = true;
+            yeux = false;
+            menuJusqua = 0;
+            enleverPastille();
+        }
         final boolean hp = e == AppelVue.APPEL && hautParleurAllume();
         final boolean coupe = e == AppelVue.APPEL && microCoupe();
         if (MainActivity.ecran != null) MainActivity.ecran.montrerAppel(e, hp, coupe);
@@ -394,7 +419,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private long reglageA = 0;
     private boolean commenceReglage() {
         long now = SystemClock.uptimeMillis();
-        if (reglageEnCours && now - reglageA < 9000) return false;
+        if (reglageEnCours && now - reglageA < 13_000) return false;
         reglageEnCours = true;
         reglageA = now;
         return true;
@@ -403,52 +428,94 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     /** Allume ou éteint le haut-parleur : on appuie sur le vrai bouton de l'écran d'appel (téléphone ou WhatsApp), qui est derrière Nour, et on vérifie que ça a marché. */
     void hautParleur() {
         if (!commenceReglage()) return;
-        reglage(true, !hautParleurAllume(), 0, 0);
+        reglage(true, !hautParleurAllume(), 0);
     }
 
     /** Coupe ou remet le micro : l'autre personne n'entend plus, l'appel continue. */
     void micro() {
         if (!commenceReglage()) return;
-        reglage(false, !microCoupe(), 0, 0);
+        reglage(false, !microCoupe(), 0);
     }
 
     private boolean etatReglage(boolean son) { return son ? hautParleurAllume() : microCoupe(); }
 
-    /** rang : le bouton essayé ; tour 1 : après avoir fait venir l'écran d'appel. */
-    private void reglage(final boolean son, final boolean voulu, final int rang, final int tour) {
+    /** Quatre moyens, l'un après l'autre, tant que rien n'a changé : le bouton de l'écran d'appel, celui de la notification, un vrai toucher sur l'écran d'appel, Android. */
+    private void reglage(final boolean son, final boolean voulu, final int rang) {
         if (!vraiAppel()) { reglageEnCours = false; return; }
         final java.util.List<AccessibilityNodeInfo> l = boutonsAppel(son);
-        if (rang < l.size()) {
+        if (rang < Math.min(2, l.size())) {
             final AccessibilityNodeInfo b = l.get(rang);
             final String avant = decrit(b);
-            final boolean whatsapp = b.getPackageName() != null && b.getPackageName().toString().startsWith("com.whatsapp");
-            if (b.performAction(AccessibilityNodeInfo.ACTION_CLICK)) {
-                ui.postDelayed(() -> {
-                    boolean change = !avant.equals(decrit(b));                 // le bouton lui-même a changé (allumé, autre texte)
-                    if (etatReglage(son) == voulu || change) {
-                        if (!son && whatsapp) microApp = voulu;
-                        finReglage(son, voulu, true, "bouton");
-                    } else reglage(son, voulu, rang + 1, tour);
-                }, 1000);
-                return;
-            }
-            reglage(son, voulu, rang + 1, tour);
+            if (b.performAction(AccessibilityNodeInfo.ACTION_CLICK)) attendre(son, voulu, b, avant, 8, "bouton", () -> reglage(son, voulu, rang + 1));
+            else reglage(son, voulu, rang + 1);
             return;
         }
-        if (tour == 0) {                         // l'écran d'appel n'est pas devant : on le fait venir et on réessaie
-            montrerEcranAppel();
-            ui.postDelayed(() -> {
-                if (etatReglage(son) == voulu) finReglage(son, voulu, true, "bouton, en retard"); else reglage(son, voulu, 0, 1);
-            }, 900);
-            return;
-        }
-        directement(son, voulu);                 // aucun bouton ne marche : on le demande à Android
-        ui.postDelayed(() -> finReglage(son, voulu, etatReglage(son) == voulu, "Android"), 700);
+        if (Notifs.boutonAppel(son ? MOTS_HAUT_PARLEUR : MOTS_MICRO)) attendre(son, voulu, null, "", 8, "notification", () -> reglageToucher(son, voulu));
+        else reglageToucher(son, voulu);
+    }
+    private void reglageToucher(final boolean son, final boolean voulu) {
+        montrerEcranAppel();
+        ui.postDelayed(() -> {
+            java.util.List<AccessibilityNodeInfo> l = boutonsAppel(son);
+            if (etatReglage(son) == voulu) { finReglage(son, voulu, true, "en retard"); return; }
+            if (l.isEmpty()) { reglageAndroid(son, voulu); return; }
+            final AccessibilityNodeInfo b = l.get(0);
+            final String avant = decrit(b);
+            toucherNoeud(b);
+            attendre(son, voulu, b, avant, 8, "vrai toucher", () -> reglageAndroid(son, voulu));
+        }, 900);
+    }
+    private void reglageAndroid(final boolean son, final boolean voulu) {
+        directement(son, voulu);
+        ui.postDelayed(() -> {
+            boolean marche = etatReglage(son) == voulu;
+            if (!marche) noterBoutons();
+            finReglage(son, voulu, marche, "Android");
+        }, 700);
+    }
+    /** On regarde tous les quarts de seconde si ça a marché, sinon on passe au moyen suivant. */
+    private void attendre(boolean son, boolean voulu, AccessibilityNodeInfo b, String avant, int fois, String comment, Runnable sinon) {
+        ui.postDelayed(() -> {
+            if (etatReglage(son) == voulu || b != null && !avant.equals(decrit(b))) {
+                if (!son && b != null && String.valueOf(b.getPackageName()).startsWith("com.whatsapp")) microApp = voulu;
+                finReglage(son, voulu, true, comment);
+            } else if (fois > 1) attendre(son, voulu, b, avant, fois - 1, comment, sinon);
+            else sinon.run();
+        }, 250);
     }
 
+    /** Rien n'a marché : le Journal garde le nom des boutons de l'écran d'appel (jamais un numéro). */
+    private void noterBoutons() {
+        StringBuilder t = new StringBuilder();
+        try {
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo r = racine(w);
+                if (r == null || r.getPackageName() == null || boutonRaccrocher(r) == null) continue;
+                t.append(r.getPackageName()).append(" : ");
+                nomsAppel(r, t);
+            }
+        } catch (Exception ignored) { }
+        Journal.note(this, "boutons de l'écran d'appel : " + (t.length() == 0 ? "aucun trouvé" : t));
+    }
+    private static void nomsAppel(AccessibilityNodeInfo n, StringBuilder t) {
+        if (n == null || t.length() > 400) return;
+        CharSequence d = n.getContentDescription() != null ? n.getContentDescription() : n.getText();
+        if (n.isClickable() && d != null && !d.toString().matches(".*[0-9]{2}.*")) t.append(d).append(" | ");
+        for (int i = 0; i < n.getChildCount(); i++) nomsAppel(n.getChild(i), t);
+    }
+
+    /** Tout ce qui dit si le bouton est allumé, y compris les images et les mots qu'il contient. */
     private static String decrit(AccessibilityNodeInfo n) {
         try { n.refresh(); } catch (Exception ignored) { }
-        return n.isChecked() + "/" + n.isSelected() + "/" + n.getContentDescription() + "/" + n.getText();
+        StringBuilder t = new StringBuilder();
+        decrit(n, t, 0);
+        return t.toString();
+    }
+    private static void decrit(AccessibilityNodeInfo n, StringBuilder t, int fond) {
+        if (n == null || fond > 3) return;
+        t.append(n.isChecked()).append(n.isSelected()).append(n.getContentDescription()).append(n.getText());
+        if (android.os.Build.VERSION.SDK_INT >= 30) t.append(n.getStateDescription());
+        for (int i = 0; i < n.getChildCount(); i++) decrit(n.getChild(i), t, fond + 1);
     }
 
     /** Elle ne voit pas : 1 vibration = haut-parleur allumé ou micro coupé, 2 = retour à la normale, 1 très longue = ça n'a pas marché. */
@@ -493,34 +560,59 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
                 AccessibilityNodeInfo r = racine(w);
                 if (r == null || r.getPackageName() == null || getPackageName().contentEquals(r.getPackageName())) continue;
-                if (son) boutonsAppel(r, MOTS_HAUT_PARLEUR, "com.android.systemui".contentEquals(r.getPackageName()) ? systeme : l);
-                else if (!"com.android.systemui".contentEquals(r.getPackageName()) && boutonRaccrocher(r) != null) boutonsAppel(r, MOTS_MICRO, l);      // « muet », « silencieux » : seulement sur un écran d'appel
+                boolean sys = "com.android.systemui".contentEquals(r.getPackageName()), ecran = !sys && boutonRaccrocher(r) != null;
+                if (son) boutonsAppel(r, MOTS_HAUT_PARLEUR, sys ? systeme : l, ecran ? 120 : 40);
+                else if (ecran) boutonsAppel(r, MOTS_MICRO, l, 120);      // « muet », « silencieux » : seulement sur un écran d'appel
             }
         } catch (Exception ignored) { }
         if (l.isEmpty()) l.addAll(systeme);                      // la notification de l'appel
         return l;
     }
-    private void boutonsAppel(AccessibilityNodeInfo n, String[] mots, java.util.List<AccessibilityNodeInfo> l) {
+    private void boutonsAppel(AccessibilityNodeInfo n, String[] mots, java.util.List<AccessibilityNodeInfo> l, int auPlus) {
         if (n == null || l.size() >= 4) return;
         for (CharSequence d : new CharSequence[]{n.getContentDescription(), n.getText()}) {
             if (d == null) continue;
             String t = MainActivity.norm(d.toString()).trim();
             boolean oui = false;
-            if (t.length() < 40) for (String m : mots) if (t.contains(m)) { oui = true; break; }
+            if (t.length() < auPlus) for (String m : mots) if (t.contains(m)) { oui = true; break; }       // certains téléphones décrivent le bouton avec toute une phrase
             if (!oui) continue;
             AccessibilityNodeInfo c = n;
             for (int k = 0; k < 4 && c != null && !c.isClickable(); k++) c = c.getParent();
             if (c != null && c.isClickable() && c.isEnabled() && !l.contains(c)) l.add(c);
             break;
         }
-        for (int i = 0; i < n.getChildCount(); i++) boutonsAppel(n.getChild(i), mots, l);
+        for (int i = 0; i < n.getChildCount(); i++) boutonsAppel(n.getChild(i), mots, l, auPlus);
     }
 
-    /** Un bouton de l'image d'appel. Il part dès que le doigt se pose : si l'écran s'éteint juste après, c'est déjà fait. */
-    void boutonAppelTouche(int zone) {
+    private float bX, bY;
+    private boolean bBon = false;
+    /** Un doigt sur un bouton de l'image d'appel. Haut-parleur et micro partent dès que le doigt se pose ; « Enlever l'image » demande un vrai toucher court :
+     *  la main qui tient le téléphone, posée en bas, l'enlevait toute seule. */
+    void boutonAppel(android.view.MotionEvent e, int zone) {
+        int a = e.getActionMasked();
+        if (a == android.view.MotionEvent.ACTION_DOWN) {
+            bX = e.getX(); bY = e.getY();
+            bBon = !vientDeRepondre(e.getDownTime()) && !joueBouton(e);
+            if (bBon && (zone == AppelVue.HAUT_PARLEUR || zone == AppelVue.MICRO)) lancerBouton(zone);
+            return;
+        }
+        if (zone != AppelVue.IMAGE || !bBon) return;
+        if (tropLarge(e)) { bBon = false; return; }
+        if (a == android.view.MotionEvent.ACTION_CANCEL) { bBon = false; if (proche) lancerBouton(zone); return; }      // l'écran vient de s'éteindre sous la main
+        if (a != android.view.MotionEvent.ACTION_UP) return;
+        bBon = false;
+        float loin = 40 * getResources().getDisplayMetrics().density;
+        if (Math.abs(e.getX() - bX) < loin && Math.abs(e.getY() - bY) < loin && e.getEventTime() - e.getDownTime() < 1500) lancerBouton(zone);
+    }
+    /** Le capteur du haut est couvert : une main qui passe, ou l'oreille qui arrive ? On attend une seconde pour le savoir. */
+    private void lancerBouton(final int zone) {
+        if (!proche || !aLOreille()) { faireBouton(zone); return; }
+        ui.postDelayed(() -> { if (!proche && vraiAppel()) faireBouton(zone); }, 1000);
+    }
+    private void faireBouton(int zone) {
         if (zone == AppelVue.HAUT_PARLEUR) hautParleur();
         else if (zone == AppelVue.MICRO) micro();
-        else if (zone == AppelVue.IMAGE) ui.post(this::enleverLogo);
+        else ui.post(this::enleverLogo);
     }
 
     /** Comme joue(), mais la main qui approche du capteur ne compte pas : il faut que le haut du téléphone soit couvert depuis plus d'une seconde. */
@@ -724,7 +816,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                     int zone = voileAppel.zone(q[0], q[1]);
                     if (zone != AppelVue.RACCROCHER) {             // un bouton, ou juste à côté : ce toucher ne raccroche jamais
                         tBouton = true;
-                        if (!vientDeRepondre(tDebut) && !joueBouton(e)) boutonAppelTouche(zone);
+                        tZone = zone;
+                        boutonAppel(e, zone);
                         return true;
                     }
                 }
@@ -732,7 +825,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 ui.postDelayed(tAppuiLong, BuildConfig.ESSAI ? 2000 : 1500);
                 return true;
             case android.view.MotionEvent.ACTION_MOVE: {
-                if (tBouton) return true;
+                if (tBouton) { boutonAppel(e, tZone); return true; }
                 float dy = e.getY() - tY, dx = e.getX() - tX;
                 if (Math.abs(dy) > seuil || Math.abs(dx) > seuil) ui.removeCallbacks(tAppuiLong);
                 if (!tGlisse && Math.abs(dy) > seuil && Math.abs(dy) > Math.abs(dx) * 1.3f) {
@@ -743,12 +836,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             }
             case android.view.MotionEvent.ACTION_UP:
                 ui.removeCallbacks(tAppuiLong);
-                if (tBouton) { tBouton = false; return true; }     // déjà fait quand le doigt s'est posé
+                if (tBouton) { tBouton = false; boutonAppel(e, tZone); return true; }
                 if (tJoue || joue(e)) return true;                 // la joue contre l'écran : ce n'est pas un toucher
                 if (!tGlisse) teteToucher();   // un toucher compte, même un peu long (moins de 2 s)
                 return true;
             case android.view.MotionEvent.ACTION_CANCEL:
                 ui.removeCallbacks(tAppuiLong);
+                if (tBouton) { tBouton = false; boutonAppel(e, tZone); }
                 return true;
         }
         return true;
@@ -936,6 +1030,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             int m = am.getMode();
             if (m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION) return true;
         }
+        if (telephoneDecroche()) return true;
         return ecranAppelEnCours();
     }
 
@@ -1099,12 +1194,32 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     // Après un appel (qu'elle raccroche ou l'autre personne), la tête jaune revient toute seule
     private boolean etaitEnAppel = false;
+    private long vraiA = 0, sansAppelA = 0;                      // depuis quand un vrai appel est en cours ; depuis quand il n'y en a plus
+    /** Un VRAI appel vient de finir. Une discussion avec Nour utilise le même réglage de son : quand elle finissait (« j'appelle… »), on croyait l'appel fini et l'image ne restait pas. */
+    private boolean appelFini(boolean maintenant) {
+        long now = SystemClock.uptimeMillis();
+        if (maintenant) {
+            sansAppelA = 0;
+            if (vraiA == 0 && vraiAppel()) vraiA = now;
+            if (vraiA != 0 && appelNormal()) vraiA = Math.min(vraiA, now - 2000);
+            return false;
+        }
+        if (sansAppelA == 0) sansAppelA = now;
+        if (vraiA == 0 || sansAppelA - vraiA < 1200) {           // pas un appel : la fin d'une discussion
+            vraiA = 0;
+            if (appelLance && prepFin == 0 && !sonne() && now - sansAppelA > 25_000) { appelLance = false; appelNormalVu = false; }      // l'appel demandé n'est jamais parti
+            return false;
+        }
+        vraiA = 0;
+        return true;
+    }
     private final Runnable surveilleAppel = new Runnable() {
         @Override public void run() {
             boolean maintenant = enAppel();
-            if (etaitEnAppel && !maintenant) {
+            if (BuildConfig.ESSAI ? appelFini(maintenant) : etaitEnAppel && !maintenant) {
                 if (BuildConfig.ESSAI) finAppelA = SystemClock.uptimeMillis();
                 appelLance = false;
+                appelNormalVu = false;
                 secours = false;
                 if (BuildConfig.ESSAI) remettreSon();
                 cacherTete();
