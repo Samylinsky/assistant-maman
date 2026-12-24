@@ -600,19 +600,22 @@ class Conversation {
                 .put("model", "models/" + modele)
                 .put("generationConfig", gen())
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
-                        CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX + MESSAGES : "") + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
+                        arabe(CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX + MESSAGES + Arabe.CONSIGNE : "") + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
                                 + "\n\nMaintenant : " + java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter
                                         .ofPattern("EEEE d MMMM yyyy (yyyy-MM-dd), HH:mm", java.util.Locale.FRANCE)) + "."
-                                + (QuiParle.hajja() ? "" : "\n\nEN CE MOMENT : " + QuiParle.consigne())
+                                + (QuiParle.hajja() ? "" : "\n\nEN CE MOMENT : " + QuiParle.consigne()))
                                 + (parler == null || parler.isEmpty() ? "" : "\n\nLa famille t'a appris à parler comme ça (respecte-le toujours) :\n" + parler)
-                                + "\n\nTes souvenirs :\n" + (souvenirs == null || souvenirs.isEmpty() ? "(rien encore)" : souvenirs)
-                                + (contexte == null || contexte.isEmpty() ? "" : "\n\nCe que vous vous êtes dit juste avant (reprends naturellement) :\n" + contexte)))))
+                                + arabe("\n\nTes souvenirs :\n" + (souvenirs == null || souvenirs.isEmpty() ? "(rien encore)" : souvenirs)
+                                + (contexte == null || contexte.isEmpty() ? "" : "\n\nCe que vous vous êtes dit juste avant (reprends naturellement) :\n" + contexte))))))
                 .put("tools", outils())
                 .put("outputAudioTranscription", new JSONObject())
                 .put("inputAudioTranscription", new JSONObject())
                 .put("contextWindowCompression", new JSONObject().put("slidingWindow", new JSONObject()));
         return new JSONObject().put("setup", s);
     }
+
+    /** Appli de test : les mots arabes sont écrits en arabe, pour être bien prononcés. */
+    private static String arabe(String t) { return BuildConfig.ESSAI ? Arabe.ecrire(t) : t; }
 
     private JSONObject gen() throws Exception {
         JSONObject g = new JSONObject().put("responseModalities", new JSONArray().put("AUDIO"));
@@ -750,7 +753,7 @@ class Conversation {
     private void repondre(String id, String nom, String resultat) {
         if (!actif || ws == null) return;
         try {
-            JSONObject r = new JSONObject().put("id", id).put("name", nom).put("response", new JSONObject().put("resultat", resultat));
+            JSONObject r = new JSONObject().put("id", id).put("name", nom).put("response", new JSONObject().put("resultat", arabe(resultat)));
             ws.send(new JSONObject().put("toolResponse", new JSONObject().put("functionResponses", new JSONArray().put(r))).toString());
         } catch (Exception ignored) { }
     }
@@ -1010,7 +1013,7 @@ class Conversation {
     }
 
     private void envoyerTexte(String t) {
-        try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", t)).toString()); } catch (Exception ignored) { }
+        try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", arabe(t))).toString()); } catch (Exception ignored) { }
     }
 
     private void etat(String t) { main.post(() -> ec.etat(t)); }

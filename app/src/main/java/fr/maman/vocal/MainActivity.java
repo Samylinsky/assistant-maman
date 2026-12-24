@@ -2207,6 +2207,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void executerOutil(String nom, org.json.JSONObject a, java.util.function.Consumer<String> rep) {
         face.setEntendu("Outil → " + nom + " " + a);
         try {
+            if (BuildConfig.ESSAI && a.has("nom")) a.put("nom", Arabe.nom(a.optString("nom", "")));      // « الحاجّة » : le reste de l'application connaît « Hajja »
             switch (nom) {
                 case "appeler": {
                     String qui = a.optString("nom", "");
@@ -3608,7 +3609,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 44 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 45 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
