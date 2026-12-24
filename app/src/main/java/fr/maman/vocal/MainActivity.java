@@ -2392,7 +2392,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     conv.ouvrirYeux(a.optString("quoi", ""), a.optString("cherche", ""), a.optBoolean("guider", false));
                     final String objet = a.optString("cherche", "").trim();
                     if (!objet.isEmpty() && !a.optBoolean("guider", false)) {
-                        rep.accept((deja ? "" : "La caméra s'ouvre. ") + "Dis seulement : « D'accord, on cherche. " + (deja ? "" : "Tenez le téléphone droit devant vous, et tournez doucement.") + " »"
+                        rep.accept((deja ? "" : "La caméra s'ouvre. ") + "Dis seulement : « D'accord, on cherche. " + (deja ? "" : "Tenez le téléphone droit devant vous, et tournez doucement. Quand ça bipe plus vite, vous approchez.") + " »"
                                 + (premiere ? " Ajoute : « Je peux me tromper, gardez votre canne. »" : "") + " Puis attends les messages [YEUX] : ils te diront de la guider, une phrase courte à la fois. "
                                 + "Si elle dit qu'elle l'a trouvé, ou stop : outil arreter_regarder.");
                         return;
@@ -3608,7 +3608,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 43 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 44 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

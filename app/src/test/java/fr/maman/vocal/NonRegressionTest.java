@@ -783,4 +783,27 @@ public class NonRegressionTest {
         assertFalse("trop tôt", Conversation.guider(1000, 1000, 5000, 0));
         assertTrue(Conversation.guideObjet("ses lunettes", 0).contains("« ses lunettes »"));
     }
+
+    /** Les bips : plus vite quand on vise et quand on approche, silence si l'objet n'est pas vu, jamais pris pour une voix. */
+    @Test public void radarObjet() {
+        int coin = Radar.rythme(0.1, 0.1, 0.05), vise = Radar.rythme(0.5, 0.5, 0.05), pres = Radar.rythme(0.5, 0.5, 0.4);
+        assertTrue(coin + " > " + vise + " > " + pres, coin > vise && vise > pres && pres >= Radar.BIP_MS * 2);
+        assertEquals(0, Radar.rythme(1.6, 0.5, 0.2));
+        assertNull(Radar.lirePlace("{\"vu\": false}"));
+        assertNull(Radar.lirePlace("{\"vu\": true, \"box_2d\": [500, 500, 400, 600]}"));
+        Radar.Place p = Radar.lirePlace("{\"vu\": true, \"box_2d\": [400, 100, 600, 300]}");
+        assertEquals(0.2, p.x, 1e-6);
+        assertEquals(0.5, p.y, 1e-6);
+        assertEquals("à gauche", Radar.ou(p.x, p.y, p.grand));
+        // debout : tourner à gauche (autour du haut, sens positif) ramène l'objet vers le milieu ; lever le téléphone le fait descendre
+        assertTrue(Radar.maintenant(p, 0, 0.2, true)[0] > p.x);
+        assertTrue(Radar.maintenant(p, 0.2, 0, true)[1] > p.y);
+        // couché, tourné d'un quart dans le sens de l'horloge : le côté droit de l'écran est en bas, donc le haut est l'axe -x
+        assertEquals(1, Radar.redresser(-1, 0, 90)[1], 1e-9);
+        assertEquals(1, Radar.redresser(0, 1, 90)[0], 1e-9);
+        byte[] w = new byte[3200];
+        for (int i = 0; i < 1600; i++) { int v = (int) (6000 * Math.sin(2 * Math.PI * Radar.NOTE[0] * i / 16000)); w[2 * i] = (byte) v; w[2 * i + 1] = (byte) (v >> 8); }
+        Oreille.sansBip(w, w.length, Radar.NOTE);
+        for (int i = 0; i < w.length; i += 2) assertTrue(Math.abs((short) ((w[i] & 0xff) | (w[i + 1] << 8))) <= 1);
+    }
 }
