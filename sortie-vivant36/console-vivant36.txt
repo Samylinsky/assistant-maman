@@ -1,0 +1,9 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== vivant36
+[OK] dessin36 Le décor vivant se dessine et bouge :: {"bouge": 13.6, "journal": ["0 images par seconde, 200 x 433 (décor 170), 50.6 ms par image", "13 images par seconde, 200 x 433 (décor 170), 60.1 ms par image"]}
+[OK] devant36 Devant TikTok : la même image vivante :: {"ressemble": 0.74, "journal": ["0 images par seconde, 200 x 433 (décor 170), 50.6 ms par image", "13 images par seconde, 200 x 433 (décor 170), 60.1 ms par image", "12 images par seconde, 200 x 433 (décor 170), 87.1 ms par image"]}
+[OK] huit-allers Huit allers-retours : toujours un seul fil de dessin, aucune erreur :: {"fils": "1", "journal": ["10 images par seconde, 200 x 433 (décor 170), 79.6 ms par image", "5 images par seconde, 200 x 433 (décor 918), 993.3 ms par image", "15 images par seconde, 200 x 433 (décor 170), 49.1 ms par image"]}
+[INFO] memoire36 Mémoire :: {'mo': 60, 'activites': 1, 'vues': 19}
+[OK] rallume36 Écran rallumé : le décor revient :: ["15 images par seconde, 200 x 433 (décor 170), 49.1 ms par image", "15 images par seconde, 200 x 433 (décor 170), 85.0 ms par image"]
+
+FIN vivant36 : 6 resultats, 0 BUG

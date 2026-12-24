@@ -1,0 +1,23 @@
+[
+ {
+  "suite": "joue",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "joue",
+  "id": "joue",
+  "titre": "Téléphone à l’oreille : les touchers de la joue ne raccrochent pas ; loin de l’oreille, un toucher raccroche",
+  "statut": "BUG",
+  "preuve": "{\"juste_apres_l_oreille\": \"libre\", \"a_l_oreille\": \"libre\", \"avant_le_vrai_toucher\": \"libre\", \"raccroche\": true}"
+ },
+ {
+  "suite": "joue",
+  "id": "joue-haut-parleur",
+  "titre": "Haut-parleur : une main près du téléphone n’empêche pas de raccrocher",
+  "statut": "OK",
+  "preuve": "libre"
+ }
+]

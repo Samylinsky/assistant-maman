@@ -1,0 +1,15 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== voile
+[INFO] plein-ecran Écran de Nour : tout l’écran, sans la barre du bas :: 
+[NON TESTE] s_voile Erreur du banc (pas de l’appli) :: TypeError: 'NoneType' object is not subscriptable | le "/usr/lib/python3.14/concurrent/futures/_base.py", line 450, in result
+    return self.__get_result()
+           ~~~~~~~~~~~~~~~~~^^
+  File "/usr/lib/python3.14/concurrent/futures/_base.py", line 395, in __get_result
+    raise self._exception
+  File "/home/runner/work/assistant-maman/assistant-maman/audit/banc.py", line 225, in env
+    async def env(s, c, o): await c['ws'].send(json.dumps(o).encode())
+                                  ~^^^^^^
+TypeError: 'NoneType' object is not subscriptable
+
+
+FIN voile : 3 resultats, 0 BUG
