@@ -38,6 +38,10 @@ class Conversation {
     }
 
     static final String[] MODELES = {"gemini-3.8-live", "gemini-live-1", "gemini-3.1-flash-live-preview"};
+    /** Depuis fin novembre 2026, le premier modèle n'entend parfois pas les mots courts. Quand ça arrive, on passe par le dernier, qui entend bien, pendant deux heures. */
+    private static final int[] ORDRE = {0, 1, 2}, ORDRE_SOURD = {2, 0, 1};
+    private static volatile long sourdJusqua = 0;
+    private int[] ordre = ORDRE;
     private static final long DUREE_MAX = 14 * 60_000L;   // Google coupe vers 15 min : on reconnecte sans rien dire
     private volatile long derniereVoix = 0;
     private volatile long derniereVoixReelle = 0;          // dernière fois qu'on a vraiment entendu quelqu'un
@@ -126,7 +130,7 @@ class Conversation {
     private volatile boolean actif = false, pret = false, arrete = false;
     private int modeleIndex = 0;
 
-    private AudioRecord micro;
+    private volatile AudioRecord micro;
     private Thread filMicro;
     private volatile VoixSortie hp;
     private int hpTaux = 24000;
@@ -155,15 +159,29 @@ class Conversation {
     boolean actif() { return actif; }
     boolean prete() { return actif && pret; }
 
+    /** Un seul client pour toutes les discussions : avant, chaque toucher en fabriquait un nouveau, avec ses fils, et ils s'empilaient. */
+    private static OkHttpClient unique = null;
+    private static synchronized OkHttpClient client() {
+        if (unique == null) unique = new OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.MILLISECONDS).pingInterval(20, TimeUnit.SECONDS).build();
+        return unique;
+    }
+
+    private String modele() { return MODELES[ordre[Math.min(modeleIndex, ordre.length - 1)]]; }
+
     void demarrer() {
         actif = true;
         arrete = false;
-        http = new OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(0, TimeUnit.MILLISECONDS).pingInterval(20, TimeUnit.SECONDS).build();
+        debutA = SystemClock.uptimeMillis();
+        if (BuildConfig.ESSAI && SystemClock.elapsedRealtime() < sourdJusqua) ordre = ORDRE_SOURD;
+        ecouteOrdre(debutTexte == null);                       // elle vient de toucher l'écran : ce qu'elle va dire est pour Nour
+        http = client();
         connecter();
         main.postDelayed(() -> { if (actif) arreter("duree"); }, DUREE_MAX);
         derniereVoix = SystemClock.uptimeMillis();
         main.postDelayed(surveilleRepos, 5_000);
+        if (BuildConfig.ESSAI) main.postDelayed(surveilleMicro, 1500);
+        if (BuildConfig.ESSAI) main.post(this::ouvrirMicro);      // le micro s'ouvre tout de suite : un mot dit avant le bip n'est plus perdu
     }
 
     // ------------------------------------------------------------------ silence : elle demande une fois, puis elle se repose
@@ -232,18 +250,51 @@ class Conversation {
         }
         bipPour = son;
         tuPeuxParler();
+        ecouteOrdre(question);                          // elle a posé une question : la réponse (« oui ») est pour elle
     }
 
     private void bipQuandPret(int essai) {
         if (!actif) return;
-        if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); tuPeuxParler(); return; }
+        if (BuildConfig.ESSAI && oreille.parle() && essai < 25) { main.postDelayed(() -> bipQuandPret(essai + 1), 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
+        if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); tuPeuxParler(); Journal.note(ctx, "bip, " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher"); return; }
         if (essai < 25) main.postDelayed(() -> bipQuandPret(essai + 1), 120); else arreter("micro");
     }
 
     private boolean microMarche(long now) {
         AudioRecord m = micro;
-        try { return m != null && m.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING && now - dernierMicro < 800; } catch (Exception e) { return false; }
+        try { return m != null && !micCoupe(m) && m.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING && now - dernierMicro < 800; } catch (Exception e) { return false; }
     }
+
+    /** Android coupe parfois le micro sans le dire (une autre application l'a pris) : il « marche », mais il ne rend que du silence. Le bip sonnait, et elle n'entendait plus rien. */
+    private static boolean micCoupe(AudioRecord m) {
+        if (!BuildConfig.ESSAI || android.os.Build.VERSION.SDK_INT < 29) return false;
+        try {
+            android.media.AudioRecordingConfiguration c = m.getActiveRecordingConfiguration();
+            return c != null && c.isClientSilenced();
+        } catch (Exception e) { return false; }
+    }
+
+    private int coupures = 0;
+    private long coupeA = 0;
+    /** Toutes les demi-secondes : un micro coupé ou figé est rouvert ; après trois fois, on le dit au lieu de rester muet. */
+    private final Runnable surveilleMicro = new Runnable() {
+        @Override public void run() {
+            if (!actif) return;
+            main.postDelayed(this, 500);
+            final AudioRecord m = micro;
+            final long now = SystemClock.uptimeMillis();
+            if (m == null || tMarche) { coupeA = 0; return; }
+            if (!micCoupe(m) && now - dernierMicro < 1500) { if (now - microA > 5000) coupures = 0; coupeA = 0; return; }
+            if (coupeA == 0) { coupeA = now; return; }
+            if (now - coupeA < 900 || now - microA < 1500) return;
+            coupeA = 0;
+            Journal.note(ctx, "le micro n'entend plus rien (" + (micCoupe(m) ? "coupé par Android" : "figé") + ")");
+            if (++coupures > 3) { arreter("micro"); return; }
+            fermerMicro();
+            prendreMicro();
+        }
+    };
+    private long microA = 0;                               // depuis quand ce micro est ouvert
 
     private void tuPeuxParler() {
         muetJusqua = SystemClock.uptimeMillis() + 420;  // le micro ne doit pas prendre ce petit son pour une voix
@@ -278,6 +329,7 @@ class Conversation {
         if (dernierSon > tourFiniA) { jette = true; jetteA = now; }
         bipPour = dernierSon;
         signalEcoute();
+        ecouteOrdre(true);
     }
 
     private void signalEcoute() {
@@ -293,7 +345,8 @@ class Conversation {
 
     private void connecter() {
         pret = false;
-        String modele = MODELES[modeleIndex];
+        final String modele = modele();
+        if (BuildConfig.ESSAI) { main.removeCallbacks(tropLong); main.postDelayed(tropLong, TROP_LONG_MS); }
         etat("connexion " + modele.replace("gemini-", "") + "…");
         Request r = new Request.Builder()
                 .url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + cle)
@@ -305,8 +358,8 @@ class Conversation {
                 if (arrete) { s.cancel(); return; }
                 try { s.send(setup(modele).toString()); } catch (Exception e) { echec("setup " + e.getMessage()); }
             }
-            @Override public void onMessage(WebSocket s, String texte) { recu(texte); }
-            @Override public void onMessage(WebSocket s, okio.ByteString octets) { recu(octets.utf8()); }
+            @Override public void onMessage(WebSocket s, String texte) { if (s == ws) recu(texte); }
+            @Override public void onMessage(WebSocket s, okio.ByteString octets) { if (s == ws) recu(octets.utf8()); }
             @Override public void onClosing(WebSocket s, int code, String raison) {
                 s.close(1000, null);
                 if (s != ws) return;
@@ -328,12 +381,115 @@ class Conversation {
         if (!actif || arrete) return;
         String p = pourquoi == null ? "" : pourquoi;
         if (p.contains("API key") || p.contains("API_KEY") || p.contains("http 403") || p.contains("http 401")) { arreter("cle"); return; }
-        if (avecVoix) { avecVoix = false; main.post(this::connecter); return; }   // ce modèle refuse la voix choisie : voix par défaut
+        Journal.note(ctx, "Google refuse (" + modele() + ") : " + (p.length() > 90 ? p.substring(0, 90) : p));
+        boolean plein = BuildConfig.ESSAI && (p.contains("429") || p.contains("quota") || p.contains("RESOURCE_EXHAUSTED") || p.contains("503"));      // ce n'est pas la voix : inutile de réessayer sans
+        if (avecVoix && !plein) { avecVoix = false; main.post(this::connecter); return; }   // ce modèle refuse la voix choisie : voix par défaut
         avecVoix = true;
         modeleIndex++;
-        if (modeleIndex < MODELES.length) { main.post(this::connecter); return; }
+        if (modeleIndex < ordre.length) { main.post(this::connecter); return; }
         arreter("connexion: " + p);
     }
+
+    /** Google accepte la ligne mais ne répond jamais : on n'attend pas, on recommence avec un autre modèle. */
+    static final int TROP_LONG_MS = 6000;
+    private int lenteurs = 0;
+    private final Runnable tropLong = this::reconnecter;
+    private void reconnecter() {
+        if (!actif || pret) return;
+        Journal.note(ctx, "Google ne répond pas depuis " + TROP_LONG_MS / 1000 + " s (" + modele() + ")");
+        final WebSocket vieux = ws;
+        ws = null;
+        if (vieux != null) try { vieux.cancel(); } catch (Exception ignored) { }
+        avecVoix = true;
+        modeleIndex++;
+        if (++lenteurs > 2 || modeleIndex >= ordre.length) { arreter("connexion: trop long"); return; }
+        connecter();
+    }
+
+    // ------------------------------------------------------------------ l'oreille : un mot que Google n'a pas entendu n'est jamais perdu
+    /** Après la fin d'un mot, Google répond d'habitude en 1 à 2 secondes. Plus de 2,6 s sans rien : il n'a pas entendu. */
+    static final int SOURD_MS = 2600, SOURD2_MS = 3800, RELANCE_MS = 3500;
+    private final Oreille oreille = new Oreille();
+    private volatile long reactionA = 0;                       // Google a montré qu'il a entendu : des mots écrits, sa voix, ou un outil
+    private volatile long reponseA = 0;                        // elle a répondu : sa voix, ou un outil
+    private volatile boolean attendOrdre = false, pourElle = false, question = false;      // juste après un toucher ou une question : ce qui est dit est pour elle
+    private volatile long armeA = 0;
+    private long debutA = 0;
+    private byte[] aRejouer = null;                            // le mot, à redire à Google dès que la nouvelle ligne est prête
+    private final java.util.ArrayDeque<byte[]> avantPret = new java.util.ArrayDeque<>();      // ce que le micro a pris avant que Google soit prêt
+    private volatile boolean parleAvant = false;
+
+    private void reaction(boolean repond) {
+        long t = SystemClock.uptimeMillis();
+        reactionA = t;
+        if (repond) { reponseA = t; pourElle = false; }
+    }
+
+    private void ecouteOrdre(boolean oui) {
+        attendOrdre = pourElle = BuildConfig.ESSAI && oui;
+        armeA = SystemClock.uptimeMillis();
+    }
+
+    /** Un mot complet est arrivé au micro. debut : quand il a commencé. */
+    private void motFini(final byte[] mot, final int voixMs, final long debut) {
+        if (!actif || finit || tMarche || !attendOrdre || debut < armeA - 300) return;
+        attendOrdre = false;                                   // un seul mot surveillé par bip : le bruit d'une télé ne doit pas la faire parler
+        Journal.note(ctx, "voix au micro (" + voixMs + " ms)" + (pret ? "" : ", avant que Google soit prêt"));
+        main.postDelayed(() -> verifierEntendu(mot, debut, 0), Math.max(0, SOURD_MS - 600));
+    }
+
+    private void verifierEntendu(final byte[] mot, final long depuis, final int essai) {
+        if (!actif || finit || tMarche || reactionA > depuis || dernierSon > depuis) return;
+        if (!pret) { if (aRejouer == null) main.postDelayed(() -> verifierEntendu(mot, depuis, essai), 500); return; }
+        if (pretA > depuis && SystemClock.uptimeMillis() - pretA < SOURD_MS) { main.postDelayed(() -> verifierEntendu(mot, depuis, essai), 300); return; }      // elle a parlé avant : Google vient seulement de le recevoir
+        if (essai == 0) {
+            Journal.note(ctx, "Google n'a pas entendu : je lui redonne le mot");
+            final long t = SystemClock.uptimeMillis();
+            redire(mot);
+            main.postDelayed(() -> verifierEntendu(mot, t, 1), SOURD2_MS);
+        } else if (essai == 1 && ordre[modeleIndex] != ORDRE_SOURD[0]) {
+            Journal.note(ctx, "Google reste sourd (" + modele() + ") : je passe par un autre modèle");
+            sourdJusqua = SystemClock.elapsedRealtime() + 2 * 3600_000L;
+            ordre = ORDRE_SOURD;
+            modeleIndex = 0;
+            avecVoix = true;
+            aRejouer = mot;
+            final WebSocket vieux = ws;
+            connecter();
+            try { if (vieux != null && !vieux.close(1000, null)) vieux.cancel(); } catch (Exception ignored) { }
+        } else arreter("connexion: Google n'entend pas");
+    }
+
+    /** Le mot entier, d'un seul coup : Google n'a pas à deviner tout seul quand elle a parlé. */
+    private void redire(byte[] mot) {
+        try {
+            if (ordre[modeleIndex] == ORDRE_SOURD[0]) {        // ce modèle-là ne prend la voix que comme un micro
+                envoyerSon(mot, mot.length);
+                envoyerSon(new byte[TAUX_MICRO * 2], TAUX_MICRO * 2);
+                return;
+            }
+            JSONObject son = new JSONObject().put("inlineData", new JSONObject().put("mimeType", "audio/pcm;rate=16000").put("data", Base64.encodeToString(mot, Base64.NO_WRAP)));
+            ws.send(new JSONObject().put("clientContent", new JSONObject().put("turns", new JSONArray().put(new JSONObject().put("role", "user").put("parts", new JSONArray().put(son)))).put("turnComplete", true)).toString());
+        } catch (Exception ignored) { }
+    }
+
+    private static final int TAUX_MICRO = 16000;
+    private void envoyerSon(byte[] b, int n) throws Exception {
+        for (int i = 0; i < n; i += 3200) ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("audio", new JSONObject()
+                .put("mimeType", "audio/pcm;rate=16000").put("data", Base64.encodeToString(b, i, Math.min(3200, n - i), Base64.NO_WRAP)))).toString());
+    }
+
+    /** Google a bien écrit ce qu'elle a dit, mais il ne répond pas et ne fait rien (il croit parfois qu'on ne lui parle pas) : on le lui dit, une fois. */
+    private final StringBuilder phrase = new StringBuilder();
+    private final Runnable relance = this::relancer;
+    private void relancer() {
+        if (!actif || !pret || finit || tMarche || !pourElle || phrase.length() == 0) return;
+        pourElle = false;
+        Journal.note(ctx, "Google a entendu mais ne répond pas : je le relance");
+        envoyerTexte("Elle vient de te dire : « " + phrase.toString().trim() + " ». C'est bien à toi qu'elle parle : réponds-lui, ou utilise tout de suite l'outil qu'il faut.");
+    }
+    private volatile long pretA = 0;
+    private long phraseA = 0;
 
     // ------------------------------------------------------------------ les outils proposés à Gemini
     static JSONArray outils() throws Exception {
@@ -430,8 +586,22 @@ class Conversation {
         try {
             JSONObject m = new JSONObject(texte);
             if (m.has("setupComplete")) {
+                main.removeCallbacks(tropLong);
+                pretA = SystemClock.uptimeMillis();
+                etat("conversation · " + modele().replace("gemini-", ""));
+                if (BuildConfig.ESSAI) {
+                    final byte[] mot = aRejouer;
+                    aRejouer = null;
+                    Journal.note(ctx, "Google est prêt (" + modele() + "), " + (pretA - debutA) + " ms après le toucher");
+                    if (mot != null) {                               // on a changé de modèle en cours de route : le mot lui est redit, sans bip
+                        redire(mot);
+                        pret = true;
+                        main.post(this::demarrerSon);
+                        main.post(() -> main.postDelayed(() -> verifierEntendu(mot, pretA, 2), SOURD2_MS + 1000));
+                        return;
+                    }
+                }
                 pret = true;
-                etat("conversation · " + MODELES[modeleIndex].replace("gemini-", ""));
                 main.post(this::demarrerSon);
                 if (tContinuer && tasbihAReprendre()) {          // Google a coupé (15 min) pendant le tasbih : on continue sans rien dire
                     tContinuer = false;
@@ -446,16 +616,28 @@ class Conversation {
             }
             if (m.has("goAway")) { etat("Google va couper bientôt"); return; }
             JSONObject tc = m.optJSONObject("toolCall");
-            if (tc != null) { jette = false; appelsOutils(tc.optJSONArray("functionCalls")); return; }
+            if (tc != null) { jette = false; reaction(true); appelsOutils(tc.optJSONArray("functionCalls")); return; }
             JSONObject sc = m.optJSONObject("serverContent");
             if (sc == null) return;
-            if (sc.optBoolean("interrupted", false)) { viderHp(); jette = false; }
+            if (sc.optBoolean("interrupted", false)) { viderHp(); jette = false; reactionA = SystemClock.uptimeMillis(); }
             boolean tourFini = sc.optBoolean("turnComplete", false);
             if (jette && SystemClock.uptimeMillis() - jetteA > 8000) jette = false;
             JSONObject tr = sc.optJSONObject("outputTranscription");
-            if (tr != null && tr.optString("text", "").length() > 0) { final String t = tr.optString("text"); main.post(() -> ec.parole(t)); }
+            if (tr != null && tr.optString("text", "").length() > 0) {
+                final String t = tr.optString("text");
+                if (!t.trim().isEmpty()) question = t.trim().endsWith("?") || t.trim().endsWith("؟");
+                main.post(() -> ec.parole(t));
+            }
             JSONObject in = sc.optJSONObject("inputTranscription");
-            if (in != null && in.optString("text", "").length() > 0) { derniereVoix = SystemClock.uptimeMillis(); derniereVoixReelle = derniereVoix; final String t = in.optString("text"); main.post(() -> ec.entendu(t)); }
+            if (in != null && in.optString("text", "").length() > 0) { derniereVoix = SystemClock.uptimeMillis(); derniereVoixReelle = derniereVoix; final String t = in.optString("text"); reaction(false);
+                main.post(() -> {
+                    if (reponseA > phraseA) phrase.setLength(0);          // une nouvelle phrase
+                    phraseA = SystemClock.uptimeMillis();
+                    phrase.append(t);
+                    main.removeCallbacks(relance);
+                    if (pourElle) main.postDelayed(relance, RELANCE_MS);
+                    ec.entendu(t);
+                }); }
             JSONObject tour = sc.optJSONObject("modelTurn");
             JSONArray parts = tour == null ? null : tour.optJSONArray("parts");
             if (parts != null && !jette) for (int i = 0; i < parts.length(); i++) {
@@ -467,6 +649,7 @@ class Conversation {
                 int k = mime.indexOf("rate=");
                 if (k >= 0) try { taux = Integer.parseInt(mime.substring(k + 5).replaceAll("[^0-9].*", "")); } catch (Exception ignored) { }
                 byte[] pcm = Base64.decode(d.optString("data", ""), Base64.DEFAULT);
+                if (pcm.length > 0) reaction(true);
                 if (tMarche && tAttendFin) synchronized (tSon) { tSon.write(pcm, 0, pcm.length); }
                 jouer(pcm, taux);
             }
@@ -743,44 +926,80 @@ class Conversation {
 
     private void demarrerSon() {
         if (!actif) return;
-        modeAppel(true);
+        if (micro == null) modeAppel(true);
         synchronized (this) {                        // sa voix est peut-être déjà arrivée : un seul haut-parleur
             if (!actif) return;
             try { if (hp == null) hp = new VoixSortie(hpTaux, BuildConfig.ESSAI ? gain(ctx) : 1f); }
             catch (Exception e) { etat("haut-parleur " + e.getMessage()); }
         }
+        if (micro == null) prendreMicro();
+    }
 
+    /** Dès le toucher, sans attendre Google. */
+    private void ouvrirMicro() {
+        if (!actif || micro != null) return;
+        modeAppel(true);
+        prendreMicro();
+    }
+
+    private boolean musique() {
+        try { return ((android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE)).isMusicActive(); } catch (Exception e) { return false; }
+    }
+
+    private void prendreMicro() {
         try {
-            int taux = 16000;
+            int taux = TAUX_MICRO;
             int min = AudioRecord.getMinBufferSize(taux, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
             micro = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, taux,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, taux));
             try {
-                if (android.media.audiofx.AcousticEchoCanceler.isAvailable())
-                    android.media.audiofx.AcousticEchoCanceler.create(micro.getAudioSessionId()).setEnabled(true);
+                if (android.media.audiofx.AcousticEchoCanceler.isAvailable()) {
+                    echo = android.media.audiofx.AcousticEchoCanceler.create(micro.getAudioSessionId());
+                    if (echo != null) echo.setEnabled(true);
+                }
             } catch (Exception ignored) { }
             micro.startRecording();
         } catch (SecurityException e) { arreter("micro: permission"); return; }
         catch (Exception e) { etat("micro " + e.getMessage()); arreter("micro"); return; }
 
+        final AudioRecord mien = micro;
+        dernierMicro = microA = SystemClock.uptimeMillis();
+        if (!pret) Journal.note(ctx, "micro ouvert, " + (microA - debutA) + " ms après le toucher");
         filMicro = new Thread(() -> {
             try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) { }      // entendre Hajja passe avant tout le reste
             byte[] buf = new byte[3200];              // 100 ms
             byte[] silence = new byte[3200];
             micros.incrementAndGet();
-            try { while (actif) {
-                AudioRecord mi = micro;
-                if (mi == null) break;
-                int n = mi.read(buf, 0, buf.length);
+            try { while (actif && micro == mien) {
+                int n = mien.read(buf, 0, buf.length);
                 if (n <= 0) { try { Thread.sleep(20); } catch (InterruptedException e) { break; } continue; }
                 dernierMicro = SystemClock.uptimeMillis();
-                // Pendant que l'IA parle, on envoie du silence : elle ne s'entend pas elle-même
-                byte[] envoi = tMarche || SystemClock.uptimeMillis() < muetJusqua && echo(buf, n) ? silence : buf;      // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
-                try {
-                    ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("audio", new JSONObject()
-                            .put("mimeType", "audio/pcm;rate=16000")
-                            .put("data", Base64.encodeToString(envoi, 0, n, Base64.NO_WRAP)))).toString());
-                } catch (Exception ignored) { }
+                // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
+                byte[] envoi = tMarche ? silence : buf;
+                if (!BuildConfig.ESSAI) { if (dernierMicro < muetJusqua && echo(buf, n)) envoi = silence; }
+                else {
+                    if (!pret && musique()) { avantPret.clear(); parleAvant = false; continue; }       // une vidéo, la télé ou une phrase du téléphone finit de se taire : ce n'est pas sa voix
+                    if (dernierMicro < muetJusqua) Oreille.sansBip(buf, n);          // seulement le bip : le début du mot n'est plus effacé avec lui
+                    int quoi = oreille.ajouter(envoi, n);
+                    if (quoi == Oreille.COMMENCE && !pret) parleAvant = true;
+                    if (quoi == Oreille.FINI) {
+                        final byte[] mot = oreille.dernier();
+                        final int ms = oreille.voixMs();
+                        final long debut = dernierMicro - (oreille.ici() - oreille.debut()) / 32;
+                        main.post(() -> motFini(mot, ms, debut));
+                    }
+                    if (!pret) {                       // Google n'est pas encore là : on garde les 8 dernières secondes
+                        avantPret.addLast(java.util.Arrays.copyOf(envoi, n));
+                        while (avantPret.size() > 80) avantPret.removeFirst();
+                        continue;
+                    }
+                    if (!avantPret.isEmpty()) {
+                        if (parleAvant) try { for (byte[] b : avantPret) envoyerSon(b, b.length); } catch (Exception ignored) { }
+                        avantPret.clear();
+                        parleAvant = false;
+                    }
+                }
+                try { envoyerSon(envoi, n); } catch (Exception ignored) { }
             } } finally { micros.decrementAndGet(); }
         }, "microConv");
         filMicro.start();
@@ -811,6 +1030,18 @@ class Conversation {
     }
 
 
+    /** Rendre le micro, et l'effet qui retire l'écho : avant, un effet restait ouvert à chaque discussion. */
+    private android.media.audiofx.AcousticEchoCanceler echo = null;
+    private void fermerMicro() {
+        final AudioRecord m = micro;
+        micro = null;
+        try { if (echo != null) echo.release(); } catch (Exception ignored) { }
+        echo = null;
+        if (m == null) return;
+        try { m.stop(); } catch (Exception ignored) { }
+        try { m.release(); } catch (Exception ignored) { }
+    }
+
     void arreter(String raison) {
         if (!actif) return;
         tContinuer = tMarche && "duree".equals(raison);
@@ -818,14 +1049,14 @@ class Conversation {
         fermerYeux();
         actif = false;
         arrete = true;
-        try { if (micro != null) { micro.stop(); micro.release(); } } catch (Exception ignored) { }
-        micro = null;
+        fermerMicro();
         synchronized (this) { if (hp != null) hp.fermer(); hp = null; }
         modeAppel(false);
         final WebSocket w = ws;
         try { if (w != null && !w.close(1000, null)) w.cancel(); } catch (Exception ignored) { }
         ws = null;
         main.removeCallbacksAndMessages(null);
+        if (BuildConfig.ESSAI && w != null) main.postDelayed(() -> { if (liens.contains(w)) w.cancel(); }, 1500);      // Google n'a pas raccroché : on coupe. Il n'accepte que quelques discussions ouvertes à la fois
         final String r = raison;
         main.post(() -> ec.fini(r));
     }

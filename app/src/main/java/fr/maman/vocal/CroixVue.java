@@ -8,8 +8,8 @@ import android.os.SystemClock;
 import android.view.View;
 
 /**
- * Appli de test : la petite croix sur le logo, pour quelqu'un qui voit. Il faut la garder appuyée 2 secondes : un simple toucher ne fait rien.
- * En haut à droite ; pendant un appel, en haut à gauche (à droite, c'est le haut-parleur).
+ * Appli de test : la petite croix sur le logo, pour quelqu'un qui voit. Un simple toucher l'enlève.
+ * En haut à droite ; pendant un appel, en haut à gauche (à droite, c'est le haut-parleur), et là il faut la garder 2 secondes.
  * Ce n'est qu'un dessin : les touchers sont vus par la vitre (AppuiWhatsApp).
  */
 class CroixVue extends View {
@@ -32,12 +32,15 @@ class CroixVue extends View {
     static float centreX(boolean gauche, float largeur, float d) { return gauche ? 38 * d : largeur - 38 * d; }
     static float centreY(float d) { return 74 * d; }
 
-    /** Le doigt est sur la croix ? Une zone large : un carré de 72 dp. */
+    /** Le doigt est sur la croix ? Une zone un peu plus large que le dessin. Pendant un appel, encore plus : là, il faut garder le doigt. */
     boolean dessus(float x, float y) {
-        return getVisibility() == VISIBLE && Math.abs(x - centreX(gauche, getWidth(), d)) < 38 * d && Math.abs(y - centreY(d)) < 40 * d;
+        float z = (gauche ? 38 : 32) * d;
+        return getVisibility() == VISIBLE && Math.abs(x - centreX(gauche, getWidth(), d)) < z && Math.abs(y - centreY(d)) < z;
     }
 
-    void appuyer(boolean oui) { depuis = oui ? SystemClock.uptimeMillis() : 0; invalidate(); }
+    private boolean longue = false;
+    /** longue : il faut la garder, le cercle se remplit. */
+    void appuyer(boolean oui, boolean longue) { depuis = oui ? SystemClock.uptimeMillis() : 0; this.longue = longue; invalidate(); }
 
     @Override protected void onDraw(Canvas c) {
         float x = centreX(gauche, getWidth(), d), y = centreY(d), k = depuis == 0 ? 0 : Math.min(1f, (SystemClock.uptimeMillis() - depuis) / (float) GARDER_MS), t = 7 * d;
@@ -53,7 +56,7 @@ class CroixVue extends View {
         p.setColor(depuis == 0 ? 0xD9FFFFFF : 0xFFFFFFFF);
         c.drawLine(x - t, y - t, x + t, y + t, p);
         c.drawLine(x - t, y + t, x + t, y - t, p);
-        if (depuis == 0) return;
+        if (depuis == 0 || !longue) return;
         p.setStrokeWidth(4 * d);                        // le cercle se remplit pendant les 2 secondes
         p.setColor(0xFFFFC66B);
         r.set(x - 24 * d, y - 24 * d, x + 24 * d, y + 24 * d);

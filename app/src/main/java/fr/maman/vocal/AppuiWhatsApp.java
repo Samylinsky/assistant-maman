@@ -145,12 +145,23 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** Remet la vidéo mise en pause (appelé après la conversation). */
     void reprendreVideo() {
+        if (BuildConfig.ESSAI) { ui.postDelayed(() -> relancerVideo(0), 1000); return; }
         ui.postDelayed(() -> {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
             if (am != null && am.isMusicActive()) return;              // ça joue déjà
             if (pkgCourant != null && pkgCourant.contains("youtube")) { Lecteur.pkgPrefere = pkgCourant; Lecteur.pauseOuLecture(this); }
             else toucherCentre();
         }, 1500);
+    }
+
+    /** TikTok repart tout seul quand il revient devant, parfois après quelques secondes. On ne touche la vidéo que si elle reste muette. */
+    private void relancerVideo(final int fois) {
+        if (!videoLance || sonActif() || MainActivity.visible || enAppel() || sonne()) return;
+        if (fois == 7 || fois == 13) {
+            Journal.note(this, "la vidéo ne repart pas : on la touche");
+            if (pkgCourant.contains("youtube")) { Lecteur.pkgPrefere = pkgCourant; Lecteur.pauseOuLecture(this); } else toucherCentre();
+        }
+        if (fois < 16) ui.postDelayed(() -> relancerVideo(fois + 1), 500);
     }
 
     private void retourEcranArret() {
@@ -194,11 +205,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** Fait l'action sans la tête jaune par-dessus, puis remet la tête. */
     void glisserPlusTard(java.util.function.Consumer<AppuiWhatsApp> action) {
+        if (BuildConfig.ESSAI) { ui.postDelayed(() -> action.accept(this), 150); return; }
         cacherTete();
         ui.postDelayed(() -> { action.accept(this); ui.postDelayed(this::majTete, 700); }, 150);
     }
 
     private int horsVideo = 0;
+    private long horsVideoA = 0;
     // ------------------------------------------------------------------ lire les fenêtres sans jamais se bloquer
     /** L'ancienne appli peut être installée à côté, avec sa propre accessibilité. Si chacune regarde les fenêtres de l'autre au même moment,
      *  elles s'attendent 5 secondes et le téléphone se fige. L'appli de test ne regarde donc jamais les fenêtres de l'ancienne. */
@@ -223,18 +236,37 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** Regarde quelle appli est vraiment devant (plus sûr que les événements). */
     private void verifierPremierPlan() {
-        String fg = null;
+        if (BuildConfig.ESSAI && videoLance) {                   // TikTok très occupé met parfois plusieurs secondes à répondre : l'écran de Nour, le doigt et le bip ne l'attendent pas
+            if (guette) return;
+            guette = true;
+            guet.execute(() -> { final String fg = paquetDevant(); guette = false; ui.post(() -> premierPlan(fg)); });
+            return;
+        }
+        premierPlan(paquetDevant());
+    }
+    private final java.util.concurrent.ExecutorService guet = java.util.concurrent.Executors.newSingleThreadExecutor();
+    private volatile boolean guette = false;
+
+    private String paquetDevant() {
         try {
             AccessibilityNodeInfo r = racineActive();
-            if (r != null && r.getPackageName() != null) fg = r.getPackageName().toString();
+            if (r != null && r.getPackageName() != null) return r.getPackageName().toString();
         } catch (Exception ignored) { }
+        return null;
+    }
+
+    private void premierPlan(String fg) {
         if (fg == null || fg.equals("com.android.systemui") || fg.equals(getPackageName()) || BuildConfig.ESSAI && voile != null && assistant(fg)) return;
         pkgCourant = fg;
         if (BuildConfig.ESSAI) { sortieAccueil(fg); videoRevenue(fg); }
         if (estVideo(fg)) { dernierVideo = fg; horsVideo = 0; return; }
         if (!videoLance) { horsVideo = 0; return; }
         // elle a quitté TikTok / YouTube depuis plus de 4 secondes : on arrête la tête par-dessus
-        if (++horsVideo >= 5) { videoLance = false; horsVideo = 0; videoQuittee = dernierVideo; }
+        if (horsVideo++ == 0) horsVideoA = SystemClock.uptimeMillis();
+        if (BuildConfig.ESSAI ? SystemClock.uptimeMillis() - horsVideoA > 4000 : horsVideo >= 5) {
+            Journal.note(this, "la vidéo n'est plus devant (" + fg + ")");
+            videoLance = false; horsVideo = 0; videoQuittee = dernierVideo;
+        }
     }
 
     void majTete() {
@@ -395,9 +427,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (BuildConfig.ESSAI) {                    // appli de test : une vitre invisible ; l'image de Nour est dans le voile, qui ne bouge pas
             android.view.View v = new android.view.View(this);
             v.setBackgroundColor(0x01000000);
-            v.setOnTouchListener((x, e) -> toucheTete(e));
+            v.setOnTouchListener((x, e) -> toucheVitre(e));
             lp.setTitle("vitre");
-            try { wm.addView(v, lp); tete = v; } catch (Exception ex) { info("vitre impossible : " + ex.getClass().getSimpleName()); }
+            try { wm.addView(v, lp); tete = v; teteLp = lp; } catch (Exception ex) { info("vitre impossible : " + ex.getClass().getSimpleName()); }
             return;
         }
         FaceView f = new FaceView(this);
@@ -418,7 +450,118 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         lacherCroix();
         ui.removeCallbacks(tAppuiLong);
         try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(tete); } catch (Exception ignored) { }
-        tete = null; teteFace = null; teteVideo = null;
+        tete = null; teteFace = null; teteVideo = null; teteLp = null;
+        ui.removeCallbacks(glisserVoulu);
+    }
+
+    // ------------------------------------------------------------------ appli de test : le doigt devant une vidéo
+    /** On décide quand le doigt se LÈVE, jamais avant : tant qu'un vrai doigt touche l'écran, Android annule le geste refait sur TikTok. */
+    private android.view.WindowManager.LayoutParams teteLp = null;
+    private final android.util.SparseArray<float[]> doigts = new android.util.SparseArray<>();      // chaque doigt posé : x, y, le plus loin en x et en y ; heure
+    private boolean gesteAppel = false;
+    private int sensVoulu = 0;                                   // un glissement reconnu, à refaire dès que l'écran est libre
+    private final Runnable glisserVoulu = this::faireGlissement;
+    private void faireGlissement() {
+        int s = sensVoulu;
+        sensVoulu = 0;
+        ui.removeCallbacks(glisserVoulu);
+        if (s != 0) teteGlisser(s > 0);
+    }
+
+    // ------------------------------------------------------------------ les notifications : le doigt descend depuis le haut de l'écran, comme d'habitude
+    private final Volet volet = new Volet();
+    private boolean volet(android.view.MotionEvent e) {
+        if (!BuildConfig.ESSAI) return false;
+        int quoi = volet.doigt(e.getActionMasked(), e.getRawX(), e.getRawY(), getResources().getDisplayMetrics().density);
+        if (quoi == Volet.OUVRIR) ouvrirNotifs();
+        return quoi != Volet.RIEN;
+    }
+    /** Le logo s'écarte tant que les notifications sont ouvertes, puis il revient tout seul. */
+    void ouvrirNotifs() {
+        Journal.note(this, "notifications ouvertes");
+        if (!nourLa()) ecarterLogo(120_000);
+        performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);
+    }
+
+    private boolean toucheVitre(android.view.MotionEvent e) {
+        final int a = e.getActionMasked(), i = e.getActionIndex();
+        if (gesteRevenu(e)) return true;
+        if (volet(e)) { ui.removeCallbacks(tAppuiLong); return true; }
+        if (a == android.view.MotionEvent.ACTION_DOWN) {
+            doigts.clear();
+            sensVoulu = 0;
+            ui.removeCallbacks(glisserVoulu);
+            gesteAppel = enAppel() || sonne();                   // un appel : rien ne change, un toucher raccroche ou décroche
+        }
+        if (gesteAppel) return toucheTete(e);
+        if (toucheCroix(e)) { ui.removeCallbacks(tAppuiLong); return true; }
+        final float d = getResources().getDisplayMetrics().density;
+        switch (a) {
+            case android.view.MotionEvent.ACTION_DOWN:
+                tDebut = e.getDownTime();
+                tGlisse = false;
+                tJoue = false;
+            case android.view.MotionEvent.ACTION_POINTER_DOWN:
+                doigts.put(e.getPointerId(i), new float[]{e.getX(i), e.getY(i), 0, 0, e.getEventTime() - e.getDownTime()});
+                if (!auBord(e, i)) { ui.removeCallbacks(tAppuiLong); ui.postDelayed(tAppuiLong, 2000); }
+                return true;
+            case android.view.MotionEvent.ACTION_MOVE:
+                for (int k = 0; k < e.getPointerCount(); k++) plusLoin(e, k, d);
+                return true;
+            case android.view.MotionEvent.ACTION_POINTER_UP:      // un doigt se lève, un autre reste (la main qui tient le téléphone)
+            case android.view.MotionEvent.ACTION_UP: {
+                plusLoin(e, i, d);
+                final float[] p = doigts.get(e.getPointerId(i));
+                doigts.remove(e.getPointerId(i));
+                final boolean dernier = a == android.view.MotionEvent.ACTION_UP;
+                if (dernier) ui.removeCallbacks(tAppuiLong);
+                if (p == null || tGlisse) return true;            // déjà compté comme un appui long
+                int quoi = Doigt.juger(p[2] / d, p[3] / d, e.getEventTime() - e.getDownTime() - (long) p[4]);
+                if (quoi == Doigt.HAUT || quoi == Doigt.BAS) {
+                    ui.removeCallbacks(tAppuiLong);
+                    sensVoulu = quoi;
+                    if (!dernier) { ui.postDelayed(glisserVoulu, 120); return true; }
+                } else if (quoi == Doigt.TOUCHER && !auBord(e, i)) {
+                    ui.removeCallbacks(tAppuiLong);
+                    teteToucher();
+                    return true;
+                }
+                if (dernier) {
+                    if (sensVoulu == 0 && sensRate != 0 && SystemClock.uptimeMillis() - rateA < 4000) sensVoulu = sensRate;      // la main empêchait le glissement : elle vient de se lever
+                    faireGlissement();
+                }
+                return true;
+            }
+            case android.view.MotionEvent.ACTION_CANCEL:
+                ui.removeCallbacks(tAppuiLong);
+                sensVoulu = 0;
+                return true;
+        }
+        return true;
+    }
+    private boolean auBord(android.view.MotionEvent e, int i) { return Doigt.auBord(e.getX(i), tete == null ? getResources().getDisplayMetrics().widthPixels : tete.getWidth(), getResources().getDisplayMetrics().density); }
+    private void plusLoin(android.view.MotionEvent e, int k, float d) {
+        float[] p = doigts.get(e.getPointerId(k));
+        if (p == null) return;
+        float x = e.getX(k) - p[0], y = e.getY(k) - p[1];
+        if (Math.abs(x) > Math.abs(p[2])) p[2] = x;
+        if (Math.abs(y) > Math.abs(p[3])) p[3] = y;
+        if (Math.max(Math.abs(p[2]), Math.abs(p[3])) > 24 * d) ui.removeCallbacks(tAppuiLong);       // il bouge : ce n'est pas un appui long
+    }
+
+    // ------------------------------------------------------------------ TikTok s'ouvre : on lui laisse le temps
+    private long ouvreA = 0, ouvreSonA = 0;
+    /** Elle n'entend encore rien et retouche l'écran : avant, ça annulait tout. Maintenant ça ne compte pas, jusqu'à une seconde et demie après le début du son (10 secondes au plus). */
+    private boolean ouvreEncore() {
+        if (ouvreA == 0) return false;
+        long now = SystemClock.uptimeMillis();
+        if (ouvreSonA == 0 && prepFin == 0 && sonActif()) { ouvreSonA = now; Journal.note(this, "la vidéo a du son, " + (now - ouvreA) + " ms après la demande"); }
+        if (now - ouvreA > 10_000 || ouvreSonA != 0 && now - ouvreSonA > 1500) {
+            if (ouvreSonA == 0) Journal.note(this, "la vidéo est ouverte mais n'a pas de son après 10 s");
+            ouvreA = 0;
+            return false;
+        }
+        return true;
     }
 
     private boolean toucheTete(android.view.MotionEvent e) {
@@ -462,8 +605,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (enAppel()) { raccrocher(); return; }
         if (sonne()) { decrocher(); return; }
         if (BuildConfig.ESSAI && dzPkg != null) { dzSecours(); return; }
+        if (BuildConfig.ESSAI && videoLance && ouvreEncore()) { vibrerDoux(); Journal.note(this, "touché pendant que la vidéo s'ouvre : on continue"); return; }
         if (BuildConfig.ESSAI && prepFin != 0) { annulerPrep(); return; }
         if (BuildConfig.ESSAI) {                                  // appli de test : pause, retour à Nour, on parle à Gemini
+            Journal.note(this, "touché : Nour revient");
             final String nom = pkgCourant.contains("youtube") ? "YouTube" : estVideo(pkgCourant) ? "TikTok" : null;
             vibrer(this);
             sansTeteJusqua = SystemClock.uptimeMillis() + 2500;
@@ -486,7 +631,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     private void teteGlisser(boolean versLeHaut) {
         if (enAppel()) return;
-        if (BuildConfig.ESSAI && !estVideo(pkgCourant)) return;     // rien à faire glisser (l'application s'ouvre encore)
+        if (BuildConfig.ESSAI) {
+            if (estVideo(pkgCourant)) glisser(versLeHaut);       // sinon rien à faire glisser (l'application s'ouvre encore)
+            return;
+        }
         cacherTete();
         ui.postDelayed(() -> { glisser(versLeHaut); ui.postDelayed(this::majTete, 700); }, 150);
     }
@@ -813,8 +961,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (secours && !maintenant && !sonne()) secours = false;
             verifierPremierPlan();
             majTete();
-            if (BuildConfig.ESSAI) { surveillerPrep(); surveillerMenu(); apresAppel(); veiller(); fermerBulle(); }
-            ui.postDelayed(this, BuildConfig.ESSAI && prepFin != 0 ? 300 : 800);
+            if (BuildConfig.ESSAI) { surveillerPrep(); surveillerMenu(); apresAppel(); veiller(); fermerBulle(); if (videoLance) ouvreEncore(); }
+            ui.postDelayed(this, BuildConfig.ESSAI && (prepFin != 0 || ouvreA != 0 && videoLance) ? 300 : 800);
         }
     };
 
@@ -826,7 +974,20 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         Path p = new Path();
         p.moveTo(x, versLeHaut ? bas : haut);
         p.lineTo(x, versLeHaut ? haut : bas);
+        if (BuildConfig.ESSAI) { sensRate = 0; glisserDerriere(p, versLeHaut, 1, ++glisseNum); return; }
         geste(p, 250);
+    }
+
+    /** Si le geste est annulé (un doigt a touché l'écran au même moment), il est refait, trois fois au plus. Un nouveau glissement remplace celui d'avant. */
+    private int glisseNum = 0, sensRate = 0;
+    private long rateA = 0;
+    private void glisserDerriere(final Path p, final boolean versLeHaut, final int essai, final int num) {
+        geste(p, 220, fait -> {
+            if (num != glisseNum) return;
+            if (fait) { Journal.note(this, "glissé vers le " + (versLeHaut ? "haut" : "bas") + (essai > 1 ? " (essai " + essai + ")" : "")); return; }
+            if (essai >= 3) { sensRate = versLeHaut ? 1 : -1; rateA = SystemClock.uptimeMillis(); Journal.note(this, "glissement raté trois fois"); return; }
+            ui.postDelayed(() -> { if (num == glisseNum && estVideo(pkgCourant) && !enAppel() && !sonne()) glisserDerriere(p, versLeHaut, essai + 1, num); }, 160);
+        });
     }
 
     void toucherCentre() {
@@ -837,24 +998,98 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private void geste(Path p, long duree) {
-        if (BuildConfig.ESSAI && tete != null) {             // la vitre prendrait le toucher : elle s'écarte un instant (l'image, elle, reste)
-            sansTeteJusqua = Math.max(sansTeteJusqua, SystemClock.uptimeMillis() + duree + 600);
-            cacherTete();
-            ui.postDelayed(() -> geste(p, duree), 120);
-            ui.postDelayed(this::majTete, duree + 750);
-            return;
-        }
+        if (BuildConfig.ESSAI) { geste(p, duree, fait -> { if (!fait) ui.postDelayed(() -> geste(p, duree, null), 200); }); return; }      // annulé : une deuxième fois
         GestureDescription g = new GestureDescription.Builder()
                 .addStroke(new GestureDescription.StrokeDescription(p, 0, duree)).build();
         dispatchGesture(g, null, null);
     }
+
+    /** Appli de test : refait un geste sur l'application qui est derrière la vitre. apres : a-t-il été fait en entier ? */
+    private void geste(final Path p, final long duree, final java.util.function.Consumer<Boolean> apres) {
+        final GestureDescription g = new GestureDescription.Builder().addStroke(new GestureDescription.StrokeDescription(p, 0, duree)).build();
+        if (tete == null) { envoyerGeste(g, duree, apres); return; }
+        final android.view.View vitre = tete;
+        ouvrirPassage(p, duree);
+        ui.postDelayed(() -> envoyerGeste(g, duree, fait -> {
+            boolean vraiment = fait && !revenu;
+            if (revenu && ++passageRate >= 2 && !passageLarge) { passageLarge = true; Journal.note(this, "la vitre s'enlèvera pendant les gestes"); }
+            fermerPassage(vitre);
+            if (apres != null) apres.accept(vraiment);
+        }), passageLarge ? 120 : 90);
+    }
+
+    private void envoyerGeste(GestureDescription g, long duree, final java.util.function.Consumer<Boolean> apres) {
+        final boolean[] dit = {false};
+        final java.util.function.Consumer<Boolean> fin = fait -> { if (dit[0]) return; dit[0] = true; if (apres != null) apres.accept(fait); };
+        boolean parti = false;
+        try {
+            parti = dispatchGesture(g, new GestureResultCallback() {
+                @Override public void onCompleted(GestureDescription x) { fin.accept(true); }
+                @Override public void onCancelled(GestureDescription x) { fin.accept(false); }
+            }, ui);
+        } catch (Exception ignored) { }
+        if (!parti) { ui.post(() -> fin.accept(false)); return; }
+        ui.postDelayed(() -> fin.accept(false), duree + 2500);               // Android n'a rien dit : on n'attend pas pour toujours
+    }
+
+    // La vitre reste devant pendant que l'appli refait un geste : elle laisse passer les touchers juste le temps de ce geste, un tiers de seconde.
+    // Avant, elle s'enlevait presque une seconde, et un toucher de maman pouvait partir dans TikTok (un profil, les commentaires…) sans que personne le voie.
+    private float passageX = -9, passageY = -9;
+    private long passageJusqua = 0;
+    private boolean revenu = false, passageLarge = false;
+    private int passageRate = 0;
+
+    private static float[] depart(Path p) {
+        Path q = new Path(p);
+        q.lineTo(-1, -1);                                                     // un simple toucher n'a pas de longueur
+        float[] o = new float[2];
+        new android.graphics.PathMeasure(q, false).getPosTan(0, o, null);
+        return o;
+    }
+
+    private void ouvrirPassage(Path p, long duree) {
+        float[] o = depart(p);
+        passageX = o[0];
+        passageY = o[1];
+        passageJusqua = SystemClock.uptimeMillis() + duree + 3000;
+        revenu = false;
+        if (passageLarge) {
+            sansTeteJusqua = Math.max(sansTeteJusqua, SystemClock.uptimeMillis() + duree + 600);
+            cacherTete();
+            ui.postDelayed(this::majTete, duree + 750);
+            return;
+        }
+        vitreTransparente(true);
+    }
+
+    private void fermerPassage(android.view.View vitre) {
+        passageJusqua = 0;
+        if (tete == null || tete != vitre) return;                            // la vitre a changé entre-temps : la nouvelle prend déjà les touchers
+        vitreTransparente(false);
+    }
+
+    /** La vitre laisse tout passer, ou reprend les touchers. (Un petit trou dans la vitre, possible depuis Android 13, n'a pas marché sur le téléphone simulé Android 17.) */
+    private void vitreTransparente(boolean oui) {
+        if (tete == null || teteLp == null) return;
+        if (oui) teteLp.flags |= android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; else teteLp.flags &= ~android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(tete, teteLp); } catch (Exception ignored) { }
+    }
+
+    /** Notre propre geste est tombé sur la vitre (elle ne laissait pas encore passer) : ce n'est pas un doigt, et il faut le refaire. */
+    private boolean gesteRevenu(android.view.MotionEvent e) {
+        if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN)
+            revenuEnCours = SystemClock.uptimeMillis() < passageJusqua && Math.abs(e.getRawX() - passageX) < 1.5f && Math.abs(e.getRawY() - passageY) < 1.5f;
+        if (revenuEnCours) revenu = true;
+        return revenuEnCours;
+    }
+    private boolean revenuEnCours = false;
 
     void retour() { performGlobalAction(GLOBAL_ACTION_BACK); }
 
     // ================================================================== LE VOILE (appli de test)
     // On ne voit jamais une autre application s'ouvrir : l'image de Nour est posée devant elle, et ne bouge pas.
     // Le voile laisse passer tous les touchers ; ce sont les vitres invisibles (« vitre », « vitre tele ») qui les prennent.
-    // Quelqu'un qui voit peut l'enlever : la croix, gardée appuyée 2 secondes. Il revient toujours tout seul.
+    // Quelqu'un qui voit peut l'enlever : un toucher sur la croix (2 secondes pendant un appel). Il revient toujours tout seul.
 
     /** Quelqu'un qui voit a enlevé le logo : l'application se voit et s'utilise normalement. */
     static volatile boolean yeux = false;
@@ -984,7 +1219,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (SystemClock.uptimeMillis() - finAppelA > 8000) { finAppelA = 0; return; }
         if (!ANCIENNE.equals(pkgCourant) || MainActivity.visible || prepFin != 0 || sonne() || vraiAppel()) return;
         finAppelA = 0;
-        android.util.Log.i("VoileNour", "l'ancienne appli est passée devant après l'appel : Nour revient");
+        Journal.note(this, "l'ancienne appli est passée devant après l'appel : Nour revient");
         revenirNour(null);
     }
     /** L'accessibilité de l'ancienne appli est encore activée : pendant les appels, Android montre sa dame au foulard par-dessus Nour. On ne peut que le dire au fils. */
@@ -998,6 +1233,14 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     // ------------------------------------------------------------------ une application s'ouvre derrière le logo
     /** quoi : « whatsapp », « telephone » (un appel), « tele » ou « appli ». Le logo passe devant, puis l'application s'ouvre. */
     static void derriere(String quoi, String pkg, Runnable ouvrir) {
+        final MainActivity m = MainActivity.ecran;
+        if (BuildConfig.ESSAI && m != null && !quoi.equals("telephone") && MainActivity.verrouille(m)) {        // un appel normal, lui, passe par-dessus l'écran verrouillé
+            m.deverrouiller(() -> derriereNour(quoi, pkg, ouvrir), () -> { videoLance = false; pasOuvert(); });
+            return;
+        }
+        derriereNour(quoi, pkg, ouvrir);
+    }
+    private static void derriereNour(String quoi, String pkg, Runnable ouvrir) {
         AppuiWhatsApp s = instance;
         if (!BuildConfig.ESSAI || s == null) { ouvrir.run(); return; }
         s.preparer(quoi, pkg);
@@ -1012,6 +1255,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         prepQuoi = quoi;
         prepPkg = pkg;
         prepA = SystemClock.uptimeMillis();
+        ouvreA = quoi.equals("appli") && pkg != null && estVideo(pkg) ? prepA : 0;
+        ouvreSonA = 0;
+        finVoile = 0;                                                // l'image reste de toute façon jusqu'à ce que ça s'ouvre ; après, la croix se montre tout de suite
+        if (quoi.equals("appli")) Journal.note(this, "on ouvre " + pkg);
         prepFin = prepA + (quoi.equals("whatsapp") ? 15_000 : quoi.equals("telephone") ? 10_000 : 12_000);
         pkgCourant = "";                                             // on ne confond pas avec l'application d'avant
         ui.removeCallbacks(surveilleAppel);
@@ -1023,7 +1270,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (prepFin == 0) return;
         long now = SystemClock.uptimeMillis();
         boolean appel = prepQuoi.equals("whatsapp") || prepQuoi.equals("telephone");
-        if (now - prepA > 500 && (appel ? vraiAppel() : prepPkg != null && prepPkg.equals(pkgCourant) && !MainActivity.visible)) { prepFin = 0; majTete(); return; }
+        if (now - prepA > 500 && (appel ? vraiAppel() : prepPkg != null && prepPkg.equals(pkgCourant) && !MainActivity.visible)) { if (!appel) Journal.note(this, "devant en " + (now - prepA) + " ms"); prepFin = 0; majTete(); return; }
         if (now < prepFin) return;
         if (prepQuoi.equals("whatsapp") && boutonAppui && "com.whatsapp".equals(pkgCourant) && now - prepA < 40_000 && !boutonAppelVisible()) { prepFin = now + 2000; return; }      // l'appel est peut-être en train de partir
         String quoi = prepQuoi;
@@ -1031,7 +1278,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (quoi.equals("tele")) { majTete(); return; }              // la télé a sa propre surveillance
         if (appel) appelLance = false;
         else { videoLance = false; lancee = null; }
-        android.util.Log.i("VoileNour", "pas parti : " + quoi);
+        Journal.note(this, "pas parti : " + quoi + " (devant : " + pkgCourant + ")");
         revenirNour(quoi.equals("whatsapp") ? "L'appel WhatsApp n'est pas parti." : appel ? "L'appel n'est pas parti." : "L'application ne s'ouvre pas.");
     }
 
@@ -1098,7 +1345,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private String videoQuittee = null;
     private void videoRevenue(String p) {
         if (videoQuittee == null || videoLance || !p.equals(videoQuittee)) return;
-        android.util.Log.i("VoileNour", "la vidéo est revenue devant : le logo aussi");
+        Journal.note(this, "la vidéo est revenue devant : le logo aussi");
         videoQuittee = null;
         horsVideo = 0;
         videoLance = true;
@@ -1136,7 +1383,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     /** Le bouton des pages met un moment à s'installer : on regarde plusieurs fois, le logo reste devant pendant ce temps. */
     private void verifierAccueil(int fois) {
         ui.postDelayed(() -> {
-            if (MainActivity.visible || prepFin != 0 || sonne() || vraiAppel()) return;
+            if (yeux || MainActivity.visible || prepFin != 0 || sonne() || vraiAppel()) return;
             if (accueilVisible()) { videoLance = false; revenirNour(null); return; }
             if (fois <= 1) return;
             finVoile = Math.max(finVoile, SystemClock.uptimeMillis() + 900);
@@ -1156,8 +1403,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return false;
     }
 
-    // ------------------------------------------------------------------ la croix (2 secondes) et la pastille qui remet Nour
-    private boolean tCroix = false, tJoue = false;
+    // ------------------------------------------------------------------ la croix (un toucher ; 2 secondes pendant un appel) et la pastille qui remet Nour
+    private boolean tCroix = false, tJoue = false, croixLongue = false;
     private final Runnable croixTenue = this::enleverLogo;
 
     /** Un point touché, remis dans le sens du téléphone (l'image de Nour est toujours debout). */
@@ -1168,7 +1415,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return ToujoursDroit.droit(e.getRawX(), e.getRawY(), m.widthPixels, m.heightPixels, d.getRotation());
     }
 
-    /** Le doigt est posé sur la croix : ce toucher ne sert qu'à elle. Un toucher court ne fait rien du tout. */
+    /** Le doigt est posé sur la croix : ce toucher ne sert qu'à elle. Un simple toucher enlève le logo. Pendant un appel, il faut la garder 2 secondes :
+     *  sinon, un doigt posé là sans le vouloir montrerait WhatsApp, et maman ne pourrait plus raccrocher en touchant l'écran. */
     private boolean toucheCroix(android.view.MotionEvent e) {
         int a = e.getActionMasked();
         if (a == android.view.MotionEvent.ACTION_DOWN) {
@@ -1177,15 +1425,17 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             float[] q = droit(e);
             if (!croix.dessus(q[0], q[1]) || joue(e)) return false;
             tCroix = true;
-            croix.appuyer(true);
-            ui.postDelayed(croixTenue, CroixVue.GARDER_MS);
+            croixLongue = sonne() || vraiAppel();
+            croix.appuyer(true, croixLongue);
+            if (croixLongue) ui.postDelayed(croixTenue, CroixVue.GARDER_MS);
             return true;
         }
         if (!tCroix) return false;
         boolean fini = a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL;
+        if (a == android.view.MotionEvent.ACTION_UP && !croixLongue && croix != null && !horsCroix(e)) { enleverLogo(); return true; }
         if (fini || croix != null && a == android.view.MotionEvent.ACTION_MOVE && horsCroix(e)) {
             ui.removeCallbacks(croixTenue);
-            if (croix != null) croix.appuyer(false);
+            if (croix != null) croix.appuyer(false, false);
         }
         if (fini) tCroix = false;
         return true;
@@ -1195,26 +1445,39 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (!tCroix) return;
         tCroix = false;
         ui.removeCallbacks(croixTenue);
-        if (croix != null) croix.appuyer(false);
+        if (croix != null) croix.appuyer(false, false);
     }
     private boolean horsCroix(android.view.MotionEvent e) { float[] q = droit(e); return !croix.dessus(q[0], q[1]); }
 
     private void enleverLogo() {
         tCroix = false;
         yeux = true;
-        android.util.Log.i("VoileNour", "logo enlevé avec la croix");
+        Journal.note(this, "logo enlevé avec la croix");
         dernierDoigt = SystemClock.uptimeMillis();
         vibrer(this);
-        if (croix != null) croix.appuyer(false);
+        if (croix != null) croix.appuyer(false, false);
         majTete();
         mettrePastille(true);
     }
 
+    /** Quelqu'un a enlevé la page de Nour (« Écran normal ») : rien ne la ramène tout de suite, ni l'image ni le retour à l'accueil. Le petit rond, ou le bouton du côté, la remet. */
+    void pageEnlevee() {
+        yeux = true;
+        videoLance = false;
+        lancee = null;
+        videoQuittee = null;
+        finVoile = 0;
+        appelVuA = 0;
+        dernierDoigt = SystemClock.uptimeMillis();
+        majTete();
+    }
+
     private void remettreLogo() {
         yeux = false;
-        android.util.Log.i("VoileNour", "logo remis");
+        Journal.note(this, "logo remis");
         enleverPastille();
         majTete();
+        if (!doitVoiler() && !nourLa()) revenirNour(null);           // la vidéo n'est plus là (on est passé à autre chose) : Nour elle-même revient
     }
 
     private android.view.View pastille = null;                        // le petit rond Nour, ou un point invisible qui sent seulement les touchers
@@ -1275,7 +1538,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         mettrePastille(yeux);
         int quoi = retourSeul(yeux, now - sonVuA < 5000, sonne() || vraiAppel() || autreAppel() || occupe(), now - dernierDoigt, reglage("retour_s", RETOUR_S) * 1000L, reglage("retour_son_s", RETOUR_SON_S) * 1000L);
         if (quoi == 0 || quoi == 2 && !retourAuto(this)) return;
-        android.util.Log.i("VoileNour", quoi == 1 ? "oublié : le logo revient, le son continue" : "oublié : Nour revient");
+        Journal.note(this, quoi == 1 ? "oublié : le logo revient, le son continue" : "oublié : Nour revient");
         dernierDoigt = now;
         if (quoi == 1) remettreLogo(); else revenirNour(null);
     }
@@ -1329,7 +1592,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (MainActivity.devant) { yeux = false; return; }           // Nour est déjà là : rien ne change (elle écoute encore, le Coran continue…)
         if (!retourAuto(this)) return;
         if (sonne() || vraiAppel() || autreAppel() || RappelService.actif()) return;
-        android.util.Log.i("VoileNour", "écran éteint : Nour revient");
+        Journal.note(this, "écran éteint : Nour revient");
         yeux = false;
         enleverPastille();
         annulerSansBruit();
@@ -1374,13 +1637,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private long menuJusqua = 0, menuA = 0;
     private boolean menuVu = false;
     private void menuEteindre(CharSequence classe) {
-        if (classe != null && classe.toString().toLowerCase(java.util.Locale.ROOT).contains("globalactions")) ecarterLogo();
+        if (classe != null && classe.toString().toLowerCase(java.util.Locale.ROOT).contains("globalactions")) { ecarterLogo(30_000); voletAFinir = false; }
     }
-    private void ecarterLogo() {
-        android.util.Log.i("VoileNour", "menu Éteindre : le logo s'écarte");
+    private void ecarterLogo(long auPlus) {
+        Journal.note(this, "une fenêtre du téléphone s'ouvre : le logo s'écarte");
         menuVu = true;
         menuA = SystemClock.uptimeMillis();
-        menuJusqua = menuA + 30_000;
+        menuJusqua = menuA + auPlus;
         if (dzCouche != null) dzCouche.setVisibility(android.view.View.GONE);
         majTete();
     }
@@ -1389,13 +1652,28 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         long now = SystemClock.uptimeMillis();
         if (menuJusqua == 0) {
             if (voile == null || !voileVu || prepFin != 0 || now < finVoile || !allume || nourLa() || sonne() || vraiAppel()) return;
-            if (!fenetreSysteme()) menuVu = false; else if (!menuVu) ecarterLogo();          // une seule fois par menu
+            if (!fenetreSysteme()) menuVu = false; else if (!menuVu) {                              // une seule fois par menu
+                ecarterLogo(120_000);
+                voletAFinir = true;
+            }
             return;
         }
-        if (now - menuA < 1000 || now < menuJusqua && fenetreSysteme()) return;
+        boolean ouverte = fenetreSysteme();
+        if (voletAFinir && !ouverte && now - menuA >= 600) {
+            voletAFinir = false;
+            if (now - menuA < 1800 && allume && !nourLa() && !sonne() && !vraiAppel()) { rouvrirVolet(); return; }
+        }
+        if (now - menuA < 1000 || now < menuJusqua && ouverte) return;
         menuJusqua = 0;
         if (dzCouche != null) dzCouche.setVisibility(android.view.View.VISIBLE);
         majTete();
+    }
+    /** Android a commencé à ouvrir les notifications puis les a refermées (le logo s'est écarté pendant le geste) : on les ouvre pour de bon. */
+    private boolean voletAFinir = false;
+    private void rouvrirVolet() {
+        Journal.note(this, "notifications refermées trop tôt : on les rouvre");
+        menuA = SystemClock.uptimeMillis();
+        performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);
     }
     private boolean fenetreSysteme() {
         try {
@@ -1519,7 +1797,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         getSharedPreferences("voile", MODE_PRIVATE).edit().putBoolean("tele_libre", true).apply();
         voileLp.screenOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
         try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(voile, voileLp); } catch (Exception ignored) { }
-        android.util.Log.i("VoileNour", "télé sans son : deuxième essai, écran couché");
+        Journal.note(this, "télé sans son : deuxième essai, écran couché");
         return true;
     }
     /** Le deuxième essai a marché : on le garde pour ce téléphone. Sinon, ce n'était pas ça. */
@@ -2195,7 +2473,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         final Runnable secours3s = this::dzSecours;
         v.setOnTouchListener((x, e) -> {
             int a = e.getActionMasked();
-            if (BuildConfig.ESSAI && toucheCroix(e)) return true;
+            if (BuildConfig.ESSAI && (volet(e) || toucheCroix(e))) return true;
             if (a == android.view.MotionEvent.ACTION_DOWN) ui.postDelayed(secours3s, 3000);
             if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(secours3s);
             return gd.onTouchEvent(e);

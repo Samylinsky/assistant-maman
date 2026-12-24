@@ -310,6 +310,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         face.setOnTouchListener((v, e) -> {
             int a = e.getActionMasked();
             float seuil = getResources().getDisplayMetrics().density * 70;   // ~ 1,5 à 2 cm
+            if (BuildConfig.ESSAI && AppuiWhatsApp.instance != null) {        // le doigt descend depuis le haut : les notifications, du premier coup
+                int quoi = volet.doigt(a, e.getRawX(), e.getRawY(), getResources().getDisplayMetrics().density);
+                if (quoi == Volet.OUVRIR) AppuiWhatsApp.instance.ouvrirNotifs();
+                if (quoi != Volet.RIEN) { ui.removeCallbacks(arretCoran); return true; }
+            }
             if (a == android.view.MotionEvent.ACTION_DOWN) {
                 doigtY = e.getY(); doigtX = e.getX(); doigtA = e.getDownTime(); glisseFait = false; coranLongFait = false;
                 if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
@@ -601,10 +606,12 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     // ---------------------------------------------------------------- mode Maman
 
-    /** Petit bouton en haut à droite : rester appuyé 3 secondes = écran Samsung normal (pour les voyants). */
+    private final Volet volet = new Volet();
+
+    /** Petit bouton en haut à droite : rester appuyé 3 secondes = écran Samsung normal (pour les voyants). Appli de test : un simple toucher suffit. */
     private android.view.View boutonEcranNormal() {
         android.widget.TextView b = new android.widget.TextView(this);
-        b.setText("Écran normal");
+        b.setText(BuildConfig.ESSAI ? "✕  Écran normal" : "Écran normal");
         final int gris = BuildConfig.ESSAI ? 0xFFC4C9CC : 0xFF888888;       // sur le ciel et l'or du décor : plus clair, avec une ombre
         if (BuildConfig.ESSAI) b.setShadowLayer(9f, 0, 0, 0xFF000000);
         b.setTextColor(gris);
@@ -618,11 +625,17 @@ public class MainActivity extends Activity implements SensorEventListener {
         final Runnable ouvrir = this::ouvrirEcranNormal;
         b.setOnTouchListener((v, e) -> {
             int a = e.getActionMasked();
-            if (a == android.view.MotionEvent.ACTION_DOWN) { b.setTextColor(0xFFFFFFFF); ui.postDelayed(ouvrir, 3000); }
+            if (a == android.view.MotionEvent.ACTION_DOWN) { b.setTextColor(0xFFFFFFFF); if (!BuildConfig.ESSAI) ui.postDelayed(ouvrir, 3000); }
+            if (BuildConfig.ESSAI && a == android.view.MotionEvent.ACTION_UP && e.getX() >= 0 && e.getY() >= 0 && e.getX() <= v.getWidth() && e.getY() <= v.getHeight()) {
+                AppuiWhatsApp.vibrer(this);
+                Journal.note(this, "page enlevée : écran normal");
+                if (AppuiWhatsApp.instance != null) AppuiWhatsApp.instance.pageEnlevee();
+                ouvrir.run();
+            }
             if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
                 b.setTextColor(gris); ui.removeCallbacks(ouvrir);
             }
-            return true;   // un toucher court ici ne fait rien du tout
+            return true;   // ancienne appli : un toucher court ici ne fait rien du tout
         });
         return b;
     }
@@ -1057,6 +1070,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void ouvrirChaine(int i) {
+        if (BuildConfig.ESSAI && Chaines.parDz(this, i) && verrouille(this)) { deverrouiller(() -> ouvrirChaine(i), () -> { }); return; }
         if (live != null && live.actif()) live.arreter("cache");
         pauseCoran();
         if (CoranLecteur.existe()) CoranLecteur.arreter();
@@ -1361,6 +1375,17 @@ public class MainActivity extends Activity implements SensorEventListener {
         n[l.length] = "⚠ L'ancienne dame au foulard passe devant Nour : désactiver « Assistant Maman » dans l'accessibilité";
         return n;
     }
+    /** Ce que l'application a fait, à la seconde près. Jamais ce que Hajja a dit, jamais un nom ni un numéro. */
+    private void montrerJournal() {
+        final String j = "Nour " + infoTechnique + "\n" + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE + "\n\n" + Journal.lire(this, 150);
+        new android.app.AlertDialog.Builder(this).setTitle("Journal des pannes").setMessage(j)
+                .setPositiveButton("Copier", (d, w) -> {
+                    android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
+                    if (cm != null) cm.setPrimaryClip(android.content.ClipData.newPlainText("Journal de Nour", j));
+                    android.widget.Toast.makeText(this, "Copié. Collez-le dans la discussion avec Claude.", android.widget.Toast.LENGTH_LONG).show();
+                }).setNegativeButton("Fermer", null).show();
+    }
+
     private void adminSofia() {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
                 .setItems(avecAncienne(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
@@ -1368,8 +1393,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                         "Logo : " + (Avatar.fixe(this) ? "sans mouvement" : "animé") + " (changer)",
                         "Silence avant de s'arrêter : " + (Conversation.silenceS(this) == 0 ? "jamais" : Conversation.silenceS(this) / 60 + " min") + " (changer)",
                         "Batterie faible : " + (Batterie.active(this) ? "elle prévient" : "elle ne dit rien") + " (changer)",
-                        "Nour revient toute seule : " + (AppuiWhatsApp.retourAuto(this) ? "oui" : "non") + " (changer)"}), (d, i0) -> {
-                    if (i0 == 15) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
+                        "Nour revient toute seule : " + (AppuiWhatsApp.retourAuto(this) ? "oui" : "non") + " (changer)",
+                        "Journal des pannes (à copier pour Claude)"}), (d, i0) -> {
+                    if (i0 == 15) { montrerJournal(); return; }
+                    if (i0 == 16) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
                     if (i0 == 14) { AppuiWhatsApp.retourAuto(this, !AppuiWhatsApp.retourAuto(this)); adminSofia(); return; }
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
@@ -1715,7 +1742,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void verifierVideoArretee(int essai) {
         ui.postDelayed(() -> {
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-            if (am == null || !am.isMusicActive() || modeChaines || CoranLecteur.enLecture()) return;
+            if (am == null || !am.isMusicActive() || modeChaines || CoranLecteur.enLecture() || BuildConfig.ESSAI && !visible) return;
             am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
             am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, android.view.KeyEvent.KEYCODE_MEDIA_PAUSE));
             face.setEntendu("Vidéo encore active : pause envoyée");
@@ -1797,6 +1824,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         if (!Chaines.internet(this)) { dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
+        Journal.note(this, "on parle à Nour" + (verrouille(this) ? " (téléphone verrouillé)" : ""));
         String aSavoir = "";
         if (BuildConfig.ESSAI && debut != null && debut.contains(Conversation.APRES_ARRET)) {      // pas de phrase : elle le sait, un bip, et elle écoute
             aSavoir = debut.replace(Conversation.APRES_ARRET, "").trim();
@@ -1838,14 +1866,20 @@ public class MainActivity extends Activity implements SensorEventListener {
                     return;
                 }
                 entenduTampon.append(t);
+                if (BuildConfig.ESSAI) surveillerOrdre(moi[0], t);
             }
-            @Override public void outil(String nom, org.json.JSONObject args, java.util.function.Consumer<String> rep) { executerOutil(nom, args, rep); }
+            @Override public void outil(String nom, org.json.JSONObject args, java.util.function.Consumer<String> rep) {
+                outilA = SystemClock.uptimeMillis();
+                Journal.note(MainActivity.this, "Google utilise l'outil " + nom);
+                executerOutil(nom, args, rep);
+            }
             @Override public void fini(String raison) {
                 viderEntendu();
                 if (dit.length() > 0) retenir("La dame : " + dit);
                 if (conv != null && conv != moi[0]) return;             // une autre discussion a déjà pris la suite
                 if (!"duree".equals(raison)) QuiParle.retourHajja();      // prochaine discussion : Hajja, douce et respectueuse
                 conv = null;
+                if (raison != null && !"action".equals(raison)) Journal.note(MainActivity.this, "discussion finie : " + raison);
                 EcouteService.arreter(MainActivity.this);
                 if ("duree".equals(raison)) { demarrerConversation(""); return; }   // Google coupe à 15 min : on reprend sans rien dire
                 if ("repos".equals(raison)) { face.setEntendu("La dame se repose. Touchez l'écran pour parler."); if (BuildConfig.ESSAI) verifierFermeture(null, 0); return; }
@@ -1868,6 +1902,54 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
         conv.demarrer();
         EcouteService.demarrer(this);
+    }
+
+    /** « TikTok », et rien d'autre : si Google a entendu mais n'a rien fait une seconde et demie après, l'application l'ouvre elle-même. */
+    private long outilA = 0, ordreA = 0;
+    private String ordre = "";
+    private Runnable filet = null;
+    private void surveillerOrdre(final Conversation c, String morceau) {
+        long now = SystemClock.uptimeMillis();
+        if (now - ordreA > 4000 || outilA > ordreA) ordre = "";          // une nouvelle phrase
+        ordre += morceau;
+        ordreA = now;
+        if (filet != null) ui.removeCallbacks(filet);
+        final String appli = OrdreSimple.appli(ordre);
+        if (appli == null) return;
+        filet = () -> {
+            if (conv != c || !c.actif() || outilA >= ordreA) return;
+            Journal.note(this, "Google a compris « " + appli + " » mais ne l'ouvre pas : je l'ouvre");
+            outilA = SystemClock.uptimeMillis();
+            try { executerOutil("ouvrir_application", new org.json.JSONObject().put("nom", appli), x -> { }); } catch (Exception ignored) { }
+        };
+        ui.postDelayed(filet, 1500);
+    }
+
+    // ------------------------------------------------------------------ le téléphone est verrouillé derrière Nour
+    /** Nour se montre par-dessus l'écran verrouillé (bouton du côté). Une autre application, non : il faut d'abord le déverrouiller. */
+    static boolean verrouille(android.content.Context c) {
+        KeyguardManager km = (KeyguardManager) c.getSystemService(KEYGUARD_SERVICE);
+        return km != null && km.isKeyguardLocked();
+    }
+    /** Sans code : il s'ouvre tout de suite, sans rien demander. Avec un code ou une empreinte : Android les demande. */
+    void deverrouiller(final Runnable ok, final Runnable non) {
+        KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
+        if (km == null || !km.isKeyguardLocked()) { ok.run(); return; }
+        final boolean code = km.isDeviceLocked();
+        Journal.note(this, "téléphone verrouillé" + (code ? " (avec un code)" : "") + " : on le déverrouille d'abord");
+        final boolean[] fait = {false};
+        km.requestDismissKeyguard(this, new KeyguardManager.KeyguardDismissCallback() {
+            private void finir(boolean oui) {
+                if (fait[0]) return;
+                fait[0] = true;
+                Journal.note(MainActivity.this, oui ? "déverrouillé" : "resté verrouillé");
+                if (oui) ui.postDelayed(ok, 120); else { non.run(); if (conv == null) direVite("Le téléphone est verrouillé."); }
+            }
+            @Override public void onDismissSucceeded() { finir(true); }
+            @Override public void onDismissCancelled() { finir(false); }
+            @Override public void onDismissError() { ui.postDelayed(() -> finir(!verrouille(MainActivity.this)), 400); }
+        });
+        if (code) ui.postDelayed(() -> { if (!fait[0] && conv == null && visible) direVite("Déverrouillez le téléphone."); }, 1800);
     }
 
     /** Arrête la conversation (micro libéré), puis fait l'action qui sort de l'écran ou fait du son. */
@@ -1967,6 +2049,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     String[][] permis = {{"youtube", "com.google.android.youtube", "YouTube"}, {"whatsapp", "com.whatsapp", "WhatsApp"},
                             {"tiktok", "com.zhiliaoapp.musically", "TikTok"}, {"viber", "com.viber.voip", "Viber"}};
                     for (String[] x : permis) if (n.contains(x[0]) || n.replace(" ", "").contains(x[0])) {
+                        if (x[0].equals("tiktok") && getPackageManager().getLaunchIntentForPackage(x[1]) == null) x[1] = "com.ss.android.ugc.trill";      // l'autre TikTok
                         if (getPackageManager().getLaunchIntentForPackage(x[1]) == null) { rep.accept(x[2] + " n'est pas installé sur ce téléphone."); return; }
                         rep.accept(x[2] + " est en train de s'ouvrir. Ne dis rien.");
                         boolean video = x[0].equals("youtube") || x[0].equals("tiktok");
@@ -3250,7 +3333,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 36 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 37 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
