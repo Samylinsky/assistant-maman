@@ -1,0 +1,69 @@
+# Reprise du projet (24 décembre 2026)
+
+Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
+
+## État
+- Dernière version publiée : **appli de test 36** = release `v122` = commit `3e917a3` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 35 = `v121`, 31 = `v117`.
+- Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
+- Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
+
+## Deux applis, un seul code
+- `fr.maman.vocal` : l'ancienne « Assistant Maman » v1.78 (type `debug`). **Elle ne doit pas changer** : tout ce qui est nouveau est derrière `BuildConfig.ESSAI`.
+- `fr.maman.vocal.essai` : « Maman TEST Gemini » (type `essai`). C'est là qu'on travaille. Numéro affiché : « TEST Gemini N » dans `MainActivity`.
+- Java natif, minSdk 26, targetSdk 34. Ressources et dessin du logo : `app/src/essai/`.
+
+## Mettre en place un nouvel espace de travail
+```
+git clone https://github.com/Samylinsky/assistant-maman /home/claude/assistant-maman
+cd /home/claude/assistant-maman && git fetch origin audit:audit && git worktree add /home/claude/banc audit
+cp /home/claude/banc/outils/*.sh /home/claude/banc/outils/*.py /home/claude/ && mkdir -p /tmp/lg /tmp/jx /home/claude/resultats
+```
+Il faut l'accès en écriture au dépôt (add_repo, access=push). GraphQL de `gh` est bloqué par endroits : utiliser `gh api` (REST).
+
+## Fabriquer et publier
+- Pas de SDK Android ici : la vraie compilation se fait seulement sur GitHub Actions.
+- Vérification d'écriture : `javac -proc:none -d /tmp/jx Fichier.java` (ignorer « cannot find symbol », « package does not exist »…), puis `python3 outils/avant.py` (références en avant dans les lambdas de champs, que ce contrôle ne voit pas).
+- Les dessins (shaders OpenGL ES 2) : `python3 outils/gl.py` les compile avec la norme WebGL.
+- **Pousser sur `main` publie une version** : tests automatiques, Lint (0 erreur obligatoire), puis release `vN`, environ 5 minutes. Ajouter `[skip ci]` dans le message pour ne rien publier. `build.yml` se lance sur toutes les branches qui le contiennent.
+- Signature des commits : `git -c user.name=Claude -c user.email=noreply@anthropic.com commit`.
+- Après publication : télécharger l'APK, vérifier « TEST Gemini N » dans les `.dex` et la même signature que la version d'avant.
+
+## Banc d'essai (branche `audit`)
+- `porter.sh "message" suite1 "suite2~17" …` : copie l'appli en cours, la fabrique et l'essaie sur des téléphones simulés. Sans suffixe : Android 12 ; `~17` : Android 17 ; `#2` : deuxième passage ; `+` : plusieurs suites sur le même téléphone.
+- `attendre.sh RUN N` (résultats de l'essai n° N), `journaux.sh RUN [filtre]` (lire sans attendre la fin), `lire.py N`. Dernier essai : n° 43 ; le prochain sera le 44 ou plus.
+- Faux WhatsApp, TikTok, DZ TV et faux serveur Gemini dans `audit/faux`. Aucun vrai appel, aucun vrai message.
+- Suites utiles : `voile` (chaque image filmée ne montre que Nour), `croix`, `eteint36`, `joue`, `android36`, `echecs`, `vivant36`, `tv`, `tele`, `apercu28`, `batterie`, `quitter`, `personne`, `repete`, `logo`, `dessin`, `sofia`, `actions`, `stress`, `maestro`, `deuxapplis`, `appels` (ancienne appli), `decroche`, `rappels`, `veille`, `reveil`, `ecran`, `fond`, `micro`, `absents`, `limites`, `imprevus`.
+- Pour comparer avec une version publiée : enlever `audit/candidat.txt` et mettre son numéro dans `audit/version.txt`.
+
+### Défauts connus, déjà là avant la 36
+`youtube` (page d'acceptation), `tiktok-puis-coran` (« reprends » relance TikTok au lieu du Coran), `appeler Leila` (doublons), contacts écrits en arabe (`محمد`, `Mohamed`), `sofia/accueil`, `reveil-ordre` (un ordre dit juste après le rallumage est compris mais la réponse n'est pas dite), `intent-appel`, `eteint-a-l-heure`, `google-muet`, `wifi-sans-internet`, `volume-zero`, `micro-muet`, `appli-tuee`, `telephone-plein` ; ancienne appli : `wa-sans-bouton`, `faux-appel`, `sans-micro`, `sans-acces-*`.
+Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l'appli (témoin : 5 sur 6 restent). Ce n'est pas un défaut de l'appli.
+
+## Carte du code (`app/src/main/java/fr/maman/vocal/`)
+- `MainActivity` : écran, toucher, menus (« administrateur » puis « Sofia et rappels »), outils donnés à Gemini, ouvertures d'applis.
+- `Conversation` : discussion Gemini Live (son, outils, mémoire, silence). `Niveau`, `VoixSortie`, `Sons` : voix et petits sons.
+- `AppuiWhatsApp` : service d'accessibilité. Appels, WhatsApp, TikTok, DZ TV, boutons de volume, **logo devant les autres applis**.
+- `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
+- `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
+- `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 36 : comment ça marche
+- Fenêtres du service : « vitre » (invisible, reçoit les gestes), « voile » (image de Nour, opaque, non touchable, montrée seulement après sa première image), « vitre tele », « pastille » (petit rond quand le logo est enlevé).
+- `derriere(quoi, pkg, ouvrir)` : l'image se pose d'abord, l'application s'ouvre ensuite. `prepFin` : ouverture en cours ; `finVoile` : l'image reste encore un peu ; `yeux` : quelqu'un a enlevé le logo avec la croix ; `lancee` : appli ouverte par Nour sans vidéo.
+- Croix : 2 s. En haut à droite ; pendant un appel, en haut à gauche (le haut-parleur est à droite).
+- Retour toute seule : fin d'appel ou de vidéo, bouton rond, bouton des pages, écran éteint, 2 min sans toucher ni son ; si le logo a été enlevé et qu'une vidéo joue : 30 min, et le son continue. Réglages d'essai : préférences « voile » (`retour_s`, `retour_son_s`, `retour_auto`, `oreille`).
+- Raccrocher : un simple toucher, sauf contre la joue (`aLOreille`, `pres`, `joue`). Si l'écran de WhatsApp n'est plus devant : par la notification (`Notifs.raccrocher`).
+- Un seul moteur OpenGL (`LogoVue.Moteur`) dessine pour l'écran de Nour et pour l'image devant les autres applis. Sans carte graphique (téléphone simulé) : image fixe. Message caché : environ 13 s après le début, puis toutes les 100 s, jamais pendant un appel.
+
+## Pièges découverts
+- `setTurnScreenOn` part « sans attendre » : il faut 250 ms avant de rouvrir l'écran, sinon le téléphone se rallume tout seul.
+- Deux services d'accessibilité (les deux applis) qui lisent les fenêtres l'un de l'autre se bloquent 5 s : utiliser `racine()` et `racineActive()`, jamais `getRoot()` directement.
+- L'ordre des images de deux services dépend du premier activé : on ne peut pas passer devant l'ancienne dame ; il faut désactiver l'accessibilité de l'ancienne appli.
+- Les écrans d'accueil doivent être déclarés dans `<queries>` (fait dans `essai/AndroidManifest.xml`).
+- Première mise en plein écran : Android pose une bulle « OK », fermée toute seule par `fermerBulle`.
+- Le mode « en communication » retombe après 6 s si l'application n'émet pas de son.
+- L'appli n'a pas la permission MODIFY_AUDIO_SETTINGS : la discussion ne met jamais vraiment le mode « en communication ».
+
+## Redessiner le décor
+`outils/decor` : `grand.jpg` (image de départ, à convertir en `/home/claude/apercu/grand.png`), `prep.py` (fond, détails, vagues), `mots.py` (message en étoiles, police Great Vibes, licence OFL), `rendu.py`, `film.py`, `scene.py`, `jouer.py` (aperçu : `python3 jouer.py 19.9` donne `v.jpg`). Les shaders sont ceux de `app/src/essai/assets/logo/` : garder les deux copies pareilles.
