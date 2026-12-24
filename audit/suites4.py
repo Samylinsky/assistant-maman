@@ -66,12 +66,13 @@ def s_limites():
     stop(T, False); accessibilite(T); ouvrir(T); time.sleep(6); note('telephone-plein-apres', 'Après avoir fait de la place : réglages et clé toujours là', 'OK' if CLE in lire_prefs(T, 'ia') else 'BUG', dict(cle=CLE in lire_prefs(T, 'ia'), rappel='cachets' in lire_prefs(T, 'rappels'), info='couscous' in lire_prefs(T, 'conversation')))
 
 def s_deuxapplis():
-    """Les DEUX applis installées, avec leurs DEUX accessibilités activées (le cas du téléphone du fils)."""
-    neuf(N); neuf(T, cle=True); contacts(); sh(f'settings put secure enabled_accessibility_services {N}/fr.maman.vocal.AppuiWhatsApp:{T}/fr.maman.vocal.AppuiWhatsApp; settings put secure accessibility_enabled 1'); time.sleep(3); b = len(re.findall(r'Service\[label', sh('dumpsys accessibility | grep "Bound services"')))
-    for pkg, nom in [(N, 'appli normale devant'), (T, 'appli de test devant'), (None, 'écran d’accueil')]:
-        accueil(); time.sleep(1); pkg and ouvrir(pkg); time.sleep(5); adb('emu', 'gsm', 'call', '0639980001'); attends_sonne(); time.sleep(3); toucher(); d = attendre(lambda: tel() == 'en appel', 8); time.sleep(5); e = tel(); photo('deux-' + (pkg or 'accueil')[-5:]); f = None
+    """Les DEUX applis installées, avec leurs DEUX accessibilités activées (le cas du téléphone du fils) : on ne voit que Nour, jamais l'ancienne dame."""
+    import suites8
+    neuf(N); neuf(T, cle=True); contacts(); suites8.reference(); sh(f'settings put secure enabled_accessibility_services {N}/fr.maman.vocal.AppuiWhatsApp:{T}/fr.maman.vocal.AppuiWhatsApp; settings put secure accessibility_enabled 1'); time.sleep(3); b = len(re.findall(r'Service\[label', sh('dumpsys accessibility | grep "Bound services"'))); vu = lambda: round(suites8.nour(suites8.image()), 2)
+    for pkg, nom in [(T, 'appli de test devant'), (None, 'écran d’accueil'), (N, 'appli normale devant')]:
+        m = L().m(); accueil(); time.sleep(1); pkg and ouvrir(pkg); time.sleep(5); adb('emu', 'gsm', 'call', '0639980001'); attends_sonne(); time.sleep(3); k = [vu()]; photo('deux-sonne-' + (pkg or 'accueil')[-5:]); toucher(); d = attendre(lambda: tel() == 'en appel', 8); time.sleep(5); e = tel(); k.append(vu()); photo('deux-' + (pkg or 'accueil')[-5:]); f = None
         if e == 'en appel': toucher(); f = attendre(lambda: tel() == 'libre', 8)
-        note('deux-applis ' + nom, f'Deux applis installées ({nom}) : toucher décroche UNE fois, puis raccroche', 'OK' if d and e == 'en appel' and f else 'BUG', dict(services_actifs=b, decroche=bool(d), cinq_secondes_apres=e, raccroche=bool(f))); adb('emu', 'gsm', 'cancel', '0639980001'); raccrocher(); time.sleep(3)
+        time.sleep(6); k.append(vu()); photo('deux-apres-' + (pkg or 'accueil')[-5:]); note('deux-applis ' + nom, f'Deux applis installées ({nom}) : toucher décroche UNE fois, puis raccroche', 'OK' if d and e == 'en appel' and f else 'BUG', dict(services_actifs=b, decroche=bool(d), cinq_secondes_apres=e, raccroche=bool(f), devant=haut(), journal=suites8.vn(m))); note('deux-image ' + nom, f'Deux applis ({nom}) : on voit Nour quand ça sonne, pendant l’appel et après, jamais l’ancienne dame', 'OK' if min(k) > .45 else 'BUG', dict(ressemble=k)); adb('emu', 'gsm', 'cancel', '0639980001'); raccrocher(); time.sleep(3)
     ouvrir(T); time.sleep(4); c = discuter(); G().outil('ouvrir_application', nom='TikTok'); time.sleep(6); m = L().m(); k = couches(T); glisser(True); time.sleep(4); j = [x for _, x in L().audit(m)]; note('deux-applis tiktok', 'Deux applis : TikTok ouvert par Sofia, un pouce vers le haut = UNE vidéo', 'OK' if len([x for x in j if 'suivante' in x]) == 1 else 'BUG', dict(couches=k, journal=j[:8])); photo('deux-tiktok')
 
 class Espion:
