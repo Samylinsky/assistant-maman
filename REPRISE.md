@@ -55,7 +55,7 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `pageEnlevee` : « ✕ Écran normal », un seul toucher ; Nour revient avec le bouton du côté.
 - `Doigt` : un glissement est jugé quand le doigt se lève. Android 17 : pas de trou dans la vitre, elle laisse tout passer un tiers de seconde.
 - `Journal` : boîte noire, dans le menu de réglage.
-- Suites : `micro37`, `boucle37`, `page37`, `doigt37`, `ouvrir37`. Défaut du banc sur Android 17 (déjà avec la 36) : un appel décroché est parfois coupé aussitôt par le réseau simulé. `voix-question` sur 17 : raté encore au dernier essai (n° 48).
+- Suites : `micro37`, `boucle37`, `page37`, `doigt37`, `ouvrir37`. Défaut du banc sur Android 17 (déjà avec la 36) : un appel décroché est parfois coupé aussitôt par le réseau simulé. Le micro simulé d'Android 17 perd parfois le mot injecté (`forces` : 0 exact au lieu du mot, alors que la pièce vaut 4) : `voix-question`, et un `voix-*` de temps en temps. Ce n'est pas l'Oreille : vu à l'essai n° 52.
 
 ## Version 36 : comment ça marche
 - Fenêtres du service : « vitre » (invisible, reçoit les gestes), « voile » (image de Nour, opaque, non touchable, montrée seulement après sa première image), « vitre tele », « pastille » (petit rond quand le logo est enlevé).
