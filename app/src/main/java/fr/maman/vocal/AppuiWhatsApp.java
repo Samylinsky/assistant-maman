@@ -492,16 +492,16 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 AccessibilityNodeInfo r = racine(w);
                 if (r == null || r.getPackageName() == null || boutonRaccrocher(r) == null) continue;
                 t.append(r.getPackageName()).append(" : ");
-                nomsBoutons(r, t);
+                nomsAppel(r, t);
             }
         } catch (Exception ignored) { }
         Journal.note(this, "boutons de l'écran d'appel : " + (t.length() == 0 ? "aucun trouvé" : t));
     }
-    private static void nomsBoutons(AccessibilityNodeInfo n, StringBuilder t) {
+    private static void nomsAppel(AccessibilityNodeInfo n, StringBuilder t) {
         if (n == null || t.length() > 400) return;
         CharSequence d = n.getContentDescription() != null ? n.getContentDescription() : n.getText();
         if (n.isClickable() && d != null && !d.toString().matches(".*[0-9]{2}.*")) t.append(d).append(" | ");
-        for (int i = 0; i < n.getChildCount(); i++) nomsBoutons(n.getChild(i), t);
+        for (int i = 0; i < n.getChildCount(); i++) nomsAppel(n.getChild(i), t);
     }
 
     /** Tout ce qui dit si le bouton est allumé, y compris les images et les mots qu'il contient. */
