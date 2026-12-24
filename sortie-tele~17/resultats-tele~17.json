@@ -1,0 +1,86 @@
+[
+ {
+  "suite": "tele~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-attente",
+  "titre": "DZ TV fait attendre 12 s : la chaîne s’ouvre toute seule",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"La chaîne Ennahar TV se prépare, elle n'est PAS encore prête. Dis seulement, tout de suite : « Veuillez patienter, il y en a pour 10 à 15 secondes. » \", \"devant\": [[0.2, \"fr.maman.vocal.essai\"], [2.5, \"dz.audit.faux\"], [22.2, \"\"], [22.4, \"dz.audit.faux\"]], \"journal\": [[2.5, \"DZTV ouverte\"], [4.6, \"DZTV bouton PLAY TV affiche\"], [6.8, \"DZTV PLAY TV\"], [7.0, \"DZTV liste\"], [8.4, \"DZTV Hanar : pas encore (5904 ms)\"], [14.4, \"DZTV Hanar : pas encore (11982 ms)\"], [22.1, \"DZTV chaine Hanar (19659 ms)\"], [22.4, \"DZTV lecteur Hanar\"], [23.9, \"DZTV image et son partis Hanar\"], [23.9, \"DZTV son joue\"]], \"sofia_dit_c_est_bon\": [], \"dis\": [], \"son_coupe_par_android\": []}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-c-est-bon",
+  "titre": "« C’est bon, tu peux écouter » arrive juste après le son",
+  "statut": "BUG",
+  "preuve": "{\"son_a\": [\"09:53:20.467\"], \"sofia_a\": [], \"retard_s\": null, \"son_coupe_par_android\": []}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-retour-parasite",
+  "titre": "Pendant l’attente, notre appli ne repasse pas devant DZ TV",
+  "statut": "OK",
+  "preuve": "{\"devant\": [[0.2, \"fr.maman.vocal.essai\"], [2.5, \"dz.audit.faux\"], [22.2, \"\"], [22.4, \"dz.audit.faux\"]], \"dz_ouverte\": 1}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-couche",
+  "titre": "La vitre invisible de Hajja est bien posée sur la télé",
+  "statut": "OK",
+  "preuve": "{\"couches\": 2, \"ecran_couche\": null, \"fenetres\": [\"Window #13 Window{d519a04 u0 fr.maman.vocal.essai/fr.maman.vocal.MainActivity}:\"]}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-pouce",
+  "titre": "Pouce vers le haut : chaîne suivante",
+  "statut": "OK",
+  "preuve": "[\"DZTV chaine elbiladtv (30812 ms)\", \"DZTV lecteur elbiladtv\", \"DZTV son en pause (fermé)\", \"DZTV lecteur ferme\", \"DZTV image et son partis elbiladtv\"]"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-toucher",
+  "titre": "Toucher : la télé s’arrête et Sofia revient",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"sofia\": true, \"dit\": [], \"journal\": [\"DZTV son en pause (fermé)\", \"DZTV lecteur ferme\"]}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-pub",
+  "titre": "DZ TV demande une pub : refusée, Sofia l’explique",
+  "statut": "OK",
+  "preuve": "{\"journal\": [\"DZTV PLAY TV\", \"DZTV liste\", \"DZTV demande une pub\", \"DZTV pub NON\"], \"sofia\": [\"La télévision n'a pas marché (l'application de télé demande de regarder une publicité). Dis-le-lui en une phrase simple et polie, sans détail technique, sans dire « Hajja », et propose-lui autre chose\"]}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "dz-jamais",
+  "titre": "DZ TV ne marche jamais : après 1 minute, Sofia l’explique",
+  "statut": "OK",
+  "preuve": "{\"apres_s\": 64, \"sofia\": [\"La télévision n'a pas marché (DZ TV n'a pas lancé la chaîne après une minute d'attente). Dis-le-lui en une phrase simple et polie, sans détail technique, sans dire « Hajja », et propose-lui autre chose, par exemple du Co\"], \"appuis\": 6}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "mecque",
+  "titre": "La Mecque en direct (vrai flux, depuis les États-Unis)",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"La chaîne La Mecque se lance.\", \"son\": [[\"AudioTrack\", \"started\", \"USAGE_MEDIA\"]]}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "mecque-toucher",
+  "titre": "Toucher : pause et Sofia",
+  "statut": "OK",
+  "preuve": "{\"sofia\": true, \"son\": []}"
+ },
+ {
+  "suite": "tele~17",
+  "id": "mecque-reprendre",
+  "titre": "Reprendre la chaîne",
+  "statut": "OK",
+  "preuve": "Le son reprend. Ne dis rien."
+ }
+]
