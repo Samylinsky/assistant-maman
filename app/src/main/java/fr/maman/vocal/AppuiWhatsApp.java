@@ -119,7 +119,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (tete == null) return;
         if (enAppel() || sonne()) return;   // pendant un appel ou quand ça sonne : rien
         tGlisse = true;   // le geste est consommé
-        if (BuildConfig.ESSAI && dzPkg != null) { dzSecours(); return; }       // la télé s'ouvre encore
+        if (BuildConfig.ESSAI && this.dzPkg != null) { dzSecours(); return; }       // la télé s'ouvre encore
         arreterTout();
     };
 
