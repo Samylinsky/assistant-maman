@@ -283,6 +283,7 @@ def branchement():
         if not x: break
         sh('am force-stop ' + x.group(1)); time.sleep(4)
     for p in ('WRITE_CONTACTS', 'READ_CONTACTS', 'RECORD_AUDIO'): sh(f'pm grant fr.audit.banc android.permission.{p}')
+    if API >= 33: sh('pm grant com.whatsapp android.permission.POST_NOTIFICATIONS; pm set-permission-flags com.whatsapp android.permission.POST_NOTIFICATIONS user-set')
     sh('appops set --uid fr.audit.banc RECORD_AUDIO allow')
     note('banc', 'Le banc est prêt', 'INFO', dict(android=sh('getprop ro.build.version.release').strip(), api=sh('getprop ro.build.version.sdk').strip(), abi=sh('getprop ro.product.cpu.abilist').strip(), hote=sh('ping -c1 -W1 generativelanguage.googleapis.com | head -1').strip(), ecran=sh('wm size').strip()))
 DEJA = set()
