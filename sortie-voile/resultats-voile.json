@@ -1,0 +1,72 @@
+[
+ {
+  "suite": "voile",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "voile",
+  "id": "plein-ecran",
+  "titre": "Écran de Nour : tout l’écran, sans la barre du bas",
+  "statut": "OK",
+  "preuve": ""
+ },
+ {
+  "suite": "voile",
+  "id": "whatsapp",
+  "titre": "Appel WhatsApp, du début à la fin : on ne voit que Nour, toucher raccroche",
+  "statut": "OK",
+  "preuve": "{\"appel\": true, \"logo\": true, \"raccroche\": true, \"film\": {\"images\": 182, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [0.84]}, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ },
+ {
+  "suite": "voile",
+  "id": "whatsapp-video",
+  "titre": "Appel WhatsApp vidéo, du début à la fin : on ne voit que Nour, toucher raccroche",
+  "statut": "OK",
+  "preuve": "{\"appel\": true, \"logo\": true, \"raccroche\": true, \"film\": {\"images\": 170, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [0.83]}, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ },
+ {
+  "suite": "voile",
+  "id": "wa-autre",
+  "titre": "L’autre personne raccroche : on ne voit que Nour, elle revient",
+  "statut": "OK",
+  "preuve": "{\"film\": {\"images\": 137, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [0.82]}, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"logo\": false}"
+ },
+ {
+  "suite": "voile",
+  "id": "telephone",
+  "titre": "Appel normal, du début à la fin : on ne voit que Nour",
+  "statut": "OK",
+  "preuve": "{\"appel\": true, \"logo\": true, \"raccroche\": true, \"film\": {\"images\": 165, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [0.83]}, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ },
+ {
+  "suite": "voile",
+  "id": "entrant-nour",
+  "titre": "Un appel arrive (nour) : toucher décroche, toucher raccroche, on ne voit que Nour",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"decroche\": true, \"reste_en_ligne\": true, \"raccroche\": true, \"film\": {\"images\": 230, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [0.83]}, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ },
+ {
+  "suite": "voile",
+  "id": "entrant-tiktok",
+  "titre": "Un appel arrive (tiktok) : toucher décroche, toucher raccroche, on ne voit que Nour",
+  "statut": "OK",
+  "preuve": "{\"sonne\": true, \"decroche\": true, \"reste_en_ligne\": true, \"raccroche\": true, \"film\": {\"images\": 208, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [0.82]}, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ },
+ {
+  "suite": "voile",
+  "id": "tiktok",
+  "titre": "TikTok s’ouvre, vidéo suivante, toucher pour parler : on ne voit que Nour",
+  "statut": "OK",
+  "preuve": "{\"ouvert\": true, \"suivante\": true, \"parle\": true, \"film\": {\"images\": 66, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [1.0]}}"
+ },
+ {
+  "suite": "voile",
+  "id": "tele",
+  "titre": "La télé s’ouvre, chaîne suivante, arrêt : on ne voit que Nour, toujours debout",
+  "statut": "OK",
+  "preuve": "{\"chaine\": true, \"suivante\": true, \"parle\": true, \"ecran_couche\": null, \"film\": {\"images\": 157, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [1.0]}}"
+ }
+]

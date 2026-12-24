@@ -1,0 +1,93 @@
+[
+ {
+  "suite": "stress",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "stress",
+  "id": "Assistant Maman : 40 ouvertures",
+  "titre": "Assistant Maman : ouvrir et fermer 40 fois",
+  "statut": "OK",
+  "preuve": "{\"avant\": {\"mo\": 82, \"activites\": 1, \"vues\": 9}, \"apres\": {\"mo\": 52, \"activites\": 1, \"vues\": 9}}"
+ },
+ {
+  "suite": "stress",
+  "id": "Assistant Maman : fuite",
+  "titre": "Assistant Maman : écran recréé 12 fois (mode sombre) : pas de fuite de mémoire",
+  "statut": "OK",
+  "preuve": "{\"apres\": {\"mo\": 48, \"activites\": 1, \"vues\": 9}, \"note\": \"activites = nombre d’écrans gardés en mémoire, 1 est normal\"}"
+ },
+ {
+  "suite": "stress",
+  "id": "Assistant Maman : monkey 11",
+  "titre": "Assistant Maman : Android Monkey, 6000 gestes au hasard (tirage 11)",
+  "statut": "OK",
+  "preuve": "{\"gestes\": \"6000\", \"fin\": \"arg=\\\"--ignore-security-exceptions\\\" mCurArgData=\\\"null\\\" mNextArg=11 argwas=\\\"--ignore-security-exceptions\\\" nextarg=\\\"-v\\\"\", \"conversations_ouvertes_en_meme_temps\": 0}"
+ },
+ {
+  "suite": "stress",
+  "id": "Assistant Maman : monkey 22",
+  "titre": "Assistant Maman : Android Monkey, 6000 gestes au hasard (tirage 22)",
+  "statut": "OK",
+  "preuve": "{\"gestes\": \"6000\", \"fin\": \"arg=\\\"--ignore-security-exceptions\\\" mCurArgData=\\\"null\\\" mNextArg=11 argwas=\\\"--ignore-security-exceptions\\\" nextarg=\\\"-v\\\"\", \"conversations_ouvertes_en_meme_temps\": 0}"
+ },
+ {
+  "suite": "stress",
+  "id": "Assistant Maman : monkey 33",
+  "titre": "Assistant Maman : Android Monkey, 6000 gestes au hasard (tirage 33)",
+  "statut": "OK",
+  "preuve": "{\"gestes\": \"6000\", \"fin\": \"arg=\\\"--ignore-security-exceptions\\\" mCurArgData=\\\"null\\\" mNextArg=11 argwas=\\\"--ignore-security-exceptions\\\" nextarg=\\\"-v\\\"\", \"conversations_ouvertes_en_meme_temps\": 0}"
+ },
+ {
+  "suite": "stress",
+  "id": "Assistant Maman : après",
+  "titre": "Assistant Maman : après Monkey, l’appli répond encore",
+  "statut": "OK",
+  "preuve": "{\"memoire\": {\"mo\": 63, \"activites\": 1, \"vues\": 12}, \"devant\": \"fr.maman.vocal/.MainActivity\"}"
+ },
+ {
+  "suite": "stress",
+  "id": "Maman TEST Gemini : 40 ouvertures",
+  "titre": "Maman TEST Gemini : ouvrir et fermer 40 fois",
+  "statut": "OK",
+  "preuve": "{\"avant\": {\"mo\": 92, \"activites\": 1, \"vues\": 13}, \"apres\": {\"mo\": 66, \"activites\": 1, \"vues\": 15}}"
+ },
+ {
+  "suite": "stress",
+  "id": "Maman TEST Gemini : fuite",
+  "titre": "Maman TEST Gemini : écran recréé 12 fois (mode sombre) : pas de fuite de mémoire",
+  "statut": "OK",
+  "preuve": "{\"apres\": {\"mo\": 60, \"activites\": 1, \"vues\": 12}, \"note\": \"activites = nombre d’écrans gardés en mémoire, 1 est normal\"}"
+ },
+ {
+  "suite": "stress",
+  "id": "Maman TEST Gemini : monkey 11",
+  "titre": "Maman TEST Gemini : Android Monkey, 6000 gestes au hasard (tirage 11)",
+  "statut": "OK",
+  "preuve": "{\"gestes\": \"6000\", \"fin\": \"arg=\\\"--ignore-security-exceptions\\\" mCurArgData=\\\"null\\\" mNextArg=11 argwas=\\\"--ignore-security-exceptions\\\" nextarg=\\\"-v\\\"\", \"conversations_ouvertes_en_meme_temps\": 1}"
+ },
+ {
+  "suite": "stress",
+  "id": "Maman TEST Gemini : monkey 22",
+  "titre": "Maman TEST Gemini : Android Monkey, 6000 gestes au hasard (tirage 22)",
+  "statut": "OK",
+  "preuve": "{\"gestes\": \"6000\", \"fin\": \"arg=\\\"--ignore-security-exceptions\\\" mCurArgData=\\\"null\\\" mNextArg=11 argwas=\\\"--ignore-security-exceptions\\\" nextarg=\\\"-v\\\"\", \"conversations_ouvertes_en_meme_temps\": 1}"
+ },
+ {
+  "suite": "stress",
+  "id": "Maman TEST Gemini : monkey 33",
+  "titre": "Maman TEST Gemini : Android Monkey, 6000 gestes au hasard (tirage 33)",
+  "statut": "OK",
+  "preuve": "{\"gestes\": \"6000\", \"fin\": \"arg=\\\"--ignore-security-exceptions\\\" mCurArgData=\\\"null\\\" mNextArg=11 argwas=\\\"--ignore-security-exceptions\\\" nextarg=\\\"-v\\\"\", \"conversations_ouvertes_en_meme_temps\": 1}"
+ },
+ {
+  "suite": "stress",
+  "id": "Maman TEST Gemini : après",
+  "titre": "Maman TEST Gemini : après Monkey, l’appli répond encore",
+  "statut": "OK",
+  "preuve": "{\"memoire\": {\"mo\": 78, \"activites\": 1, \"vues\": 16}, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ }
+]

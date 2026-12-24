@@ -1,0 +1,76 @@
+====================================
+HEAP ANALYSIS RESULT
+====================================
+1 APPLICATION LEAKS
+
+References underlined with "~~~" are likely causes.
+Learn more at https://squ.re/leaks.
+
+59 bytes retained by leaking objects
+Signature: adde39c8464e5713da31d1b0f243f27b4c68bcc9
+┬───
+│ GC Root: Thread object
+│
+├─ android.os.HandlerThread instance
+│    Leaking: NO (PathClassLoader↓ is not leaking)
+│    Thread name: 'queued-work-looper'
+│    ↓ Thread.contextClassLoader
+├─ dalvik.system.PathClassLoader instance
+│    Leaking: NO (LogoVue↓ is not leaking and A ClassLoader is never leaking)
+│    ↓ ClassLoader.runtimeInternalObjects
+├─ java.lang.Object[] array
+│    Leaking: NO (LogoVue↓ is not leaking)
+│    ↓ Object[155]
+├─ fr.maman.vocal.LogoVue class
+│    Leaking: NO (a class is never leaking)
+│    ↓ static LogoVue.actuel
+│                     ~~~~~~
+├─ fr.maman.vocal.LogoVue$Moteur instance
+│    Leaking: UNKNOWN
+│    Retaining 19.1 kB in 57 objects
+│    app instance of android.app.Application
+│    ↓ LogoVue$Moteur.poste
+│                     ~~~~~
+├─ android.os.Handler instance
+│    Leaking: UNKNOWN
+│    Retaining 25 B in 1 objects
+│    ↓ Handler.mQueue
+│              ~~~~~~
+╰→ android.os.MessageQueue instance
+​     Leaking: YES (MessageQueue#mQuitting is true)
+​     Retaining 59 B in 2 objects
+====================================
+0 LIBRARY LEAKS
+
+A Library Leak is a leak caused by a known bug in 3rd party code that you do not have control over.
+See https://square.github.io/leakcanary/fundamentals-how-leakcanary-works/#4-categorizing-leaks
+====================================
+0 UNREACHABLE OBJECTS
+
+An unreachable object is still in memory but LeakCanary could not find a strong reference path
+from GC roots.
+====================================
+METADATA
+
+Please include this in bug reports and Stack Overflow questions.
+
+Build.VERSION.SDK_INT: 31
+Build.MANUFACTURER: Google
+LeakCanary version: Unknown
+App process name: fr.maman.vocal.essai
+Class count: 19966
+Instance count: 172221
+Primitive array count: 121700
+Object array count: 21057
+Thread count: 28
+Heap total bytes: 22019726
+Bitmap count: 2
+Bitmap total bytes: 14303106
+Large bitmap count: 1
+Large bitmap total bytes: 10108801
+Stats: LruCache[maxSize=3000,hits=103880,misses=162081,hitRate=39%] RandomAccess[bytes=8235727,reads=162081,travel=63947065284,range=26628221,size=33349889]
+Analysis duration: 2038 ms
+Heap dump file path: /home/runner/work/assistant-maman/assistant-maman/m.hprof
+Heap dump timestamp: 1798087328695
+Heap dump duration: Unknown
+====================================

@@ -1,0 +1,100 @@
+[
+ {
+  "suite": "micro",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "micro",
+  "id": "micro premier toucher du jour (vidéo « Salam »)",
+  "titre": "Toucher puis parler : premier toucher du jour (vidéo « Salam »)",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] Il est 4 heures 31.\", \"(phrase enregistrée à 04:31:17)\", \"(phrase enregistrée à 04:31:22)\"], \"micro\": [\"MICRO ecoute fr-FR\", \"MICRO rend [quelle heure est-il]\"]}"
+ },
+ {
+  "suite": "micro",
+  "id": "micro deuxième fois (« Oui, hajja »)",
+  "titre": "Toucher puis parler : deuxième fois (« Oui, hajja »)",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il est 4 heures 31.\"], \"micro\": [\"MICRO ecoute fr-FR\", \"MICRO rend [quelle heure est-il]\"]}"
+ },
+ {
+  "suite": "micro",
+  "id": "micro phrase mal comprise puis bonne (2e proposition)",
+  "titre": "Toucher puis parler : phrase mal comprise puis bonne (2e proposition)",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il est 4 heures 31.\"], \"micro\": [\"MICRO ecoute fr-FR\", \"MICRO rend [kel zeur, quelle heure est-il]\"]}"
+ },
+ {
+  "suite": "micro",
+  "id": "micro erreur rien compris",
+  "titre": "Toucher puis parler : erreur rien compris",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"(phrase enregistrée à 04:32:06)\"], \"micro\": [\"MICRO ecoute fr-FR\", \"MICRO erreur 7\"]}"
+ },
+ {
+  "suite": "micro",
+  "id": "micro erreur silence",
+  "titre": "Toucher puis parler : erreur silence",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"(phrase enregistrée à 04:32:19)\"], \"micro\": [\"MICRO ecoute fr-FR\", \"MICRO erreur 6\"]}"
+ },
+ {
+  "suite": "micro",
+  "id": "micro erreur pas de réseau",
+  "titre": "Toucher puis parler : erreur pas de réseau",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"(phrase enregistrée à 04:32:31)\"], \"micro\": [\"MICRO ecoute fr-FR\", \"MICRO erreur 2\"]}"
+ },
+ {
+  "suite": "micro",
+  "id": "micro erreur micro occupé une fois",
+  "titre": "Toucher puis parler : erreur micro occupé une fois",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il est 4 heures 32.\"], \"micro\": [\"MICRO ecoute fr-FR\", \"MICRO erreur 8\", \"MICRO ecoute fr-FR\", \"MICRO rend [quelle heure est-il]\"]}"
+ },
+ {
+  "suite": "micro",
+  "id": "micro erreur micro interdit",
+  "titre": "Toucher puis parler : erreur micro interdit",
+  "statut": "OK",
+  "preuve": "{\"voix\": [\"[fra] نعم يا الحاجة؟\", \"[fra] Il faut autoriser le micro.\"], \"micro\": [\"MICRO ecoute fr-FR\", \"MICRO erreur 9\"]}"
+ },
+ {
+  "suite": "micro",
+  "id": "micro-muet",
+  "titre": "La reconnaissance vocale ne répond jamais : la dame finit par le dire",
+  "statut": "BUG",
+  "preuve": "{\"apres_40_s\": [\"[fra] نعم يا الحاجة؟\"], \"phrases_enregistrees\": []}"
+ },
+ {
+  "suite": "micro",
+  "id": "micro-muet-toucher",
+  "titre": "Toucher encore annule bien",
+  "statut": "OK",
+  "preuve": "[\"MICRO ecoute fr-FR\", \"MICRO ne repond jamais\", \"MICRO annule\"]"
+ },
+ {
+  "suite": "micro",
+  "id": "volume-long",
+  "titre": "TikTok : appui long sur volume +, « suivant » passe à la vidéo suivante (3 essais)",
+  "statut": "BUG",
+  "preuve": "{\"reussis\": 2, \"essais\": [[\"BANC phrase en attente\", \"TIKTOK plus devant\", \"TIKTOK son en pause (quitté)\", \"VOIX [fra] Oui ?\", \"MICRO ecoute fr-FR\", \"MICRO rend [suivant]\", \"TIKTOK devant\", \"TIKTOK son joue\"], [\"BANC phrase en attente\", \"TIKTOK plus devant\", \"TIKTOK son en pause (quitté)\", \"VOIX [fra] Oui ?\", \"MICRO ecoute fr-FR\", \"MICRO rend [suivant]\", \"TIKTOK devant\", \"TIKTOK son joue\", \"TIKTOK glisse suivante -> video 2\"], [\"BANC phrase en attente\", \"TIKTOK plus devant\", \"TIKTOK son en pause (quitté)\", \"VOIX [fra] Oui ?\", \"MICRO ecoute fr-FR\", \"MICRO rend [suivant]\", \"TIKTOK devant\", \"TIKTOK son joue\", \"TIKTOK glisse suivante -> video 3\"]]}"
+ },
+ {
+  "suite": "micro",
+  "id": "volume-moins-long",
+  "titre": "TikTok : appui long sur volume − arrête tout et la dame revient",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal/.MainActivity\", \"journal\": [\"TIKTOK toucher en 540,1036\", \"TIKTOK toucher centre\", \"TIKTOK son en pause (toucher)\", \"TIKTOK plus devant\", \"TIKTOK focus -1\"]}"
+ },
+ {
+  "suite": "micro",
+  "id": "tete-tiktok",
+  "titre": "TikTok : pouce haut, pouce bas, toucher = suivante, précédente, pause",
+  "statut": "OK",
+  "preuve": "{\"couches\": 1, \"journal\": [\"TIKTOK glisse suivante -> video 4\", \"TIKTOK glisse precedente -> video 3\", \"TIKTOK toucher en 540,1036\", \"TIKTOK toucher centre\", \"TIKTOK son en pause (toucher)\"]}"
+ }
+]

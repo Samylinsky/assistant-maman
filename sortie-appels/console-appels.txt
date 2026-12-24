@@ -1,0 +1,20 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== appels
+[OK] raccrocher-toucher Toucher l’écran pendant un appel : raccroche :: {"appel": true, "couche_dame": 1, "raccroche_s": 1.9}
+[OK] retour-apres-appel Après l’appel, la dame revient devant :: fr.maman.vocal/.MainActivity
+[OK] decrocher dame à l’écran Appel entrant (dame à l’écran) : toucher l’écran décroche :: {"sonne": true, "couche_dame": 0, "devant": "fr.maman.vocal/.MainActivity", "decroche_s": 1.6, "tel": "en appel"}
+[OK] raccrocher dame à l’écran Puis toucher l’écran raccroche (dame à l’écran) :: {"raccroche": true}
+[OK] decrocher écran d’accueil du téléphone Appel entrant (écran d’accueil du téléphone) : toucher l’écran décroche :: {"sonne": true, "couche_dame": 1, "devant": "com.google.android.apps.nexuslauncher/.NexusLauncherActivity", "decroche_s": 2.4, "tel": "en appel"}
+[OK] raccrocher écran d’accueil du téléphone Puis toucher l’écran raccroche (écran d’accueil du téléphone) :: {"raccroche": true}
+[OK] decrocher pendant TikTok Appel entrant (pendant TikTok) : toucher l’écran décroche :: {"sonne": true, "couche_dame": 1, "devant": "com.zhiliaoapp.musically/fr.audit.Video", "decroche_s": 0.7, "tel": "en appel"}
+[OK] raccrocher pendant TikTok Puis toucher l’écran raccroche (pendant TikTok) :: {"raccroche": true}
+[OK] decrocher écran éteint Appel entrant (écran éteint) : toucher l’écran décroche :: {"sonne": true, "couche_dame": 1, "devant": "com.android.dialer/com.android.incallui.InCallActivity", "decroche_s": 2.6, "tel": "en appel"}
+[OK] raccrocher écran éteint Puis toucher l’écran raccroche (écran éteint) :: {"raccroche": true}
+[OK] appel-manque L’autre raccroche avant qu’elle réponde : tout redevient normal :: {"devant": "fr.maman.vocal/.MainActivity", "couches": 0}
+[OK] wa-confirmation WhatsApp demande « Appeler ? » : l’appli confirme toute seule :: ["WHATSAPP discussion https://wa.me/33639980001 mode confirmation", "WHATSAPP bouton Appel vocal", "WHATSAPP confirmation", "WHATSAPP APPEL (faux) vers 33639980001 video=false"]
+[OK] wa-raccrocher Appel WhatsApp : toucher raccroche :: ["WHATSAPP connecte", "WHATSAPP bouton Raccrocher", "WHATSAPP appel termine"]
+[BUG] wa-sans-bouton WhatsApp ouvert mais bouton d’appel introuvable : la dame le dit et revient :: {"apres_25_s": "com.whatsapp/fr.audit.Discussion", "voix": ["[fra] Samia Test"], "whatsapp": ["WHATSAPP discussion https://wa.me/33639980001 mode sansbouton"]}
+[OK] wa-entrant Appel WhatsApp entrant : toucher décroche, toucher encore raccroche :: {"couche": 1, "journal": ["WHATSAPP SONNE (faux appel entrant)", "WHATSAPP decroche", "WHATSAPP APPEL (faux) vers entrant video=false", "WHATSAPP connecte", "WHATSAPP bouton Raccrocher", "WHATSAPP appel termine"]}
+[BUG] faux-appel Après un appel raté : un écran ordinaire avec un bouton « Terminer » reste normal :: {"couche_dame_par_dessus": 1, "bouton_clique_sans_toucher": false, "bouton_clique_apres_un_toucher_ailleurs": true, "note": "le toucher était à 540,700, le bouton est au milieu"}
+
+FIN appels : 17 resultats, 2 BUG

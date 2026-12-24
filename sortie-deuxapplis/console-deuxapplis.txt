@@ -1,0 +1,9 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== deuxapplis
+[OK] deux-applis appli normale devant Deux applis installées (appli normale devant) : toucher décroche UNE fois, puis raccroche :: {"services_actifs": 1, "decroche": true, "cinq_secondes_apres": "en appel", "raccroche": true}
+[OK] deux-applis appli de test devant Deux applis installées (appli de test devant) : toucher décroche UNE fois, puis raccroche :: {"services_actifs": 1, "decroche": true, "cinq_secondes_apres": "en appel", "raccroche": true}
+[BUG] deux-applis écran d’accueil Deux applis installées (écran d’accueil) : toucher décroche UNE fois, puis raccroche :: {"services_actifs": 1, "decroche": true, "cinq_secondes_apres": "en appel", "raccroche": false}
+[OK] deux-applis tiktok Deux applis : TikTok ouvert par Sofia, un pouce vers le haut = UNE vidéo :: {"couches": 2, "journal": ["TIKTOK glisse suivante -> video 2"]}
+[BUG] s_deuxapplis-plantage Plantage ou blocage pendant s_deuxapplis :: ["tionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000)]", "         1798086734.272   550  7706 E ActivityManager: ANR in fr.maman.vocal"]
+
+FIN deuxapplis : 6 resultats, 2 BUG

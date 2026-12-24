@@ -1,0 +1,44 @@
+[
+ {
+  "suite": "deuxapplis",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "deux-applis appli normale devant",
+  "titre": "Deux applis installées (appli normale devant) : toucher décroche UNE fois, puis raccroche",
+  "statut": "OK",
+  "preuve": "{\"services_actifs\": 1, \"decroche\": true, \"cinq_secondes_apres\": \"en appel\", \"raccroche\": true}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "deux-applis appli de test devant",
+  "titre": "Deux applis installées (appli de test devant) : toucher décroche UNE fois, puis raccroche",
+  "statut": "OK",
+  "preuve": "{\"services_actifs\": 1, \"decroche\": true, \"cinq_secondes_apres\": \"en appel\", \"raccroche\": true}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "deux-applis écran d’accueil",
+  "titre": "Deux applis installées (écran d’accueil) : toucher décroche UNE fois, puis raccroche",
+  "statut": "BUG",
+  "preuve": "{\"services_actifs\": 1, \"decroche\": true, \"cinq_secondes_apres\": \"en appel\", \"raccroche\": false}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "deux-applis tiktok",
+  "titre": "Deux applis : TikTok ouvert par Sofia, un pouce vers le haut = UNE vidéo",
+  "statut": "OK",
+  "preuve": "{\"couches\": 2, \"journal\": [\"TIKTOK glisse suivante -> video 2\"]}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "s_deuxapplis-plantage",
+  "titre": "Plantage ou blocage pendant s_deuxapplis",
+  "statut": "BUG",
+  "preuve": "[\"tionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFlags=0x6b000000)]\", \"         1798086734.272   550  7706 E ActivityManager: ANR in fr.maman.vocal\"]"
+ }
+]
