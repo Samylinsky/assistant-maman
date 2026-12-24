@@ -1,0 +1,51 @@
+[
+ {
+  "suite": "android36~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "bulle",
+  "titre": "La bulle « plein écran » d’Android (la première fois) se ferme toute seule",
+  "statut": "BUG",
+  "preuve": "{\"vue\": true, \"partie\": false, \"reglage\": \"null\", \"journal\": [\"bulle : fenêtres 4:? 3:com.android.systemui 1:com.google.android.apps.nexuslaunc\", \"bulle : fenêtres 4:? 3:com.android.systemui 1:?*\", \"bulle : fenêtres 3:com.android.systemui* 1:fr.maman.vocal.essai\", \"bulle : fenêtres 3:com.android.systemui* 1:fr.maman.vocal.essai\", \"bulle : fenêtres 3:com.android.systemui* 1:fr.maman.vocal.essai\", \"bulle : fenêtres 3:com.android.systemui* 1:fr.maman.vocal.essai\", \"bulle : fenêtres 3:com.android.systemui* 1:fr.maman.vocal.essai\", \"bulle : fenêtres 3:com.android.systemui* 1:fr.maman.vocal.essai\", \"bulle : fenêtres 3:com.android.systemui* 1:fr.maman.vocal.essai\", \"bulle : fenêtres 3:com.android.systemui* 1:fr.maman.vocal.essai\", \"bulle : fenêtres 3:com.android.systemui* 1:fr.maman.vocal.essai\", \"bulle : fenêtres 3:com.android.systemui* 1:fr.maman.vocal.essai\", \"bulle : fenêtres 3:com.android.systemui* 1:fr.maman.vocal.essai\"]}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "assistant",
+  "titre": "Appui long sur le bouton du côté : l’assistant Google reste derrière le logo, un toucher ramène Nour",
+  "statut": "BUG",
+  "preuve": "{\"logo\": true, \"assistant_ouvert\": false, \"nour_repond\": true, \"devant\": \"com.google.android.googlequicksearchbox/com.google.android.apps.search.assistant.surfaces.voice.ui.host.activity.defaultactivity.FragmentHostDefaultActivity\", \"film\": {\"images\": 66, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [0.99]}, \"journal\": []}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "menu",
+  "titre": "Appui long sur le bouton du côté : le menu Éteindre se voit, puis le logo revient",
+  "statut": "BUG",
+  "preuve": "{\"vu\": false, \"logo_pendant\": true, \"logo_apres\": true, \"menu_ouvert\": true, \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"journal\": []}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "video-revenue",
+  "titre": "Une autre application passe devant TikTok puis s’en va : le logo revient avec la vidéo",
+  "statut": "OK",
+  "preuve": "{\"logo_pendant\": false, \"logo_apres\": true, \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"journal\": [\"la vidéo est revenue devant : le logo aussi\"]}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "pages",
+  "titre": "Bouton des pages pendant TikTok derrière le logo : Nour revient, on ne voit rien d’autre",
+  "statut": "BUG",
+  "preuve": "{\"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"film\": {\"images\": 32, \"autre_chose_que_nour\": 2, \"quand\": [[4.11, -0.0], [4.34, -0.0]], \"pire\": [-0.0]}}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "rond-appel",
+  "titre": "Bouton rond pendant un appel WhatsApp : l’appel continue derrière le logo, toucher raccroche",
+  "statut": "BUG",
+  "preuve": "{\"continue_\": true, \"raccroche\": false, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"film\": {\"images\": 115, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [0.82]}, \"whatsapp\": [\"WHATSAPP discussion https://wa.me/33639980001 mode normal\", \"WHATSAPP bouton Appel vocal\", \"WHATSAPP APPEL (faux) vers 33639980001 video=false\", \"WHATSAPP connecte\"]}"
+ }
+]

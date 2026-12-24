@@ -1,0 +1,51 @@
+[
+ {
+  "suite": "vivant36",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "vivant36",
+  "id": "dessin36",
+  "titre": "Le décor vivant se dessine et bouge",
+  "statut": "OK",
+  "preuve": "{\"bouge\": 14.28, \"journal\": [\"0 images par seconde, 200 x 433 (décor 170), 45.4 ms par image\", \"15 images par seconde, 200 x 433 (décor 170), 75.0 ms par image\"]}"
+ },
+ {
+  "suite": "vivant36",
+  "id": "film36",
+  "titre": "Avec le vrai dessin : TikTok s’ouvre puis Nour revient, on ne voit que Nour",
+  "statut": "OK",
+  "preuve": "{\"images\": 83, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [0.74]}"
+ },
+ {
+  "suite": "vivant36",
+  "id": "devant36",
+  "titre": "Devant TikTok : la même image vivante",
+  "statut": "OK",
+  "preuve": "{\"ressemble\": 0.75, \"journal\": [\"15 images par seconde, 200 x 433 (décor 170), 75.0 ms par image\", \"14 images par seconde, 200 x 433 (décor 170), 44.7 ms par image\", \"14 images par seconde, 200 x 433 (décor 170), 56.0 ms par image\"]}"
+ },
+ {
+  "suite": "vivant36",
+  "id": "huit-allers",
+  "titre": "Huit allers-retours : toujours un seul fil de dessin, aucune erreur",
+  "statut": "OK",
+  "preuve": "{\"fils\": \"1\", \"journal\": [\"6 images par seconde, 200 x 433 (décor 170), 46.3 ms par image\", \"5 images par seconde, 200 x 433 (décor 170), 67.0 ms par image\", \"16 images par seconde, 200 x 433 (décor 170), 47.8 ms par image\"]}"
+ },
+ {
+  "suite": "vivant36",
+  "id": "memoire36",
+  "titre": "Mémoire",
+  "statut": "INFO",
+  "preuve": "{'mo': 58, 'activites': 1, 'vues': 20}"
+ },
+ {
+  "suite": "vivant36",
+  "id": "rallume36",
+  "titre": "Écran rallumé : le décor revient",
+  "statut": "OK",
+  "preuve": "[\"5 images par seconde, 200 x 433 (décor 170), 67.0 ms par image\", \"16 images par seconde, 200 x 433 (décor 170), 47.8 ms par image\"]"
+ }
+]
