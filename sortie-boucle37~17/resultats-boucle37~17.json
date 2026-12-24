@@ -1,0 +1,23 @@
+[
+ {
+  "suite": "boucle37~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "boucle37~17",
+  "id": "boucle-voix",
+  "titre": "Quinze fois de suite, à la voix : TikTok s’ouvre et joue à chaque fois",
+  "statut": "OK",
+  "preuve": "{\"ouverts\": \"15 sur 15\", \"secondes\": [2.3, 1.3, 3.3, 1.2, 1.2, 1.2, 3.1, 1.3, 1.3, 1.2, 3.1, 1.2, 1.2, 1.1, 3.1], \"rates\": []}"
+ },
+ {
+  "suite": "boucle37~17",
+  "id": "boucle-reste",
+  "titre": "Rien ne s’empile (lignes Google, fils)",
+  "statut": "OK",
+  "preuve": "{\"lignes\": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0], \"fils\": \"43\"}"
+ }
+]

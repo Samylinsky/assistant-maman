@@ -1,0 +1,93 @@
+[
+ {
+  "suite": "micro37~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "micro-banc",
+  "titre": "Une vraie voix dans le micro arrive jusqu’au serveur",
+  "statut": "OK",
+  "preuve": "{\"pendant\": [2440, 578, 3082, 6531, 578, 1, 4, 4, 4, 4, 4, 4, 5, 5, 4], \"mot_ms\": 784}"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "voix-normale",
+  "titre": "Google entend bien : TikTok s’ouvre, rien n’est redonné",
+  "statut": "BUG",
+  "preuve": "[{\"ouvert_en_s\": 2.6, \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"micro ouvert, 268 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 305 ms après le toucher\", \"bip, 471 ms après le toucher\", \"voix au micro (220 ms)\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 1714 ms\", \"la vidéo a du son, 2065 ms après la demande\"]}, {\"ouvert_en_s\": 1.5, \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"micro ouvert, 266 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 460 ms après le toucher\", \"bip, 590 ms après le toucher\", \"voix au micro (240 ms)\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 1528 ms\", \"la vidéo a du son, 1537 ms après la demande\"]}, {\"ouvert_en_s\": \"JAMAIS\", \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"Google est prêt (gemini-3.8-live), 281 ms après le toucher\", \"bip, 338 ms après le toucher\"]}]"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "voix-sourd",
+  "titre": "Google n’entend pas « TikTok » (panne connue) : l’appli lui redonne le mot, TikTok s’ouvre",
+  "statut": "OK",
+  "preuve": "[{\"ouvert_en_s\": 3.1, \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [700], \"journal\": [\"on parle à Nour\", \"micro ouvert, 225 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 301 ms après le toucher\", \"bip, 347 ms après le toucher\", \"voix au micro (240 ms)\", \"Google n'a pas entendu : je lui redonne le mot\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 975 ms\"]}, {\"ouvert_en_s\": 3.4, \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [700], \"journal\": [\"on parle à Nour\", \"micro ouvert, 220 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 736 ms après le toucher\", \"bip, 790 ms après le toucher\", \"voix au micro (220 ms)\", \"Google n'a pas entendu : je lui redonne le mot\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 1092 ms\"]}, {\"ouvert_en_s\": 3.2, \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [700], \"journal\": [\"on parle à Nour\", \"micro ouvert, 221 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 744 ms après le toucher\", \"bip, 820 ms après le toucher\", \"voix au micro (240 ms)\", \"Google n'a pas entendu : je lui redonne le mot\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 993 ms\"]}]"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "voix-sourd-total",
+  "titre": "Google reste sourd : l’appli change de modèle toute seule et redit le mot",
+  "statut": "OK",
+  "preuve": "[{\"ouvert_en_s\": 7.4, \"bip\": true, \"modeles\": [\"gemini-3.8-live\", \"gemini-3.1-flash-live-preview\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"micro ouvert, 229 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 736 ms après le toucher\", \"bip, 812 ms après le toucher\", \"voix au micro (220 ms)\", \"Google n'a pas entendu : je lui redonne le mot\", \"Google reste sourd (gemini-3.8-live) : je passe par un autre modèle\", \"Google est prêt (gemini-3.1-flash-live-preview), 8132 ms après le toucher\", \"Google utilise l'outil ouvrir_application\"]}]"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "voix-sourd-ensuite",
+  "titre": "Les fois suivantes, elle passe tout de suite par le modèle qui entend",
+  "statut": "OK",
+  "preuve": "[{\"ouvert_en_s\": 1.2, \"bip\": true, \"modeles\": [\"gemini-3.1-flash-live-preview\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"micro ouvert, 229 ms après le toucher\", \"Google est prêt (gemini-3.1-flash-live-preview), 748 ms après le toucher\", \"bip, 792 ms après le toucher\", \"voix au micro (240 ms)\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 951 ms\", \"la vidéo a du son, 956 ms après la demande\"]}, {\"ouvert_en_s\": 1.2, \"bip\": true, \"modeles\": [\"gemini-3.1-flash-live-preview\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"micro ouvert, 232 ms après le toucher\", \"Google est prêt (gemini-3.1-flash-live-preview), 731 ms après le toucher\", \"bip, 778 ms après le toucher\", \"voix au micro (220 ms)\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 966 ms\", \"la vidéo a du son, 981 ms après la demande\"]}]"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "voix-ecrit",
+  "titre": "Google a entendu « TikTok » mais ne fait rien : l’appli l’ouvre",
+  "statut": "OK",
+  "preuve": "[{\"ouvert_en_s\": 2.9, \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"micro ouvert, 120 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 902 ms après le toucher\", \"bip, 970 ms après le toucher\", \"voix au micro (220 ms)\", \"Google a compris « tiktok » mais ne l'ouvre pas : je l'ouvre\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 1048 ms\", \"la vidéo a du son, 1051 ms après la demande\"]}, {\"ouvert_en_s\": 2.8, \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"micro ouvert, 218 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 767 ms après le toucher\", \"bip, 812 ms après le toucher\", \"voix au micro (220 ms)\", \"Google a compris « tiktok » mais ne l'ouvre pas : je l'ouvre\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 1041 ms\", \"la vidéo a du son, 1048 ms après la demande\"]}, {\"ouvert_en_s\": 2.8, \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"micro ouvert, 234 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 758 ms après le toucher\", \"bip, 834 ms après le toucher\", \"voix au micro (240 ms)\", \"Google a compris « tiktok » mais ne l'ouvre pas : je l'ouvre\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 1001 ms\", \"la vidéo a du son, 1007 ms après la demande\"]}]"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "voix-avant-le-bip",
+  "titre": "Elle dit « TikTok » sans attendre le bip : le mot n’est pas perdu",
+  "statut": "OK",
+  "preuve": "[{\"ouvert\": true, \"bip\": true, \"journal\": [\"on parle à Nour\", \"micro ouvert, 239 ms après le toucher\", \"voix au micro (240 ms), avant que Google soit prêt\", \"Google est prêt (gemini-3.8-live), 2145 ms après le toucher\", \"bip, 2205 ms après le toucher\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\"]}, {\"ouvert\": true, \"bip\": true, \"journal\": [\"on parle à Nour\", \"micro ouvert, 235 ms après le toucher\", \"voix au micro (240 ms), avant que Google soit prêt\", \"Google est prêt (gemini-3.8-live), 2130 ms après le toucher\", \"bip, 2169 ms après le toucher\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\"]}, {\"ouvert\": true, \"bip\": true, \"journal\": [\"on parle à Nour\", \"micro ouvert, 241 ms après le toucher\", \"voix au micro (240 ms), avant que Google soit prêt\", \"Google est prêt (gemini-3.8-live), 2141 ms après le toucher\", \"bip, 2186 ms après le toucher\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\"]}]"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "voix-sur-le-bip",
+  "titre": "Elle parle en même temps que le bip",
+  "statut": "OK",
+  "preuve": "[{\"ouvert_en_s\": 1.3, \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"micro ouvert, 244 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 352 ms après le toucher\", \"bip, 403 ms après le toucher\", \"voix au micro (220 ms)\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 965 ms\", \"la vidéo a du son, 973 ms après la demande\"]}, {\"ouvert_en_s\": 1.2, \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"micro ouvert, 224 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 731 ms après le toucher\", \"bip, 781 ms après le toucher\", \"voix au micro (240 ms)\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 972 ms\", \"la vidéo a du son, 974 ms après la demande\"]}, {\"ouvert_en_s\": 1.2, \"bip\": true, \"modeles\": [\"gemini-3.8-live\"], \"redonne_ms\": [], \"journal\": [\"on parle à Nour\", \"micro ouvert, 231 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 743 ms après le toucher\", \"bip, 794 ms après le toucher\", \"voix au micro (240 ms)\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\", \"devant en 976 ms\", \"la vidéo a du son, 980 ms après la demande\"]}]"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "google-muet",
+  "titre": "Google accepte la ligne mais ne répond pas : elle recommence toute seule",
+  "statut": "OK",
+  "preuve": "{\"bip_en_s\": 6.9, \"tiktok\": true, \"journal\": [\"on parle à Nour\", \"micro ouvert, 237 ms après le toucher\", \"Google ne répond pas depuis 6 s (gemini-3.8-live)\", \"Google est prêt (gemini-live-1), 6714 ms après le toucher\", \"bip, 6760 ms après le toucher\", \"voix au micro (240 ms)\", \"Google utilise l'outil ouvrir_application\", \"on ouvre com.zhiliaoapp.musically\"]}"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "voix-bruit",
+  "titre": "Un ventilateur dans la pièce : rien n’est redonné à Google",
+  "statut": "OK",
+  "preuve": "{\"force\": 299, \"redonne\": 0, \"journal\": [\"on parle à Nour\", \"micro ouvert, 234 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 732 ms après le toucher\", \"bip, 780 ms après le toucher\"]}"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "voix-question",
+  "titre": "Après une question, un « oui » que Google rate lui est redonné ; après une simple phrase, non",
+  "statut": "BUG",
+  "preuve": "{\"phrase\": 0, \"question\": 0}"
+ },
+ {
+  "suite": "micro37~17",
+  "id": "voix-relance",
+  "titre": "Google a entendu « WhatsApp Samia » mais reste muet : l’appli le relance, une fois",
+  "statut": "OK",
+  "preuve": "{\"texte\": [\"Elle vient de te dire : « WhatsApp Samia ». C'est bien à toi qu'elle parle : réponds-lui, ou utilise tout de suite l'outil qu'il faut.\"], \"journal\": [\"on parle à Nour\", \"micro ouvert, 218 ms après le toucher\", \"Google est prêt (gemini-3.8-live), 739 ms après le toucher\", \"bip, 793 ms après le toucher\", \"voix au micro (700 ms)\", \"Google a entendu mais ne répond pas : je le relance\"]}"
+ }
+]
