@@ -136,7 +136,7 @@ def s_micro37():
         r = []; google(mode)
         for _ in range(fois):
             fermer_tout(); n0 = len(G().c); c, t, b, m = toucher_et_dire(mot, **k); x = L().attendre('TIKTOK devant', 16, m); d = round(time.time() - t, 1); time.sleep(1.5); cs = G().c[n0:]
-            r.append(dict(ouvert_en_s=d if x else 'JAMAIS', bip=b, modeles=[y['setup']['model'].split('/')[-1] for y in cs if y.get('setup')], redonne_ms=[y.get('redonne_ms') for y in cs if y.get('redonne_ms')], journal=vn(m)[:9]))
+            r.append(dict(ouvert_en_s=d if x else 'JAMAIS', bip=b, modeles=[y['setup']['model'].split('/')[-1] for y in cs if y.get('setup')], redonne_ms=[y.get('redonne_ms') for y in cs if y.get('redonne_ms')], journal=vn(m)[:9]) | ({} if x else dict(forces=[round(force(base64.b64decode(z))) for y in cs for _, z in y.get('flux', [])][:60])))
         ok = all(x['ouvert_en_s'] != 'JAMAIS' and x['ouvert_en_s'] <= au_plus for x in r) and (verif is None or all(verif(x) for x in r)); note(ident, titre, 'OK' if ok else 'BUG', r); google_simple(); return r
     essai_('voix-normale', 'Google entend bien : TikTok s’ouvre, rien n’est redonné', 'normal', verif=lambda x: not x['redonne_ms'] and len(x['modeles']) == 1, au_plus=4)
     essai_('voix-sourd', 'Google n’entend pas « TikTok » (panne connue) : l’appli lui redonne le mot, TikTok s’ouvre', 'sourd', verif=lambda x: x['redonne_ms'])
@@ -155,10 +155,10 @@ def s_micro37():
     for _ in range(16000 * 4): p = .9 * p + alea.gauss(0, 1); o.append(max(-32768, min(32767, int(p * 130))))
     mic.dans_le_micro(struct.pack(f'<{len(o)}h', *o)); time.sleep(5); cs = [c for c in G().c[n:] if c.get('sofia')]; note('voix-bruit', 'Un ventilateur dans la pièce : rien n’est redonné à Google', 'OK' if cs and not cs[0]['client'] and len(cs) == 1 else 'BUG', dict(force=round(force(struct.pack(f'<{len(o)}h', *o))), redonne=len(cs[0]['client']) if cs else None, journal=vn(m))); google_simple()
     # elle vient de raconter quelque chose (pas une question) : un bruit de voix dans la pièce n'est pas redonné ; après une question, « oui » l'est
-    oui = mic.parole('oui', vitesse=150); res = {}
+    oui = mic.parole('oui', vitesse=150); res = {}; fl = {}
     for nom, phrase in (('phrase', 'Il est quinze heures.'), ('question', 'Voulez-vous appeler Samia sur WhatsApp ?')):
-        google('sourd', outil=('heure_et_date', {})); fermer_tout(); c = discuter(); time.sleep(.5); m = L().m(); G().dire(phrase, 1500); L().attendre('SonsNour.*parle', 9, m); time.sleep(.4); mic.dans_le_micro(oui + bytes(3200)); time.sleep(5); res[nom] = len(c['client']); google_simple()
-    note('voix-question', 'Après une question, un « oui » que Google rate lui est redonné ; après une simple phrase, non', 'OK' if res == dict(phrase=0, question=1) else 'BUG', res)
+        google('sourd', outil=('heure_et_date', {})); fermer_tout(); c = discuter(); time.sleep(.5); m = L().m(); G().dire(phrase, 1500); L().attendre('SonsNour.*parle', 9, m); time.sleep(.4); mic.dans_le_micro(oui + bytes(3200)); time.sleep(5); res[nom] = len(c['client']); fl[nom] = [round(force(base64.b64decode(z))) for _, z in c['flux'][-90:]]; google_simple()
+    note('voix-question', 'Après une question, un « oui » que Google rate lui est redonné ; après une simple phrase, non', 'OK' if res == dict(phrase=0, question=1) else 'BUG', res | dict(mot=round(force(oui)), forces=fl.get('question')))
     # Google écrit ce qu'elle dit mais croit qu'on ne lui parle pas
     google('ecrit', dit='WhatsApp Samia'); fermer_tout(); c, t, b, m = toucher_et_dire(mic.parole('WhatsApp Samia', vitesse=150)); x = attendre(lambda: c and [y for y in c['textes'] if 'bien à toi' in y[1]], 9); note('voix-relance', 'Google a entendu « WhatsApp Samia » mais reste muet : l’appli le relance, une fois', 'OK' if x and len(x) == 1 else 'BUG', dict(texte=[y[1][:140] for y in (c or {}).get('textes', [])], journal=vn(m))); google_simple(); fermer_tout()
 
