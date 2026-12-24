@@ -511,4 +511,114 @@ public class NonRegressionTest {
         assertEquals(3, fois);
         assertFalse(Batterie.phrase(30, 30).contains("Hajja"));
     }
+
+    // ------------------------------------------------------------------ version 36 : décor vivant et logo toujours devant
+    /** Le décor : la lumière se lève, le message arrive vite la première fois, puis rarement, et jamais pendant un appel. */
+    @Test public void decorMessageCache() {
+        float e = 2.144f;
+        for (int graine = 0; graine < 20; graine++) {
+            LogoScene s = new LogoScene(graine);
+            for (int i = 0; i < 120; i++) s.avancer(1 / 60f, 9f, false, e);
+            assertEquals(0f, s.aube(), 0f);                          // tant que le logo n'est pas montré : rien ne bouge
+            s.lever();
+            float premier = -1, fin = -1, deuxieme = -1;
+            for (int i = 0; i < 60 * 200; i++) {
+                boolean avant = s.message >= 0f;
+                s.avancer(1 / 60f, 9f, false, e);
+                if (!avant && s.message >= 0f) { if (premier < 0) premier = i / 60f; else if (deuxieme < 0) deuxieme = i / 60f; }
+                if (avant && s.message < 0f && fin < 0) fin = i / 60f;
+            }
+            assertEquals(1f, s.aube(), 0f);
+            assertTrue("premier " + premier, premier > 10 && premier < 20);
+            assertEquals(LogoScene.MESSAGE_S, fin - premier, 0.2f);
+            assertTrue("deuxieme " + deuxieme, deuxieme - fin > 90 && deuxieme - fin < 110);
+        }
+        LogoScene.appel = true;
+        LogoScene s = new LogoScene(1);
+        s.toutDeSuite();
+        for (int i = 0; i < 60 * 60; i++) s.avancer(1 / 60f, 9f, true, e);
+        assertTrue(s.message < 0f);
+        LogoScene.appel = false;
+        for (int i = 0; i < 60 * 60; i++) s.avancer(1 / 60f, 0f, true, e);      // elle parle ou elle écoute tout le temps : pas de message non plus
+        assertTrue(s.message < 0f);
+    }
+
+    /** Une heure de comètes : toujours assez de place dans les tableaux, jamais un nombre faux. */
+    @Test public void decorCometes() {
+        float[] r = new float[Math.max(LogoScene.RUBAN_MAX, LogoScene.POUDRE_MAX) * LogoScene.CHAMPS], c = new float[8];
+        int vues = 0;
+        for (float e : new float[]{1.6f, 2.144f, 2.3f}) {
+            LogoScene s = new LogoScene(5);
+            s.toutDeSuite();
+            for (int i = 0; i < 20 * 1200; i++) {
+                s.avancer(0.05f, 9f, i % 2 == 0, e);
+                for (int k = 0; k < 4; k++) {
+                    int n = k < 2 ? s.ruban(r, k == 0, e) : s.poudre(r, k == 2, e);
+                    vues += n > 0 ? 1 : 0;
+                    for (int j = 0; j < n * LogoScene.CHAMPS; j++) if (Float.isNaN(r[j]) || Float.isInfinite(r[j])) fail("nombre faux");
+                }
+                s.reflets(c, e);
+                assertTrue(c[2] >= c[6]);
+            }
+        }
+        assertTrue(vues > 1000);
+    }
+
+    /** Le tour de Nour commence et finit hors de l'écran, et passe bien autour du logo. */
+    @Test public void decorTourDeNour() {
+        float e = 2.144f;
+        for (int sens : new int[]{-1, 1}) for (int tours : new int[]{0, 1}) {
+            LogoScene.Comete c = LogoScene.tour(sens, tours, 0f, 1f);
+            float[] p = new float[2];
+            c.place(1f, e, p);
+            assertTrue("fin " + p[1], p[1] < 0);
+            float bas = 0;
+            for (float u = 0; u <= 1f; u += 0.005f) {
+                c.place(u, e, p);
+                assertTrue(Math.hypot(p[0] - 0.5, p[1] - LogoScene.CENTRE * e) > LogoScene.RAYON - 0.001);       // jamais sur le visage du logo
+                bas = Math.max(bas, p[1] / e);
+            }
+            assertTrue("bas " + bas, bas > 0.66f && bas < 0.68f);
+        }
+    }
+
+    /** Le téléphone tenu penché longtemps : le décor revient au milieu. */
+    @Test public void decorPenche() {
+        LogoScene s = new LogoScene(1);
+        s.penche(0, 5, 0.06f);
+        for (int i = 0; i < 10; i++) s.penche(3, 5, 0.06f);
+        for (int i = 0; i < 30; i++) s.glisser(1 / 60f);
+        assertTrue(s.inclX > 0.4f && s.inclX <= 1f);
+        for (int i = 0; i < 400; i++) s.penche(3, 5, 0.06f);
+        for (int i = 0; i < 60; i++) s.glisser(1 / 60f);
+        assertEquals(0f, s.inclX, 0.02f);
+    }
+
+    /** L'écran couché par la télé : un doigt sur la croix est toujours vu au bon endroit. */
+    @Test public void logoToujoursDebout() {
+        float l = 1080, h = 2340, x = 990, y = 200;                   // un point sur le téléphone tenu droit
+        float[] d = ToujoursDroit.droit(x, y, l, h, 0);
+        assertArrayEquals(new float[]{x, y}, d, 0f);
+        assertArrayEquals(new float[]{x, y}, ToujoursDroit.droit(y, l - x, h, l, 1), 0f);
+        assertArrayEquals(new float[]{x, y}, ToujoursDroit.droit(l - x, h - y, l, h, 2), 0f);
+        assertArrayEquals(new float[]{x, y}, ToujoursDroit.droit(h - y, x, h, l, 3), 0f);
+    }
+
+    /** Nour revient toute seule, mais ne coupe jamais une vidéo, une musique, un appel ou un enregistrement. */
+    @Test public void retourTouteSeule() {
+        long deux = 120_000, trente = 30 * 60_000;
+        assertEquals(0, AppuiWhatsApp.retourSeul(false, false, false, 60_000, deux, trente));
+        assertEquals(2, AppuiWhatsApp.retourSeul(false, false, false, 121_000, deux, trente));
+        assertEquals(2, AppuiWhatsApp.retourSeul(true, false, false, 121_000, deux, trente));
+        assertEquals(0, AppuiWhatsApp.retourSeul(false, true, false, 5 * trente, deux, trente));        // musique lancée par quelqu'un qui voit : on n'y touche pas
+        assertEquals(0, AppuiWhatsApp.retourSeul(true, true, false, 29 * 60_000, deux, trente));
+        assertEquals(1, AppuiWhatsApp.retourSeul(true, true, false, 31 * 60_000, deux, trente));        // la croix, puis 30 minutes sans toucher : le logo, et le son continue
+        assertEquals(0, AppuiWhatsApp.retourSeul(true, false, true, 5 * trente, deux, trente));
+    }
+
+    @Test public void motsPourRaccrocher() {
+        for (String m : new String[]{"Raccrocher", "Terminer", "Mettre fin à l'appel", "Hang up", "End call", "Fin"}) assertTrue(m, AppuiWhatsApp.motRaccrocher(m));
+        for (String m : new String[]{"Répondre", "Haut-parleur", "Fin de semaine", "Terminer la mise à jour", "Enfin", ""}) assertFalse(m, AppuiWhatsApp.motRaccrocher(m));
+        assertFalse(AppuiWhatsApp.motRaccrocher(null));
+    }
 }

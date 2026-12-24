@@ -49,6 +49,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     static final String EXTRA_ARRET = "arret";
     static final String EXTRA_PARLER = "parler";   // appli de test : la dame a été touchée par-dessus TikTok / YouTube
     static final String EXTRA_QUOI = "quoi";
+    static final String EXTRA_RETOUR = "retour";   // appli de test : Nour revient toute seule devant, sans se mettre à parler
+    static final String EXTRA_DIRE = "dire";       // une phrase à dire en revenant (« L'appel n'est pas parti »)
     private final Runnable arretCoran = this::arreterCoranLong;
     private void arreterCoranLong() {
         if (!CoranLecteur.existe()) return;
@@ -264,7 +266,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         // La tête jaune s'affiche directement quand on rallume l'écran avec le bouton du côté
         if (android.os.Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
-            setTurnScreenOn(true);
+            setTurnScreenOn(peutAllumer);
         } else {
             getWindow().addFlags(WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED
                     | WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON);
@@ -289,10 +291,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         cadre.addView(boutonNormal);
         if (BuildConfig.ESSAI) { appelVue = new AppelVue(this); cadre.addView(appelVue); }      // les touchers passent au travers
         setContentView(cadre);
-        if (BuildConfig.ESSAI) {                       // la barre du bas en noir, comme le fond du logo
+        if (BuildConfig.ESSAI) {                       // seulement l'image de Nour, sur tout l'écran ; la barre du bas revient en glissant le doigt depuis le bas
             getWindow().setNavigationBarColor(0xFF000000);
             if (android.os.Build.VERSION.SDK_INT >= 29) getWindow().setNavigationBarContrastEnforced(false);
-            cadre.setSystemUiVisibility(cadre.getSystemUiVisibility() & ~android.view.View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR);
+            if (android.os.Build.VERSION.SDK_INT >= 28) {
+                WindowManager.LayoutParams a = getWindow().getAttributes();
+                a.layoutInDisplayCutoutMode = android.os.Build.VERSION.SDK_INT >= 30 ? WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+                getWindow().setAttributes(a);
+            }
+            pleinEcran();
         }
         ecouterAllumage();
         // Toucher = parler (ou pause / reprise pendant le Coran)
@@ -400,6 +407,30 @@ public class MainActivity extends Activity implements SensorEventListener {
         prendreCommande(getIntent());
     }
 
+    /** Appli de test : les boutons du bas se cachent. Ils reviennent en glissant depuis le bord : ils ne sont jamais bloqués. */
+    private void pleinEcran() {
+        if (!BuildConfig.ESSAI) return;
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 30) {
+                getWindow().setDecorFitsSystemWindows(false);
+                android.view.WindowInsetsController c = getWindow().getDecorView().getWindowInsetsController();
+                if (c == null) return;
+                c.setSystemBarsBehavior(android.view.WindowInsetsController.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE);
+                c.hide(android.view.WindowInsets.Type.systemBars());
+            } else getWindow().getDecorView().setSystemUiVisibility(android.view.View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY | android.view.View.SYSTEM_UI_FLAG_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_FULLSCREEN
+                    | android.view.View.SYSTEM_UI_FLAG_LAYOUT_STABLE | android.view.View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION | android.view.View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN);
+        } catch (Exception ignored) { }
+    }
+
+    /** Revenir devant pendant que l'écran est éteint ne doit pas le rallumer. */
+    private static volatile boolean peutAllumer = true;
+    static void peutAllumer(boolean oui) {
+        if (peutAllumer == oui) return;
+        peutAllumer = oui;
+        MainActivity m = ecran;
+        if (m != null && android.os.Build.VERSION.SDK_INT >= 27) try { m.setTurnScreenOn(oui); } catch (Exception ignored) { }
+    }
+
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
@@ -410,6 +441,14 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Une phrase dite par-dessus une autre appli (appui long sur volume +). */
     private void prendreCommande(Intent i) {
         if (i == null) return;
+        if (BuildConfig.ESSAI && i.getBooleanExtra(EXTRA_RETOUR, false)) {   // elle revient toute seule : pas de discussion qui s'ouvre sans personne
+            i.removeExtra(EXTRA_RETOUR);
+            reprendreApres = false;
+            final String phrase = i.getStringExtra(EXTRA_DIRE);
+            i.removeExtra(EXTRA_DIRE);
+            if (phrase != null) ui.postDelayed(() -> { if (conv == null) direVite(phrase); }, 700);
+            return;
+        }
         String parler = i.getStringExtra(EXTRA_PARLER);
         if (BuildConfig.ESSAI && parler != null) {          // pause de la vidéo : on parle à Gemini
             i.removeExtra(EXTRA_PARLER);
@@ -501,6 +540,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     static volatile boolean visible = false;   // notre écran est devant (la tête jaune par-dessus n'est pas utile)
+    /** Il est devant, ou il le sera quand l'écran se rallumera : aucune autre application ne l'a recouvert. */
+    static volatile boolean devant = false;
+    static volatile long arriveeA = 0, partieA = 0, vueA = 0;       // vueA : depuis quand il est vraiment affiché, prêt à être touché (0 : pas encore)
 
     @Override
     protected void onResume() {
@@ -511,11 +553,13 @@ public class MainActivity extends Activity implements SensorEventListener {
             ui.postDelayed(() -> { if (conv == null && visible) demarrerConversation(
                     "Hajja revient dans l'application après l'action. " + Conversation.APRES_ARRET); }, 1200);
         }
-        visible = true;
+        visible = devant = true;
+        arriveeA = SystemClock.uptimeMillis();
+        if (BuildConfig.ESSAI && hasWindowFocus()) vueA = arriveeA;
         micropNeuf();
         libererGemini();
         AppuiWhatsApp sv = AppuiWhatsApp.instance;
-        if (sv != null) sv.majTete();
+        if (sv != null) { if (BuildConfig.ESSAI) sv.nourArrive(); else sv.majTete(); }
         if (capteurs != null) {
             Sensor acc = capteurs.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
             if (acc != null) capteurs.registerListener(this, acc, SensorManager.SENSOR_DELAY_NORMAL);
@@ -532,6 +576,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         super.onStop();
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
         boolean ecranEteint = pm != null && !pm.isInteractive();
+        if (!ecranEteint) devant = false;                         // une autre application l'a recouvert
         if (conv != null) conv.fermerYeux();                      // la caméra n'est plus permise hors de l'écran
         if (conv != null && conv.actif() && !(BuildConfig.ESSAI && ecranEteint)) conv.arreter("action");   // écran éteint : elle écoute encore
         // Écran éteint ou autre appli : la caméra n'est plus permise, on arrête le direct proprement
@@ -543,6 +588,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         super.onPause();
         if (live != null && live.actif() && isFinishing()) live.arreter("cache");
         visible = false;
+        vueA = 0;
+        partieA = SystemClock.uptimeMillis();
         if (capteurs != null) capteurs.unregisterListener(this);
         ui.removeCallbacks(surveilleEcran);
         retenirEcran(false);
@@ -558,7 +605,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     private android.view.View boutonEcranNormal() {
         android.widget.TextView b = new android.widget.TextView(this);
         b.setText("Écran normal");
-        b.setTextColor(0xFF888888);
+        final int gris = BuildConfig.ESSAI ? 0xFFC4C9CC : 0xFF888888;       // sur le ciel et l'or du décor : plus clair, avec une ombre
+        if (BuildConfig.ESSAI) b.setShadowLayer(9f, 0, 0, 0xFF000000);
+        b.setTextColor(gris);
         b.setTextSize(13);
         int pad = (int) (getResources().getDisplayMetrics().density * 14);
         b.setPadding(pad, pad * 3, pad, pad);
@@ -571,7 +620,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             int a = e.getActionMasked();
             if (a == android.view.MotionEvent.ACTION_DOWN) { b.setTextColor(0xFFFFFFFF); ui.postDelayed(ouvrir, 3000); }
             if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
-                b.setTextColor(0xFF888888); ui.removeCallbacks(ouvrir);
+                b.setTextColor(gris); ui.removeCallbacks(ouvrir);
             }
             return true;   // un toucher court ici ne fait rien du tout
         });
@@ -584,6 +633,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         h.addCategory(Intent.CATEGORY_HOME);
         for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(h, 0)) {
             if (r.activityInfo == null || getPackageName().equals(r.activityInfo.packageName)) continue;
+            if (BuildConfig.ESSAI && (r.activityInfo.packageName.startsWith("fr.maman.vocal") || r.activityInfo.packageName.equals("com.android.settings"))) continue;      // le vrai écran du téléphone, pas l'ancienne appli
             Intent i = new Intent(Intent.ACTION_MAIN);
             i.addCategory(Intent.CATEGORY_HOME);
             i.setClassName(r.activityInfo.packageName, r.activityInfo.name);
@@ -616,6 +666,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void ouiAuReveilMaintenant() {
         if (RappelService.actif()) return;                               // un rappel sonne : le micro attend
         if (!visible || ecoute) return;                                  // seulement si la tête jaune est devant
+        if (BuildConfig.ESSAI && conv != null && conv.actif()) return;   // on parle déjà avec Nour : pas de deuxième écoute
         if (CoranLecteur.existe() && CoranLecteur.enLecture()) return;   // le Coran joue : on ne coupe pas
         android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
         if (km != null && km.isKeyguardLocked()) return;                // écran encore verrouillé
@@ -630,7 +681,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (rec != null) rec.destroy();
         if (conv != null && conv.actif()) conv.arreter("action");      // jamais une discussion oubliée derrière
         if (tts != null) tts.shutdown();
-        if (ecran == this) ecran = null;
+        if (ecran == this) { ecran = null; devant = false; }
         super.onDestroy();
     }
 
@@ -806,7 +857,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (ecoute || ecouteChaine) { verifierSon(k, 5000, essai); return; }   // en pause pendant qu'elle parle
             boolean son = false;
             try { son = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).isMusicActive(); } catch (Exception ignored) { }
-            if (son) { pannesDeSuite = 0; face.setEntendu("✓ " + Chaines.LISTE[k].nom); return; }
+            AppuiWhatsApp tele = AppuiWhatsApp.instance;
+            if (son) { pannesDeSuite = 0; if (tele != null) tele.teleMarche(true); face.setEntendu("✓ " + Chaines.LISTE[k].nom); return; }
             if ((Chaines.LISTE[k].type == 'T' || Chaines.LISTE[k].type == 'W' || Chaines.parDz(this, k)) && essai == 0) { verifierSon(k, 10000, 1); return; }   // une page met du temps à démarrer
             AppuiWhatsApp sv = AppuiWhatsApp.instance;
             if (Chaines.parDz(this, k) && sv != null) {
@@ -818,6 +870,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 }
                 if (sv.dzOccupe() && essai < 3) { verifierSon(k, 15000, essai + 1); return; }  // fenêtre ou pub : on attend
             }
+            if (BuildConfig.ESSAI && Chaines.parDz(this, k) && sv != null && sv.essayerTeleCouchee()) { annoncerEtJouer(k); return; }      // elle a peut-être besoin de coucher l'écran : un deuxième essai
             chainePanne(k, "pas de son");
         }, apres);
     }
@@ -1237,7 +1290,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private boolean sonneVu = false;
 
     /** Ça sonne : Sofia se tait et rend le micro. Toucher (ou dire « oui ») décroche. */
-    private void couperPourAppel() {
+    void couperPourAppel() {
         if (conv != null && conv.actif()) conv.arreter("action");
         if (live != null && live.actif()) live.arreter("cache");
         if (ecoute) arreterEcoute();
@@ -1301,13 +1354,23 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     /** Menu du fils : qui est Hajja, ce que Sofia a retenu, les rappels. */
+    /** Les deux applis ont leur accessibilité activée : l'ancienne dame passe devant Nour pendant les appels. Le fils peut l'arrêter ici. */
+    private String[] avecAncienne(String[] l) {
+        if (!AppuiWhatsApp.ancienneActive(this)) return l;
+        String[] n = java.util.Arrays.copyOf(l, l.length + 1);
+        n[l.length] = "⚠ L'ancienne dame au foulard passe devant Nour : désactiver « Assistant Maman » dans l'accessibilité";
+        return n;
+    }
     private void adminSofia() {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
-                .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
+                .setItems(avecAncienne(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
                         textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos",
                         "Logo : " + (Avatar.fixe(this) ? "sans mouvement" : "animé") + " (changer)",
                         "Silence avant de s'arrêter : " + (Conversation.silenceS(this) == 0 ? "jamais" : Conversation.silenceS(this) / 60 + " min") + " (changer)",
-                        "Batterie faible : " + (Batterie.active(this) ? "elle prévient" : "elle ne dit rien") + " (changer)"}, (d, i0) -> {
+                        "Batterie faible : " + (Batterie.active(this) ? "elle prévient" : "elle ne dit rien") + " (changer)",
+                        "Nour revient toute seule : " + (AppuiWhatsApp.retourAuto(this) ? "oui" : "non") + " (changer)"}), (d, i0) -> {
+                    if (i0 == 15) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
+                    if (i0 == 14) { AppuiWhatsApp.retourAuto(this, !AppuiWhatsApp.retourAuto(this)); adminSofia(); return; }
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
                         int s = Conversation.silenceS(this);
@@ -1575,7 +1638,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (BuildConfig.ESSAI && tel != null) {                      // appli de test : un appel passe avant tout, même si Sofia parle
             if (tel.vientDeRepondre(doigtA)) return;                 // deux touchers de suite : on ne raccroche pas
             if (tel.sonne()) { couperPourAppel(); tel.decrocher(); return; }
-            if (tel.etatAppel() == AppelVue.APPEL) { tel.raccrocher(); return; }
+            if (tel.etatAppel() == AppelVue.APPEL) { if (!tel.joue(null)) tel.raccrocher(); return; }
         }
         if (live != null && live.actif()) { live.arreter(null); return; }
         if (conv != null && conv.actif()) {
@@ -1590,6 +1653,13 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (!cleIA().isEmpty() && Chaines.internet(this)) demarrerConversation("Un rappel vient de sonner et Hajja a touché l'écran. Dis seulement, en français : "
                     + "« D'accord. C'est l'heure : " + quoi + ". » Puis tais-toi et écoute-la.");
             else face.setEntendu("Rappel entendu ✓");
+            return;
+        }
+        if (BuildConfig.ESSAI && ecoute && !ecouteChaine && voixSofia()) {      // l'écran vient de se rallumer et le téléphone écoute déjà : un seul toucher suffit pour parler avec Nour
+            arreterEcoute();
+            CoranLecteur.baisser(false);
+            micropNeuf();
+            demarrerConversation();
             return;
         }
         if (ecoute && ecouteChaine) {              // toucher encore = annuler, la chaîne reprend
@@ -1698,6 +1768,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Appli de test sans clé : dès qu'elle est à l'écran, on prend la clé copiée, sinon on ouvre la fenêtre. */
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
+        if (focus) pleinEcran();
+        if (BuildConfig.ESSAI) {
+            vueA = focus ? SystemClock.uptimeMillis() : 0;
+            AppuiWhatsApp sv = AppuiWhatsApp.instance;
+            if (focus && sv != null) sv.nourVue();
+        }
         if (!BuildConfig.ESSAI || !focus || !cleIA().isEmpty() || fenetreCle) return;
         if (cleDepuisPressePapier()) { dire("J'ai trouvé la clé, c'est enregistré. Touchez l'écran pour parler avec moi.", null); return; }
         if (SystemClock.uptimeMillis() - fenetreCleFermeeA < 4000) return;
@@ -2114,12 +2190,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
         if (i == null) return false;
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try { startActivity(i); } catch (Exception e) { return false; }
+        if (!BuildConfig.ESSAI) try { startActivity(i); } catch (Exception e) { return false; }
         face.setEntendu("Retour sur la vidéo");
-        ui.postDelayed(() -> {
-            AppuiWhatsApp s = AppuiWhatsApp.instance;
-            if (s != null) { s.majTete(); s.glisserPlusTard(action); }
-        }, 1200);
+        AppuiWhatsApp.derriere("appli", pkg, () -> {
+            if (BuildConfig.ESSAI) try { startActivity(i); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); return; }
+            ui.postDelayed(() -> {
+                AppuiWhatsApp s = AppuiWhatsApp.instance;
+                if (s != null) { s.majTete(); s.glisserPlusTard(action); }
+            }, 1200);
+        });
         return true;
     }
 
@@ -2713,13 +2792,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         final String numero = c.tel;
         pauseCoran();
         AppuiWhatsApp.appelLance = true;
-        dire("J'appelle " + c.nom + ".", () -> {
+        dire("J'appelle " + c.nom + ".", () -> AppuiWhatsApp.derriere("telephone", null, () -> {
             try {
                 startActivity(new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(numero))));
             } catch (Exception e) {
+                AppuiWhatsApp.pasOuvert();
                 dire("L'appel n'a pas marché.", null);
             }
-        });
+        }));
     }
 
     private void appelWhatsApp(Contact c, boolean enVideo) {
@@ -2776,7 +2856,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         i.setDataAndType(ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, id), WA_VIDEO);
         i.setPackage("com.whatsapp");
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        try { startActivity(unique(i)); } catch (Exception e) { dire("WhatsApp n'a pas pu lancer l'appel.", null); }
+        AppuiWhatsApp.derriere("whatsapp", "com.whatsapp", () -> {
+            try { startActivity(unique(i)); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); dire("WhatsApp n'a pas pu lancer l'appel.", null); }
+        });
     }
 
     /** Appeler Samia, puis Hocine, puis encore Samia : pour une demande déjà faite, Android remontre seulement WhatsApp comme il était,
@@ -2791,12 +2873,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/" + num));
         i.setPackage("com.whatsapp");
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        AppuiWhatsApp.demander(enVideo);
-        try {
-            startActivity(unique(i));
-        } catch (Exception e) {
-            dire("WhatsApp ne s'ouvre pas.", null);
-        }
+        AppuiWhatsApp.derriere("whatsapp", "com.whatsapp", () -> {
+            AppuiWhatsApp.demander(enVideo);
+            try {
+                startActivity(unique(i));
+            } catch (Exception e) {
+                AppuiWhatsApp.pasOuvert();
+                dire("WhatsApp ne s'ouvre pas.", null);
+            }
+        });
     }
 
     /** « Coran » : récitation intégrée (Maher Al Meaqli), façon TikTok avec le pouce. */
@@ -2895,19 +2980,36 @@ public class MainActivity extends Activity implements SensorEventListener {
                         return;
                     }
                     lance.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    try { startActivity(lance); sv.rechercheTiktok(pkg, q); return; } catch (Exception ignored) { }
-                    continue;
+                    if (!BuildConfig.ESSAI) {
+                        try { startActivity(lance); sv.rechercheTiktok(pkg, q); return; } catch (Exception ignored) { }
+                        continue;
+                    }
+                    AppuiWhatsApp.derriere("appli", pkg, () -> {
+                        try { startActivity(lance); sv.rechercheTiktok(pkg, q); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); dire(nom + " ne s'ouvre pas.", null); }
+                    });
+                    return;
                 }
                 if (getPackageManager().getLaunchIntentForPackage(pkg) == null) continue;
                 Intent i = new Intent(Intent.ACTION_VIEW, u);
                 i.setPackage(pkg);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                try {
-                    startActivity(i);
-                    AppuiWhatsApp sv = AppuiWhatsApp.instance;
-                    if (sv != null) sv.jouerPremiere(pkg);   // la première vidéo démarre toute seule
-                    return;
-                } catch (Exception ignored) { }
+                if (!BuildConfig.ESSAI) {
+                    try {
+                        startActivity(i);
+                        AppuiWhatsApp sv = AppuiWhatsApp.instance;
+                        if (sv != null) sv.jouerPremiere(pkg);   // la première vidéo démarre toute seule
+                        return;
+                    } catch (Exception ignored) { }
+                    continue;
+                }
+                AppuiWhatsApp.derriere("appli", pkg, () -> {
+                    try {
+                        startActivity(i);
+                        AppuiWhatsApp sv = AppuiWhatsApp.instance;
+                        if (sv != null) sv.jouerPremiere(pkg);   // la première vidéo démarre toute seule
+                    } catch (Exception e) { AppuiWhatsApp.pasOuvert(); dire(nom + " ne s'ouvre pas.", null); }
+                });
+                return;
             }
             dire(nom + " n'est pas installé.", null);
         });
@@ -3133,9 +3235,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         pauseCoran();
         if (pkg.contains("musically") || pkg.contains("trill") || pkg.contains("youtube")) AppuiWhatsApp.videoLance = true;
-        dire("J'ouvre " + nom + ".", () -> {
-            try { startActivity(i); } catch (Exception e) { dire("Je n'arrive pas à ouvrir " + nom + ".", null); }
-        });
+        else AppuiWhatsApp.lancee = pkg;
+        dire("J'ouvre " + nom + ".", () -> AppuiWhatsApp.derriere("appli", pkg, () -> {
+            try { startActivity(i); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); dire("Je n'arrive pas à ouvrir " + nom + ".", null); }
+        }));
         return true;
     }
 
@@ -3147,7 +3250,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 35 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 36 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

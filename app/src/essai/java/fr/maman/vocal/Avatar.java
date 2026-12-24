@@ -6,7 +6,12 @@ import android.graphics.BitmapFactory;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.PorterDuff;
+import android.graphics.PorterDuffXfermode;
+import android.graphics.RadialGradient;
+import android.graphics.Rect;
 import android.graphics.RectF;
+import android.graphics.Shader;
 import android.os.SystemClock;
 import android.view.View;
 import android.widget.FrameLayout;
@@ -46,7 +51,16 @@ final class Avatar {
 
     static String diagnostic() { return "Logo : " + LogoVue.mesure; }
 
-    /** Le logo sans mouvement est devant au début : pas d'écran noir, et il reste là si l'animation ne peut pas marcher. */
+    /** Fait r dès que l'image du logo est vraiment à l'écran (à peine le temps d'une image si le logo vivant tourne déjà). */
+    static void quandPret(View logo, Runnable r) {
+        if (logo instanceof Cadre && ((Cadre) logo).attendre(r)) return;
+        logo.postOnAnimation(() -> logo.postOnAnimation(r));
+    }
+
+    /** Un appel est en cours ou sonne : pas de message caché dans le ciel. */
+    static void appel(boolean oui) { LogoScene.appel = oui; }
+
+    /** Le logo sans mouvement est devant au début : pas d'écran vide, et il reste là si l'animation ne peut pas marcher. */
     private static final class Cadre extends FrameLayout implements LogoVue.Suite {
         private final boolean calme;
         private final Fixe fixe;
@@ -63,9 +77,10 @@ final class Avatar {
 
         void appliquer() {
             int m = mode(getContext());
-            boolean plante = vivant == null && LogoVue.departs(getContext()) >= PLANTAGES_MAX;
+            boolean plante = vivant == null && !LogoVue.chaud() && LogoVue.departs(getContext()) >= PLANTAGES_MAX;
             boolean veut = m != FIXE && !plante && (m >= 100 || LogoVue.rythme.reessayer(SystemClock.elapsedRealtime()));
             if (veut && vivant == null) {
+                fixe.montrer(!LogoVue.chaud(), false);  // le moteur tourne déjà : l'image vivante arrive tout de suite, sans passer par l'image fixe
                 vivant = new LogoVue(getContext(), calme, m, () -> MainActivity.ecran != null && MainActivity.ecran.entend(), this);
                 addView(vivant, 0);                    // derrière le logo fixe, jusqu'à ce qu'il soit prêt
             } else if (!veut) {
@@ -75,13 +90,19 @@ final class Avatar {
             }
         }
 
+        boolean attendre(Runnable r) {
+            if (vivant == null || !LogoVue.chaud()) return false;
+            vivant.quandPremiere(r);
+            return true;
+        }
+
         @Override public void vivant() {
-            if (vivant != null) fixe.animate().alpha(0f).setDuration(350).withEndAction(() -> { if (vivant != null) fixe.montrer(false); }).start();
+            if (vivant != null && fixe.getVisibility() == VISIBLE) fixe.animate().alpha(0f).setDuration(350).withEndAction(() -> { if (vivant != null) fixe.montrer(false, false); }).start();
         }
         @Override public void fixe() {
             fixe.animate().cancel();
             fixe.setAlpha(1f);
-            fixe.montrer(true);
+            fixe.montrer(true, true);
             LogoVue v = vivant;
             vivant = null;
             if (v != null) removeView(v);
@@ -93,30 +114,68 @@ final class Avatar {
         }
     }
 
-    /** Le dessin d'origine, à la même place et à la même taille que le logo vivant. */
+    /** Le dessin d'origine, à la même place et à la même taille que le logo vivant. Sans carte graphique : avec son décor, sans mouvement. */
     private static final class Fixe extends View {
-        private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private static Bitmap logo, fond;              // partagés : le logo posé devant une autre application arrive tout de suite
+        private static int utilisent = 0;
+        private final Paint p = new Paint(Paint.FILTER_BITMAP_FLAG), clair = new Paint(Paint.FILTER_BITMAP_FLAG), noir = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Rect de = new Rect();
         private final RectF place = new RectF();
-        private Bitmap image;
+        private boolean montre = false, decor = false, attache = false;
 
-        Fixe(Context c) { super(c); setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO); montrer(true); }
+        Fixe(Context c) {
+            super(c);
+            setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
+            setVisibility(GONE);
+            clair.setXfermode(new PorterDuffXfermode(PorterDuff.Mode.SCREEN));
+        }
 
-        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); if (getVisibility() == VISIBLE) montrer(true); }
-        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); image = null; }      // un ancien écran ne garde pas l'image en mémoire
+        @Override protected void onAttachedToWindow() { super.onAttachedToWindow(); attache = true; compter(); }
+        @Override protected void onDetachedFromWindow() { super.onDetachedFromWindow(); attache = false; compter(); }
+        private boolean compte = false;
+        private void compter() {
+            boolean sert = montre && attache;
+            if (sert == compte) return;
+            compte = sert;
+            utilisent += sert ? 1 : -1;
+            if (utilisent > 0 || decor) return;        // plus personne ne les montre : la mémoire est rendue (sauf si ce téléphone n'a que l'image fixe)
+            logo = fond = null;
+        }
 
-        void montrer(boolean oui) {
-            if (oui && image == null) image = dessin(getContext(), "fixe.jpg");
-            if (!oui) image = null;                    // 4 Mo rendus tant que le logo vivant est là
+        void montrer(boolean oui, boolean avecDecor) {
+            montre = oui;
+            decor = avecDecor;
+            compter();
+            if (oui) {
+                if (logo == null) logo = dessin(getContext(), "fixe.jpg");
+                if (decor && fond == null) fond = dessin(getContext(), "fond.jpg");
+            }
             setVisibility(oui ? VISIBLE : GONE);
             invalidate();
         }
 
         @Override protected void onDraw(Canvas c) {
-            if (image == null) return;
-            float demi = 625 * Math.min(getWidth(), getHeight() * 0.8f) / 1290f, x = getWidth() / 2f, y = getHeight() * 0.46f;
-            place.set(x - demi, y - demi, x + demi, y + demi);
-            c.drawBitmap(image, null, place, p);
+            if (logo == null) return;
+            float l = getWidth(), h = getHeight(), z = Math.min(l, h * 0.8f) / 1335f, x = l / 2f, y = h * LogoScene.CENTRE;
+            boolean complet = decor && fond != null;
+            if (complet) {                             // le ciel puis la mer : l'horizon au même endroit que dans le décor vivant
+                int hz = Math.round(fond.getHeight() * 0.7188f);
+                de.set(0, 0, fond.getWidth(), hz);
+                place.set(0, 0, l, h * 0.735f);
+                c.drawBitmap(fond, de, place, p);
+                de.set(0, hz, fond.getWidth(), fond.getHeight());
+                place.set(0, h * 0.735f, l, h);
+                c.drawBitmap(fond, de, place, p);
+                if (noir.getShader() == null || rayon != 566 * z) {
+                    rayon = 566 * z;
+                    noir.setShader(new RadialGradient(x, y, rayon, new int[]{0xFF000000, 0xFF000000, 0}, new float[]{0f, 486f / 566f, 1f}, Shader.TileMode.CLAMP));
+                }
+                c.drawCircle(x, y, rayon, noir);
+            }
+            place.set(x - 625 * z, y - 625 * z, x + 625 * z, y + 625 * z);
+            c.drawBitmap(logo, null, place, complet ? clair : p);
         }
+        private float rayon = 0;
     }
 
     private static boolean range = false;

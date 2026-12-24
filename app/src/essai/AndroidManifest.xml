@@ -6,6 +6,13 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <queries>
+        <!-- les écrans d'accueil du téléphone : pour les reconnaître (bouton rond derrière le logo) et pour « Écran normal » -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.HOME" />
+        </intent>
+    </queries>
     <application>
         <receiver android:name=".RappelReceiver" android:exported="false">
             <intent-filter>

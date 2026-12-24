@@ -110,8 +110,6 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private android.view.View tete = null;
     private FaceView teteFace = null;
     private VisageVideo teteVideo = null;
-    private android.view.View teteSofia = null;       // appli de test
-    private AppelVue teteAppel = null;
     private boolean tBouton = false;
     private OuiNon ouiNon = null;
     private float tY, tX;
@@ -121,6 +119,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (tete == null) return;
         if (enAppel() || sonne()) return;   // pendant un appel ou quand ça sonne : rien
         tGlisse = true;   // le geste est consommé
+        if (BuildConfig.ESSAI && this.dzPkg != null) { dzSecours(); return; }       // la télé s'ouvre encore
         arreterTout();
     };
 
@@ -129,6 +128,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         vibrer(this);
         videoLance = false;
         sansTeteJusqua = SystemClock.uptimeMillis() + 2000;
+        if (BuildConfig.ESSAI) { finVoile = SystemClock.uptimeMillis() + 5000; annulerSansBruit(); appelLance = false; lancee = null; videoQuittee = null; }
         cacherTete();
         if (CoranLecteur.existe()) CoranLecteur.arreter();
         android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
@@ -175,10 +175,21 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean doitMontrerTete() {
         if (secours) return false;
         if (SystemClock.uptimeMillis() < sansTeteJusqua) return false;
+        if (BuildConfig.ESSAI) return doitMettreVitre();
         if (MainActivity.visible) return false;           // notre écran a déjà sa tête jaune
         if (appelLance && enAppel()) return true;
         if (sonne()) return true;
         return videoLance && estVideo(pkgCourant);
+    }
+
+    /** Appli de test : la vitre invisible qui attrape les touchers quand le logo est devant une autre application. */
+    private boolean doitMettreVitre() {
+        if (SystemClock.uptimeMillis() < menuJusqua) return false;
+        if (yeux) return false;                              // quelqu'un qui voit utilise l'application normalement
+        if (sonne() || appelLance && vraiAppel()) return true;     // même si l'écran de Nour est dessous : un petit bandeau d'appel peut être posé en haut
+        if (MainActivity.visible) return false;
+        if (dzPkg != null) return dzCouche == null && SystemClock.uptimeMillis() > dzCoucheApres;       // la télé a sa propre vitre
+        return prepFin != 0 || videoLance && estVideo(pkgCourant) || derriereNous();
     }
 
     /** Fait l'action sans la tête jaune par-dessus, puis remet la tête. */
@@ -188,28 +199,52 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private int horsVideo = 0;
+    // ------------------------------------------------------------------ lire les fenêtres sans jamais se bloquer
+    /** L'ancienne appli peut être installée à côté, avec sa propre accessibilité. Si chacune regarde les fenêtres de l'autre au même moment,
+     *  elles s'attendent 5 secondes et le téléphone se fige. L'appli de test ne regarde donc jamais les fenêtres de l'ancienne. */
+    private static final String ANCIENNE = "fr.maman.vocal";
+    private final java.util.Set<Integer> aEviter = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    private void noterAncienne(AccessibilityEvent e) {
+        if (e.getPackageName() == null || !ANCIENNE.contentEquals(e.getPackageName()) || e.getWindowId() < 0) return;
+        if (aEviter.size() > 60) aEviter.clear();
+        aEviter.add(e.getWindowId());
+    }
+    private AccessibilityNodeInfo racine(android.view.accessibility.AccessibilityWindowInfo w) {
+        if (BuildConfig.ESSAI && (w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY || aEviter.contains(w.getId()))) return null;
+        return w.getRoot();
+    }
+    private AccessibilityNodeInfo racineActive() {
+        if (BuildConfig.ESSAI && !aEviter.isEmpty()) try {
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) if (w.isActive() && aEviter.contains(w.getId())) return null;
+        } catch (Exception ignored) { }
+        return getRootInActiveWindow();
+    }
+
     /** Regarde quelle appli est vraiment devant (plus sûr que les événements). */
     private void verifierPremierPlan() {
         String fg = null;
         try {
-            AccessibilityNodeInfo r = getRootInActiveWindow();
+            AccessibilityNodeInfo r = racineActive();
             if (r != null && r.getPackageName() != null) fg = r.getPackageName().toString();
         } catch (Exception ignored) { }
-        if (fg == null || fg.equals("com.android.systemui") || fg.equals(getPackageName())) return;
+        if (fg == null || fg.equals("com.android.systemui") || fg.equals(getPackageName()) || BuildConfig.ESSAI && voile != null && assistant(fg)) return;
         pkgCourant = fg;
+        if (BuildConfig.ESSAI) { sortieAccueil(fg); videoRevenue(fg); }
         if (estVideo(fg)) { dernierVideo = fg; horsVideo = 0; return; }
         if (!videoLance) { horsVideo = 0; return; }
         // elle a quitté TikTok / YouTube depuis plus de 4 secondes : on arrête la tête par-dessus
-        if (++horsVideo >= 5) { videoLance = false; horsVideo = 0; }
+        if (++horsVideo >= 5) { videoLance = false; horsVideo = 0; videoQuittee = dernierVideo; }
     }
 
     void majTete() {
+        if (BuildConfig.ESSAI) majAppel();
         if (doitMontrerTete()) {
             montrerTete();
             if (teteFace != null) teteFace.setInfo(sonne() ? (BuildConfig.ESSAI ? "" : "Ça sonne : touchez pour décrocher")
                     : enAppel() ? (BuildConfig.ESSAI ? "" : "Appel : touchez pour raccrocher") : "Touchez : pause · appui long : arrêter");
         } else cacherTete();
-        if (BuildConfig.ESSAI) majAppel();
+        if (BuildConfig.ESSAI) majVoile();
     }
 
     // ------------------------------------------------------------------ appli de test : hologramme, « oui / non », haut-parleur
@@ -229,15 +264,20 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return appelLance && !sofia && enAppel();
     }
 
+    private int etatVu = AppelVue.RIEN;
     private void majAppel() {
         final int e = etatAppel();
+        if (e == AppelVue.SONNE && etatVu != e && yeux) { yeux = false; enleverPastille(); }       // un appel arrive : maman doit pouvoir répondre en touchant n'importe où
+        etatVu = e;
         final boolean hp = e == AppelVue.APPEL && hautParleurAllume();
         if (MainActivity.ecran != null) MainActivity.ecran.montrerAppel(e, hp);
-        if (teteAppel != null) {
-            teteAppel.montrer(e, hp);
+        if (voileAppel != null) {
+            voileAppel.montrer(e, hp);
             float a = e == AppelVue.RIEN ? 1f : 0.5f;
-            if (teteSofia != null && teteSofia.getAlpha() != a) teteSofia.setAlpha(a);        // on voit Sofia, un peu transparente
+            if (voileLogo != null && voileLogo.getAlpha() != a) voileLogo.setAlpha(a);        // on voit Nour, un peu transparente
         }
+        Avatar.appel(e != AppelVue.RIEN);
+        ecouterJoue(e == AppelVue.APPEL);
         if (ouiNon == null) ouiNon = new OuiNon(this, oui -> {
             info(oui ? "« oui » : on décroche" : "« non » : on refuse");
             vibrer(this);
@@ -255,6 +295,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     void refuser() {
         if (ouiNon != null) ouiNon.arreter();
         bloqueJusqua = SystemClock.uptimeMillis() + 2000;
+        if (BuildConfig.ESSAI) finVoile = SystemClock.uptimeMillis() + 2500;
         sansTeteJusqua = SystemClock.uptimeMillis() + 3000;
         cacherTete();
         boolean telephone = false;
@@ -323,7 +364,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private AccessibilityNodeInfo boutonHautParleur() {
         try {
             for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
-                AccessibilityNodeInfo r = w.getRoot();
+                AccessibilityNodeInfo r = racine(w);
                 if (r == null || r.getPackageName() == null || getPackageName().contentEquals(r.getPackageName())) continue;
                 AccessibilityNodeInfo b = chercherMots(r, MOTS_HAUT_PARLEUR);
                 if (b != null) return b;
@@ -350,40 +391,44 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE
                         | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN
                         | android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
-                android.graphics.PixelFormat.OPAQUE);
+                BuildConfig.ESSAI ? android.graphics.PixelFormat.TRANSLUCENT : android.graphics.PixelFormat.OPAQUE);
+        if (BuildConfig.ESSAI) {                    // appli de test : une vitre invisible ; l'image de Nour est dans le voile, qui ne bouge pas
+            android.view.View v = new android.view.View(this);
+            v.setBackgroundColor(0x01000000);
+            v.setOnTouchListener((x, e) -> toucheTete(e));
+            lp.setTitle("vitre");
+            try { wm.addView(v, lp); tete = v; } catch (Exception ex) { info("vitre impossible : " + ex.getClass().getSimpleName()); }
+            return;
+        }
         FaceView f = new FaceView(this);
         f.setInfo(enAppel() ? "Appel : touchez pour raccrocher" : "Touchez : pause · appui long : arrêter");
         f.setSansVisage(true);
         f.setOnTouchListener((v, e) -> toucheTete(e));
         android.widget.FrameLayout fl = new android.widget.FrameLayout(this);
-        teteSofia = BuildConfig.ESSAI ? Avatar.creer(this, true) : null;
-        if (teteSofia != null) {                // appli de test : le logo vivant, partout le même
-            fl.setBackgroundColor(0xFF000000);
-            fl.addView(teteSofia);
-        } else {
-            teteVideo = new VisageVideo(this);
-            fl.addView(teteVideo);
-        }
+        teteVideo = new VisageVideo(this);
+        fl.addView(teteVideo);
         fl.addView(f);
         teteFace = f;
-        if (BuildConfig.ESSAI) { teteAppel = new AppelVue(this); fl.addView(teteAppel); }      // par-dessus Sofia ; les touchers passent au travers
         try { wm.addView(fl, lp); tete = fl; }
         catch (Exception ex) { info("tête jaune impossible : " + ex.getClass().getSimpleName()); }
     }
 
     private void cacherTete() {
         if (tete == null) return;
+        lacherCroix();
         ui.removeCallbacks(tAppuiLong);
         try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(tete); } catch (Exception ignored) { }
-        tete = null; teteFace = null; teteVideo = null; teteSofia = null; teteAppel = null;
+        tete = null; teteFace = null; teteVideo = null;
     }
 
     private boolean toucheTete(android.view.MotionEvent e) {
         float seuil = getResources().getDisplayMetrics().density * 70;
+        if (BuildConfig.ESSAI && toucheCroix(e)) { ui.removeCallbacks(tAppuiLong); return true; }
         switch (e.getActionMasked()) {
             case android.view.MotionEvent.ACTION_DOWN:
                 tY = e.getY(); tX = e.getX(); tDebut = e.getDownTime(); tGlisse = false;
-                tBouton = teteAppel != null && teteAppel.surHautParleur(tX, tY);
+                if (BuildConfig.ESSAI) { float[] q = droit(e); tBouton = voileAppel != null && voileAppel.surHautParleur(q[0], q[1]); } else tBouton = false;
+                tJoue = joue(e);
                 ui.postDelayed(tAppuiLong, BuildConfig.ESSAI ? 2000 : 1500);
                 return true;
             case android.view.MotionEvent.ACTION_MOVE: {
@@ -397,6 +442,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             }
             case android.view.MotionEvent.ACTION_UP:
                 ui.removeCallbacks(tAppuiLong);
+                if (tJoue || joue(e)) return true;                 // la joue contre l'écran : ce n'est pas un toucher
                 if (!tGlisse && tBouton) hautParleur(0);
                 else if (!tGlisse) teteToucher();   // un toucher compte, même un peu long (moins de 2 s)
                 return true;
@@ -411,17 +457,20 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (vientDeRepondre(tDebut)) return;                     // deux touchers de suite : on ne raccroche pas
         // On regarde l'écran : bouton « Répondre » = décrocher, bouton rouge « Terminer » = raccrocher
         boolean repondre = ecranSonnerie();
+        if (BuildConfig.ESSAI && (repondre || sonne()) && MainActivity.ecran != null) MainActivity.ecran.couperPourAppel();      // le micro est rendu à l'appel
         if (repondre) { decrocher(); return; }
         if (enAppel()) { raccrocher(); return; }
         if (sonne()) { decrocher(); return; }
-        if (BuildConfig.ESSAI && estVideo(pkgCourant)) {          // appli de test : pause, retour à la dame, on parle à Gemini
-            final String nom = pkgCourant.contains("youtube") ? "YouTube" : "TikTok";
+        if (BuildConfig.ESSAI && dzPkg != null) { dzSecours(); return; }
+        if (BuildConfig.ESSAI && prepFin != 0) { annulerPrep(); return; }
+        if (BuildConfig.ESSAI) {                                  // appli de test : pause, retour à Nour, on parle à Gemini
+            final String nom = pkgCourant.contains("youtube") ? "YouTube" : estVideo(pkgCourant) ? "TikTok" : null;
             vibrer(this);
             sansTeteJusqua = SystemClock.uptimeMillis() + 2500;
             cacherTete();
             Intent i = new Intent(this, MainActivity.class);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-            i.putExtra(MainActivity.EXTRA_PARLER, nom);
+            if (nom != null) i.putExtra(MainActivity.EXTRA_PARLER, nom);
             startActivity(i);
             return;
         }
@@ -437,6 +486,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     private void teteGlisser(boolean versLeHaut) {
         if (enAppel()) return;
+        if (BuildConfig.ESSAI && !estVideo(pkgCourant)) return;     // rien à faire glisser (l'application s'ouvre encore)
         cacherTete();
         ui.postDelayed(() -> { glisser(versLeHaut); ui.postDelayed(this::majTete, 700); }, 150);
     }
@@ -487,9 +537,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         java.util.List<AccessibilityNodeInfo> racines = new java.util.ArrayList<>();
         try {
             java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
-            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) if (w.getRoot() != null) racines.add(w.getRoot());
+            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) { AccessibilityNodeInfo q = racine(w); if (q != null) racines.add(q); }
         } catch (Exception ignored) { }
-        if (racines.isEmpty() && getRootInActiveWindow() != null) racines.add(getRootInActiveWindow());
+        if (racines.isEmpty() && racineActive() != null) racines.add(racineActive());
         for (AccessibilityNodeInfo r : racines) {
             AccessibilityNodeInfo b = chercherMots(r, mots);
             if (b != null) return b;
@@ -515,6 +565,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (ouiNon != null) ouiNon.arreter();      // le micro est rendu à l'appel
         sansTeteJusqua = SystemClock.uptimeMillis() + 2500;
         appelLance = true;                         // pendant l'appel : la tête reste, toucher = raccrocher
+        if (BuildConfig.ESSAI) finVoile = SystemClock.uptimeMillis() + 4000;
         bloqueJusqua = SystemClock.uptimeMillis() + 3000;
         // 1) bouton « Répondre » (notification WhatsApp, ou écran d'appel) : marche pour WhatsApp et souvent pour la SIM
         if (cliquerRepondre()) {
@@ -590,7 +641,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             java.util.List<AccessibilityNodeInfo> l = new java.util.ArrayList<>();
             java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
             if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) {
-                AccessibilityNodeInfo r = w.getRoot();
+                AccessibilityNodeInfo r = racine(w);
                 if (r != null && r.getPackageName() != null && !getPackageName().contentEquals(r.getPackageName())) tousRaccrocher(r, l);
             }
             return !l.isEmpty();
@@ -605,7 +656,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     void raccrocher() {
         info("raccrocher…");
-        if (BuildConfig.ESSAI) bloqueJusqua = SystemClock.uptimeMillis() + 1500;
+        if (BuildConfig.ESSAI) { bloqueJusqua = SystemClock.uptimeMillis() + 1500; finVoile = SystemClock.uptimeMillis() + 9000; }
         sansTeteJusqua = SystemClock.uptimeMillis() + 6000;
         // la tête jaune doit s'écarter, sinon le doigt « virtuel » touche la tête au lieu du bouton rouge
         cacherTete();
@@ -614,7 +665,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     private void raccrocherSuite() {
         // 1) bouton rouge « Raccrocher » (WhatsApp, notification, écran d'appel)
-        boolean bouton = cliquerRaccrocher();
+        boolean bouton = cliquerRaccrocher() || BuildConfig.ESSAI && Notifs.raccrocher();      // appli de test : l'écran de WhatsApp n'est plus devant (bouton rond) : le bouton de sa notification
         // 2) appel normal : le téléphone sait raccrocher directement
         if (android.os.Build.VERSION.SDK_INT >= 28
                 && checkSelfPermission(android.Manifest.permission.ANSWER_PHONE_CALLS) == android.content.pm.PackageManager.PERMISSION_GRANTED) {
@@ -627,9 +678,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             DisplayMetrics m = getResources().getDisplayMetrics();
             Path p = new Path();
             p.moveTo(m.widthPixels / 2f, m.heightPixels * 0.4f);
-            geste(p, 60);
+            if (!BuildConfig.ESSAI || !estAccueil(pkgCourant)) geste(p, 60);              // pas sur l'écran d'accueil : ce toucher ouvrirait une application
             ui.postDelayed(() -> {
-                cliquerRaccrocher();
+                if (!cliquerRaccrocher() && BuildConfig.ESSAI) Notifs.raccrocher();
                 ui.postDelayed(() -> {
                     if (enAppel()) {
                         // ça n'a pas marché : on ne bloque JAMAIS le téléphone, la tête jaune part
@@ -646,9 +697,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         java.util.List<AccessibilityNodeInfo> racines = new java.util.ArrayList<>();
         try {
             java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
-            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) if (w.getRoot() != null) racines.add(w.getRoot());
+            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) { AccessibilityNodeInfo q = racine(w); if (q != null) racines.add(q); }
         } catch (Exception ignored) { }
-        if (racines.isEmpty() && getRootInActiveWindow() != null) racines.add(getRootInActiveWindow());
+        if (racines.isEmpty() && racineActive() != null) racines.add(racineActive());
         java.util.List<AccessibilityNodeInfo> trouves = new java.util.ArrayList<>();
         for (AccessibilityNodeInfo r : racines) tousRaccrocher(r, trouves);
         // 1) un vrai bouton (cliquable) « Raccrocher / Terminer »
@@ -681,7 +732,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         int droite = -1;
         android.graphics.Rect b = new android.graphics.Rect();
         for (android.view.accessibility.AccessibilityWindowInfo w : fen) {
-            AccessibilityNodeInfo r = w.getRoot();
+            AccessibilityNodeInfo r = racine(w);
             if (r == null || r.getPackageName() == null || !"com.whatsapp".contentEquals(r.getPackageName())) continue;
             java.util.ArrayDeque<AccessibilityNodeInfo> q = new java.util.ArrayDeque<>();
             q.add(r);
@@ -716,6 +767,14 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         for (int i = 0; i < n.getChildCount(); i++) tousRaccrocher(n.getChild(i), l);
     }
 
+    /** « Raccrocher », « Terminer », « Hang up »… */
+    static boolean motRaccrocher(CharSequence d) {
+        if (d == null) return false;
+        String t = MainActivity.norm(d.toString()).trim();
+        for (String m : MOTS_RACCROCHER) if (m.equals("fin") || m.equals("terminer") ? t.equals(m) : t.contains(m)) return true;
+        return false;
+    }
+
     private AccessibilityNodeInfo boutonRaccrocher(AccessibilityNodeInfo n) {
         if (n == null) return null;
         CharSequence d = n.getContentDescription() != null ? n.getContentDescription() : n.getText();
@@ -738,9 +797,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         @Override public void run() {
             boolean maintenant = enAppel();
             if (etaitEnAppel && !maintenant) {
+                if (BuildConfig.ESSAI) finAppelA = SystemClock.uptimeMillis();
                 appelLance = false;
                 secours = false;
                 cacherTete();
+                if (BuildConfig.ESSAI) { finVoile = SystemClock.uptimeMillis() + 6000; yeux = false; }
                 ui.postDelayed(() -> {
                     if (enAppel()) return;
                     Intent i = new Intent(AppuiWhatsApp.this, MainActivity.class);
@@ -752,7 +813,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (secours && !maintenant && !sonne()) secours = false;
             verifierPremierPlan();
             majTete();
-            ui.postDelayed(this, 800);
+            if (BuildConfig.ESSAI) { surveillerPrep(); surveillerMenu(); apresAppel(); veiller(); fermerBulle(); }
+            ui.postDelayed(this, BuildConfig.ESSAI && prepFin != 0 ? 300 : 800);
         }
     };
 
@@ -775,12 +837,697 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private void geste(Path p, long duree) {
+        if (BuildConfig.ESSAI && tete != null) {             // la vitre prendrait le toucher : elle s'écarte un instant (l'image, elle, reste)
+            sansTeteJusqua = Math.max(sansTeteJusqua, SystemClock.uptimeMillis() + duree + 600);
+            cacherTete();
+            ui.postDelayed(() -> geste(p, duree), 120);
+            ui.postDelayed(this::majTete, duree + 750);
+            return;
+        }
         GestureDescription g = new GestureDescription.Builder()
                 .addStroke(new GestureDescription.StrokeDescription(p, 0, duree)).build();
         dispatchGesture(g, null, null);
     }
 
     void retour() { performGlobalAction(GLOBAL_ACTION_BACK); }
+
+    // ================================================================== LE VOILE (appli de test)
+    // On ne voit jamais une autre application s'ouvrir : l'image de Nour est posée devant elle, et ne bouge pas.
+    // Le voile laisse passer tous les touchers ; ce sont les vitres invisibles (« vitre », « vitre tele ») qui les prennent.
+    // Quelqu'un qui voit peut l'enlever : la croix, gardée appuyée 2 secondes. Il revient toujours tout seul.
+
+    /** Quelqu'un qui voit a enlevé le logo : l'application se voit et s'utilise normalement. */
+    static volatile boolean yeux = false;
+    /** Une application ouverte par Nour qui n'est pas une vidéo (WhatsApp, Viber). */
+    static volatile String lancee = null;
+    private android.view.View voile = null, voileLogo = null;
+    private AppelVue voileAppel = null;
+    private CroixVue croix = null;
+    private android.view.WindowManager.LayoutParams voileLp = null;
+    private boolean voileVu = false;                                  // son image est vraiment à l'écran
+    private final java.util.ArrayList<Runnable> voileApres = new java.util.ArrayList<>();
+    private volatile long prepFin = 0;                                // une application s'ouvre derrière le logo, au plus tard à cette heure
+    private long prepA = 0, finVoile = 0, appelVuA = 0;
+    private String prepQuoi = "", prepPkg = null;
+
+    private boolean derriereNous() { return lancee != null && lancee.equals(pkgCourant); }
+
+    /** Nour est à l'écran (ou le sera dès que l'écran se rallumera). */
+    private boolean nourLa() {
+        return MainActivity.visible || MainActivity.devant && (!allume || SystemClock.uptimeMillis() - allumeA < 1500);
+    }
+
+    private boolean doitVoiler() {
+        if (!BuildConfig.ESSAI || secours || yeux) return false;
+        long now = SystemClock.uptimeMillis();
+        if (now < menuJusqua) return false;
+        if (sonne() || appelLance && (vraiAppel() || etaitEnAppel)) { appelVuA = now; return true; }      // l'appel vient de finir : l'image reste jusqu'au retour de Nour
+        if (prepFin != 0) return true;
+        if (nourLa()) {                                              // Nour se dessine sous son image : pas de trou entre les deux, même si le téléphone est lent
+            long vue = MainActivity.vueA;
+            return voile != null && now < (vue == 0 ? MainActivity.arriveeA + 3500 : Math.max(MainActivity.arriveeA + 700, vue + 400));
+        }
+        if (now - appelVuA < 1500 || now < finVoile) return true;
+        return dzPkg != null || videoLance && estVideo(pkgCourant) || derriereNous();
+    }
+
+    private void majVoile() {
+        if (doitVoiler()) { montrerVoile(null); detailsVoile(); } else cacherVoile();
+    }
+
+    /** L'image de Nour passe devant. apres : à faire dès qu'on la voit vraiment (au plus tard une demi-seconde après). */
+    private void montrerVoile(Runnable apres) {
+        if (voile != null && voileVu) { if (apres != null) apres.run(); return; }
+        if (apres != null) voileApres.add(apres);
+        if (voile != null) return;
+        ToujoursDroit racine = new ToujoursDroit(this);
+        android.widget.FrameLayout dedans = new android.widget.FrameLayout(this);
+        racine.setBackgroundColor(0xFF000000);
+        voileLogo = Avatar.creer(this, true);
+        if (voileLogo != null) dedans.addView(voileLogo);
+        voileAppel = new AppelVue(this);
+        dedans.addView(voileAppel);
+        croix = new CroixVue(this);
+        croix.placer(false, false);
+        dedans.addView(croix);
+        racine.addView(dedans);
+        android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
+                android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
+                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS
+                        | android.view.WindowManager.LayoutParams.FLAG_HARDWARE_ACCELERATED,
+                android.graphics.PixelFormat.OPAQUE);
+        lp.setTitle("voile");
+        lp.alpha = 0f;                                               // invisible jusqu'à sa première image : pas d'éclair noir
+        if (android.os.Build.VERSION.SDK_INT >= 28) lp.layoutInDisplayCutoutMode = android.os.Build.VERSION.SDK_INT >= 30
+                ? android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS : android.view.WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        if (android.os.Build.VERSION.SDK_INT >= 30) lp.setFitInsetsTypes(0);     // tout l'écran, même sous les boutons du bas (qui marchent toujours)
+        boolean debout = true;
+        try { debout = wm.getDefaultDisplay().getRotation() == android.view.Surface.ROTATION_0; } catch (Exception ignored) { }
+        if (debout && !teleLibre()) lp.screenOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT;      // la télé ne couche pas l'écran derrière Nour
+        try { wm.addView(racine, lp); } catch (Exception e) {
+            info("logo impossible : " + e.getClass().getSimpleName());
+            voileLogo = null; voileAppel = null; croix = null;
+            suiteVoile();
+            return;
+        }
+        voile = racine;
+        voileLp = lp;
+        voileVu = false;
+        final android.view.View moi = racine;
+        Runnable vu = () -> {
+            if (voile != moi || voileVu) return;
+            voileVu = true;
+            voileLp.alpha = 1f;
+            try { wm.updateViewLayout(moi, voileLp); } catch (Exception ignored) { }
+            ui.postDelayed(this::suiteVoile, 40);                    // l'autre application s'ouvre seulement quand l'image est devant
+            majAppel();
+            detailsVoile();
+        };
+        if (voileLogo != null) Avatar.quandPret(voileLogo, vu); else ui.post(vu);
+        ui.postDelayed(vu, 500);
+    }
+
+    private void suiteVoile() {
+        java.util.List<Runnable> l = new java.util.ArrayList<>(voileApres);
+        voileApres.clear();
+        for (Runnable r : l) r.run();
+    }
+
+    private void cacherVoile() {
+        if (voile == null) return;
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(voile); } catch (Exception ignored) { }
+        voile = null; voileLogo = null; voileAppel = null; croix = null; voileLp = null;
+        voileVu = false;
+        suiteVoile();
+    }
+
+    /** La croix, et l'écran qui reste allumé tant qu'elle écoute la télé ou une vidéo derrière le logo. */
+    private void detailsVoile() {
+        if (voile == null || !voileVu) return;
+        boolean appel = sonne() || vraiAppel(), video = dzPkg != null || videoLance && estVideo(pkgCourant);
+        croix.placer(appel, prepFin == 0 && (appel || !nourLa() && SystemClock.uptimeMillis() > finVoile && (video || derriereNous())));
+        boolean garder = video && !nourLa() && SystemClock.uptimeMillis() - sonVuA < 3 * 60_000L || avecVideo && appel && appelLance;
+        int f = garder ? voileLp.flags | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : voileLp.flags & ~android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
+        if (f == voileLp.flags) return;
+        voileLp.flags = f;
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(voile, voileLp); } catch (Exception ignored) { }
+    }
+
+    // ------------------------------------------------------------------ l'ancienne appli à côté
+    private long finAppelA = 0;
+    /** L'ancienne appli revient aussi à l'écran après un appel, si son accessibilité est encore activée : c'est Nour qui reste devant. */
+    private void apresAppel() {
+        if (finAppelA == 0) return;
+        if (SystemClock.uptimeMillis() - finAppelA > 8000) { finAppelA = 0; return; }
+        if (!ANCIENNE.equals(pkgCourant) || MainActivity.visible || prepFin != 0 || sonne() || vraiAppel()) return;
+        finAppelA = 0;
+        android.util.Log.i("VoileNour", "l'ancienne appli est passée devant après l'appel : Nour revient");
+        revenirNour(null);
+    }
+    /** L'accessibilité de l'ancienne appli est encore activée : pendant les appels, Android montre sa dame au foulard par-dessus Nour. On ne peut que le dire au fils. */
+    static boolean ancienneActive(android.content.Context c) {
+        try {
+            String s = android.provider.Settings.Secure.getString(c.getContentResolver(), android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            return s != null && s.contains(ANCIENNE + "/");
+        } catch (Exception e) { return false; }
+    }
+
+    // ------------------------------------------------------------------ une application s'ouvre derrière le logo
+    /** quoi : « whatsapp », « telephone » (un appel), « tele » ou « appli ». Le logo passe devant, puis l'application s'ouvre. */
+    static void derriere(String quoi, String pkg, Runnable ouvrir) {
+        AppuiWhatsApp s = instance;
+        if (!BuildConfig.ESSAI || s == null) { ouvrir.run(); return; }
+        s.preparer(quoi, pkg);
+        s.montrerVoile(ouvrir);
+        s.majTete();
+    }
+
+    private void preparer(String quoi, String pkg) {
+        yeux = false;
+        videoQuittee = null;
+        enleverPastille();
+        prepQuoi = quoi;
+        prepPkg = pkg;
+        prepA = SystemClock.uptimeMillis();
+        prepFin = prepA + (quoi.equals("whatsapp") ? 15_000 : quoi.equals("telephone") ? 10_000 : 12_000);
+        pkgCourant = "";                                             // on ne confond pas avec l'application d'avant
+        ui.removeCallbacks(surveilleAppel);
+        ui.postDelayed(surveilleAppel, 300);                         // on regarde plus souvent pendant qu'elle s'ouvre
+    }
+
+    /** L'application est-elle arrivée ? L'appel est-il parti ? Sinon, on ne reste jamais bloqué : Nour revient et le dit. */
+    private void surveillerPrep() {
+        if (prepFin == 0) return;
+        long now = SystemClock.uptimeMillis();
+        boolean appel = prepQuoi.equals("whatsapp") || prepQuoi.equals("telephone");
+        if (now - prepA > 500 && (appel ? vraiAppel() : prepPkg != null && prepPkg.equals(pkgCourant) && !MainActivity.visible)) { prepFin = 0; majTete(); return; }
+        if (now < prepFin) return;
+        if (prepQuoi.equals("whatsapp") && boutonAppui && "com.whatsapp".equals(pkgCourant) && now - prepA < 40_000 && !boutonAppelVisible()) { prepFin = now + 2000; return; }      // l'appel est peut-être en train de partir
+        String quoi = prepQuoi;
+        annulerSansBruit();
+        if (quoi.equals("tele")) { majTete(); return; }              // la télé a sa propre surveillance
+        if (appel) appelLance = false;
+        else { videoLance = false; lancee = null; }
+        android.util.Log.i("VoileNour", "pas parti : " + quoi);
+        revenirNour(quoi.equals("whatsapp") ? "L'appel WhatsApp n'est pas parti." : appel ? "L'appel n'est pas parti." : "L'application ne s'ouvre pas.");
+    }
+
+    private void annulerSansBruit() { prepFin = 0; actifJusqua = 0; boutonAppui = false; tkEtape = 0; jouerJusqua = 0; }
+
+    /** Elle touche l'écran pendant que ça s'ouvre : on arrête. Dans les 3 premières secondes, c'est sûrement sans faire exprès. */
+    private void annulerPrep() {
+        if (SystemClock.uptimeMillis() - prepA < 3000) return;
+        vibrer(this);
+        annulerSansBruit();
+        appelLance = false;
+        videoLance = false;
+        lancee = null;
+        revenirNour("C'est annulé.");
+    }
+
+    /** Les boutons d'appel de la discussion WhatsApp sont là : aucun appel n'est en cours. */
+    private boolean boutonAppelVisible() {
+        AccessibilityNodeInfo r = racineWhatsApp();
+        if (r == null) return false;
+        for (String m : BOUTON_APPEL) if (!m.equals("appeler") && texteOuDescription(r, m)) return true;
+        return false;
+    }
+    private boolean texteOuDescription(AccessibilityNodeInfo n, String mot) {
+        if (n == null) return false;
+        CharSequence d = n.getContentDescription() != null ? n.getContentDescription() : n.getText();
+        if (d != null && MainActivity.norm(d.toString()).trim().equals(mot)) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (texteOuDescription(n.getChild(i), mot)) return true;
+        return false;
+    }
+
+    /** Nour revient devant. L'image reste là jusqu'à ce qu'elle soit vraiment à l'écran. phrase : à dire en arrivant, ou null. */
+    private void revenirNour(String phrase) {
+        prepFin = 0;
+        yeux = false;
+        enleverPastille();
+        finVoile = SystemClock.uptimeMillis() + 6000;
+        Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        i.putExtra(MainActivity.EXTRA_RETOUR, true);
+        if (phrase != null) i.putExtra(MainActivity.EXTRA_DIRE, phrase);
+        try { startActivity(i); } catch (Exception ignored) { }
+        majTete();
+    }
+
+    /** L'écran de Nour vient d'arriver devant : son image par-dessus s'en va dès qu'il est dessiné, et la vitre tout de suite. */
+    void nourArrive() {
+        if (prepFin != 0 && MainActivity.partieA > prepA) prepFin = 0;             // on est revenu avant que l'application s'ouvre
+        if (!sonne() && !vraiAppel()) yeux = false;
+        lancee = null;
+        videoQuittee = null;
+        enleverPastille();
+        bulleJusqua = SystemClock.uptimeMillis() + 15_000;
+        majTete();
+        ui.postDelayed(this::majTete, 750);
+    }
+
+    /** Les assistants du téléphone (Google, Gemini, Bixby) : ils arrivent avec un appui long sur le bouton du côté, souvent sans le vouloir. Le logo reste devant. */
+    private static boolean assistant(String p) {
+        return p.equals("com.google.android.googlequicksearchbox") || p.equals("com.google.android.apps.bard") || p.equals("com.google.android.apps.googleassistant") || p.contains("bixby");
+    }
+
+    /** Une autre application (une alarme, un réglage…) est passée devant la vidéo lancée par Nour, puis la vidéo est revenue : le logo aussi. */
+    private String videoQuittee = null;
+    private void videoRevenue(String p) {
+        if (videoQuittee == null || videoLance || !p.equals(videoQuittee)) return;
+        android.util.Log.i("VoileNour", "la vidéo est revenue devant : le logo aussi");
+        videoQuittee = null;
+        horsVideo = 0;
+        videoLance = true;
+    }
+
+    /** L'écran de Nour est vraiment affiché : son image par-dessus peut s'en aller. */
+    void nourVue() {
+        ui.postDelayed(this::majTete, 420);
+        ui.postDelayed(this::majTete, 720);
+    }
+
+    // ------------------------------------------------------------------ le bouton rond derrière le logo : retour à Nour
+    private java.util.Set<String> accueils = null;
+    private boolean estAccueil(String p) {
+        if (accueils == null) {
+            accueils = new java.util.HashSet<>();
+            try {
+                Intent h = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
+                for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(h, 0))
+                    if (r.activityInfo != null && !getPackageName().equals(r.activityInfo.packageName) && !"com.android.settings".equals(r.activityInfo.packageName)) accueils.add(r.activityInfo.packageName);
+            } catch (Exception ignored) { }
+        }
+        return accueils.contains(p);
+    }
+
+    /** Le logo était devant une vidéo ou la télé, et l'accueil du téléphone arrive (bouton rond, pages) : on ne le montre pas, Nour revient. */
+    private void sortieAccueil(String p) {
+        if (videoQuittee != null && estAccueil(p)) videoQuittee = null;             // le téléphone est utilisé normalement
+        if (voile == null || prepFin != 0 || !estAccueil(p) || sonne() || vraiAppel()) return;
+        long now = SystemClock.uptimeMillis();
+        if (now < finVoile) return;
+        finVoile = now + 1500;
+        verifierAccueil(4);
+    }
+    /** Le bouton des pages met un moment à s'installer : on regarde plusieurs fois, le logo reste devant pendant ce temps. */
+    private void verifierAccueil(int fois) {
+        ui.postDelayed(() -> {
+            if (MainActivity.visible || prepFin != 0 || sonne() || vraiAppel()) return;
+            if (accueilVisible()) { videoLance = false; revenirNour(null); return; }
+            if (fois <= 1) return;
+            finVoile = Math.max(finVoile, SystemClock.uptimeMillis() + 900);
+            verifierAccueil(fois - 1);
+        }, 350);
+    }
+    private boolean accueilVisible() {
+        try {
+            AccessibilityNodeInfo a = racineActive();
+            if (a != null && a.getPackageName() != null && estAccueil(a.getPackageName().toString())) return true;
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+                if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                AccessibilityNodeInfo r = racine(w);
+                if (r != null && r.getPackageName() != null && estAccueil(r.getPackageName().toString())) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    // ------------------------------------------------------------------ la croix (2 secondes) et la pastille qui remet Nour
+    private boolean tCroix = false, tJoue = false;
+    private final Runnable croixTenue = this::enleverLogo;
+
+    /** Un point touché, remis dans le sens du téléphone (l'image de Nour est toujours debout). */
+    private float[] droit(android.view.MotionEvent e) {
+        android.util.DisplayMetrics m = new android.util.DisplayMetrics();
+        android.view.Display d = ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay();
+        d.getRealMetrics(m);
+        return ToujoursDroit.droit(e.getRawX(), e.getRawY(), m.widthPixels, m.heightPixels, d.getRotation());
+    }
+
+    /** Le doigt est posé sur la croix : ce toucher ne sert qu'à elle. Un toucher court ne fait rien du tout. */
+    private boolean toucheCroix(android.view.MotionEvent e) {
+        int a = e.getActionMasked();
+        if (a == android.view.MotionEvent.ACTION_DOWN) {
+            tCroix = false;
+            if (croix == null || !voileVu) return false;
+            float[] q = droit(e);
+            if (!croix.dessus(q[0], q[1]) || joue(e)) return false;
+            tCroix = true;
+            croix.appuyer(true);
+            ui.postDelayed(croixTenue, CroixVue.GARDER_MS);
+            return true;
+        }
+        if (!tCroix) return false;
+        boolean fini = a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL;
+        if (fini || croix != null && a == android.view.MotionEvent.ACTION_MOVE && horsCroix(e)) {
+            ui.removeCallbacks(croixTenue);
+            if (croix != null) croix.appuyer(false);
+        }
+        if (fini) tCroix = false;
+        return true;
+    }
+    /** La vitre s'en va pendant que le doigt est sur la croix : on ne saura pas quand il se lève, donc rien ne se passe. */
+    private void lacherCroix() {
+        if (!tCroix) return;
+        tCroix = false;
+        ui.removeCallbacks(croixTenue);
+        if (croix != null) croix.appuyer(false);
+    }
+    private boolean horsCroix(android.view.MotionEvent e) { float[] q = droit(e); return !croix.dessus(q[0], q[1]); }
+
+    private void enleverLogo() {
+        tCroix = false;
+        yeux = true;
+        android.util.Log.i("VoileNour", "logo enlevé avec la croix");
+        dernierDoigt = SystemClock.uptimeMillis();
+        vibrer(this);
+        if (croix != null) croix.appuyer(false);
+        majTete();
+        mettrePastille(true);
+    }
+
+    private void remettreLogo() {
+        yeux = false;
+        android.util.Log.i("VoileNour", "logo remis");
+        enleverPastille();
+        majTete();
+    }
+
+    private android.view.View pastille = null;                        // le petit rond Nour, ou un point invisible qui sent seulement les touchers
+    private boolean pastilleVue = false;
+    private long dernierDoigt = 0;
+
+    private void mettrePastille(boolean visible) {
+        if (pastille != null && pastilleVue == visible) return;
+        enleverPastille();
+        android.view.View v = visible ? new Pastille(this) : new android.view.View(this);
+        float d = getResources().getDisplayMetrics().density;
+        int t = visible ? Math.round(Pastille.TAILLE_DP * d) : 1;
+        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(t, t,
+                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
+                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL
+                        | android.view.WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
+                android.graphics.PixelFormat.TRANSLUCENT);
+        lp.setTitle("pastille");
+        lp.gravity = android.view.Gravity.TOP | (visible ? android.view.Gravity.RIGHT : android.view.Gravity.LEFT);
+        if (visible) { lp.x = Math.round(6 * d); lp.y = Math.round(getResources().getDisplayMetrics().heightPixels * 0.22f); }
+        v.setOnTouchListener((x, e) -> {
+            dernierDoigt = SystemClock.uptimeMillis();                // un toucher, n'importe où sur l'écran
+            if (visible && e.getActionMasked() == android.view.MotionEvent.ACTION_UP) { vibrer(this); remettreLogo(); }
+            return true;
+        });
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).addView(v, lp); pastille = v; pastilleVue = visible; } catch (Exception ignored) { }
+    }
+
+    private void enleverPastille() {
+        if (pastille == null) return;
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(pastille); } catch (Exception ignored) { }
+        pastille = null;
+    }
+
+    // ------------------------------------------------------------------ Nour revient toute seule
+    static final int RETOUR_S = 120, RETOUR_SON_S = 30 * 60;
+    private long sonVuA = 0;
+    private int reglage(String cle, int defaut) { return getSharedPreferences("voile", MODE_PRIVATE).getInt(cle, defaut); }      // plus court pour les essais
+
+    /** Que faire quand une autre application est visible, sans le logo ? 0 : rien ; 1 : remettre le logo, le son continue ; 2 : Nour revient. */
+    static int retourSeul(boolean croixEnlevee, boolean son, boolean occupe, long sansToucherMs, long retourMs, long retourSonMs) {
+        if (occupe) return 0;                                        // un appel, un enregistrement, une alarme
+        if (son) return croixEnlevee && sansToucherMs > retourSonMs ? 1 : 0;       // on ne coupe jamais une vidéo ou une musique
+        return sansToucherMs > retourMs ? 2 : 0;
+    }
+
+    private void veiller() {
+        long now = SystemClock.uptimeMillis();
+        if (sonActif()) sonVuA = now;
+        boolean seul = allume && !nourLa() && voile == null && menuJusqua == 0;         // une autre application est visible, sans le logo
+        if (!seul) {
+            enleverPastille();
+            dernierDoigt = now;
+            if (voile != null && voileVu && prepFin == 0 && derriereNous() && !sonne() && !vraiAppel() && now - Math.max(sonVuA, MainActivity.partieA) > reglage("retour_s", RETOUR_S) * 1000L) revenirNour(null);     // WhatsApp ouvert pour rien
+            return;
+        }
+        if (pastille == null) dernierDoigt = now;
+        mettrePastille(yeux);
+        int quoi = retourSeul(yeux, now - sonVuA < 5000, sonne() || vraiAppel() || autreAppel() || occupe(), now - dernierDoigt, reglage("retour_s", RETOUR_S) * 1000L, reglage("retour_son_s", RETOUR_SON_S) * 1000L);
+        if (quoi == 0 || quoi == 2 && !retourAuto(this)) return;
+        android.util.Log.i("VoileNour", quoi == 1 ? "oublié : le logo revient, le son continue" : "oublié : Nour revient");
+        dernierDoigt = now;
+        if (quoi == 1) remettreLogo(); else revenirNour(null);
+    }
+
+    /** Un appel qui n'a pas été lancé par Nour (et ce n'est pas Nour qui parle). */
+    private boolean autreAppel() {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        int m = am == null ? AudioManager.MODE_NORMAL : am.getMode();
+        return m != AudioManager.MODE_NORMAL && (MainActivity.ecran == null || !MainActivity.ecran.discute());
+    }
+
+    /** Quelqu'un filme ou enregistre, ou une alarme sonne : ce n'est pas le moment de revenir. */
+    private boolean occupe() {
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            for (android.media.AudioRecordingConfiguration c : am.getActiveRecordingConfigurations()) {
+                int s = c.getClientAudioSource();
+                if (s == android.media.MediaRecorder.AudioSource.CAMCORDER || s == android.media.MediaRecorder.AudioSource.MIC || s == android.media.MediaRecorder.AudioSource.VOICE_COMMUNICATION) return true;
+            }
+            for (android.media.AudioPlaybackConfiguration c : am.getActivePlaybackConfigurations())
+                if (c.getAudioAttributes().getUsage() == android.media.AudioAttributes.USAGE_ALARM) return true;
+        } catch (Exception ignored) { }
+        return RappelService.actif();
+    }
+
+    // ------------------------------------------------------------------ l'écran s'éteint (bouton du côté, ou tout seul) : au prochain appui, Nour est là
+    private volatile boolean allume = true;
+    private long allumeA = 0;
+    private android.content.BroadcastReceiver ecranRecepteur = null;
+
+    private void demarrerVoile() {
+        android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
+        allume = pm == null || pm.isInteractive();
+        dernierDoigt = SystemClock.uptimeMillis();
+        if (ecranRecepteur != null) return;
+        ecranRecepteur = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(android.content.Context c, Intent i) {
+                if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { allume = false; ecranEteint(); }
+                else { allume = true; allumeA = SystemClock.uptimeMillis(); dernierDoigt = allumeA; MainActivity.peutAllumer(true); ui.post(AppuiWhatsApp.this::majTete); }
+            }
+        };
+        android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF);
+        f.addAction(Intent.ACTION_SCREEN_ON);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(ecranRecepteur, f, android.content.Context.RECEIVER_NOT_EXPORTED);
+            else registerReceiver(ecranRecepteur, f);
+        } catch (Exception e) { ecranRecepteur = null; }
+    }
+
+    private void ecranEteint() {
+        if (MainActivity.devant) { yeux = false; return; }           // Nour est déjà là : rien ne change (elle écoute encore, le Coran continue…)
+        if (!retourAuto(this)) return;
+        if (sonne() || vraiAppel() || autreAppel() || RappelService.actif()) return;
+        android.util.Log.i("VoileNour", "écran éteint : Nour revient");
+        yeux = false;
+        enleverPastille();
+        annulerSansBruit();
+        lancee = null;
+        if (dzPkg != null) {                                         // la télé s'arrête
+            dzGen++;
+            dzEtapeN = 0;
+            dzPkg = null;
+            enleverDzCouche();
+            faireTaire();
+            if (dzParti != null) ui.post(dzParti);
+        } else if (videoLance && estVideo(pkgCourant) && sonActif()) faireTaire();      // TikTok, YouTube ; jamais la musique de quelqu'un d'autre
+        MainActivity.devant = true;
+        try { ((android.os.PowerManager) getSystemService(POWER_SERVICE)).newWakeLock(android.os.PowerManager.PARTIAL_WAKE_LOCK, "maman:retour").acquire(3000); } catch (Exception ignored) { }      // le temps de revenir, sans rallumer
+        MainActivity.peutAllumer(false);                             // revenir ne doit pas rallumer l'écran : Android doit le savoir avant qu'on revienne
+        ui.postDelayed(() -> {
+            Intent i = new Intent(this, MainActivity.class);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            i.putExtra(MainActivity.EXTRA_RETOUR, true);
+            try { startActivity(i); } catch (Exception ignored) { }
+            ui.postDelayed(this::majTete, 300);
+        }, 250);
+    }
+
+    /** L'écran est éteint : la télé ou la vidéo se tait, même si son application continue d'habitude en arrière-plan (la touche « pause », puis on lui prend le son). */
+    private void faireTaire() {
+        mediaTouche(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
+        final AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (am == null) return;
+        try {
+            final android.media.AudioFocusRequest r = new android.media.AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+                    .setAudioAttributes(new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_MEDIA)
+                            .setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build())
+                    .setOnAudioFocusChangeListener(f -> { }).build();
+            am.requestAudioFocus(r);
+            ui.postDelayed(() -> am.abandonAudioFocusRequest(r), 4000);
+        } catch (Exception ignored) { }
+    }
+
+    // ------------------------------------------------------------------ les fenêtres d'Android qui ont besoin d'être vues
+    /** Appui long sur le bouton du côté : le menu « Éteindre » du téléphone doit se voir et se toucher. Le logo s'écarte (au plus 30 secondes). */
+    private long menuJusqua = 0, menuA = 0;
+    private boolean menuVu = false;
+    private void menuEteindre(CharSequence classe) {
+        if (classe != null && classe.toString().toLowerCase(java.util.Locale.ROOT).contains("globalactions")) ecarterLogo();
+    }
+    private void ecarterLogo() {
+        android.util.Log.i("VoileNour", "menu Éteindre : le logo s'écarte");
+        menuVu = true;
+        menuA = SystemClock.uptimeMillis();
+        menuJusqua = menuA + 30_000;
+        if (dzCouche != null) dzCouche.setVisibility(android.view.View.GONE);
+        majTete();
+    }
+    /** Le menu s'ouvre (certains téléphones ne disent pas son nom : on voit seulement qu'une fenêtre du téléphone attend un geste), ou se ferme : le logo reprend sa place. */
+    private void surveillerMenu() {
+        long now = SystemClock.uptimeMillis();
+        if (menuJusqua == 0) {
+            if (voile == null || !voileVu || prepFin != 0 || now < finVoile || !allume || nourLa() || sonne() || vraiAppel()) return;
+            if (!fenetreSysteme()) menuVu = false; else if (!menuVu) ecarterLogo();          // une seule fois par menu
+            return;
+        }
+        if (now - menuA < 1000 || now < menuJusqua && fenetreSysteme()) return;
+        menuJusqua = 0;
+        if (dzCouche != null) dzCouche.setVisibility(android.view.View.VISIBLE);
+        majTete();
+    }
+    private boolean fenetreSysteme() {
+        try {
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+                if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM || !w.isFocused()) continue;
+                AccessibilityNodeInfo r = racine(w);
+                if (r != null && r.getPackageName() != null && "com.android.systemui".contentEquals(r.getPackageName())) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
+    }
+
+    /** La toute première fois qu'une application prend tout l'écran, Android pose une bulle « Affichage plein écran… OK ». On appuie sur OK à la place de maman. */
+    private long bulleJusqua = 0;
+    private void fermerBulle() {
+        if (SystemClock.uptimeMillis() > bulleJusqua) return;
+        try {
+            if ("confirmed".equals(android.provider.Settings.Secure.getString(getContentResolver(), "immersive_mode_confirmations"))) { bulleJusqua = 0; return; }
+        } catch (Exception ignored) { }
+        try {
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+                if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM) continue;
+                AccessibilityNodeInfo r = racine(w);
+                if (r == null || r.getPackageName() == null || !"android".contentEquals(r.getPackageName()) && !"com.android.systemui".contentEquals(r.getPackageName())) continue;
+                java.util.List<AccessibilityNodeInfo> boutons = new java.util.ArrayList<>();
+                if (!pleinEcranDit(r, boutons) || boutons.size() != 1) continue;               // le bon texte, et un seul bouton
+                if (boutons.get(0).performAction(AccessibilityNodeInfo.ACTION_CLICK)) { bulleJusqua = 0; android.util.Log.i("VoileNour", "bulle « plein écran » d'Android fermée"); return; }
+            }
+        } catch (Exception ignored) { }
+    }
+    /** La fenêtre parle de « plein écran » ? On note aussi ses boutons. */
+    private boolean pleinEcranDit(AccessibilityNodeInfo n, java.util.List<AccessibilityNodeInfo> boutons) {
+        if (n == null) return false;
+        boolean dit = false;
+        if (n.isClickable()) boutons.add(n);
+        for (CharSequence d : new CharSequence[]{n.getText(), n.getContentDescription()}) {
+            if (d == null) continue;
+            String t = MainActivity.norm(d.toString());
+            if (t.contains("plein ecran") || t.contains("full screen") || t.contains("fullscreen") || d.toString().contains("ملء الشاشة")) dit = true;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) dit |= pleinEcranDit(n.getChild(i), boutons);
+        return dit;
+    }
+
+    private void arreterVoile() {
+        prepFin = 0;
+        yeux = false;
+        cacherVoile();
+        cacherTete();
+        enleverPastille();
+        ecouterJoue(false);
+        try { if (ecranRecepteur != null) unregisterReceiver(ecranRecepteur); } catch (Exception ignored) { }
+        ecranRecepteur = null;
+    }
+
+    // ------------------------------------------------------------------ la joue contre l'écran ne raccroche pas
+    private boolean ecouteJoue = false, proche = false;
+    private long procheA = 0;
+
+    private void ecouterJoue(boolean oui) {
+        if (oui == ecouteJoue) return;
+        ecouteJoue = oui;
+        proche = false;
+        procheA = 0;
+        SensorManager m = (SensorManager) getSystemService(SENSOR_SERVICE);
+        Sensor s = m == null ? null : m.getDefaultSensor(Sensor.TYPE_PROXIMITY);
+        if (s == null) return;
+        if (oui) m.registerListener(this, s, SensorManager.SENSOR_DELAY_NORMAL); else m.unregisterListener(this, s);
+    }
+    private void pres(boolean oui) {
+        if (oui || proche) procheA = SystemClock.uptimeMillis();
+        proche = oui;
+    }
+
+    /** Pendant un appel à l'oreille, quelque chose est collé en haut du téléphone (ou vient de l'être) : ce toucher est la joue, pas un doigt. */
+    boolean joue(android.view.MotionEvent e) {
+        if (!BuildConfig.ESSAI || !vraiAppel()) return false;
+        if (e != null && e.getTouchMajor() > 30f / 25.4f * getResources().getDisplayMetrics().xdpi) return true;       // une surface de plus de 3 cm n'est pas un doigt
+        boolean oui = (proche || procheA != 0 && SystemClock.uptimeMillis() - procheA < 900) && aLOreille();
+        if (oui) android.util.Log.i("VoileNour", "la joue : toucher ignoré");
+        return oui;
+    }
+
+    /** Le son sort de l'écouteur du haut : le téléphone est à l'oreille. Haut-parleur, casque ou voiture : non. */
+    private boolean aLOreille() {
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        if (getSharedPreferences("voile", MODE_PRIVATE).getBoolean("oreille", false)) return true;       // pour les essais : un téléphone sans écouteur du haut
+        if (am == null || am.isSpeakerphoneOn() || am.isBluetoothScoOn() || am.isWiredHeadsetOn()) return false;
+        if (android.os.Build.VERSION.SDK_INT >= 31) {
+            try {
+                android.media.AudioDeviceInfo d = am.getCommunicationDevice();
+                return d == null || d.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE;
+            } catch (Exception ignored) { }
+        }
+        return true;
+    }
+
+    /** Rien ne s'est ouvert : le logo n'attend plus. */
+    static void pasOuvert() {
+        if (!BuildConfig.ESSAI) return;
+        AppuiWhatsApp s = instance;
+        appelLance = false;
+        lancee = null;
+        if (s == null) return;
+        s.annulerSansBruit();
+        s.majTete();
+    }
+
+    /** Menu du fils : Nour revient toute seule devant (écran éteint, téléphone oublié). */
+    static boolean retourAuto(android.content.Context c) { return c.getSharedPreferences("voile", MODE_PRIVATE).getBoolean("retour_auto", true); }
+    static void retourAuto(android.content.Context c, boolean oui) { c.getSharedPreferences("voile", MODE_PRIVATE).edit().putBoolean("retour_auto", oui).apply(); }
+
+    /** Une télé qui ne démarre pas quand l'écran reste debout : pour ce téléphone, on la laisse coucher l'écran derrière le logo. */
+    private boolean teleLibre() { return getSharedPreferences("voile", MODE_PRIVATE).getBoolean("tele_libre", false); }
+    private boolean teleEssai = false;
+    /** La chaîne n'a pas de son alors que le logo garde l'écran debout : on recommence une fois en laissant la télé le coucher. */
+    boolean essayerTeleCouchee() {
+        if (teleEssai) { teleMarche(false); return false; }
+        if (voile == null || voileLp == null || voileLp.screenOrientation != android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT) return false;
+        teleEssai = true;
+        getSharedPreferences("voile", MODE_PRIVATE).edit().putBoolean("tele_libre", true).apply();
+        voileLp.screenOrientation = android.content.pm.ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED;
+        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(voile, voileLp); } catch (Exception ignored) { }
+        android.util.Log.i("VoileNour", "télé sans son : deuxième essai, écran couché");
+        return true;
+    }
+    /** Le deuxième essai a marché : on le garde pour ce téléphone. Sinon, ce n'était pas ça. */
+    void teleMarche(boolean oui) {
+        if (!teleEssai) return;
+        teleEssai = false;
+        if (!oui) getSharedPreferences("voile", MODE_PRIVATE).edit().putBoolean("tele_libre", false).apply();
+    }
 
     // =====================================================================
     //  CORAN DANS L'APPLI « AL QURAN »
@@ -846,7 +1593,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 parler("Je n'arrive pas à ouvrir la sourate.");
                 return;
             }
-            AccessibilityNodeInfo r = getRootInActiveWindow();
+            AccessibilityNodeInfo r = racineActive();
             if (r == null || r.getPackageName() == null || !coranPkg.contentEquals(r.getPackageName())) {
                 ui.postDelayed(this, 700);
                 return;
@@ -1051,6 +1798,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     /** Ouvre une adresse dans une appli (Brave), avec la vitre invisible pour le pouce. */
     void appJouer(String pkg, String url) {
         enleverDzCouche();
+        if (BuildConfig.ESSAI && MainActivity.visible) { preparer("tele", pkg); montrerVoile(null); }
         dzPkg = pkg;
         dzCible = null;
         dzEtapeN = 0;
@@ -1063,6 +1811,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             startActivity(i);
         } catch (Exception e) { info(pkg + " : " + e.getClass().getSimpleName()); }
         ui.postDelayed(() -> { if (gen == dzGen && pkg.equals(dzPkg)) { mettreDzCouche(); dzGarde(gen); } }, 2500);
+        if (BuildConfig.ESSAI) majVoile();
     }
 
     boolean youtubeInstalle() { try { return getPackageManager().getLaunchIntentForPackage(YT) != null; } catch (Exception e) { return false; } }
@@ -1070,6 +1819,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     /** Direct officiel dans l'appli YouTube, avec la vitre invisible pour le pouce. */
     void ytJouer(String adresse) {
         enleverDzCouche();
+        if (BuildConfig.ESSAI && MainActivity.visible) { preparer("tele", YT); montrerVoile(null); }
         dzPkg = YT;
         dzCible = null;
         dzEtapeN = 0;
@@ -1084,6 +1834,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             startActivity(i);
         } catch (Exception e) { info("YouTube : " + e.getClass().getSimpleName()); }
         ui.postDelayed(() -> { if (gen == dzGen && YT.equals(dzPkg)) { mettreDzCouche(); dzGarde(gen); } }, 2500);
+        if (BuildConfig.ESSAI) majVoile();
     }
     private int dzGen = 0;
     private volatile long dzGrace = 0;
@@ -1101,15 +1852,15 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** L'appli devant est-elle « à nous » (notre appli, barre du haut, clavier) ? */
     private boolean neutre(String p) {
-        return p.equals(getPackageName()) || p.equals("com.android.systemui") || p.contains("inputmethod") || p.contains("honeyboard");
+        return BuildConfig.ESSAI && assistant(p) || p.equals(getPackageName()) || p.equals("com.android.systemui") || p.contains("inputmethod") || p.contains("honeyboard");
     }
 
     void dzJouer(String pkg, String bouton) {
         boolean dejaDedans = dzPkg != null && pkgDevant(pkg);
-        AccessibilityNodeInfo r0 = dejaDedans ? getRootInActiveWindow() : null;
+        AccessibilityNodeInfo r0 = dejaDedans ? racineActive() : null;
         boolean surListe = r0 != null && (dzNbChaines(r0) >= 2 || dzTexte(r0, "PLAY TV") != null);
         enleverDzCouche();
-        mettreRideau();
+        if (BuildConfig.ESSAI && MainActivity.visible) preparer("tele", pkg);      // une nouvelle demande (changer de chaîne avec le pouce ne passe pas ici : le logo enlevé reste enlevé)
         dzPkg = pkg;
         dzCible = bouton;
         dzClics = 0; dzCliqueA = 0; dzPlayA = 0; dzCoucheApres = 0; dzVibreA = SystemClock.uptimeMillis();
@@ -1118,12 +1869,16 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         dzJusqua = dzDebut + DzTv.MAX_MS;
         dzRetours = 0; dzScroll = 0; dzRelance = 0; dzRecompenses = 0;
         final int gen = ++dzGen;                              // l'ancienne recherche s'arrête
-        if (dejaDedans) {
-            if (!surListe) performGlobalAction(GLOBAL_ACTION_BACK);          // on quitte le lecteur : retour à la liste des chaînes
-        } else {
-            dzOuvrir();
-        }
-        ui.postDelayed(() -> dzBoucle(gen), 500);
+        Runnable aller = () -> {
+            if (gen != dzGen) return;
+            if (dejaDedans) {
+                if (!surListe) performGlobalAction(GLOBAL_ACTION_BACK);      // on quitte le lecteur : retour à la liste des chaînes
+            } else {
+                dzOuvrir();
+            }
+            ui.postDelayed(() -> dzBoucle(gen), 500);
+        };
+        if (doitVoiler()) montrerVoile(aller); else aller.run();             // le logo est devant avant que DZ TV s'ouvre
     }
 
     private void dzBoucle(int gen) {
@@ -1145,7 +1900,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private boolean pkgDevant(String p) {
-        AccessibilityNodeInfo r = getRootInActiveWindow();
+        AccessibilityNodeInfo r = racineActive();
         return r != null && r.getPackageName() != null && p.contentEquals(r.getPackageName());
     }
 
@@ -1159,7 +1914,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (dzEchec != null) ui.post(dzEchec);
             return;
         }
-        AccessibilityNodeInfo r = getRootInActiveWindow();
+        AccessibilityNodeInfo r = racineActive();
         if (r == null) return;
         String p = r.getPackageName() == null ? "" : r.getPackageName().toString();
         if (!p.equals(dzPkg)) {
@@ -1296,7 +2051,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
      *  tout de suite (sinon l'écran est bloqué) et on recommence à chercher la chaîne. */
     private void dzGarde(int gen) {
         if (gen != dzGen || dzPkg == null || dzCouche == null) return;
-        AccessibilityNodeInfo r = getRootInActiveWindow();
+        AccessibilityNodeInfo r = racineActive();
         if (YT.equals(dzPkg) || BRAVE.equals(dzPkg)) {      // YouTube / Brave : on passe la pub dès que c'est possible
             if (r != null && r.getPackageName() != null && dzPkg.contentEquals(r.getPackageName())) {
                 AccessibilityNodeInfo b = dzFermerPub(r);
@@ -1372,9 +2127,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (dzPkg == null) return;
         dzEtapeN = 0;
         dzGen++;
+        prepFin = 0;
         enleverDzCouche();
         boolean devant = pkgDevant(dzPkg);
         dzPkg = null;
+        if (BuildConfig.ESSAI) finVoile = SystemClock.uptimeMillis() + 5000;  // le logo reste jusqu'au retour de Nour
         mediaTouche(android.view.KeyEvent.KEYCODE_MEDIA_PAUSE);
         if (devant) {
             performGlobalAction(GLOBAL_ACTION_BACK);
@@ -1389,48 +2146,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }, devant ? 800 : 0);
     }
 
-    /** Pendant que DZ TV se prépare (« PLAY TV », liste des chaînes), on voit seulement notre logo. Les touchers passent au travers. */
-    private android.view.View rideau = null;
-    private long rideauA = 0, rideauFiniA = 0;
-
-    private void mettreRideau() {
-        rideauA = SystemClock.uptimeMillis();
-        rideauFiniA = 0;
-        if (rideau != null) return;
-        android.view.View v = BuildConfig.ESSAI ? Avatar.creer(this, true) : null;
-        if (v == null) return;
-        android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
-                android.view.WindowManager.LayoutParams.MATCH_PARENT, android.view.WindowManager.LayoutParams.MATCH_PARENT,
-                android.view.WindowManager.LayoutParams.TYPE_ACCESSIBILITY_OVERLAY,
-                android.view.WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE
-                        | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | android.view.WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
-                android.graphics.PixelFormat.OPAQUE);
-        lp.setTitle("rideau");
-        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).addView(v, lp); rideau = v; } catch (Exception e) { return; }
-        ui.removeCallbacks(surveilleRideau);
-        ui.postDelayed(surveilleRideau, 300);
-    }
-
-    private void enleverRideau() {
-        if (rideau == null) return;
-        try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(rideau); } catch (Exception ignored) { }
-        rideau = null;
-    }
-
-    /** Il s'enlève toujours tout seul : la chaîne est partie, on a quitté la télé, ça sonne, ou c'est trop long. */
-    private final Runnable surveilleRideau = new Runnable() {
-        @Override public void run() {
-            if (rideau == null) return;
-            long now = SystemClock.uptimeMillis();
-            boolean cherche = dzPkg != null && dzEtapeN != 0;
-            if (cherche) rideauFiniA = 0; else if (rideauFiniA == 0) rideauFiniA = now;
-            if (!cherche && (dzPkg == null || now - rideauFiniA > 1500) || sonne() || vraiAppel() || now - rideauA > DzTv.MAX_MS + 3000) { enleverRideau(); return; }
-            ui.postDelayed(this, 300);
-        }
-    };
-
     private void mettreDzCouche() {
         if (dzCouche != null || dzPkg == null) return;
+        if (BuildConfig.ESSAI && (sonne() || vraiAppel())) return;           // un appel passe avant : la vitre de l'appel doit rester devant
         android.view.WindowManager wm = (android.view.WindowManager) getSystemService(WINDOW_SERVICE);
         android.view.WindowManager.LayoutParams lp = new android.view.WindowManager.LayoutParams(
                 android.view.WindowManager.LayoutParams.MATCH_PARENT,
@@ -1477,15 +2195,20 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         final Runnable secours3s = this::dzSecours;
         v.setOnTouchListener((x, e) -> {
             int a = e.getActionMasked();
+            if (BuildConfig.ESSAI && toucheCroix(e)) return true;
             if (a == android.view.MotionEvent.ACTION_DOWN) ui.postDelayed(secours3s, 3000);
             if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(secours3s);
             return gd.onTouchEvent(e);
         });
+        lp.setTitle("vitre tele");
         try { wm.addView(v, lp); dzCouche = v; } catch (Exception ignored) { }
+        if (tete != null) cacherTete();
+        if (pastille != null) { enleverPastille(); mettrePastille(yeux); }   // elle doit rester au-dessus de la vitre
     }
 
     private void enleverDzCouche() {
         if (dzCouche == null) return;
+        lacherCroix();
         try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).removeView(dzCouche); } catch (Exception ignored) { }
         dzCouche = null;
     }
@@ -1590,14 +2313,14 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         java.util.List<AccessibilityNodeInfo> l = new java.util.ArrayList<>();
         try {
             for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
-                AccessibilityNodeInfo r = w.getRoot();
+                AccessibilityNodeInfo r = racine(w);
                 if (r != null && r.getPackageName() != null) {
                     String p = r.getPackageName().toString();
                     if (p.equals(GEMINI) || p.equals(GOOGLE)) l.add(r);
                 }
             }
         } catch (Exception ignored) { }
-        AccessibilityNodeInfo a = getRootInActiveWindow();
+        AccessibilityNodeInfo a = racineActive();
         if (l.isEmpty() && a != null && a.getPackageName() != null
                 && (GEMINI.contentEquals(a.getPackageName()) || GOOGLE.contentEquals(a.getPackageName()))) l.add(a);
         return l;
@@ -1781,7 +2504,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private void validerTiktok() {
         tkEtape = 0;
         final String pkg = tkPkg;
-        AccessibilityNodeInfo r = getRootInActiveWindow();
+        AccessibilityNodeInfo r = racineActive();
         // 1) Toucher la suggestion qui est exactement le mot cherché (ex. « islam »)
         AccessibilityNodeInfo sugg = r == null ? null : texteExact(r, MainActivity.norm(tkTexte).trim());
         if (sugg != null) {
@@ -1801,7 +2524,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         // Encore un essai 1,5 s plus tard avec le bouton, si on est toujours sur la page de saisie
         ui.postDelayed(() -> {
-            AccessibilityNodeInfo r2 = getRootInActiveWindow();
+            AccessibilityNodeInfo r2 = racineActive();
             if (r2 != null && champTexte(r2) != null && texteExact(r2, MainActivity.norm(tkTexte).trim()) != null) {
                 AccessibilityNodeInfo b2 = boutonRechercherDroite(r2);
                 if (b2 != null) { toucherNoeud(b2); info("bouton Rechercher (2e essai)"); }
@@ -1810,7 +2533,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         // Puis : onglet « Vidéos » des résultats (sinon TikTok peut mettre des comptes en premier),
         // et toucher la première vidéo
         ui.postDelayed(() -> {
-            AccessibilityNodeInfo r3 = getRootInActiveWindow();
+            AccessibilityNodeInfo r3 = racineActive();
             AccessibilityNodeInfo onglet = r3 == null ? null : texteExact(r3, "videos");
             if (onglet != null) {
                 toucherNoeud(onglet);
@@ -1881,6 +2604,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** Petit message en bas de l'écran, pour voir où on en est (aide au réglage). */
     private void info(String t) {
+        if (BuildConfig.ESSAI) {                 // on ne voit que Nour ; ces textes reviennent avec « Afficher les textes à l'écran (dépannage) » dans le menu du fils
+            android.util.Log.i("VoileNour", t);
+            if (!getSharedPreferences("ecran", MODE_PRIVATE).getBoolean("textes", false)) return;
+        }
         ui.post(() -> android.widget.Toast.makeText(this, "Assistant Maman : " + t, android.widget.Toast.LENGTH_SHORT).show());
     }
 
@@ -1947,6 +2674,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     @Override
     public void onSensorChanged(SensorEvent e) {
+        if (e.sensor.getType() == Sensor.TYPE_PROXIMITY) { pres(e.values[0] < Math.min(4f, e.sensor.getMaximumRange())); return; }
         if (true) return;                                   // « secouer » désactivé (demande de l'utilisateur)
         if (!estVideo(pkgCourant)) return;
         float x = e.values[0], y = e.values[1], z = e.values[2];
@@ -1991,11 +2719,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     private AccessibilityNodeInfo racineWhatsApp() {
         try {
-            AccessibilityNodeInfo r = getRootInActiveWindow();
+            AccessibilityNodeInfo r = racineActive();
             if (r != null && r.getPackageName() != null && "com.whatsapp".contentEquals(r.getPackageName())) return r;
             java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
             if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) {
-                r = w.getRoot();
+                r = racine(w);
                 if (r != null && r.getPackageName() != null && "com.whatsapp".contentEquals(r.getPackageName())) return r;
             }
         } catch (Exception ignored) { }
@@ -2012,7 +2740,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     protected void onServiceConnected() {
         enMarche = true;
         instance = this;
-        if (BuildConfig.ESSAI) { if (batterie != null) batterie.arreter(); batterie = new Batterie(this); batterie.demarrer(); }
+        if (BuildConfig.ESSAI) { if (batterie != null) batterie.arreter(); batterie = new Batterie(this); batterie.demarrer(); demarrerVoile(); }
         ui.removeCallbacks(surveilleAppel);
         ui.post(surveilleAppel);
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
@@ -2030,7 +2758,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         batterie = null;
         ui.removeCallbacks(surveilleAppel);
         ui.removeCallbacks(verifieAppel);
-        enleverRideau();
+        arreterVoile();
         if (ouiNon != null) ouiNon.arreter();
         if (capteurs != null) capteurs.unregisterListener(this);
         return super.onUnbind(i);
@@ -2038,9 +2766,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (BuildConfig.ESSAI) noterAncienne(e);
         if (e.getPackageName() != null && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String p = e.getPackageName().toString();
-            if (!p.equals("com.android.systemui") && !p.equals(getPackageName())) pkgCourant = p;
+            if (!p.equals("com.android.systemui") && !p.equals(getPackageName()) && !(BuildConfig.ESSAI && voile != null && assistant(p))) pkgCourant = p;
+            if (BuildConfig.ESSAI) { menuEteindre(e.getClassName()); sortieAccueil(p); videoRevenue(p); }
             if (estVideo(p)) dernierVideo = p;
             majTete();
             // Chaîne DZ TV en cours et on part ailleurs (bouton rond, pages, autre appli) : la télé s'arrête
@@ -2053,17 +2783,17 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         if (tkEtape > 0 && SystemClock.uptimeMillis() < tkJusqua
                 && e.getPackageName() != null && tkPkg != null && tkPkg.contentEquals(e.getPackageName())) {
-            etapeTiktok(getRootInActiveWindow());
+            etapeTiktok(racineActive());
             return;
         }
         if (jouerPkg != null && SystemClock.uptimeMillis() < jouerJusqua
                 && e.getPackageName() != null && jouerPkg.contentEquals(e.getPackageName())) {
-            if (cliquerPremiereVideo(getRootInActiveWindow())) { jouerJusqua = 0; info("vidéo lancée"); }
+            if (cliquerPremiereVideo(racineActive())) { jouerJusqua = 0; info("vidéo lancée"); }
             return;
         }
         if (SystemClock.uptimeMillis() > actifJusqua) return;
         if (e.getPackageName() == null || !"com.whatsapp".contentEquals(e.getPackageName())) return;
-        AccessibilityNodeInfo racine = getRootInActiveWindow();
+        AccessibilityNodeInfo racine = racineActive();
         if (racine != null) appuyerAppel(racine);
     }
 

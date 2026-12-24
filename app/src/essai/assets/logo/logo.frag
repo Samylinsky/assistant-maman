@@ -65,11 +65,11 @@ float forme(vec2 q, float k) {
 
 void main() {
   vec2 q = (gl_FragCoord.xy - 0.5 * r) * vec2(1.0, -1.0);
-  q.y += r.y * 0.04;
-  q *= 1290.0 / min(r.x, r.y * 0.8);
+  q.y += r.y * 0.05;
+  q *= 1335.0 / min(r.x, r.y * 0.8);
   q /= 1.0 + 0.006 * sin(t * 1.3) + 0.008 * l + 0.012 * m + 0.004 * a;
   float d = length(q);
-  if (d > 920.0) { gl_FragColor = vec4(0.0, 0.0, 0.0, 1.0); return; }
+  if (d > 860.0) { gl_FragColor = vec4(0.0); return; }                     // plus loin : seulement le décor
   float g = atan(q.y, q.x), souffle = sin(t * 1.3), pli = f * (1.0 - f) * 4.0;     // pli : l'instant de la fusion
   vec3 c = vec3(0.0);
 
@@ -182,5 +182,8 @@ void main() {
 
   // les couleurs du dessin restent exactes ; une lumière trop forte tire vers le blanc sans changer la teinte de l'or
   float mx = max(max(c.r, c.g), max(c.b, 0.001)), mm = min(mx, 0.9) + 0.1 * (1.0 - exp(-max(mx - 0.9, 0.0) / 0.3));
-  gl_FragColor = vec4(mix(c * (mm / mx), vec3(mm), clamp((mx - 1.0) * 0.42, 0.0, 0.75)), 1.0);
+  c = mix(c * (mm / mx), vec3(mm), clamp((mx - 1.0) * 0.42, 0.0, 0.75));
+  // l'intérieur du rond reste noir ; l'anneau est comme du verre : le décor se voit entre ses filets de lumière
+  float noir = ss(566.0, 486.0, d), verre = ss(604.0, 560.0, d) * 0.30;
+  gl_FragColor = vec4(c * ss(860.0, 740.0, d), max(noir, max(verre, clamp(mm * 1.15, 0.0, 1.0) * ss(660.0, 600.0, d))));
 }

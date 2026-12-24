@@ -20,8 +20,8 @@ void main() {
     q = vec2((s.x - 0.5) * 560.0 * (1.0 - 0.6 * k) + 40.0 * sin(k * 6.0 + s.y * 9.0), 300.0 - 560.0 * k);
     on *= p * sin(k * 3.1415927) * 1.2;
   }
-  float z = min(r.x, r.y * 0.8) / 1290.0;
-  vec2 e = vec2(q.x * z, r.y * 0.04 - q.y * z) / (0.5 * r);
+  float z = min(r.x, r.y * 0.8) / 1335.0;
+  vec2 e = vec2(q.x * z, r.y * 0.05 - q.y * z) / (0.5 * r);
   gl_Position = vec4(e, 0.0, 1.0);
   float sc = 0.6 + 0.4 * sin(t * (1.5 + 3.0 * s.y) + s.w * 30.0);
   gl_PointSize = (5.0 + 9.0 * s.y * s.y + 6.0 * a) * z * 1.6;
