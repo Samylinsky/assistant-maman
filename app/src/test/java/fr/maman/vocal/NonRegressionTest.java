@@ -806,4 +806,20 @@ public class NonRegressionTest {
         Oreille.sansBip(w, w.length, Radar.NOTE);
         for (int i = 0; i < w.length; i += 2) assertTrue(Math.abs((short) ((w[i] & 0xff) | (w[i + 1] << 8))) <= 1);
     }
+
+    /** Les mots arabes partent chez Gemini en lettres arabes ; les noms des contacts ne changent pas. */
+    @Test public void arabeEcritEnArabe() {
+        assertEquals("« Oui يا الحاجّة ? »", Arabe.ecrire("« Oui, Hajja ? »"));
+        assertEquals("Demande à الحاجّة de confirmer.", Arabe.ecrire("Demande à Hajja de confirmer."));
+        assertEquals("contact : Hajja Fatima", Arabe.ecrire("contact : Hajja Fatima"));
+        assertEquals("On continue plus tard, إن شاء الله.", Arabe.ecrire("On continue plus tard, inch'Allah."));
+        assertEquals("Appelle Barkane", Arabe.ecrire("Appelle Barkane"));
+        assertEquals("Hajja", Arabe.nom("الحاجّة"));
+        assertEquals("Hajja", Arabe.nom("الحاجة"));
+        String c = Arabe.ecrire(Conversation.CONSIGNE + Arabe.CONSIGNE);
+        assertFalse(c.contains("Hajja"));
+        assertFalse(c.matches("(?is).*(choukran|hamdoullah|ybarek|labess|dou'a).*"));
+        QuiParle.changer(Arabe.nom("الحاجّة"));
+        assertTrue(QuiParle.hajja());
+    }
 }
