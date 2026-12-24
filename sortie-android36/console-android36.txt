@@ -1,0 +1,10 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== android36
+[OK] bulle La bulle « plein écran » d’Android (la première fois) se ferme toute seule :: {"vue": true, "partie": true, "reglage": "confirmed", "journal": ["bulle « plein écran » d'Android fermée"]}
+[OK] assistant Appui long sur le bouton du côté : l’assistant Google reste derrière le logo, un toucher ramène Nour :: {"logo": true, "assistant_ouvert": true, "nour_repond": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "film": {"images": 126, "autre_chose_que_nour": 0, "quand": [], "pire": [1.0]}, "journal": []}
+[OK] menu Appui long sur le bouton du côté : le menu Éteindre se voit, puis le logo revient :: {"vu": true, "logo_pendant": false, "logo_apres": true, "menu_ouvert": false, "devant": "com.zhiliaoapp.musically/fr.audit.Video", "journal": ["menu Éteindre : le logo s'écarte"]}
+[OK] video-revenue Une autre application passe devant TikTok puis s’en va : le logo revient avec la vidéo :: {"logo_pendant": false, "logo_apres": true, "devant": "com.zhiliaoapp.musically/fr.audit.Video", "journal": ["la vidéo est revenue devant : le logo aussi"]}
+[OK] pages Bouton des pages pendant TikTok derrière le logo : Nour revient, on ne voit rien d’autre :: {"devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "film": {"images": 34, "autre_chose_que_nour": 0, "quand": [], "pire": [1.0]}}
+[OK] rond-appel Bouton rond pendant un appel WhatsApp : l’appel continue derrière le logo, toucher raccroche :: {"continue_": true, "raccroche": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "film": {"images": 171, "autre_chose_que_nour": 0, "quand": [], "pire": [0.81]}, "whatsapp": ["WHATSAPP APPEL (faux) vers 33639980001 video=false", "WHATSAPP connecte", "WHATSAPP raccroche par la notification", "WHATSAPP appel termine"]}
+
+FIN android36 : 7 resultats, 0 BUG

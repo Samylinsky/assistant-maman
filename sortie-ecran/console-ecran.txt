@@ -1,0 +1,15 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== ecran
+[OK] rallumer Rallumer l’écran puis toucher UNE fois : Sofia répond :: {"ancienne_ecoute_lancee": ["MICRO ecoute fr-FR"], "conversation_apres_1_toucher": true, "verrou": "isKeyguardShowing=false"}
+[INFO] ecran-eteint-detail Micro envoyé chaque seconde après l’extinction de l’écran :: {"avant_en_2_s": 20, "chaque_seconde": [10, 9, 11, 9, 10, 11, 9, 11, 10, 9, 11, 10], "verrous": "emulator_wake_lock", "service": ["isForeground=true foregroundId=8 foregroundNoti=Notification(channel=ecoute shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 vis=PRIVATE)"], "permission": "Uid mode: RECORD_AUDIO: foreground\nRECORD_AUDIO: allow; time=+11s219ms ago (running)", "enregistrement": "12-24 04:10:32:332 new player piid:127 uid/pid:10150/3458 type:android.media.AudioTrack attr:AudioAttributes: usage=USAGE_VOICE_COMMUNICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null session:145\n  session:137 -- source client=VOICE_COM
+[OK] ecran-eteint L’écran s’éteint pendant la discussion : Sofia écoute encore :: {"vivante": true, "micro": 30}
+[OK] mode-sombre Le téléphone passe en mode sombre écran éteint : une seule Sofia après :: {"discussions_avant": 1, "apres_un_toucher": 1, "nouvelles": 0}
+[OK] dix-touchers Dix touchers d’affilée : une seule discussion :: {"ouvertes": 1, "vivantes": 1}
+[OK] deux-sofia Deux demandes rapprochées : une seule Sofia parle :: {"ouvertes": 1, "vivantes_en_meme_temps": 1}
+[OK] bouton-rond Bouton rond pendant la discussion : le micro se coupe :: {"coupee": true}
+[OK] retour Retour dans l’appli : un toucher et elle répond :: true
+[OK] volume-touches Bouton volume − pendant la discussion : la voix baisse :: {"avant": null, "apres": "80"}
+[OK] volume-long-sofia Appui long volume + pendant la discussion : rien de bizarre :: {"vivante": true, "sofia_a_recu": [], "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+[BUG] intent-appel Une autre appli du téléphone peut-elle lancer un appel à travers Assistant Maman ? :: {"appel_parti": "en appel", "journal": []}
+
+FIN ecran : 12 resultats, 1 BUG

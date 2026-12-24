@@ -1,0 +1,6 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== reveil
+[OK] reveil Rallumer l’écran puis toucher UNE fois : Sofia répond (3 essais) :: [{"ancienne_ecoute": ["MICRO ecoute fr-FR"], "apres_1_toucher": true, "apres_2_touchers": true, "micro": ["MICRO ecoute fr-FR"]}, {"ancienne_ecoute": ["MICRO ecoute fr-FR"], "apres_1_toucher": true, "apres_2_touchers": true, "micro": ["MICRO ecoute fr-FR", "MICRO annule"]}, {"ancienne_ecoute": ["MICRO ecoute fr-FR"], "apres_1_toucher": true, "apres_2_touchers": true, "micro": ["MICRO ecoute fr-FR"]}]
+[BUG] reveil-ordre Rallumer l’écran et parler tout de suite (l’ancienne écoute) : une voix répond :: {"micro": ["MICRO ecoute fr-FR", "MICRO rend [quelle heure est-il]"], "voix": "silence"}
+
+FIN reveil : 3 resultats, 1 BUG

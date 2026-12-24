@@ -1,0 +1,65 @@
+[
+ {
+  "suite": "eteint36",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "eteint36",
+  "id": "eteint-tiktok",
+  "titre": "TikTok, bouton du côté : TikTok s’arrête, un autre appui : Nour",
+  "statut": "OK",
+  "preuve": "{\"rallume_tout_seul\": false, \"arrete\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"ressemble\": [1.0, 1.0], \"journal\": [\"écran éteint : Nour revient\"], \"discussions\": 0}"
+ },
+ {
+  "suite": "eteint36",
+  "id": "eteint-accueil",
+  "titre": "Téléphone laissé sur son écran normal, il s’éteint : Nour au prochain appui",
+  "statut": "OK",
+  "preuve": "{\"rallume_tout_seul\": false, \"arrete\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"ressemble\": [1.0, 1.0], \"journal\": [\"écran éteint : Nour revient\"], \"discussions\": 0}"
+ },
+ {
+  "suite": "eteint36",
+  "id": "eteint-yeux",
+  "titre": "Logo enlevé avec la croix, puis écran éteint : Nour au prochain appui",
+  "statut": "OK",
+  "preuve": "{\"rallume_tout_seul\": false, \"arrete\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"ressemble\": [1.0, 1.0], \"journal\": [\"écran éteint : Nour revient\"], \"discussions\": 0}"
+ },
+ {
+  "suite": "eteint36",
+  "id": "eteint-tele",
+  "titre": "La télé, bouton du côté : elle s’arrête, un autre appui : Nour",
+  "statut": "OK",
+  "preuve": "{\"rallume_tout_seul\": false, \"arrete\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"ressemble\": [1.0, 1.0], \"journal\": [\"écran éteint : Nour revient\"], \"discussions\": 0}"
+ },
+ {
+  "suite": "eteint36",
+  "id": "eteint-nour",
+  "titre": "Nour déjà devant : rien ne change",
+  "statut": "OK",
+  "preuve": "{\"rallume_tout_seul\": false, \"arrete\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"ressemble\": [1.0, 1.0], \"journal\": [], \"discussions\": 0}"
+ },
+ {
+  "suite": "eteint36",
+  "id": "eteint-appel",
+  "titre": "Écran éteint pendant un appel : l’appel continue, puis toucher raccroche",
+  "statut": "OK",
+  "preuve": "{\"pendant\": \"en appel\", \"logo\": true, \"raccroche\": true}"
+ },
+ {
+  "suite": "eteint36",
+  "id": "eteint-sonne",
+  "titre": "Après ce retour, un appel arrive : l’écran s’allume, toucher décroche, toucher raccroche",
+  "statut": "OK",
+  "preuve": "{\"eteint_avant\": true, \"sonne\": true, \"allume\": true, \"logo\": true, \"decroche\": true, \"raccroche\": true}"
+ },
+ {
+  "suite": "eteint36",
+  "id": "eteint-rappel",
+  "titre": "Après ce retour, un rappel allume l’écran et sonne",
+  "statut": "OK",
+  "preuve": "{\"eteint_avant\": true, \"sonne\": true, \"allume\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ }
+]

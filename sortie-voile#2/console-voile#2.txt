@@ -1,0 +1,13 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== voile
+[OK] plein-ecran Écran de Nour : tout l’écran, sans la barre du bas :: 
+[OK] whatsapp Appel WhatsApp, du début à la fin : on ne voit que Nour, toucher raccroche :: {"appel": true, "logo": true, "raccroche": true, "film": {"images": 185, "autre_chose_que_nour": 0, "quand": [], "pire": [0.82]}, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+[OK] whatsapp-video Appel WhatsApp vidéo, du début à la fin : on ne voit que Nour, toucher raccroche :: {"appel": true, "logo": true, "raccroche": true, "film": {"images": 179, "autre_chose_que_nour": 0, "quand": [], "pire": [0.83]}, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+[OK] wa-autre L’autre personne raccroche : on ne voit que Nour, elle revient :: {"film": {"images": 131, "autre_chose_que_nour": 0, "quand": [], "pire": [0.83]}, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "logo": false}
+[OK] telephone Appel normal, du début à la fin : on ne voit que Nour :: {"appel": true, "logo": true, "raccroche": true, "film": {"images": 161, "autre_chose_que_nour": 0, "quand": [], "pire": [0.85]}, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+[OK] entrant-nour Un appel arrive (nour) : toucher décroche, toucher raccroche, on ne voit que Nour :: {"sonne": true, "decroche": true, "reste_en_ligne": true, "raccroche": true, "film": {"images": 233, "autre_chose_que_nour": 0, "quand": [], "pire": [0.84]}, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+[OK] entrant-tiktok Un appel arrive (tiktok) : toucher décroche, toucher raccroche, on ne voit que Nour :: {"sonne": true, "decroche": true, "reste_en_ligne": true, "raccroche": true, "film": {"images": 217, "autre_chose_que_nour": 0, "quand": [], "pire": [0.81]}, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+[OK] tiktok TikTok s’ouvre, vidéo suivante, toucher pour parler : on ne voit que Nour :: {"ouvert": true, "suivante": true, "parle": true, "film": {"images": 64, "autre_chose_que_nour": 0, "quand": [], "pire": [1.0]}}
+[OK] tele La télé s’ouvre, chaîne suivante, arrêt : on ne voit que Nour, toujours debout :: {"chaine": true, "suivante": true, "parle": true, "ecran_couche": null, "film": {"images": 159, "autre_chose_que_nour": 0, "quand": [], "pire": [1.0]}}
+
+FIN voile#2 : 10 resultats, 0 BUG
