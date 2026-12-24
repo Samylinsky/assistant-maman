@@ -131,6 +131,13 @@ class Conversation {
           + "ou si on continue clairement la discussion avec toi. La première phrase après un toucher sur l'écran est toujours pour toi. "
           + "Deux personnes qui se répondent, un prénom qui n'est pas le tien, une phrase sans rapport avec votre discussion : c'est entre eux, utilise se_taire.";
 
+    static final String MESSAGES =
+            "\n\nMESSAGES ET APPELS MANQUÉS. « Envoie un vocal à Sabrina », « enregistre un message pour Sabrina » : outil vocal_whatsapp ; l'application s'occupe de tout, ne dis rien. "
+          + "« Envoie un SMS à Sabrina », « écris à Sabrina que… » : demande ce qu'il faut écrire si elle ne l'a pas dit, puis outil preparer_sms, relis-lui le message mot pour mot avec le nom, demande « Je l'envoie ? », et utilise confirmer_sms SEULEMENT si elle dit oui. "
+          + "« Est-ce que j'ai des messages ? », « lis mes messages », « lis les SMS » : outil lire_messages. L'application les lit elle-même avec la voix du téléphone : tu ne connais jamais leur contenu, ne l'invente jamais. "
+          + "« Qui m'a appelée ? », « j'ai raté un appel ? » : outil appels_manques, dis qui et à quelle heure, puis propose de rappeler la personne la plus récente avec l'outil appeler. "
+          + "Si elle dit seulement « message » pour quelqu'un, demande : « Un vocal WhatsApp ou un SMS ? »";
+
     private final Context ctx;
     private final String cle;
     private final Ecouteur ec;
@@ -561,6 +568,18 @@ class Conversation {
                 new String[][]{{"numero", "INTEGER", "Numéro donné par lister_rappels"},
                                {"confirme", "BOOLEAN", "true seulement si Hajja a dit oui pour supprimer"}}, new String[]{"numero", "confirme"}));
         f.put(outil("terminer_conversation", "Termine la conversation quand Hajja dit stop, au revoir, c'est bon, barka.", new String[0][], new String[0]));
+        if (BuildConfig.ESSAI) {
+            f.put(outil("vocal_whatsapp", "Enregistre et envoie un message vocal WhatsApp. L'application dit quand parler : ne dis rien.",
+                    new String[][]{{"nom", "STRING", "Le nom du contact, tel que Hajja l'a dit"}}, new String[]{"nom"}));
+            f.put(outil("preparer_sms", "Prépare un SMS. Il n'est pas envoyé : il faut le relire à Hajja, puis confirmer_sms après son oui.",
+                    new String[][]{{"nom", "STRING", "Le nom du contact, tel que Hajja l'a dit"},
+                                   {"texte", "STRING", "Le message, avec ses mots à elle, sans rien ajouter"}}, new String[]{"nom", "texte"}));
+            f.put(outil("confirmer_sms", "Envoie le SMS préparé, seulement après que Hajja a dit oui.", new String[0][], new String[0]));
+            f.put(outil("lire_messages", "Lit à Hajja les messages reçus (SMS et WhatsApp), avec la voix du téléphone.",
+                    new String[][]{{"quoi", "STRING", "sms, whatsapp, ou vide pour les deux"},
+                                   {"encore", "BOOLEAN", "true si elle veut réentendre des messages déjà lus"}}, new String[0]));
+            f.put(outil("appels_manques", "Dit qui a appelé sans réponse (appels normaux et WhatsApp), et à quelle heure.", new String[0][], new String[0]));
+        }
         if (BuildConfig.ESSAI) f.put(outil(SE_TAIRE, "À utiliser, sans dire un mot, quand ce que tu entends n'est pas pour toi : des gens qui parlent entre eux, quelqu'un au téléphone, une télévision.", new String[0][], new String[0]));
         return new JSONArray().put(new JSONObject().put("functionDeclarations", f));
     }
@@ -581,7 +600,7 @@ class Conversation {
                 .put("model", "models/" + modele)
                 .put("generationConfig", gen())
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
-                        CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX : "") + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
+                        CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX + MESSAGES : "") + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
                                 + "\n\nMaintenant : " + java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter
                                         .ofPattern("EEEE d MMMM yyyy (yyyy-MM-dd), HH:mm", java.util.Locale.FRANCE)) + "."
                                 + (QuiParle.hajja() ? "" : "\n\nEN CE MOMENT : " + QuiParle.consigne())

@@ -6,6 +6,10 @@
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+    <!-- messages et appels manqués (version 40) -->
+    <uses-permission android:name="android.permission.SEND_SMS" />
+    <uses-permission android:name="android.permission.READ_SMS" />
+    <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <queries>
         <!-- les écrans d'accueil du téléphone : pour les reconnaître (bouton rond derrière le logo) et pour « Écran normal » -->
         <intent>
@@ -14,6 +18,11 @@
         </intent>
     </queries>
     <application>
+        <provider
+            android:name=".VocalProvider"
+            android:authorities="${applicationId}.vocal"
+            android:exported="false"
+            android:grantUriPermissions="true" />
         <receiver android:name=".RappelReceiver" android:exported="false">
             <intent-filter>
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
