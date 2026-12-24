@@ -1354,14 +1354,22 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     /** Menu du fils : qui est Hajja, ce que Sofia a retenu, les rappels. */
+    /** Les deux applis ont leur accessibilité activée : l'ancienne dame passe devant Nour pendant les appels. Le fils peut l'arrêter ici. */
+    private String[] avecAncienne(String[] l) {
+        if (!AppuiWhatsApp.ancienneActive(this)) return l;
+        String[] n = java.util.Arrays.copyOf(l, l.length + 1);
+        n[l.length] = "⚠ L'ancienne dame au foulard passe devant Nour : désactiver « Assistant Maman » dans l'accessibilité";
+        return n;
+    }
     private void adminSofia() {
         new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
-                .setItems(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
+                .setItems(avecAncienne(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
                         textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos",
                         "Logo : " + (Avatar.fixe(this) ? "sans mouvement" : "animé") + " (changer)",
                         "Silence avant de s'arrêter : " + (Conversation.silenceS(this) == 0 ? "jamais" : Conversation.silenceS(this) / 60 + " min") + " (changer)",
                         "Batterie faible : " + (Batterie.active(this) ? "elle prévient" : "elle ne dit rien") + " (changer)",
-                        "Nour revient toute seule : " + (AppuiWhatsApp.retourAuto(this) ? "oui" : "non") + " (changer)"}, (d, i0) -> {
+                        "Nour revient toute seule : " + (AppuiWhatsApp.retourAuto(this) ? "oui" : "non") + " (changer)"}), (d, i0) -> {
+                    if (i0 == 15) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
                     if (i0 == 14) { AppuiWhatsApp.retourAuto(this, !AppuiWhatsApp.retourAuto(this)); adminSofia(); return; }
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {

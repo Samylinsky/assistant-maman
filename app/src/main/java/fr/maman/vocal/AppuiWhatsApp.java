@@ -797,7 +797,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         @Override public void run() {
             boolean maintenant = enAppel();
             if (etaitEnAppel && !maintenant) {
-                if (BuildConfig.ESSAI && appelLance) finAppelA = SystemClock.uptimeMillis();
+                if (BuildConfig.ESSAI) finAppelA = SystemClock.uptimeMillis();
                 appelLance = false;
                 secours = false;
                 cacherTete();
@@ -813,7 +813,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (secours && !maintenant && !sonne()) secours = false;
             verifierPremierPlan();
             majTete();
-            if (BuildConfig.ESSAI) { surveillerPrep(); surveillerMenu(); passerDevant(); veiller(); fermerBulle(); }
+            if (BuildConfig.ESSAI) { surveillerPrep(); surveillerMenu(); apresAppel(); veiller(); fermerBulle(); }
             ui.postDelayed(this, BuildConfig.ESSAI && prepFin != 0 ? 300 : 800);
         }
     };
@@ -976,37 +976,23 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(voile, voileLp); } catch (Exception ignored) { }
     }
 
-    // ------------------------------------------------------------------ l'ancienne appli à côté : sa dame au foulard ne passe jamais devant Nour
-    private long devantA = 0, finAppelA = 0;
-    /** Si l'accessibilité de l'ancienne appli est encore activée, elle pose sa dame par-dessus dès que ça sonne : Nour repasse devant (l'image et la vitre). */
-    private void passerDevant() {
-        long now = SystemClock.uptimeMillis();
-        if (finAppelA != 0 && now - finAppelA > 8000) finAppelA = 0;
-        if (finAppelA != 0 && ANCIENNE.equals(pkgCourant) && !MainActivity.visible && prepFin == 0 && !sonne() && !vraiAppel()) {      // après l'appel, l'ancienne appli revient aussi à l'écran
-            finAppelA = 0;
-            android.util.Log.i("VoileNour", "l'ancienne appli est passée devant après l'appel : Nour revient");
-            revenirNour(null);
-            return;
-        }
-        if (tete == null || voile == null || !voileVu || now - devantA < 700) return;
-        int moi = -1, autre = -1;
-        android.graphics.Rect b = new android.graphics.Rect();
-        android.util.DisplayMetrics m = getResources().getDisplayMetrics();
+    // ------------------------------------------------------------------ l'ancienne appli à côté
+    private long finAppelA = 0;
+    /** L'ancienne appli revient aussi à l'écran après un appel, si son accessibilité est encore activée : c'est Nour qui reste devant. */
+    private void apresAppel() {
+        if (finAppelA == 0) return;
+        if (SystemClock.uptimeMillis() - finAppelA > 8000) { finAppelA = 0; return; }
+        if (!ANCIENNE.equals(pkgCourant) || MainActivity.visible || prepFin != 0 || sonne() || vraiAppel()) return;
+        finAppelA = 0;
+        android.util.Log.i("VoileNour", "l'ancienne appli est passée devant après l'appel : Nour revient");
+        revenirNour(null);
+    }
+    /** L'accessibilité de l'ancienne appli est encore activée : pendant les appels, Android montre sa dame au foulard par-dessus Nour. On ne peut que le dire au fils. */
+    static boolean ancienneActive(android.content.Context c) {
         try {
-            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
-                if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY) continue;
-                CharSequence t = w.getTitle();
-                if (t != null && "vitre".contentEquals(t)) { moi = w.getLayer(); continue; }
-                w.getBoundsInScreen(b);
-                if ((t == null || !"vitre tele".contentEquals(t)) && b.width() > m.widthPixels * 0.8f && b.height() > m.heightPixels * 0.6f) autre = Math.max(autre, w.getLayer());
-            }
-        } catch (Exception e) { return; }
-        if (moi < 0 || autre < moi) return;
-        devantA = now;
-        android.util.Log.i("VoileNour", "une autre image est passée devant : Nour repasse devant");
-        cacherTete();
-        cacherVoile();
-        majTete();
+            String s = android.provider.Settings.Secure.getString(c.getContentResolver(), android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            return s != null && s.contains(ANCIENNE + "/");
+        } catch (Exception e) { return false; }
     }
 
     // ------------------------------------------------------------------ une application s'ouvre derrière le logo
