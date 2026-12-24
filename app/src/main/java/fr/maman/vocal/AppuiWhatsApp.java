@@ -1080,12 +1080,29 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         long now = SystemClock.uptimeMillis();
         if (now < finVoile) return;
         finVoile = now + 1500;
+        verifierAccueil(4);
+    }
+    /** Le bouton des pages met un moment à s'installer : on regarde plusieurs fois, le logo reste devant pendant ce temps. */
+    private void verifierAccueil(int fois) {
         ui.postDelayed(() -> {
-            AccessibilityNodeInfo r = getRootInActiveWindow();
-            if (r == null || r.getPackageName() == null || !estAccueil(r.getPackageName().toString()) || MainActivity.visible) return;
-            videoLance = false;
-            revenirNour(null);
+            if (MainActivity.visible || prepFin != 0 || sonne() || vraiAppel()) return;
+            if (accueilVisible()) { videoLance = false; revenirNour(null); return; }
+            if (fois <= 1) return;
+            finVoile = Math.max(finVoile, SystemClock.uptimeMillis() + 900);
+            verifierAccueil(fois - 1);
         }, 350);
+    }
+    private boolean accueilVisible() {
+        try {
+            AccessibilityNodeInfo a = getRootInActiveWindow();
+            if (a != null && a.getPackageName() != null && estAccueil(a.getPackageName().toString())) return true;
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+                if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) continue;
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null && r.getPackageName() != null && estAccueil(r.getPackageName().toString())) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
     }
 
     // ------------------------------------------------------------------ la croix (2 secondes) et la pastille qui remet Nour
@@ -1304,25 +1321,40 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     // ------------------------------------------------------------------ les fenêtres d'Android qui ont besoin d'être vues
     /** Appui long sur le bouton du côté : le menu « Éteindre » du téléphone doit se voir et se toucher. Le logo s'écarte (au plus 30 secondes). */
     private long menuJusqua = 0, menuA = 0;
+    private boolean menuVu = false;
     private void menuEteindre(CharSequence classe) {
-        if (classe == null || !classe.toString().toLowerCase(java.util.Locale.ROOT).contains("globalactions")) return;
+        if (classe != null && classe.toString().toLowerCase(java.util.Locale.ROOT).contains("globalactions")) ecarterLogo();
+    }
+    private void ecarterLogo() {
         android.util.Log.i("VoileNour", "menu Éteindre : le logo s'écarte");
+        menuVu = true;
         menuA = SystemClock.uptimeMillis();
         menuJusqua = menuA + 30_000;
         if (dzCouche != null) dzCouche.setVisibility(android.view.View.GONE);
+        majTete();
     }
-    /** Le menu est fermé : le logo reprend sa place. */
+    /** Le menu s'ouvre (certains téléphones ne disent pas son nom : on voit seulement qu'une fenêtre du téléphone attend un geste), ou se ferme : le logo reprend sa place. */
     private void surveillerMenu() {
-        if (menuJusqua == 0) return;
         long now = SystemClock.uptimeMillis();
-        if (now - menuA < 1000) return;
-        if (now < menuJusqua) try {
-            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows())
-                if (w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM && w.isFocused()) return;      // il est encore ouvert
-        } catch (Exception ignored) { }
+        if (menuJusqua == 0) {
+            if (voile == null || !voileVu || prepFin != 0 || now < finVoile || !allume || nourLa() || sonne() || vraiAppel()) return;
+            if (!fenetreSysteme()) menuVu = false; else if (!menuVu) ecarterLogo();          // une seule fois par menu
+            return;
+        }
+        if (now - menuA < 1000 || now < menuJusqua && fenetreSysteme()) return;
         menuJusqua = 0;
         if (dzCouche != null) dzCouche.setVisibility(android.view.View.VISIBLE);
         majTete();
+    }
+    private boolean fenetreSysteme() {
+        try {
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+                if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM || !w.isFocused()) continue;
+                AccessibilityNodeInfo r = w.getRoot();
+                if (r != null && r.getPackageName() != null && "com.android.systemui".contentEquals(r.getPackageName())) return true;
+            }
+        } catch (Exception ignored) { }
+        return false;
     }
 
     /** La toute première fois qu'une application prend tout l'écran, Android pose une bulle « Affichage plein écran… OK ». On appuie sur OK à la place de maman. */
@@ -1332,22 +1364,29 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         try {
             if ("confirmed".equals(android.provider.Settings.Secure.getString(getContentResolver(), "immersive_mode_confirmations"))) { bulleJusqua = 0; return; }
         } catch (Exception ignored) { }
-        StringBuilder vu = new StringBuilder();
         try {
             for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+                if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM) continue;
                 AccessibilityNodeInfo r = w.getRoot();
-                vu.append(' ').append(w.getType()).append(':').append(r == null ? "?" : r.getPackageName()).append(w.isFocused() ? "*" : "");
-                if (r == null) continue;
-                for (String p : new String[]{"android", "com.android.systemui"}) {
-                    java.util.List<AccessibilityNodeInfo> titre = r.findAccessibilityNodeInfosByViewId(p + ":id/immersive_cling_title");
-                    if (titre == null || titre.isEmpty()) continue;
-                    vu.append(" bulle");
-                    for (AccessibilityNodeInfo b : r.findAccessibilityNodeInfosByViewId(p + ":id/ok"))
-                        if (b.performAction(AccessibilityNodeInfo.ACTION_CLICK)) { bulleJusqua = 0; android.util.Log.i("VoileNour", "bulle « plein écran » d'Android fermée"); return; }
-                }
+                if (r == null || r.getPackageName() == null || !"android".contentEquals(r.getPackageName()) && !"com.android.systemui".contentEquals(r.getPackageName())) continue;
+                java.util.List<AccessibilityNodeInfo> boutons = new java.util.ArrayList<>();
+                if (!pleinEcranDit(r, boutons) || boutons.size() != 1) continue;               // le bon texte, et un seul bouton
+                if (boutons.get(0).performAction(AccessibilityNodeInfo.ACTION_CLICK)) { bulleJusqua = 0; android.util.Log.i("VoileNour", "bulle « plein écran » d'Android fermée"); return; }
             }
-        } catch (Exception e) { vu.append(' ').append(e); }
-        android.util.Log.i("VoileNour", "bulle : fenêtres" + vu);
+        } catch (Exception ignored) { }
+    }
+    /** La fenêtre parle de « plein écran » ? On note aussi ses boutons. */
+    private boolean pleinEcranDit(AccessibilityNodeInfo n, java.util.List<AccessibilityNodeInfo> boutons) {
+        if (n == null) return false;
+        boolean dit = false;
+        if (n.isClickable()) boutons.add(n);
+        for (CharSequence d : new CharSequence[]{n.getText(), n.getContentDescription()}) {
+            if (d == null) continue;
+            String t = MainActivity.norm(d.toString());
+            if (t.contains("plein ecran") || t.contains("full screen") || t.contains("fullscreen") || d.toString().contains("ملء الشاشة")) dit = true;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) dit |= pleinEcranDit(n.getChild(i), boutons);
+        return dit;
     }
 
     private void arreterVoile() {
