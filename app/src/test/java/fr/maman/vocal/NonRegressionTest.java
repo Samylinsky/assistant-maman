@@ -854,13 +854,15 @@ public class NonRegressionTest {
 
     /** Les mots arabes partent chez Gemini en lettres arabes ; les noms des contacts ne changent pas. */
     @Test public void arabeEcritEnArabe() {
-        assertEquals("« Oui يا الحاجّة ? »", Arabe.ecrire("« Oui, Hajja ? »"));
-        assertEquals("Demande à الحاجّة de confirmer.", Arabe.ecrire("Demande à Hajja de confirmer."));
+        assertEquals("« Oui يا الحَاجَّة ? »", Arabe.ecrire("« Oui, Hajja ? »"));
+        assertEquals("Demande à الحَاجَّة de confirmer.", Arabe.ecrire("Demande à Hajja de confirmer."));
         assertEquals("contact : Hajja Fatima", Arabe.ecrire("contact : Hajja Fatima"));
         assertEquals("On continue plus tard, إن شاء الله.", Arabe.ecrire("On continue plus tard, inch'Allah."));
         assertEquals("Appelle Barkane", Arabe.ecrire("Appelle Barkane"));
         assertEquals("Hajja", Arabe.nom("الحاجّة"));
         assertEquals("Hajja", Arabe.nom("الحاجة"));
+        assertEquals("Hajja", Arabe.nom(Arabe.HAJJA));
+        assertEquals("Sabrina", Arabe.nom("Sabrina"));
         String c = Arabe.ecrire(Conversation.CONSIGNE + Arabe.CONSIGNE);
         assertFalse(c.contains("Hajja"));
         assertFalse(c.matches("(?is).*(choukran|hamdoullah|ybarek|labess|dou'a).*"));

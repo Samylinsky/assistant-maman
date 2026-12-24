@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
 final class Arabe {
     private Arabe() { }
 
-    static final String HAJJA = "الحاجّة";
+    /** L'écriture choisie par son fils à l'écoute (24 décembre 2026) : avec les voyelles, la voix dit bien le ح et le « dj » appuyé. */
+    static final String HAJJA = "الحَاجَّة";
 
     // les plus longs d'abord
     private static final String[][] MOTS = {
@@ -33,13 +34,14 @@ final class Arabe {
     }
 
     /** Le chemin inverse, pour un nom que Gemini donne à l'application. */
-    static String nom(String t) { return t == null ? null : t.replaceAll("(?:ال)?حاج\\u0651?ة", "Hajja"); }
+    static String nom(String t) { return t == null ? null : t.replaceAll("[\\u064B-\\u0652]", "").replaceAll("(?:ال)?حاجة", "Hajja"); }
 
     static final String CONSIGNE =
             "\n\nPRONONCIATION DE L'ARABE (très important, sa famille l'a demandé) : "
           + "Tout mot arabe se dit avec les vrais sons arabes, comme une Algérienne née à Alger, jamais lu à la française, même au milieu d'une phrase en français. "
           + "« " + HAJJA + " » : c'est le titre d'une FEMME qui a fait le pèlerinage. Le ح s'entend toujours : un H fort, soufflé du fond de la gorge ; puis un « a » long, puis un « dj » appuyé. "
-          + "Ne dis JAMAIS « Adja », « Aja » ni « Haja » sans souffle. Pour l'appeler : « يا " + HAJJA + " ». Pour un HOMME, c'est « الحاجّ », jamais « " + HAJJA + " ». "
+          + "Ne dis JAMAIS « Adja », « Aja » ni « Haja » sans souffle. Pour l'appeler : « يا " + HAJJA + " ». "
+          + "MODÈLE à suivre pour le son et la mélodie : « صباح الخير يا " + HAJJA + "، واش راكي اليوم؟ ». Pour un HOMME, c'est « الحاجّ », jamais « " + HAJJA + " ». "
           + "LES SONS : ح est soufflé dans la gorge, sans racler ; ه est un H léger mais qui s'entend ; خ racle, comme la jota ; ع est serré au fond de la gorge, ne l'oublie jamais ; غ est le R français ; ر est roulé ; "
           + "ق se dit du fond de la gorge ; ص ض ط ظ sont lourds. Une lettre avec شدّة est appuyée, une voyelle longue est longue. "
           + "Les prénoms arabes aussi se disent à l'arabe : « أحمد » avec son ح, « فاطمة » avec son ط. "
