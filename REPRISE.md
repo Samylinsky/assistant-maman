@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **appli de test 48** = release `v135` = commit `7a12d63` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **appli de test 49** = release `v136` = commit `69421eb` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,13 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 49
+Demande de Samy : la télé ou d'autres voix coupaient Nour.
+- `Proche` : apprend la force de la voix dans les 500 premières ms de voix après le toucher, puis remplace par du silence ce qui est nettement plus faible (0,35 ; 0,5 pendant que Nour parle ; 0,25 quand elle attend une réponse). 400 ms gardées pour le début du mot. 3 s de voix faible pendant une attente : elle réapprend.
+- Ne reconnaît pas une personne. Une télé aussi forte que la voix passe. Le Journal écrit « sons lointains ignorés ».
+- `startOfSpeechSensitivity` de Google PAS baissée exprès : il rate déjà les mots courts.
+- Seuils jamais réglés sur un vrai téléphone. Pas essayé.
 
 ## Version 48
 Retour de Samy sur la 47 : l'image s'en allait pendant un appel, le haut-parleur ne marchait pas (le micro oui). Son téléphone est un Samsung.
