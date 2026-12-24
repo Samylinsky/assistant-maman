@@ -1,0 +1,19 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== decroche
+[OK] decroche-temoin 6 appels décrochés SANS l’appli : ils restent en ligne :: {"restent": 6, "sur": 6, "rates": []}
+[OK] decroche-appli 12 appels décrochés d’un toucher avec l’appli : ils restent en ligne :: {"restent": 12, "sur": 12, "rates": []}
+[BUG] raccroche-appli Puis un toucher raccroche :: {"raccroches": 10, "sur": 12, "exemple": {"contexte": "dame", "sonne": true, "etats": [[1.3, "sonne"], [1.4, "en appel"]], "reste_en_ligne": true, "raccroche": false, "android": []}}
+    {"contexte": "dame", "sonne": true, "etats": [[1.3, "sonne"], [1.4, "en appel"]], "reste_en_ligne": true, "raccroche": false, "android": []}
+    {"contexte": "accueil", "sonne": true, "etats": [[1.1, "sonne"], [2.8, "en appel"]], "reste_en_ligne": true, "raccroche": true, "android": []}
+    {"contexte": "TikTok", "sonne": true, "etats": [[1.7, "en appel"]], "reste_en_ligne": true, "raccroche": true, "android": []}
+    {"contexte": "dame", "sonne": true, "etats": [[1.2, "sonne"], [1.4, "en appel"]], "reste_en_ligne": true, "raccroche": false, "android": []}
+    {"contexte": "accueil", "sonne": true, "etats": [[1.2, "sonne"], [2.2, "en appel"]], "reste_en_ligne": true, "raccroche": true, "android": []}
+    {"contexte": "TikTok", "sonne": true, "etats": [[1.2, "sonne"], [1.7, "en appel"]], "reste_en_ligne": true, "raccroche": true, "android": []}
+    {"contexte": "dame", "sonne": true, "etats": [[0.8, "sonne"], [2.4, "en appel"]], "reste_en_ligne": true, "raccroche": true, "android": []}
+    {"contexte": "accueil", "sonne": true, "etats": [[1.6, "sonne"], [3.3, "en appel"]], "reste_en_ligne": true, "raccroche": true, "android": []}
+    {"contexte": "TikTok", "sonne": true, "etats": [[1.3, "sonne"], [1.4, "en appel"]], "reste_en_ligne": true, "raccroche": true, "android": []}
+    {"contexte": "dame", "sonne": true, "etats": [[0.9, "sonne"], [2.2, "en appel"]], "reste_en_ligne": true, "raccroche": true, "android": []}
+    {"contexte": "accueil", "sonne": true, "etats": [[1.7, "sonne"], [2.4, "en appel"]], "reste_en_ligne": true, "raccroche": true, "android": []}
+    {"contexte": "TikTok", "sonne": true, "etats": [[1.4, "sonne"], [1.8, "en appel"]], "reste_en_ligne": true, "raccroche": true, "android": []}
+
+FIN decroche~17 : 4 resultats, 1 BUG

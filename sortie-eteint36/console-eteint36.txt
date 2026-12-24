@@ -1,0 +1,12 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== eteint36
+[OK] eteint-tiktok TikTok, bouton du côté : TikTok s’arrête, un autre appui : Nour :: {"rallume_tout_seul": false, "arrete": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "ressemble": [1.0, 1.0], "journal": ["écran éteint : Nour revient"], "discussions": 0}
+[OK] eteint-accueil Téléphone laissé sur son écran normal, il s’éteint : Nour au prochain appui :: {"rallume_tout_seul": false, "arrete": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "ressemble": [1.0, 1.0], "journal": ["écran éteint : Nour revient"], "discussions": 0}
+[OK] eteint-yeux Logo enlevé avec la croix, puis écran éteint : Nour au prochain appui :: {"rallume_tout_seul": false, "arrete": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "ressemble": [1.0, 1.0], "journal": ["écran éteint : Nour revient"], "discussions": 0}
+[OK] eteint-tele La télé, bouton du côté : elle s’arrête, un autre appui : Nour :: {"rallume_tout_seul": false, "arrete": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "ressemble": [1.0, 1.0], "journal": ["écran éteint : Nour revient"], "discussions": 0}
+[OK] eteint-nour Nour déjà devant : rien ne change :: {"rallume_tout_seul": false, "arrete": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "ressemble": [1.0, 1.0], "journal": [], "discussions": 0}
+[OK] eteint-appel Écran éteint pendant un appel : l’appel continue, puis toucher raccroche :: {"pendant": "en appel", "logo": true, "raccroche": true}
+[OK] eteint-sonne Après ce retour, un appel arrive : l’écran s’allume, toucher décroche, toucher raccroche :: {"eteint_avant": true, "sonne": true, "allume": true, "logo": true, "decroche": true, "raccroche": true}
+[OK] eteint-rappel Après ce retour, un rappel allume l’écran et sonne :: {"eteint_avant": true, "sonne": true, "allume": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"}
+
+FIN eteint36 : 9 resultats, 0 BUG

@@ -1,0 +1,30 @@
+[
+ {
+  "suite": "decroche~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "decroche~17",
+  "id": "decroche-temoin",
+  "titre": "6 appels décrochés SANS l’appli : ils restent en ligne",
+  "statut": "OK",
+  "preuve": "{\"restent\": 6, \"sur\": 6, \"rates\": []}"
+ },
+ {
+  "suite": "decroche~17",
+  "id": "decroche-appli",
+  "titre": "12 appels décrochés d’un toucher avec l’appli : ils restent en ligne",
+  "statut": "OK",
+  "preuve": "{\"restent\": 12, \"sur\": 12, \"rates\": []}"
+ },
+ {
+  "suite": "decroche~17",
+  "id": "raccroche-appli",
+  "titre": "Puis un toucher raccroche",
+  "statut": "BUG",
+  "preuve": "{\"raccroches\": 10, \"sur\": 12, \"exemple\": {\"contexte\": \"dame\", \"sonne\": true, \"etats\": [[1.3, \"sonne\"], [1.4, \"en appel\"]], \"reste_en_ligne\": true, \"raccroche\": false, \"android\": []}}"
+ }
+]

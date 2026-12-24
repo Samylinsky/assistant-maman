@@ -1,0 +1,5 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== boucle37
+[NON TESTE] boucle-banc Le micro du banc :: FutureTimeoutError()
+
+FIN boucle37 : 2 resultats, 0 BUG

@@ -1,0 +1,15 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== tele
+[OK] dz-attente DZ TV fait attendre 12 s : la chaîne s’ouvre toute seule :: {"reponse": "La chaîne Ennahar TV se prépare, elle n'est PAS encore prête. Dis seulement, tout de suite : « Veuillez patienter, il y en a pour 10 à 15 secondes. » ", "devant": [[0.1, "fr.maman.vocal.essai"], [2.1, ""], [2.4, "dz.audit.faux"], [4.9, ""], [5.2, "dz.audit.faux"], [20.2, ""], [20.5, "dz.audit.faux"]], "journal": [[2.4, "DZTV ouverte"], [4.4, "DZTV bouton PLAY TV affiche"], [4.8, "DZTV PLAY TV"], [4.9, "DZTV liste"], [6.0, "DZTV Hanar : pas encore (3671 ms)"], [12.9, "DZTV Hanar : pas encore (10516 ms)"], [20.2, "DZTV chaine Hanar (17806 ms)"], [20.6, "DZTV lecteur Hanar"], [22.1, "DZTV image et son partis Hanar"], [22.1, "DZTV son joue"]], "sofia_dit_c_est_bon": ["09:33:06.676",
+[OK] dz-c-est-bon « C’est bon, tu peux écouter » arrive juste après le son :: {"son_a": ["09:33:08.977"], "sofia_a": ["09:33:06.676", "09:33:10.471"], "retard_s": 1.5, "son_coupe_par_android": []}
+[OK] dz-retour-parasite Pendant l’attente, notre appli ne repasse pas devant DZ TV :: {"devant": [[0.1, "fr.maman.vocal.essai"], [2.1, ""], [2.4, "dz.audit.faux"], [4.9, ""], [5.2, "dz.audit.faux"], [20.2, ""], [20.5, "dz.audit.faux"]], "dz_ouverte": 1}
+[OK] dz-couche La vitre invisible de Hajja est bien posée sur la télé :: {"couches": 2, "ecran_couche": null, "fenetres": ["Window #11 Window{97d0ce u0 fr.maman.vocal.essai/fr.maman.vocal.MainActivity}:"]}
+[OK] dz-pouce Pouce vers le haut : chaîne suivante :: ["DZTV son en pause (fermé)", "DZTV lecteur ferme", "DZTV chaine elbiladtv (29391 ms)", "DZTV lecteur elbiladtv", "DZTV image et son partis elbiladtv", "DZTV son joue"]
+[OK] dz-toucher Toucher : la télé s’arrête et Sofia revient :: {"devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "sofia": true, "dit": [], "journal": ["DZTV son en pause (fermé)", "DZTV lecteur ferme"]}
+[OK] dz-pub DZ TV demande une pub : refusée, Sofia l’explique :: {"journal": ["DZTV PLAY TV", "DZTV liste", "DZTV demande une pub", "DZTV pub NON"], "sofia": ["La télévision n'a pas marché (l'application de télé demande de regarder une publicité). Dis-le-lui en une phrase simple et polie, sans détail technique, sans dire « Hajja », et propose-lui autre chose"]}
+[OK] dz-jamais DZ TV ne marche jamais : après 1 minute, Sofia l’explique :: {"apres_s": 64, "sofia": ["La télévision n'a pas marché (DZ TV n'a pas lancé la chaîne après une minute d'attente). Dis-le-lui en une phrase simple et polie, sans détail technique, sans dire « Hajja », et propose-lui autre chose, par exemple du Co"], "appuis": 6}
+[OK] mecque La Mecque en direct (vrai flux, depuis les États-Unis) :: {"reponse": "La chaîne La Mecque se lance.", "son": [["AudioTrack", "started", "USAGE_MEDIA"]]}
+[OK] mecque-toucher Toucher : pause et Sofia :: {"sofia": true, "son": []}
+[OK] mecque-reprendre Reprendre la chaîne :: Le son reprend. Ne dis rien.
+
+FIN tele : 12 resultats, 0 BUG
