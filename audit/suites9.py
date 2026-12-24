@@ -184,8 +184,8 @@ def s_page37():
     prete(); reference(); d = D(); w, h = taille(); tirer = lambda: doigt(trace(430 * d, 260, x=w * .4, y=5 * d, garde=20))
     m = L().m(); tirer(); time.sleep(2); a = volet_ouvert(); photo('1-notifs-nour'); sh('cmd statusbar collapse'); time.sleep(2); note('notifs-nour', 'Le doigt descend du haut de l’écran de Nour : les notifications s’ouvrent du premier coup, Nour est là après', 'OK' if a and T in haut() and not volet_ouvert() else 'BUG', dict(ouvert=a, devant=haut(), journal=vn(m)[-4:]))
     r = []
-    for k in range(3):
-        tiktok(); m = L().m(); tirer(); time.sleep(2); a = volet_ouvert() and not voile(); k == 0 and photo('2-notifs-tiktok'); time.sleep(3); reste = volet_ouvert() and not voile(); sh('cmd statusbar collapse'); x = attendre(voile, 6); r.append(dict(ouvert=a, reste_ouvert=reste, logo_revenu=bool(x), tiktok_glisse=[y for _, y in L().audit(m, 'glisse')], devant=haut().split('/')[0]))
+    for k in range(6):
+        tiktok(); m = L().m(); tirer(); time.sleep(2); a = volet_ouvert() and not voile(); k == 0 and photo('2-notifs-tiktok'); time.sleep(3); reste = volet_ouvert() and not voile(); sh('cmd statusbar collapse'); x = attendre(voile, 6); r.append(dict(ouvert=a, reste_ouvert=reste, logo_revenu=bool(x), tiktok_glisse=[y for _, y in L().audit(m, 'glisse')], devant=haut().split('/')[0], journal=vn(m)[:4]))
     note('notifs-tiktok', 'Pendant TikTok derrière le logo : les notifications se voient, puis le logo revient', 'OK' if all(x['ouvert'] and x['reste_ouvert'] and x['logo_revenu'] and not x['tiktok_glisse'] and x['devant'] == TK for x in r) else 'BUG', r)
     r = []
     for k in range(5):
