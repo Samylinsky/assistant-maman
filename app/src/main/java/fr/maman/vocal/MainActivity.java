@@ -629,6 +629,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (BuildConfig.ESSAI && a == android.view.MotionEvent.ACTION_UP && e.getX() >= 0 && e.getY() >= 0 && e.getX() <= v.getWidth() && e.getY() <= v.getHeight()) {
                 AppuiWhatsApp.vibrer(this);
                 Journal.note(this, "page enlevée : écran normal");
+                if (AppuiWhatsApp.instance != null) AppuiWhatsApp.instance.pageEnlevee();
                 ouvrir.run();
             }
             if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {

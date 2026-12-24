@@ -1383,7 +1383,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     /** Le bouton des pages met un moment à s'installer : on regarde plusieurs fois, le logo reste devant pendant ce temps. */
     private void verifierAccueil(int fois) {
         ui.postDelayed(() -> {
-            if (MainActivity.visible || prepFin != 0 || sonne() || vraiAppel()) return;
+            if (yeux || MainActivity.visible || prepFin != 0 || sonne() || vraiAppel()) return;
             if (accueilVisible()) { videoLance = false; revenirNour(null); return; }
             if (fois <= 1) return;
             finVoile = Math.max(finVoile, SystemClock.uptimeMillis() + 900);
@@ -1458,6 +1458,18 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (croix != null) croix.appuyer(false, false);
         majTete();
         mettrePastille(true);
+    }
+
+    /** Quelqu'un a enlevé la page de Nour (« Écran normal ») : rien ne la ramène tout de suite, ni l'image ni le retour à l'accueil. Le petit rond, ou le bouton du côté, la remet. */
+    void pageEnlevee() {
+        yeux = true;
+        videoLance = false;
+        lancee = null;
+        videoQuittee = null;
+        finVoile = 0;
+        appelVuA = 0;
+        dernierDoigt = SystemClock.uptimeMillis();
+        majTete();
     }
 
     private void remettreLogo() {

@@ -108,7 +108,7 @@ jobs:
           disk-size: 8G
           force-avd-creation: true
           disable-animations: false
-          emulator-options: -no-window -gpu swiftshader_indirect ${{ contains(matrix.suite, 'micro') && (contains(matrix.suite, '#') && '-grpc 8554' || '-noaudio -grpc 8554') || '-noaudio' }} -no-boot-anim -camera-back emulated -no-snapshot
+          emulator-options: -no-window -gpu swiftshader_indirect ${{ (contains(matrix.suite, 'micro') || contains(matrix.suite, 'boucle')) && (contains(matrix.suite, '#') && '-grpc 8554' || '-noaudio -grpc 8554') || '-noaudio' }} -no-boot-anim -camera-back emulated -no-snapshot
           script: bash audit/run.sh "${{ matrix.suite }}"
       - uses: actions/upload-artifact@v5
         if: always()

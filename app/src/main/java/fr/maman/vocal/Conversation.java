@@ -417,7 +417,7 @@ class Conversation {
     private long debutA = 0;
     private byte[] aRejouer = null;                            // le mot, à redire à Google dès que la nouvelle ligne est prête
     private final java.util.ArrayDeque<byte[]> avantPret = new java.util.ArrayDeque<>();      // ce que le micro a pris avant que Google soit prêt
-    private volatile boolean garderAvant = true, parleAvant = false;
+    private volatile boolean parleAvant = false;
 
     private void reaction(boolean repond) {
         long t = SystemClock.uptimeMillis();
@@ -433,7 +433,6 @@ class Conversation {
     /** Un mot complet est arrivé au micro. debut : quand il a commencé. */
     private void motFini(final byte[] mot, final int voixMs, final long debut) {
         if (!actif || finit || tMarche || !attendOrdre || debut < armeA - 300) return;
-        if (!garderAvant && (!pret || debut < pretA)) return;       // la fin d'une vidéo ou de la télé, pas elle
         attendOrdre = false;                                   // un seul mot surveillé par bip : le bruit d'une télé ne doit pas la faire parler
         Journal.note(ctx, "voix au micro (" + voixMs + " ms)" + (pret ? "" : ", avant que Google soit prêt"));
         main.postDelayed(() -> verifierEntendu(mot, debut, 0), Math.max(0, SOURD_MS - 600));
@@ -939,9 +938,12 @@ class Conversation {
     /** Dès le toucher, sans attendre Google. */
     private void ouvrirMicro() {
         if (!actif || micro != null) return;
-        try { garderAvant = !((android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE)).isMusicActive(); } catch (Exception ignored) { }       // une vidéo ou la télé finit de se taire : on ne la prend pas pour une voix
         modeAppel(true);
         prendreMicro();
+    }
+
+    private boolean musique() {
+        try { return ((android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE)).isMusicActive(); } catch (Exception e) { return false; }
     }
 
     private void prendreMicro() {
@@ -976,6 +978,7 @@ class Conversation {
                 byte[] envoi = tMarche ? silence : buf;
                 if (!BuildConfig.ESSAI) { if (dernierMicro < muetJusqua && echo(buf, n)) envoi = silence; }
                 else {
+                    if (!pret && musique()) { avantPret.clear(); parleAvant = false; continue; }       // une vidéo, la télé ou une phrase du téléphone finit de se taire : ce n'est pas sa voix
                     if (dernierMicro < muetJusqua) Oreille.sansBip(buf, n);          // seulement le bip : le début du mot n'est plus effacé avec lui
                     int quoi = oreille.ajouter(envoi, n);
                     if (quoi == Oreille.COMMENCE && !pret) parleAvant = true;
@@ -986,7 +989,8 @@ class Conversation {
                         main.post(() -> motFini(mot, ms, debut));
                     }
                     if (!pret) {                       // Google n'est pas encore là : on garde les 8 dernières secondes
-                        if (garderAvant) { avantPret.addLast(java.util.Arrays.copyOf(envoi, n)); while (avantPret.size() > 80) avantPret.removeFirst(); }
+                        avantPret.addLast(java.util.Arrays.copyOf(envoi, n));
+                        while (avantPret.size() > 80) avantPret.removeFirst();
                         continue;
                     }
                     if (!avantPret.isEmpty()) {
