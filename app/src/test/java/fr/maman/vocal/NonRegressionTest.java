@@ -768,4 +768,19 @@ public class NonRegressionTest {
         assertEquals("un numéro inconnu", Messages.expediteur("+33639980009", n -> null));
         assertEquals("MaBanque", Messages.expediteur("MaBanque", n -> null));
     }
+
+    /** Retrouver un objet : la gauche et la droite restent justes si le téléphone est couché, et Nour ne se parle pas dessus. */
+    @Test public void retrouverUnObjet() {
+        assertEquals(0, Yeux.tenu(350, 90));
+        assertEquals(90, Yeux.tenu(80, 0));
+        assertEquals(270, Yeux.tenu(275, 0));
+        assertEquals("entre deux", 90, Yeux.tenu(45, 90));
+        assertEquals("à plat", 270, Yeux.tenu(-1, 270));
+        assertTrue(Conversation.guider(3000, 1000, 5000, 0));
+        assertFalse("Nour parle encore", Conversation.guider(3000, 1000, 5000, 400));
+        assertFalse("Hajja parle", Conversation.guider(3000, 1000, 500, 0));
+        assertFalse("pas encore répondu", Conversation.guider(3000, 4000, 5000, 0));
+        assertFalse("trop tôt", Conversation.guider(1000, 1000, 5000, 0));
+        assertTrue(Conversation.guideObjet("ses lunettes", 0).contains("« ses lunettes »"));
+    }
 }

@@ -41,6 +41,14 @@ class Yeux {
     private boolean comptee = false;                   // dans le fil de la caméra
     private ImageReader lecteur;
     private int rotation = 90;
+    private volatile int tenu = 0;                     // comment le téléphone est tenu (0 = debout) : sinon, couché, la gauche et la droite seraient fausses
+    private android.view.OrientationEventListener sens;
+    /** Degrés du capteur (0 à 359, -1 = à plat) → 0, 90, 180 ou 270. Entre deux, on garde l'ancien. */
+    static int tenu(int degres, int avant) {
+        if (degres < 0) return avant;
+        int q = ((degres + 45) / 90 % 4) * 90, e = Math.abs(degres - q);
+        return Math.min(e, 360 - e) <= 35 ? q : avant;
+    }
     private long dernierEnvoi = 0;
 
     Yeux(Context c, Vue v) { ctx = c.getApplicationContext(); vue = v; }
@@ -49,6 +57,10 @@ class Yeux {
 
     void ouvrir() {
         actif = true;
+        try {
+            sens = new android.view.OrientationEventListener(ctx) { @Override public void onOrientationChanged(int d) { tenu = tenu(d, tenu); } };
+            if (sens.canDetectOrientation()) sens.enable();
+        } catch (Exception ignored) { sens = null; }
         camFil = new HandlerThread("cameraLive");
         camFil.start();
         camH = new Handler(camFil.getLooper());
@@ -199,7 +211,7 @@ class Yeux {
             float k = 640f / Math.max(w, h);
             Matrix m = new Matrix();
             if (k < 1f) m.postScale(k, k);
-            m.postRotate(rotation);
+            m.postRotate((rotation + tenu) % 360);
             Bitmap r = Bitmap.createBitmap(bm, 0, 0, w, h, m, true);
             ByteArrayOutputStream o2 = new ByteArrayOutputStream();
             r.compress(Bitmap.CompressFormat.JPEG, 65, o2);
@@ -211,6 +223,7 @@ class Yeux {
 
     void fermer() {
         actif = false;
+        try { if (sens != null) sens.disable(); } catch (Exception ignored) { }
         final Handler h = camH;
         final HandlerThread f = camFil;
         camH = null;
