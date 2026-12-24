@@ -1,0 +1,79 @@
+[
+ {
+  "suite": "croix~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "croix~17",
+  "id": "croix-courte",
+  "titre": "Simple toucher sur la croix : rien ne se passe",
+  "statut": "OK",
+  "preuve": "{\"logo\": true, \"tiktok\": []}"
+ },
+ {
+  "suite": "croix~17",
+  "id": "croix-longue",
+  "titre": "La croix gardée 2 secondes : le logo s’enlève, TikTok se voit et joue encore",
+  "statut": "OK",
+  "preuve": "{\"logo\": false, \"pastille\": true, \"ressemble_a_nour\": 0.02, \"journal\": [\"logo enlevé avec la croix\"]}"
+ },
+ {
+  "suite": "croix~17",
+  "id": "yeux",
+  "titre": "Sans le logo, TikTok marche normalement (glisser, toucher)",
+  "statut": "OK",
+  "preuve": "[\"TIKTOK glisse suivante -> video 2\", \"TIKTOK toucher en 540,1300\", \"TIKTOK toucher centre\", \"TIKTOK son en pause (toucher)\", \"TIKTOK toucher en 540,1300\", \"TIKTOK toucher centre\", \"TIKTOK son joue\"]"
+ },
+ {
+  "suite": "croix~17",
+  "id": "pastille",
+  "titre": "Le petit rond Nour remet le logo",
+  "statut": "OK",
+  "preuve": "{\"logo\": true, \"pastille\": false}"
+ },
+ {
+  "suite": "croix~17",
+  "id": "oubli-video",
+  "titre": "Oublié pendant une vidéo : le logo revient tout seul, le son continue",
+  "statut": "OK",
+  "preuve": "{\"apres_s\": 13, \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"journal\": [\"oublié : le logo revient, le son continue\", \"logo remis\"], \"tiktok\": []}"
+ },
+ {
+  "suite": "croix~17",
+  "id": "doigt",
+  "titre": "Quelqu’un touche l’écran de temps en temps : le logo ne revient pas",
+  "statut": "OK",
+  "preuve": "[]"
+ },
+ {
+  "suite": "croix~17",
+  "id": "oubli-pause",
+  "titre": "Oublié, sans son : Nour revient toute seule, sans se mettre à parler",
+  "statut": "OK",
+  "preuve": "{\"apres_s\": 15, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"discussions\": 0, \"journal\": [\"oublié : Nour revient\"]}"
+ },
+ {
+  "suite": "croix~17",
+  "id": "ecran-normal",
+  "titre": "« Écran normal » : le téléphone normal ; oublié, Nour revient",
+  "statut": "OK",
+  "preuve": "{\"apres_3_s\": \"com.google.android.apps.nexuslauncher/.NexusLauncherActivity\", \"en_touchant\": \"com.google.android.apps.nexuslauncher/.NexusLauncherActivity\", \"revient_apres_s\": 7, \"journal\": [\"oublié : Nour revient\"]}"
+ },
+ {
+  "suite": "croix~17",
+  "id": "rond",
+  "titre": "Bouton rond pendant TikTok derrière le logo : Nour revient, on ne voit rien d’autre",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"film\": {\"images\": 32, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [1.0]}}"
+ },
+ {
+  "suite": "croix~17",
+  "id": "croix-appel",
+  "titre": "Pendant un appel : la croix (à gauche) montre WhatsApp, l’appel continue, Nour revient après",
+  "statut": "OK",
+  "preuve": "{\"visible\": true, \"appel_continue\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"journal\": [\"logo enlevé avec la croix\"]}"
+ }
+]
