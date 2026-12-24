@@ -1,0 +1,37 @@
+[
+ {
+  "suite": "android36",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "android36",
+  "id": "bulle",
+  "titre": "La bulle « plein écran » d’Android (la première fois) se ferme toute seule",
+  "statut": "BUG",
+  "preuve": "{\"vue\": true, \"partie\": false, \"reglage\": \"null\", \"journal\": []}"
+ },
+ {
+  "suite": "android36",
+  "id": "menu",
+  "titre": "Appui long sur le bouton du côté : le menu Éteindre se voit, puis le logo revient",
+  "statut": "INFO",
+  "preuve": "{\"vu\": false, \"logo_pendant\": false, \"logo_apres\": false, \"menu_ouvert\": false, \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"journal\": []}"
+ },
+ {
+  "suite": "android36",
+  "id": "pages",
+  "titre": "Bouton des pages pendant TikTok derrière le logo : Nour revient, on ne voit rien d’autre",
+  "statut": "BUG",
+  "preuve": "{\"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"film\": {\"images\": 21, \"autre_chose_que_nour\": 21, \"quand\": [[0.0, -0.02], [1.42, -0.02], [1.57, -0.02], [1.8, 0.01], [1.93, 0.01], [2.05, 0.03], [2.38, 0.07], [2.41, 0.07], [2.6, 0.07], [2.66, 0.07], [2.84, 0.07], [2.99, 0.07]], \"pire\": [-0.02]}}"
+ },
+ {
+  "suite": "android36",
+  "id": "rond-appel",
+  "titre": "Bouton rond pendant un appel WhatsApp : l’appel continue derrière le logo, toucher raccroche",
+  "statut": "BUG",
+  "preuve": "{\"continue_\": false, \"raccroche\": false, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"film\": {\"images\": 62, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [0.82]}, \"whatsapp\": [\"WHATSAPP discussion https://wa.me/33639980001 mode normal\", \"WHATSAPP bouton Appel vocal\", \"WHATSAPP APPEL (faux) vers 33639980001 video=false\", \"WHATSAPP connecte\"]}"
+ }
+]

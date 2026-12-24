@@ -1,0 +1,7 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== echecs
+[OK] wa-sans-bouton WhatsApp sans bouton d’appel : Nour revient et le dit :: {"pendant": "com.whatsapp/fr.audit.Discussion", "revient_apres_s": 18, "voix": ["[fra] L'appel WhatsApp n'est pas parti."], "film": {"images": 70, "autre_chose_que_nour": 0, "quand": [], "pire": [1.0]}}
+[OK] annuler Toucher pendant que ça cherche : le premier toucher ne compte pas, un autre après 3 secondes annule :: {"apres_le_premier": "com.whatsapp/fr.audit.Discussion", "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "voix": ["[fra] C'est annulé."]}
+[OK] pas-installe TikTok absent : elle le dit, rien ne se bloque :: TikTok n'est pas installé sur ce téléphone.
+
+FIN echecs : 4 resultats, 0 BUG

@@ -1,0 +1,8 @@
+[INFO] banc Le banc est prêt :: {"android": "17", "api": "37", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== android36
+[BUG] bulle La bulle « plein écran » d’Android (la première fois) se ferme toute seule :: {"vue": true, "partie": false, "reglage": "null", "journal": []}
+[INFO] menu Appui long sur le bouton du côté : le menu Éteindre se voit, puis le logo revient :: {"vu": false, "logo_pendant": false, "logo_apres": false, "menu_ouvert": false, "devant": "com.zhiliaoapp.musically/fr.audit.Video", "journal": []}
+[BUG] pages Bouton des pages pendant TikTok derrière le logo : Nour revient, on ne voit rien d’autre :: {"devant": "com.google.android.apps.nexuslauncher/.NexusLauncherActivity", "film": {"images": 26, "autre_chose_que_nour": 26, "quand": [[0.0, 0.02], [1.45, 0.02], [1.48, 0.02], [1.51, 0.02], [1.55, 0.02], [1.59, 0.02], [1.62, 0.02], [1.66, 0.02], [2.0, 0.05], [2.21, 0.05], [2.82, 0.08], [3.08, -0.04]], "pire": [-0.04]}}
+[BUG] rond-appel Bouton rond pendant un appel WhatsApp : l’appel continue derrière le logo, toucher raccroche :: {"continue_": false, "raccroche": false, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "film": {"images": 89, "autre_chose_que_nour": 0, "quand": [], "pire": [0.87]}, "whatsapp": ["WHATSAPP discussion https://wa.me/33639980001 mode normal", "WHATSAPP bouton Appel vocal", "WHATSAPP APPEL (faux) vers 33639980001 video=false", "WHATSAPP connecte"]}
+
+FIN android36~17 : 5 resultats, 3 BUG

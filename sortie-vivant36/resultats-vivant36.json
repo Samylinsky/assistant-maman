@@ -1,0 +1,44 @@
+[
+ {
+  "suite": "vivant36",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "vivant36",
+  "id": "dessin36",
+  "titre": "Le décor vivant se dessine et bouge",
+  "statut": "OK",
+  "preuve": "{\"bouge\": 14.1, \"journal\": [\"0 images par seconde, 200 x 433 (décor 170), 77.5 ms par image\", \"11 images par seconde, 200 x 433 (décor 170), 59.2 ms par image\"]}"
+ },
+ {
+  "suite": "vivant36",
+  "id": "devant36",
+  "titre": "Devant TikTok : la même image vivante",
+  "statut": "OK",
+  "preuve": "{\"ressemble\": 0.77, \"journal\": [\"0 images par seconde, 200 x 433 (décor 170), 77.5 ms par image\", \"11 images par seconde, 200 x 433 (décor 170), 59.2 ms par image\", \"11 images par seconde, 200 x 433 (décor 170), 76.0 ms par image\"]}"
+ },
+ {
+  "suite": "vivant36",
+  "id": "huit-allers",
+  "titre": "Huit allers-retours : toujours un seul fil de dessin, aucune erreur",
+  "statut": "OK",
+  "preuve": "{\"fils\": \"1\", \"journal\": [\"11 images par seconde, 200 x 433 (décor 170), 76.0 ms par image\", \"6 images par seconde, 200 x 433 (décor 170), 88.2 ms par image\", \"9 images par seconde, 200 x 433 (décor 170), 71.6 ms par image\"]}"
+ },
+ {
+  "suite": "vivant36",
+  "id": "memoire36",
+  "titre": "Mémoire",
+  "statut": "INFO",
+  "preuve": "{'mo': 58, 'activites': 1, 'vues': 12}"
+ },
+ {
+  "suite": "vivant36",
+  "id": "rallume36",
+  "titre": "Écran rallumé : le décor revient",
+  "statut": "OK",
+  "preuve": "[\"9 images par seconde, 200 x 433 (décor 170), 71.6 ms par image\", \"10 images par seconde, 200 x 433 (décor 170), 50.3 ms par image\"]"
+ }
+]
