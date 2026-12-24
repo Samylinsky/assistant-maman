@@ -779,6 +779,23 @@ class Conversation {
     // Retrouver un objet : un guidage court et régulier, toujours d'après la dernière image reçue
     static final int CHERCHE_MS = 2200, CHERCHE_MAX_MS = 6 * 60_000, CHERCHE_IMMOBILE_MS = 75_000;
     private int guides = 0;
+    private volatile Radar radar;
+    private void ouvrirRadar() {
+        Radar r = radar;
+        radar = null;
+        if (r != null) r.fermer();
+        if (cherche.isEmpty() || guider) return;
+        radar = new Radar(ctx, cle, cherche, new Radar.Etat() {
+            @Override public int tenu() { Yeux y = yeux; return y == null ? 0 : y.tenu(); }
+            @Override public boolean parle() { return resteAParler() > 0; }
+            @Override public boolean ecoute() { return SystemClock.uptimeMillis() - derniereVoixReelle < 1200; }
+        });
+    }
+    private String aide() {                            // la voix et les bips doivent dire la même chose
+        Radar r = radar;
+        String o = r == null ? "" : r.ou();
+        return o.isEmpty() ? "" : " Pour t'aider : le repérage le voit " + o + ". Ne parle pas des bips.";
+    }
     static String guideObjet(String objet, int n) {
         return "[YEUX] Hajja cherche : « " + objet + " ». Regarde la DERNIÈRE image et guide-la avec UNE seule phrase de moins de 8 mots, puis tais-toi. "
                 + "Danger devant elle : dis-le en premier. "
@@ -819,11 +836,13 @@ class Conversation {
                 @Override public void image(byte[] jpeg, int[] grille) { imageVue(jpeg, grille); }
                 @Override public void erreur(String e) {
                     yeux = null;
+                    main.post(Conversation.this::fermerYeux);
                     main.post(() -> { etat("caméra : " + e); if (actif) envoyerTexte("[YEUX] La caméra ne marche pas. Dis-le simplement, et propose de réessayer. Ne décris rien."); });
                 }
             });
             yeux.ouvrir();
         }
+        ouvrirRadar();
         final String q = quoi == null || quoi.trim().isEmpty() ? "ce qu'il y a devant elle" : quoi.trim();
         main.postDelayed(new Runnable() {          // au moins 2 images reçues, et Sofia a fini « Je regarde »
             @Override public void run() {
@@ -832,7 +851,7 @@ class Conversation {
                 if ((imagesEnvoyees >= 2 && resteAParler() == 0 && now - dernierSon > 500) || (imagesEnvoyees >= 1 && now - demande > 6000)) {
                     derniereQuestion = now;
                     grilleDite = grilleAvant;
-                    if (!cherche.isEmpty() && !guider) { envoyerTexte(guideObjet(cherche, guides++)); return; }
+                    if (!cherche.isEmpty() && !guider) { envoyerTexte(guideObjet(cherche, guides++) + aide()); return; }
                     envoyerTexte("[YEUX] Regarde l'image de la caméra maintenant. Hajja veut savoir : « " + q + " ». " + REGLES_YEUX
                             + (cherche.isEmpty() ? guider ? "" : " Finis par : « Vous cherchez quelque chose ? Vous pouvez bouger le téléphone, je continue. »"
                                     : " Elle cherche : « " + cherche + " ». Si tu le vois, dis où, précisément. Sinon, dis-lui de bouger doucement le téléphone."));
@@ -849,6 +868,8 @@ class Conversation {
             ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("video", new JSONObject()
                     .put("mimeType", "image/jpeg").put("data", Base64.encodeToString(jpeg, Base64.NO_WRAP)))).toString());
             imagesEnvoyees++;
+            Radar r = radar;
+            if (r != null) r.image(jpeg);
         } catch (Exception ignored) { }
         int bouge = grilleAvant == null ? 0 : guider ? Yeux.ecart(g, grilleAvant) : Yeux.change(g, grilleAvant);
         grilleAvant = g;
@@ -876,7 +897,7 @@ class Conversation {
             grilleDite = g;
             final String o = cherche;
             final int n = guides++;
-            main.post(() -> { if (regarde()) envoyerTexte(guideObjet(o, n)); });
+            main.post(() -> { if (regarde()) envoyerTexte(guideObjet(o, n) + aide()); });
             return;
         }
         if (grilleDite == null || resteAParler() > 0) return;                     // première réponse pas encore donnée, ou elle parle
@@ -900,6 +921,9 @@ class Conversation {
         yeux = null;
         guider = false;
         cherche = "";
+        Radar r = radar;
+        radar = null;
+        if (r != null) r.fermer();
         if (y != null) y.fermer();
     }
 
@@ -1081,7 +1105,8 @@ class Conversation {
                 if (!BuildConfig.ESSAI) { if (dernierMicro < muetJusqua && echo(buf, n)) envoi = silence; }
                 else {
                     if (!pret && musique()) { avantPret.clear(); parleAvant = false; continue; }       // une vidéo, la télé ou une phrase du téléphone finit de se taire : ce n'est pas sa voix
-                    if (dernierMicro < muetJusqua) Oreille.sansBip(buf, n);          // seulement le bip : le début du mot n'est plus effacé avec lui
+                    if (dernierMicro < muetJusqua) Oreille.sansBip(buf, n);
+                    if (radar != null) Oreille.sansBip(buf, n, Radar.NOTE);          // seulement le bip : le début du mot n'est plus effacé avec lui
                     int quoi = oreille.ajouter(envoi, n);
                     if (quoi == Oreille.COMMENCE && !pret) parleAvant = true;
                     if (quoi == Oreille.FINI) {

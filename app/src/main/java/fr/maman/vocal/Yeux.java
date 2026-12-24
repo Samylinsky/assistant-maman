@@ -42,6 +42,7 @@ class Yeux {
     private ImageReader lecteur;
     private int rotation = 90;
     private volatile int tenu = 0;                     // comment le téléphone est tenu (0 = debout) : sinon, couché, la gauche et la droite seraient fausses
+    int tenu() { return tenu; }
     private android.view.OrientationEventListener sens;
     /** Degrés du capteur (0 à 359, -1 = à plat) → 0, 90, 180 ou 270. Entre deux, on garde l'ancien. */
     static int tenu(int degres, int avant) {

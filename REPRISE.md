@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **appli de test 43** = release `v129` = commit `ad1c3c7` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **appli de test 44** = release `v130` = commit `f62493b` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,11 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 44 : les bips de la recherche d'objet (pas essayée)
+- `Radar.java` : une image toutes les 4,2 s à `gemini-flash-lite-latest` (cadre `box_2d`), le gyroscope suit entre deux images. Rythme de 1000 à 130 ms selon la visée et la grandeur dans l'image ; ce n'est pas une distance. Pas vu : silence.
+- Refus de Google (429) : l'autre modèle, puis la voix seule ; c'est écrit dans le Journal des pannes (« radar : … »).
+- Le bip du radar (1480 Hz) est retiré du micro par `Oreille.sansBip`, et la voix reçoit la même position (`aide()`).
 
 ## Version 43 : retrouver un objet (pas essayée)
 - Outil `regarder` avec `cherche` : `Conversation.continu` demande une indication courte (`guideObjet`) dès que Nour et Hajja se taisent (`guider`), d'après la dernière image. Fin : trouvé (`arreter_regarder`), 75 s sans bouger ni parler, ou 6 minutes.

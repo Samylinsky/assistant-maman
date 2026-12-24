@@ -123,8 +123,9 @@ final class Oreille {
 
     // ------------------------------------------------------------------ le petit « bip » ne doit pas être pris pour une voix, et ne doit pas effacer la voix
     /** Pendant le bip : on efface seulement les instants où le micro n'entend que lui. Avant, on effaçait presque une demi-seconde, et le début du mot avec. */
-    static void sansBip(byte[] b, int n) {
-        for (int i = 0; i + TRAME <= n; i += TRAME) if (part(b, i, TRAME, Sons.PARLE) > 0.5) for (int k = i; k < i + TRAME; k += 2) { b[k] = (byte) EFFACE; b[k + 1] = 0; }
+    static void sansBip(byte[] b, int n) { sansBip(b, n, Sons.PARLE); }
+    static void sansBip(byte[] b, int n, double[] note) {
+        for (int i = 0; i + TRAME <= n; i += TRAME) if (part(b, i, TRAME, note) > 0.5) for (int k = i; k < i + TRAME; k += 2) { b[k] = (byte) EFFACE; b[k + 1] = 0; }
     }
 
     /** Quelle part du son est faite de ces notes (et de leur octave) : 1 = seulement elles, 0 = autre chose. */
