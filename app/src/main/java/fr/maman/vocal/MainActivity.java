@@ -860,9 +860,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         i.putExtra("jid", numeroWhatsApp(c) + "@s.whatsapp.net");     // directement dans la discussion de cette personne
         i.setClipData(android.content.ClipData.newRawUri("", u));
         i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        final Intent sansNumero = new Intent(i);
+        sansNumero.removeExtra("jid");
+        unique(sansNumero);
         VocalProvider.pris = false;
         voixTelephone("J'envoie le message.", false, () -> AppuiWhatsApp.derriere("vocal", "com.whatsapp", () -> {
-            try { startActivity(unique(i)); AppuiWhatsApp.envoyerVocal(c.nom); }
+            try { startActivity(unique(i)); AppuiWhatsApp.envoyerVocal(c.nom, sansNumero); }
             catch (Exception e) { AppuiWhatsApp.pasOuvert(); voixTelephone("Le message vocal n'est pas parti.", false, null); }
         }));
     }
@@ -3598,7 +3601,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 41 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 42 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

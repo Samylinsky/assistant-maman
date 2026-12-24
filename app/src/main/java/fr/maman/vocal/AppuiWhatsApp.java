@@ -1203,7 +1203,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private void detailsVoile() {
         if (voile == null || !voileVu) return;
         boolean appel = sonne() || vraiAppel(), video = dzPkg != null || videoLance && estVideo(pkgCourant);
-        croix.placer(appel, prepFin == 0 && (appel || !nourLa() && SystemClock.uptimeMillis() > finVoile && (video || derriereNous())));
+        croix.placer(appel, prepFin != 0 && prepQuoi.equals("vocal") || prepFin == 0 && (appel || !nourLa() && SystemClock.uptimeMillis() > finVoile && (video || derriereNous())));
         boolean garder = video && !nourLa() && SystemClock.uptimeMillis() - sonVuA < 3 * 60_000L || avecVideo && appel && appelLance;
         int f = garder ? voileLp.flags | android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON : voileLp.flags & ~android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON;
         if (f == voileLp.flags) return;
@@ -1287,8 +1287,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     // ------------------------------------------------------------------ un message vocal : dans WhatsApp, choisir la personne s'il le demande, puis « Envoyer »
     private static final String[] BOUTON_ENVOYER = {"envoyer", "send", "envoyer le message", "envoyer maintenant"}, BOUTON_CHERCHER = {"rechercher", "recherche", "search", "chercher"};
     /** Où en est l'envoi. etape : 0 rien fait, 1 recherche ouverte, 2 nom écrit, 3 personne choisie. */
-    private static final class Envoi { String nom; long bouge, appuye; int etape, disparu; }
-    static void envoyerVocal(String nom) {
+    private static final class Envoi { String nom; long bouge, appuye; int etape, disparu; Intent autrement; }
+    static void envoyerVocal(String nom, Intent autrement) {
         AppuiWhatsApp s = instance;
         if (s == null) return;
         try {                                                        // les boutons de WhatsApp ont aussi un nom technique, le même dans toutes les langues
@@ -1299,6 +1299,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         s.vocalParti = false;
         Envoi e = new Envoi();
         e.nom = nom;
+        e.autrement = autrement;
         e.bouge = SystemClock.uptimeMillis();
         s.ui.postDelayed(() -> s.vocalSuite(e), 600);
     }
@@ -1342,7 +1343,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 }
             }
         }
-        if (now - e.bouge > (e.appuye != 0 ? 8000 : 9000)) {
+        if (e.appuye == 0 && r == null && e.autrement != null && now - e.bouge > 4000) {      // WhatsApp ne s'est pas ouvert, ou s'est refermé : on lui demande sans désigner la personne, elle sera choisie dans la liste
+            Journal.note(this, "message vocal : WhatsApp pas visible, deuxième façon");
+            try { startActivity(e.autrement); } catch (Exception ignored) { }
+            e.autrement = null;
+            e.bouge = now;
+        }
+        if (now - e.bouge > (yeux ? 20_000 : e.appuye != 0 ? 8000 : 9000)) {      // quelqu'un regarde (la croix) : on lui laisse le temps de voir
             Journal.note(this, "message vocal PAS envoyé : étape " + e.etape + (e.appuye != 0 ? ", Envoyer touché" : "") + ", enregistrement " + (VocalProvider.pris ? "pris" : "pas pris")
                     + ", devant " + pkgCourant + ", écran : " + (r == null ? "WhatsApp pas visible" : squelette(r)));
             revenirNour(e.appuye != 0 ? "Je ne suis pas sûre que le message soit parti." : "Le message vocal n'est pas parti.");
@@ -1480,7 +1487,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** L'écran de Nour vient d'arriver devant : son image par-dessus s'en va dès qu'il est dessiné, et la vitre tout de suite. */
     void nourArrive() {
-        if (prepFin != 0 && MainActivity.partieA > prepA) prepFin = 0;             // on est revenu avant que l'application s'ouvre
+        if (prepFin != 0 && !prepQuoi.equals("vocal") && MainActivity.partieA > prepA) prepFin = 0;             // on est revenu avant que l'application s'ouvre
         if (!sonne() && !vraiAppel()) yeux = false;
         lancee = null;
         videoQuittee = null;
