@@ -615,4 +615,10 @@ public class NonRegressionTest {
         assertEquals(1, AppuiWhatsApp.retourSeul(true, true, false, 31 * 60_000, deux, trente));        // la croix, puis 30 minutes sans toucher : le logo, et le son continue
         assertEquals(0, AppuiWhatsApp.retourSeul(true, false, true, 5 * trente, deux, trente));
     }
+
+    @Test public void motsPourRaccrocher() {
+        for (String m : new String[]{"Raccrocher", "Terminer", "Mettre fin à l'appel", "Hang up", "End call", "Fin"}) assertTrue(m, AppuiWhatsApp.motRaccrocher(m));
+        for (String m : new String[]{"Répondre", "Haut-parleur", "Fin de semaine", "Terminer la mise à jour", "Enfin", ""}) assertFalse(m, AppuiWhatsApp.motRaccrocher(m));
+        assertFalse(AppuiWhatsApp.motRaccrocher(null));
+    }
 }

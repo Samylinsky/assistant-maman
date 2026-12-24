@@ -199,11 +199,33 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private int horsVideo = 0;
+    // ------------------------------------------------------------------ lire les fenêtres sans jamais se bloquer
+    /** L'ancienne appli peut être installée à côté, avec sa propre accessibilité. Si chacune regarde les fenêtres de l'autre au même moment,
+     *  elles s'attendent 5 secondes et le téléphone se fige. L'appli de test ne regarde donc jamais les fenêtres de l'ancienne. */
+    private static final String ANCIENNE = "fr.maman.vocal";
+    private final java.util.Set<Integer> aEviter = java.util.Collections.synchronizedSet(new java.util.HashSet<>());
+
+    private void noterAncienne(AccessibilityEvent e) {
+        if (e.getPackageName() == null || !ANCIENNE.contentEquals(e.getPackageName()) || e.getWindowId() < 0) return;
+        if (aEviter.size() > 60) aEviter.clear();
+        aEviter.add(e.getWindowId());
+    }
+    private AccessibilityNodeInfo racine(android.view.accessibility.AccessibilityWindowInfo w) {
+        if (BuildConfig.ESSAI && (w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY || aEviter.contains(w.getId()))) return null;
+        return w.getRoot();
+    }
+    private AccessibilityNodeInfo racineActive() {
+        if (BuildConfig.ESSAI && !aEviter.isEmpty()) try {
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) if (w.isActive() && aEviter.contains(w.getId())) return null;
+        } catch (Exception ignored) { }
+        return getRootInActiveWindow();
+    }
+
     /** Regarde quelle appli est vraiment devant (plus sûr que les événements). */
     private void verifierPremierPlan() {
         String fg = null;
         try {
-            AccessibilityNodeInfo r = getRootInActiveWindow();
+            AccessibilityNodeInfo r = racineActive();
             if (r != null && r.getPackageName() != null) fg = r.getPackageName().toString();
         } catch (Exception ignored) { }
         if (fg == null || fg.equals("com.android.systemui") || fg.equals(getPackageName()) || BuildConfig.ESSAI && voile != null && assistant(fg)) return;
@@ -342,7 +364,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private AccessibilityNodeInfo boutonHautParleur() {
         try {
             for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
-                AccessibilityNodeInfo r = w.getRoot();
+                AccessibilityNodeInfo r = racine(w);
                 if (r == null || r.getPackageName() == null || getPackageName().contentEquals(r.getPackageName())) continue;
                 AccessibilityNodeInfo b = chercherMots(r, MOTS_HAUT_PARLEUR);
                 if (b != null) return b;
@@ -515,9 +537,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         java.util.List<AccessibilityNodeInfo> racines = new java.util.ArrayList<>();
         try {
             java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
-            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) if (w.getRoot() != null) racines.add(w.getRoot());
+            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) { AccessibilityNodeInfo q = racine(w); if (q != null) racines.add(q); }
         } catch (Exception ignored) { }
-        if (racines.isEmpty() && getRootInActiveWindow() != null) racines.add(getRootInActiveWindow());
+        if (racines.isEmpty() && racineActive() != null) racines.add(racineActive());
         for (AccessibilityNodeInfo r : racines) {
             AccessibilityNodeInfo b = chercherMots(r, mots);
             if (b != null) return b;
@@ -619,7 +641,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             java.util.List<AccessibilityNodeInfo> l = new java.util.ArrayList<>();
             java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
             if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) {
-                AccessibilityNodeInfo r = w.getRoot();
+                AccessibilityNodeInfo r = racine(w);
                 if (r != null && r.getPackageName() != null && !getPackageName().contentEquals(r.getPackageName())) tousRaccrocher(r, l);
             }
             return !l.isEmpty();
@@ -675,9 +697,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         java.util.List<AccessibilityNodeInfo> racines = new java.util.ArrayList<>();
         try {
             java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
-            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) if (w.getRoot() != null) racines.add(w.getRoot());
+            if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) { AccessibilityNodeInfo q = racine(w); if (q != null) racines.add(q); }
         } catch (Exception ignored) { }
-        if (racines.isEmpty() && getRootInActiveWindow() != null) racines.add(getRootInActiveWindow());
+        if (racines.isEmpty() && racineActive() != null) racines.add(racineActive());
         java.util.List<AccessibilityNodeInfo> trouves = new java.util.ArrayList<>();
         for (AccessibilityNodeInfo r : racines) tousRaccrocher(r, trouves);
         // 1) un vrai bouton (cliquable) « Raccrocher / Terminer »
@@ -710,7 +732,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         int droite = -1;
         android.graphics.Rect b = new android.graphics.Rect();
         for (android.view.accessibility.AccessibilityWindowInfo w : fen) {
-            AccessibilityNodeInfo r = w.getRoot();
+            AccessibilityNodeInfo r = racine(w);
             if (r == null || r.getPackageName() == null || !"com.whatsapp".contentEquals(r.getPackageName())) continue;
             java.util.ArrayDeque<AccessibilityNodeInfo> q = new java.util.ArrayDeque<>();
             q.add(r);
@@ -1103,11 +1125,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
     private boolean accueilVisible() {
         try {
-            AccessibilityNodeInfo a = getRootInActiveWindow();
+            AccessibilityNodeInfo a = racineActive();
             if (a != null && a.getPackageName() != null && estAccueil(a.getPackageName().toString())) return true;
             for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
                 if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_APPLICATION) continue;
-                AccessibilityNodeInfo r = w.getRoot();
+                AccessibilityNodeInfo r = racine(w);
                 if (r != null && r.getPackageName() != null && estAccueil(r.getPackageName().toString())) return true;
             }
         } catch (Exception ignored) { }
@@ -1359,7 +1381,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         try {
             for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
                 if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM || !w.isFocused()) continue;
-                AccessibilityNodeInfo r = w.getRoot();
+                AccessibilityNodeInfo r = racine(w);
                 if (r != null && r.getPackageName() != null && "com.android.systemui".contentEquals(r.getPackageName())) return true;
             }
         } catch (Exception ignored) { }
@@ -1376,7 +1398,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         try {
             for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
                 if (w.getType() != android.view.accessibility.AccessibilityWindowInfo.TYPE_SYSTEM) continue;
-                AccessibilityNodeInfo r = w.getRoot();
+                AccessibilityNodeInfo r = racine(w);
                 if (r == null || r.getPackageName() == null || !"android".contentEquals(r.getPackageName()) && !"com.android.systemui".contentEquals(r.getPackageName())) continue;
                 java.util.List<AccessibilityNodeInfo> boutons = new java.util.ArrayList<>();
                 if (!pleinEcranDit(r, boutons) || boutons.size() != 1) continue;               // le bon texte, et un seul bouton
@@ -1551,7 +1573,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 parler("Je n'arrive pas à ouvrir la sourate.");
                 return;
             }
-            AccessibilityNodeInfo r = getRootInActiveWindow();
+            AccessibilityNodeInfo r = racineActive();
             if (r == null || r.getPackageName() == null || !coranPkg.contentEquals(r.getPackageName())) {
                 ui.postDelayed(this, 700);
                 return;
@@ -1815,7 +1837,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     void dzJouer(String pkg, String bouton) {
         boolean dejaDedans = dzPkg != null && pkgDevant(pkg);
-        AccessibilityNodeInfo r0 = dejaDedans ? getRootInActiveWindow() : null;
+        AccessibilityNodeInfo r0 = dejaDedans ? racineActive() : null;
         boolean surListe = r0 != null && (dzNbChaines(r0) >= 2 || dzTexte(r0, "PLAY TV") != null);
         enleverDzCouche();
         if (BuildConfig.ESSAI && MainActivity.visible) preparer("tele", pkg);      // une nouvelle demande (changer de chaîne avec le pouce ne passe pas ici : le logo enlevé reste enlevé)
@@ -1858,7 +1880,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private boolean pkgDevant(String p) {
-        AccessibilityNodeInfo r = getRootInActiveWindow();
+        AccessibilityNodeInfo r = racineActive();
         return r != null && r.getPackageName() != null && p.contentEquals(r.getPackageName());
     }
 
@@ -1872,7 +1894,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (dzEchec != null) ui.post(dzEchec);
             return;
         }
-        AccessibilityNodeInfo r = getRootInActiveWindow();
+        AccessibilityNodeInfo r = racineActive();
         if (r == null) return;
         String p = r.getPackageName() == null ? "" : r.getPackageName().toString();
         if (!p.equals(dzPkg)) {
@@ -2009,7 +2031,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
      *  tout de suite (sinon l'écran est bloqué) et on recommence à chercher la chaîne. */
     private void dzGarde(int gen) {
         if (gen != dzGen || dzPkg == null || dzCouche == null) return;
-        AccessibilityNodeInfo r = getRootInActiveWindow();
+        AccessibilityNodeInfo r = racineActive();
         if (YT.equals(dzPkg) || BRAVE.equals(dzPkg)) {      // YouTube / Brave : on passe la pub dès que c'est possible
             if (r != null && r.getPackageName() != null && dzPkg.contentEquals(r.getPackageName())) {
                 AccessibilityNodeInfo b = dzFermerPub(r);
@@ -2271,14 +2293,14 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         java.util.List<AccessibilityNodeInfo> l = new java.util.ArrayList<>();
         try {
             for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
-                AccessibilityNodeInfo r = w.getRoot();
+                AccessibilityNodeInfo r = racine(w);
                 if (r != null && r.getPackageName() != null) {
                     String p = r.getPackageName().toString();
                     if (p.equals(GEMINI) || p.equals(GOOGLE)) l.add(r);
                 }
             }
         } catch (Exception ignored) { }
-        AccessibilityNodeInfo a = getRootInActiveWindow();
+        AccessibilityNodeInfo a = racineActive();
         if (l.isEmpty() && a != null && a.getPackageName() != null
                 && (GEMINI.contentEquals(a.getPackageName()) || GOOGLE.contentEquals(a.getPackageName()))) l.add(a);
         return l;
@@ -2462,7 +2484,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private void validerTiktok() {
         tkEtape = 0;
         final String pkg = tkPkg;
-        AccessibilityNodeInfo r = getRootInActiveWindow();
+        AccessibilityNodeInfo r = racineActive();
         // 1) Toucher la suggestion qui est exactement le mot cherché (ex. « islam »)
         AccessibilityNodeInfo sugg = r == null ? null : texteExact(r, MainActivity.norm(tkTexte).trim());
         if (sugg != null) {
@@ -2482,7 +2504,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         // Encore un essai 1,5 s plus tard avec le bouton, si on est toujours sur la page de saisie
         ui.postDelayed(() -> {
-            AccessibilityNodeInfo r2 = getRootInActiveWindow();
+            AccessibilityNodeInfo r2 = racineActive();
             if (r2 != null && champTexte(r2) != null && texteExact(r2, MainActivity.norm(tkTexte).trim()) != null) {
                 AccessibilityNodeInfo b2 = boutonRechercherDroite(r2);
                 if (b2 != null) { toucherNoeud(b2); info("bouton Rechercher (2e essai)"); }
@@ -2491,7 +2513,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         // Puis : onglet « Vidéos » des résultats (sinon TikTok peut mettre des comptes en premier),
         // et toucher la première vidéo
         ui.postDelayed(() -> {
-            AccessibilityNodeInfo r3 = getRootInActiveWindow();
+            AccessibilityNodeInfo r3 = racineActive();
             AccessibilityNodeInfo onglet = r3 == null ? null : texteExact(r3, "videos");
             if (onglet != null) {
                 toucherNoeud(onglet);
@@ -2677,11 +2699,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     private AccessibilityNodeInfo racineWhatsApp() {
         try {
-            AccessibilityNodeInfo r = getRootInActiveWindow();
+            AccessibilityNodeInfo r = racineActive();
             if (r != null && r.getPackageName() != null && "com.whatsapp".contentEquals(r.getPackageName())) return r;
             java.util.List<android.view.accessibility.AccessibilityWindowInfo> fen = getWindows();
             if (fen != null) for (android.view.accessibility.AccessibilityWindowInfo w : fen) {
-                r = w.getRoot();
+                r = racine(w);
                 if (r != null && r.getPackageName() != null && "com.whatsapp".contentEquals(r.getPackageName())) return r;
             }
         } catch (Exception ignored) { }
@@ -2724,6 +2746,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
+        if (BuildConfig.ESSAI) noterAncienne(e);
         if (e.getPackageName() != null && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String p = e.getPackageName().toString();
             if (!p.equals("com.android.systemui") && !p.equals(getPackageName()) && !(BuildConfig.ESSAI && voile != null && assistant(p))) pkgCourant = p;
@@ -2740,17 +2763,17 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         if (tkEtape > 0 && SystemClock.uptimeMillis() < tkJusqua
                 && e.getPackageName() != null && tkPkg != null && tkPkg.contentEquals(e.getPackageName())) {
-            etapeTiktok(getRootInActiveWindow());
+            etapeTiktok(racineActive());
             return;
         }
         if (jouerPkg != null && SystemClock.uptimeMillis() < jouerJusqua
                 && e.getPackageName() != null && jouerPkg.contentEquals(e.getPackageName())) {
-            if (cliquerPremiereVideo(getRootInActiveWindow())) { jouerJusqua = 0; info("vidéo lancée"); }
+            if (cliquerPremiereVideo(racineActive())) { jouerJusqua = 0; info("vidéo lancée"); }
             return;
         }
         if (SystemClock.uptimeMillis() > actifJusqua) return;
         if (e.getPackageName() == null || !"com.whatsapp".contentEquals(e.getPackageName())) return;
-        AccessibilityNodeInfo racine = getRootInActiveWindow();
+        AccessibilityNodeInfo racine = racineActive();
         if (racine != null) appuyerAppel(racine);
     }
 
