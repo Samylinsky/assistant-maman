@@ -1669,7 +1669,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         if (live != null && live.actif()) { live.arreter(null); return; }
         if (conv != null && conv.actif()) {
-            if (BuildConfig.ESSAI) { conv.interrompre(); return; }   // appli de test : on ne recommence pas, elle écoute
+            if (BuildConfig.ESSAI) { conv.toucher(); return; }       // appli de test : elle se tait et le micro se ferme
             conv.arreter(null); return;
         }
         AppuiWhatsApp sv = AppuiWhatsApp.instance;     // ça sonne : toucher = décrocher
@@ -1868,6 +1868,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 entenduTampon.append(t);
                 if (BuildConfig.ESSAI) surveillerOrdre(moi[0], t);
             }
+            @Override public void pasPourElle() { entenduTampon.setLength(0); }
             @Override public void outil(String nom, org.json.JSONObject args, java.util.function.Consumer<String> rep) {
                 outilA = SystemClock.uptimeMillis();
                 Journal.note(MainActivity.this, "Google utilise l'outil " + nom);
@@ -3333,7 +3334,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 38 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 39 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

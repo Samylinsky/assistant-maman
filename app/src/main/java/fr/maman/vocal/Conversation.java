@@ -35,6 +35,8 @@ class Conversation {
         /** Gemini demande un outil : l'appli l'exécute et renvoie le résultat (texte) avec reponse. */
         void outil(String nom, JSONObject args, Consumer<String> reponse);
         void fini(String raison);
+        /** Ce qui vient d'être dit n'était pas pour elle : rien n'est gardé. */
+        default void pasPourElle() { }
     }
 
     static final String[] MODELES = {"gemini-3.8-live", "gemini-live-1", "gemini-3.1-flash-live-preview"};
@@ -120,6 +122,14 @@ class Conversation {
           // --- appels vidéo
           + "APPELS : « WhatsApp Sabrina » = appel whatsapp sans vidéo. « WhatsApp vidéo Sabrina » ou « appel vidéo Sabrina » = moyen whatsapp_video. "
           + "Quand tu demandes de confirmer, dis si c'est avec ou sans vidéo.";
+
+    /** Appli de test : elle ne se mêle pas de ce que les gens se disent entre eux. */
+    static final String ENTRE_EUX =
+            "\n\nQUAND DES GENS PARLENT ENTRE EUX (cette règle passe avant toutes les autres) : ton micro reste ouvert, tu entends donc aussi des personnes qui se parlent entre elles dans la pièce, "
+          + "quelqu'un au téléphone, ou une télévision. Ce n'est PAS pour toi. Dans ce cas, utilise TOUT DE SUITE l'outil se_taire et ne dis RIEN : pas un mot, pas de question, pas « C'est Kamal qui parle ? », et n'enregistre rien de ce qu'ils se disent. "
+          + "On te parle à toi si on dit « Nour » ou « Sofia », si on répond à ce que tu viens de dire ou de demander, si on te demande une action que tu sais faire (« TikTok », « télévision », « appelle Sabrina »), "
+          + "ou si on continue clairement la discussion avec toi. La première phrase après un toucher sur l'écran est toujours pour toi. "
+          + "Deux personnes qui se répondent, un prénom qui n'est pas le tien, une phrase sans rapport avec votre discussion : c'est entre eux, utilise se_taire.";
 
     private final Context ctx;
     private final String cle;
@@ -314,6 +324,15 @@ class Conversation {
     private volatile long jetteA = 0;
 
     /** Hajja touche l'écran pendant la conversation : elle se tait tout de suite, un petit bip, et elle écoute. Aucune phrase. */
+    /** Appli de test : un toucher pendant la discussion l'arrête pour de bon, micro fermé ; un autre toucher en ouvre une nouvelle. */
+    void toucher() {
+        if (!actif) return;
+        if (pretA == 0 || SystemClock.uptimeMillis() - debutA < 1500) return;      // elle s'ouvre à peine : un doigt qui touche deux fois ne doit pas la refermer
+        if (tMarche) { interrompre(); return; }                // pendant le tasbih : pause, comme avant
+        Journal.note(ctx, "un toucher l'arrête");
+        arreter(null);
+    }
+
     void interrompre() {
         if (!actif || !pret) return;
         long now = SystemClock.uptimeMillis();
@@ -542,6 +561,7 @@ class Conversation {
                 new String[][]{{"numero", "INTEGER", "Numéro donné par lister_rappels"},
                                {"confirme", "BOOLEAN", "true seulement si Hajja a dit oui pour supprimer"}}, new String[]{"numero", "confirme"}));
         f.put(outil("terminer_conversation", "Termine la conversation quand Hajja dit stop, au revoir, c'est bon, barka.", new String[0][], new String[0]));
+        if (BuildConfig.ESSAI) f.put(outil(SE_TAIRE, "À utiliser, sans dire un mot, quand ce que tu entends n'est pas pour toi : des gens qui parlent entre eux, quelqu'un au téléphone, une télévision.", new String[0][], new String[0]));
         return new JSONArray().put(new JSONObject().put("functionDeclarations", f));
     }
 
@@ -561,7 +581,7 @@ class Conversation {
                 .put("model", "models/" + modele)
                 .put("generationConfig", gen())
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
-                        CONSIGNE + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
+                        CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX : "") + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
                                 + "\n\nMaintenant : " + java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter
                                         .ofPattern("EEEE d MMMM yyyy (yyyy-MM-dd), HH:mm", java.util.Locale.FRANCE)) + "."
                                 + (QuiParle.hajja() ? "" : "\n\nEN CE MOMENT : " + QuiParle.consigne())
@@ -616,7 +636,13 @@ class Conversation {
             }
             if (m.has("goAway")) { etat("Google va couper bientôt"); return; }
             JSONObject tc = m.optJSONObject("toolCall");
-            if (tc != null) { jette = false; reaction(true); appelsOutils(tc.optJSONArray("functionCalls")); return; }
+            if (tc != null) {
+                final boolean attendue = pourElle && SystemClock.uptimeMillis() - armeA < 12_000;      // elle vient de toucher l'écran, ou de recevoir une question
+                jette = false;
+                reaction(true);
+                appelsOutils(tc.optJSONArray("functionCalls"), attendue);
+                return;
+            }
             JSONObject sc = m.optJSONObject("serverContent");
             if (sc == null) return;
             if (sc.optBoolean("interrupted", false)) { viderHp(); jette = false; reactionA = SystemClock.uptimeMillis(); }
@@ -649,7 +675,7 @@ class Conversation {
                 int k = mime.indexOf("rate=");
                 if (k >= 0) try { taux = Integer.parseInt(mime.substring(k + 5).replaceAll("[^0-9].*", "")); } catch (Exception ignored) { }
                 byte[] pcm = Base64.decode(d.optString("data", ""), Base64.DEFAULT);
-                if (pcm.length > 0) reaction(true);
+                if (pcm.length > 0) { reaction(true); entreEux = 0; }
                 if (tMarche && tAttendFin) synchronized (tSon) { tSon.write(pcm, 0, pcm.length); }
                 jouer(pcm, taux);
             }
@@ -662,15 +688,44 @@ class Conversation {
     }
 
     /** Gemini demande des outils : l'appli les exécute pour de vrai, puis on renvoie chaque résultat. */
-    private void appelsOutils(JSONArray appels) {
+    private void appelsOutils(JSONArray appels, final boolean attendue) {
         if (appels == null) return;
         for (int i = 0; i < appels.length(); i++) {
             JSONObject a = appels.optJSONObject(i);
             if (a == null) continue;
             final String id = a.optString("id"), nom = a.optString("name");
             final JSONObject args = a.optJSONObject("args") == null ? new JSONObject() : a.optJSONObject("args");
-            main.post(() -> ec.outil(nom, args, resultat -> repondre(id, nom, resultat)));
+            if (SE_TAIRE.equals(nom)) { main.post(() -> seTaire(id, attendue)); continue; }
+            main.post(() -> { entreEux = 0; ec.outil(nom, args, resultat -> repondre(id, nom, resultat)); });
         }
+    }
+
+    // ------------------------------------------------------------------ des gens parlent entre eux : elle se tait, puis elle ferme le micro si personne ne s'adresse à elle
+    static final String SE_TAIRE = "se_taire";
+    static final int ENTRE_EUX_MAX = 3, ENTRE_EUX_MS = 20_000;
+    private volatile int entreEux = 0;                         // phrases de suite qui n'étaient pas pour elle
+
+    private void seTaire(String id, boolean attendue) {
+        if (!actif || finit) return;
+        if (attendue) {                                        // juste après un toucher, c'est toujours pour elle : un ordre ne doit pas se perdre
+            repondre(id, SE_TAIRE, "Non : elle vient de toucher l'écran ou de t'entendre lui poser une question, c'est bien à toi qu'elle parle. Réponds-lui, ou utilise tout de suite l'outil qu'il faut.");
+            return;
+        }
+        Journal.note(ctx, "des gens parlent entre eux : elle se tait");
+        viderHp();
+        jette = true;                                          // si Google parle quand même, on ne l'entend pas (3 secondes au plus : après, ça peut être une vraie réponse)
+        jetteA = SystemClock.uptimeMillis() - 5000;
+        ec.pasPourElle();
+        repondre(id, SE_TAIRE, "D'accord. Ne dis rien, et attends qu'on s'adresse à toi.");
+        entreEux++;
+        main.removeCallbacks(finEntreEux);
+        main.postDelayed(finEntreEux, entreEux >= ENTRE_EUX_MAX ? 0 : ENTRE_EUX_MS);
+    }
+    private final Runnable finEntreEux = this::fermerEntreEux;
+    private void fermerEntreEux() {
+        if (!actif || finit || entreEux == 0 || tMarche || yeux != null) return;
+        Journal.note(ctx, "personne ne lui parle : elle ferme le micro");
+        arreter("repos");
     }
 
     private void repondre(String id, String nom, String resultat) {

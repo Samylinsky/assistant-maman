@@ -19,9 +19,10 @@ def s_logo():
     d = attendre(lambda: [x for x in mesures(m) if 'pas de carte graphique' in x], 40, .2); note('sans-carte', 'Pas de carte graphique : logo sans mouvement, tout de suite', 'OK' if d and time.time() - t < 12 else 'BUG', dict(secondes=round(time.time() - t, 1), journal=mesures(m)[-4:])); time.sleep(1); photo('1-repos')
     t = time.time(); c = discuter(); note('ouverture', 'Toucher : la discussion s’ouvre', 'OK' if c else 'BUG', dict(secondes=round(time.time() - t, 2)))
     n = len(c['textes']); G().dire('Bonjour Hajja', 9000); time.sleep(2.5); a0 = c['audio']; time.sleep(2); note('micro', 'Le micro continue pendant qu’elle parle', 'OK' if c['audio'] - a0 >= 17 else 'BUG', dict(morceaux_en_2_s=c['audio'] - a0))
-    mb = L().m(); t = time.time(); toucher(); d = L().attendre('SonsNour.*parle', 6, mb); note('toucher', 'Toucher pendant qu’elle parle : elle se tait et écoute', 'OK' if d and time.time() - t < 1.5 else 'BUG', dict(secondes=round(time.time() - t, 2)))
-    for k in range(12): G().dire('phrase', 4000); time.sleep(.4); toucher(); time.sleep(.3)
-    time.sleep(3); note('coupures', 'Douze coupures de parole de suite', 'OK' if G().vivant() else 'BUG', dict(vivant=bool(G().vivant())))
+    mb = L().m(); t = time.time(); toucher(); d = L().attendre('SonsNour.*fin', 6, mb); note('toucher', 'Toucher pendant qu’elle parle : elle s’arrête', 'OK' if d and time.time() - t < 1.5 else 'BUG', dict(secondes=round(time.time() - t, 2)))
+    for k in range(6): discuter(); time.sleep(1.5); G().dire('phrase', 4000); time.sleep(.4); toucher(); time.sleep(1.2)
+    discuter()
+    time.sleep(3); note('coupures', 'Six arrêts de suite, puis elle se rouvre', 'OK' if G().vivant() else 'BUG', dict(vivant=bool(G().vivant())))
     fils = sh(f'ps -T -p {pid(T)} | grep -c voixSortie').strip(); note('un-seul-son', 'Un seul haut-parleur ouvert', 'OK' if fils == '1' else 'BUG', fils)
     G().fermer(); time.sleep(4); fils = sh(f'ps -T -p {pid(T)} | grep -c voixSortie').strip(); note('son-ferme', 'Discussion coupée : le haut-parleur est rendu', 'OK' if fils == '0' or G().vivant() else 'BUG', dict(fils=fils, reprise=bool(G().vivant())))
     # Le réglage automatique, forcé : ici chaque image est beaucoup trop lente
@@ -62,9 +63,9 @@ def s_repete():
     """Version 33 : toucher = seulement un bip. Aucune phrase d'accueil."""
     prete(); m = L().m(); c = discuter(); time.sleep(3); note('accueil', 'Toucher pour parler : aucune phrase, seulement le bip', 'OK' if not c['textes'] and sons(m) == ['parle'] else 'BUG', dict(textes=[y[:80] for _, y in c['textes']], sons=sons(m)))
     m = L().m()
-    for k in range(5): toucher(); time.sleep(2.2)
-    note('repete', 'Cinq touchers : cinq bips, aucune phrase', 'OK' if not c['textes'] and sons(m) == ['parle'] * 5 and c['fini'] is None else 'BUG', dict(sons=sons(m), textes=len(c['textes'])))
-    m = L().m(); G().dire('Une longue phrase', 9000); time.sleep(2); toucher(); time.sleep(3); note('coupe', 'Toucher pendant une longue phrase : elle se tait, un seul bip', 'OK' if sons(m) == ['parle'] else 'BUG', sons(m))
+    for k in range(5): time.sleep(2); n = len(G().c); toucher(); f = attendre(lambda: c['fini'], 5); toucher(); c = G().attendre(n, 10) or c; time.sleep(1.5)
+    note('repete', 'Cinq fois : un toucher l’arrête, un toucher la rouvre avec un bip, aucune phrase', 'OK' if not c['textes'] and sons(m).count('parle') == 5 and 'erreur' not in sons(m) and c['fini'] is None else 'BUG', dict(sons=sons(m), textes=len(c['textes'])))
+    m = L().m(); G().dire('Une longue phrase', 9000); time.sleep(2); toucher(); time.sleep(3); note('coupe', 'Toucher pendant une longue phrase : elle se tait et se ferme, trois notes', 'OK' if sons(m) == ['fin'] and c['fini'] else 'BUG', sons(m)); c = discuter()
     m = L().m(); G().entendu('TikTok'); G().outil('ouvrir_application', nom='TikTok'); x = L().attendre('TIKTOK devant', 15, m); note('tiktok', 'Puis « TikTok » : TikTok s’ouvre', 'OK' if x else 'BUG', bool(x)); time.sleep(5)
     m = L().m(); n = len(G().c); toucher(); c = G().attendre(n, 12); time.sleep(2.5); s_ = json.dumps(c['setup'], ensure_ascii=False) if c else ''; note('pause', 'Toucher sur TikTok : pause et bip, elle sait que TikTok est en pause', 'OK' if c and not c['textes'] and sons(m) == ['parle'] and 'TikTok en pause' in s_ else 'BUG', dict(textes=c and [y[:80] for _, y in c['textes']], sons=sons(m)))
 

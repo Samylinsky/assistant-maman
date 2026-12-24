@@ -169,9 +169,9 @@ def s_imprevus():
     if not d: n = len(c['textes']); toucher(); d2 = attendre(lambda: tel() == 'en appel', 6); note('appel-pendant-sofia-2', 'Deuxième toucher', 'OK' if d2 else 'BUG', dict(decroche=bool(d2), tel=tel()))
     adb('emu', 'gsm', 'cancel', '0639980001'); raccrocher(); time.sleep(5)
     # B. couper la parole : combien de temps avant que Sofia se taise
-    c = reparler(); time.sleep(2); G().dire('Une très longue histoire', 25000); time.sleep(3); n = len(c['textes']); t = time.time(); toucher(); x = attendre(lambda: len(c['textes']) > n and c['textes'][n], 25, 0.05); note('couper-parole', 'Toucher pour couper la parole : Sofia s’arrête en moins de 1,5 s', 'OK' if x and x[0] - t < 1.5 else 'BUG', dict(secondes=round(x[0] - t, 2) if x else None, message=x[1][:60] if x else None, note='sans le visage animé (pas encore téléchargé)'))
+    c = reparler(); time.sleep(2); G().dire('Une très longue histoire', 25000); time.sleep(3); n = len(c['textes']); t = time.time(); toucher(); x = attendre(lambda: c['fini'], 10, 0.05); note('couper-parole', 'Toucher : Nour s’arrête en moins de 1,5 s', 'OK' if x and time.time() - t < 1.5 else 'BUG', round(time.time() - t, 2))
     # B2. pendant qu'elle parle, est-ce qu'elle entend encore ? (toucher, puis une demande juste après)
-    for nom, touche in [('sans toucher', False), ('après avoir touché', True)]:
+    for nom, touche in [('sans toucher', False)]:
         stop(T); ouvrir(T); time.sleep(5); c = discuter(); time.sleep(2); G().auto = False; G().dire('Une très longue histoire', 12000); time.sleep(2); touche and toucher(); time.sleep(0.5); t = time.time(); r = G().outil('heure_et_date', timeout=20); G().auto = True
         note('sourde ' + nom, f'Pendant une longue phrase ({nom}) : l’appli réagit tout de suite à la suite', 'OK' if r and time.time() - t < 2 else 'BUG', dict(delai_s=round(time.time() - t, 1), note='sans le visage animé : tant que ce délai dure, l’ancienne phrase continue dans le haut-parleur'))
     # C. pannes de Google

@@ -2,7 +2,7 @@
 from banc import *
 from suites import G, L, prete, reparler, raccrocher
 from suites8 import voile, pastille, vn, D, taille, croix, image, nour, reference, Film, propre, fen
-import banc, random, base64, asyncio, struct, math
+import json, banc, random, base64, asyncio, struct, math
 TK = 'com.zhiliaoapp.musically'; ID = {}
 
 # ---------------------------------------------------------------- le doigt
@@ -195,3 +195,20 @@ def s_page37():
     for k in range(4):
         tiktok(); tape(w - 38 * d, 74 * d); time.sleep(1.2); a = not voile() and TK in haut(); ecran(False); time.sleep(2.5); ecran(True); b = attendre(lambda: T in haut(), 6); time.sleep(1); r.append(dict(enleve=a, revenue=bool(b), tiktok_joue=joue(TK)))
     note('page-tiktok', 'TikTok : un toucher sur la croix enlève Nour ; le bouton du côté la ramène', 'OK' if all(x['enleve'] and x['revenue'] and not x['tiktok_joue'] for x in r) else 'BUG', r)
+
+
+def s_entre39():
+    """Un toucher l'arrête pour de bon, un autre la rouvre ; des gens parlent entre eux : elle se tait, puis ferme le micro."""
+    prete(); c = discuter(); time.sleep(2.5); G().dire('Une longue histoire', 12000); time.sleep(2); m = L().m(); t = time.time(); toucher(); f = attendre(lambda: c['fini'], 6, .05); d = round(time.time() - t, 2); time.sleep(2); a = c['audio']; time.sleep(2)
+    son = [x[1].split(':')[-1].strip() for x in L().depuis(m, 'SonsNour')]; note('arret', 'Un toucher pendant qu’elle parle : elle s’arrête, micro fermé, trois notes', 'OK' if f and d < 1.5 and c['audio'] == a and son == ['fin'] else 'BUG', dict(secondes=d, sons=son, journal=vn(m)[:5]))
+    n = len(G().c); m = L().m(); toucher(); c = G().attendre(n, 10); b = L().attendre('SonsNour.*parle', 8, m); note('rouvre', 'Un autre toucher : un bip, elle écoute', 'OK' if c and b else 'BUG', dict(discussion=bool(c), bip=bool(b)))
+    s_ = json.dumps(c['setup'], ensure_ascii=False); note('consigne', 'La consigne et l’outil sont envoyés à Google', 'OK' if 'PARLENT ENTRE EUX' in s_ and 'se_taire' in s_ else 'BUG', len(s_))
+    r = G().outil('se_taire'); note('premier-mot', 'Juste après un toucher : c’est toujours pour elle', 'OK' if r and 'bien à toi' in r and c['fini'] is None else 'BUG', r)
+    time.sleep(1); G().dire('Bonjour', 1000); time.sleep(3); m = L().m(); r = G().outil('se_taire'); G().dire('Ah bon', 1500); time.sleep(2.5); s1 = len(L().depuis(m, 'SonsNour')); v = c['fini'] is None; note('se-tait', 'Des gens parlent entre eux : elle reste muette, la discussion reste ouverte', 'OK' if r and 'Ne dis rien' in r and v and not s1 else 'BUG', dict(reponse=r, ouverte=v, bips=s1))
+    time.sleep(2); G().dire('Oui, je vous écoute', 1500); time.sleep(3); b = L().depuis(m, 'SonsNour'); note('revient', 'On lui reparle : elle répond', 'OK' if b and c['fini'] is None else 'BUG', len(b))
+    m = L().m(); t = time.time(); G().outil('se_taire'); f = attendre(lambda: c['fini'], 40); d = round(time.time() - t); time.sleep(2); note('ferme', 'Personne ne lui parle pendant 20 secondes : micro fermé, trois notes', 'OK' if f and 17 <= d <= 26 and L().depuis(m, 'SonsNour.*fin') else 'BUG', dict(secondes=d, journal=vn(m)[:5]))
+    n = len(G().c); toucher(); c = G().attendre(n, 10); time.sleep(1); G().dire('Bonjour', 800); time.sleep(3); t = time.time()
+    for k in range(3): G().outil('se_taire', timeout=4); time.sleep(1.5)
+    note('trois', 'Trois phrases entre eux : elle se ferme tout de suite', 'OK' if c['fini'] and time.time() - t < 14 else 'BUG', round(time.time() - t))
+    n = len(G().c); toucher(); time.sleep(.4); toucher(); c = G().attendre(n, 10); time.sleep(3); note('double', 'Deux touchers de suite : elle s’ouvre et reste ouverte', 'OK' if c and c['fini'] is None else 'BUG', bool(c))
+    tiktok(); m = L().m(); n = len(G().c); toucher(); c = G().attendre(n, 10); p = L().attendre('TIKTOK son en pause', 5, m); time.sleep(3); m = L().m(); toucher(); x = L().attendre('TIKTOK son joue', 9, m); note('tiktok', 'Sur TikTok : un toucher, elle écoute ; un autre, elle s’arrête et TikTok reprend', 'OK' if c and p and x and c['fini'] else 'BUG', dict(pause=bool(p), reprend=bool(x), devant=haut()))
