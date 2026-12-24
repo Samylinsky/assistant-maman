@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **appli de test 39** = release `v125` = commit `ec6634b` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **appli de test 40** = release `v126` = commit `3b4dd60` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,13 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 40 : comment ça marche (aucun essai, ni téléphone simulé ni vrai)
+- Outils Gemini : `vocal_whatsapp`, `preparer_sms`/`confirmer_sms`, `lire_messages`, `appels_manques` (`MainActivity.executerOutil`), consigne `Conversation.MESSAGES`.
+- Lecture (`Messages.java`) : la discussion est fermée, la voix du téléphone lit (`voixTelephone`), jamais `direVite` (qui envoie à Google). Le texte n'est ni rendu à Gemini, ni dans le Journal. Un toucher arrête.
+- WhatsApp reçus : seulement ceux encore dans les notifications (accès aux notifications nécessaire).
+- Vocal : `Vocal.java` enregistre, `VocalProvider` le prête à WhatsApp, `AppuiWhatsApp.vocalSuite` appuie une fois sur « Envoyer » derrière l'image de Nour. L'extra `jid` n'est pas documenté par WhatsApp : si la liste des contacts s'ouvre à la place, Nour dit que ce n'est pas parti.
+- Autorisations : demandées deux fois à l'ouverture, puis menu de réglage, « Messages et appels manqués : autorisations ».
 
 ## Version 39 : comment ça marche
 - `Conversation.toucher` : un toucher ferme la discussion (sauf dans la première seconde et demie, et pendant le tasbih : pause). Un autre en ouvre une nouvelle.

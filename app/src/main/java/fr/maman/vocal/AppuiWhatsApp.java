@@ -1259,7 +1259,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         ouvreSonA = 0;
         finVoile = 0;                                                // l'image reste de toute façon jusqu'à ce que ça s'ouvre ; après, la croix se montre tout de suite
         if (quoi.equals("appli")) Journal.note(this, "on ouvre " + pkg);
-        prepFin = prepA + (quoi.equals("whatsapp") ? 15_000 : quoi.equals("telephone") ? 10_000 : 12_000);
+        prepFin = prepA + (quoi.equals("vocal") ? 30_000 : quoi.equals("whatsapp") ? 15_000 : quoi.equals("telephone") ? 10_000 : 12_000);
         pkgCourant = "";                                             // on ne confond pas avec l'application d'avant
         ui.removeCallbacks(surveilleAppel);
         ui.postDelayed(surveilleAppel, 300);                         // on regarde plus souvent pendant qu'elle s'ouvre
@@ -1267,7 +1267,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** L'application est-elle arrivée ? L'appel est-il parti ? Sinon, on ne reste jamais bloqué : Nour revient et le dit. */
     private void surveillerPrep() {
-        if (prepFin == 0) return;
+        if (prepFin == 0 || prepQuoi.equals("vocal")) return;         // le message vocal a sa propre surveillance
         long now = SystemClock.uptimeMillis();
         boolean appel = prepQuoi.equals("whatsapp") || prepQuoi.equals("telephone");
         if (now - prepA > 500 && (appel ? vraiAppel() : prepPkg != null && prepPkg.equals(pkgCourant) && !MainActivity.visible)) { if (!appel) Journal.note(this, "devant en " + (now - prepA) + " ms"); prepFin = 0; majTete(); return; }
@@ -1283,6 +1283,39 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private void annulerSansBruit() { prepFin = 0; actifJusqua = 0; boutonAppui = false; tkEtape = 0; jouerJusqua = 0; }
+
+    // ------------------------------------------------------------------ un message vocal : WhatsApp montre « Envoyer », on appuie dessus une seule fois
+    private static final String[] BOUTON_ENVOYER = {"envoyer", "send"};
+    static void envoyerVocal(String nom) { AppuiWhatsApp s = instance; if (s != null) s.ui.postDelayed(() -> s.vocalSuite(nom, SystemClock.uptimeMillis(), 0), 700); }
+    private void vocalSuite(final String nom, final long depuis, final long appuye) {
+        if (prepFin == 0 || !prepQuoi.equals("vocal")) {             // elle a touché l'écran, ou un appel est arrivé
+            if (appuye == 0) Journal.note(this, "message vocal : arrêté avant l'envoi");
+            return;
+        }
+        long now = SystemClock.uptimeMillis(), fait = appuye;
+        AccessibilityNodeInfo r = racineWhatsApp();
+        if (fait == 0 && r != null && !brouillon(r) && cliquer(r, BOUTON_ENVOYER, true)) fait = now;
+        if (fait != 0 && now - fait > 2500) {
+            boolean encore = r != null && texteOuDescription(r, "envoyer") && !brouillon(r);
+            Journal.note(this, encore ? "message vocal : WhatsApp attend encore" : "message vocal envoyé");
+            revenirNour(encore ? "Je ne suis pas sûre que le message soit parti." : "Le message vocal est envoyé à " + nom + ".");
+            return;
+        }
+        if (fait == 0 && now - depuis > 15_000) {
+            Journal.note(this, "message vocal : bouton Envoyer introuvable");
+            revenirNour("Le message vocal n'est pas parti.");
+            return;
+        }
+        final long f = fait;
+        ui.postDelayed(() -> vocalSuite(nom, depuis, f), 400);
+    }
+    /** Un texte est déjà écrit dans la discussion : « Envoyer » enverrait ce texte, pas le vocal. */
+    private boolean brouillon(AccessibilityNodeInfo n) {
+        if (n == null) return false;
+        if (n.isEditable() && n.getText() != null && n.getText().length() > 0 && !n.isShowingHintText()) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (brouillon(n.getChild(i))) return true;
+        return false;
+    }
 
     /** Elle touche l'écran pendant que ça s'ouvre : on arrête. Dans les 3 premières secondes, c'est sûrement sans faire exprès. */
     private void annulerPrep() {

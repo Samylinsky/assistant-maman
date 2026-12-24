@@ -742,4 +742,30 @@ public class NonRegressionTest {
         for (String p : new String[]{null, "", "Arrête TikTok", "J'aime pas TikTok", "Je n’aime pas TikTok", "C'est quoi TikTok ?", "Hier ma fille regardait TikTok toute la soirée", "TikTok chats", "ferme TikTok", "bonjour", "ما نحبش تيك توك", "le tic tac de l'horloge", "appelle Samy", "YouTube recette couscous", "Coran", "WhatsApp Samy"})
             assertNull(p, OrdreSimple.appli(p));
     }
+
+    /** Messages reçus et appels manqués : ce que la voix dit, et rien de plus. */
+    @Test public void messagesLus() {
+        java.time.ZoneId z = java.time.ZoneId.of("Europe/Paris");
+        long m = java.time.ZonedDateTime.of(2026, 12, 24, 15, 0, 0, 0, z).toInstant().toEpochMilli();
+        assertEquals("à 14 h 05", Messages.quand(m - 55 * 60_000L, z, m));
+        assertEquals("hier à 15 h", Messages.quand(m - 24 * 3600_000L, z, m));
+        assertEquals("mardi 22 décembre à 15 h", Messages.quand(m - 48 * 3600_000L, z, m));
+        Messages.Msg x = new Messages.Msg();
+        x.wa = true; x.de = "Samia"; x.quand = m; x.texte = "Coucou 😀 regarde https://exemple.fr/a?b=1 à demain";
+        assertEquals("Coucou regarde un lien à demain", Messages.aDire(x));
+        assertEquals("Message WhatsApp de Samia, à 15 h.", Messages.annonce(x, z, m));
+        x.texte = "🎤 Message vocal (0:12)";
+        assertTrue(Messages.aDire(x).contains("message vocal"));
+        x.texte = "👍";
+        assertTrue(Messages.aDire(x).contains("dessin"));
+        assertTrue(Messages.arabe("راني في الدار"));
+        assertFalse(Messages.arabe("je suis à la maison"));
+        assertEquals("Famille", Messages.nomPropre("Famille (3 messages)"));
+        assertTrue(Messages.manque("Samia", "Appel vocal manqué"));
+        assertFalse(Messages.manque("Samia", "Tu me manques"));
+        for (String t : new String[]{"06 39 98 00 01", "+33639980001", "0033739980001", "+213551000000"}) assertTrue(t, Messages.portable(t));
+        for (String t : new String[]{"03 20 00 00 00", "+33320000000", "3639", null}) assertFalse("" + t, Messages.portable(t));
+        assertEquals("un numéro inconnu", Messages.expediteur("+33639980009", n -> null));
+        assertEquals("MaBanque", Messages.expediteur("MaBanque", n -> null));
+    }
 }

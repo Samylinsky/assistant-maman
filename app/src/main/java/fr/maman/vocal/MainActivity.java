@@ -180,6 +180,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     static boolean quitterSiDiscute() {
         MainActivity m = ecran;
+        if (m != null && (m.arreterLecture() || m.annulerVocal())) return true;
         if (!BuildConfig.ESSAI || m == null || m.conv == null || !m.conv.actif()) return false;
         m.reprendreApres = false;
         m.sonEnPause = false;
@@ -599,6 +600,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         ui.removeCallbacks(surveilleEcran);
         retenirEcran(false);
         arreterEcoute();
+        annulerVocal();
+        lecture = false;
         if (tts != null) tts.stop();
         apresParole.clear();
         face.setEtat(FaceView.REPOS);
@@ -726,8 +729,194 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         if (BuildConfig.ESSAI && android.os.Build.VERSION.SDK_INT >= 33 && !aPermission("android.permission.POST_NOTIFICATIONS"))
             manque.add("android.permission.POST_NOTIFICATIONS");      // pour les rappels
+        if (BuildConfig.ESSAI) {                                      // messages et appels manqués : demandé deux fois au plus, puis dans le menu de réglage
+            int fois = getSharedPreferences("messages", MODE_PRIVATE).getInt("demande", 0);
+            if (fois < 2) {
+                boolean il = false;
+                for (String p : PERMISSIONS_MESSAGES) if (!aPermission(p)) { manque.add(p); il = true; }
+                if (il) getSharedPreferences("messages", MODE_PRIVATE).edit().putInt("demande", fois + 1).apply();
+            }
+        }
         if (!manque.isEmpty()) requestPermissions(manque.toArray(new String[0]), 1);
     }
+    private static final String[] PERMISSIONS_MESSAGES = {Manifest.permission.READ_SMS, Manifest.permission.SEND_SMS, Manifest.permission.READ_CALL_LOG};
+
+    /** Menu de réglage : ce qu'il manque pour les messages et les appels manqués. */
+    private void adminMessages() {
+        List<String> manque = new ArrayList<>();
+        for (String p : PERMISSIONS_MESSAGES) if (!aPermission(p)) manque.add(p);
+        try {
+            if (!manque.isEmpty()) {
+                android.content.SharedPreferences sp = getSharedPreferences("messages", MODE_PRIVATE);
+                int fois = sp.getInt("demande", 0);
+                sp.edit().putInt("demande", fois + 1).apply();
+                if (fois < 3) requestPermissions(manque.toArray(new String[0]), 1);
+                else startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+            } else if (!Notifs.permis(this)) startActivity(new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS));
+            else face.messageFils("Messages et appels manqués : tout est autorisé ✓");
+        } catch (Exception ignored) { }
+    }
+
+    // ------------------------------------------------------------------ appli de test : messages (vocal WhatsApp, SMS, lecture)
+    /** La voix du téléphone, directement : rien ne passe par Google. */
+    private void voixTelephone(String texte, boolean suite, Runnable ensuite) {
+        final String id = "u" + (++compteur);
+        if (ensuite != null) apresParole.put(id, ensuite);
+        if (!suite) arreterVoix();
+        if (!ttsPret) { ui.postDelayed(() -> finParole(id), 300); return; }
+        String t = texte;
+        try {
+            boolean ar = Messages.arabe(t);
+            if (ar && tts.isLanguageAvailable(new Locale("ar")) < TextToSpeech.LANG_AVAILABLE) { t = "Ce message est écrit en arabe, et la voix de ce téléphone ne sait pas le lire."; ar = false; }
+            tts.setLanguage(ar ? new Locale("ar") : Locale.FRANCE);
+            voixDansLeTelephone();
+        } catch (Exception ignored) { }
+        if (tts.speak(t, suite ? TextToSpeech.QUEUE_ADD : TextToSpeech.QUEUE_FLUSH, new Bundle(), id) != TextToSpeech.SUCCESS) ui.postDelayed(() -> finParole(id), 300);
+    }
+    /** Certaines voix passent par internet : pour un message privé, on prend une voix gardée dans le téléphone. */
+    private void voixDansLeTelephone() {
+        android.speech.tts.Voice v = tts.getVoice();
+        if (v == null || !v.isNetworkConnectionRequired()) return;
+        for (android.speech.tts.Voice x : tts.getVoices()) if (!x.isNetworkConnectionRequired() && x.getLocale().getLanguage().equals(v.getLocale().getLanguage())
+                && !x.getFeatures().contains(TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED)) { tts.setVoice(x); return; }
+    }
+
+    private String nomDuNumero(String tel) {
+        String n = tel.replaceAll("[^0-9]", "");
+        if (n.length() < 9) return null;                             // un numéro court (banque, livraison)
+        String fin = n.substring(n.length() - 9);
+        for (Contact c : contacts) if (c.fins.contains(fin)) return c.nom;
+        return null;
+    }
+
+    private boolean lecture = false;                                 // la voix du téléphone lit des messages
+    private void lireMessages(List<Messages.Msg> tous) {
+        final List<Messages.Msg> l = tous.size() > Messages.AU_PLUS ? tous.subList(0, Messages.AU_PLUS) : tous;
+        final int reste = tous.size() - l.size();
+        lecture = true;
+        retenirEcran(true);
+        final java.util.LinkedHashSet<String> qui = new java.util.LinkedHashSet<>();
+        voixTelephone(tous.size() == 1 ? "Vous avez un message." : "Vous avez " + tous.size() + " messages.", false, null);
+        for (final Messages.Msg m : l) {
+            qui.add(m.de + (m.wa ? " (WhatsApp)" : " (SMS)"));
+            voixTelephone(Messages.annonce(m, java.time.ZoneId.systemDefault(), System.currentTimeMillis()), true, null);
+            voixTelephone(Messages.aDire(m), true, () -> Messages.lu(this, m));
+        }
+        voixTelephone(reste > 0 ? "Il reste " + reste + (reste == 1 ? " autre message." : " autres messages.") : "C'est tout.", true, () -> {
+            if (!lecture) return;
+            finLecture();
+            if (conv == null && visible && voixSofia()) demarrerConversation("L'application vient de lire à Hajja ses messages reçus de : " + String.join(", ", qui)
+                    + (reste > 0 ? " ; il en reste " + reste + " à lire (outil lire_messages)" : "") + ". Tu ne connais pas leur contenu. " + Conversation.APRES_ARRET);
+        });
+    }
+    private void finLecture() { lecture = false; retenirEcran(false); }
+    private boolean arreterLecture() {
+        if (!lecture) return false;
+        finLecture();
+        apresParole.clear();
+        arreterVoix();
+        Sons.fin(this);
+        return true;
+    }
+
+    private Vocal vocal = null;
+    private Contact vocalPour = null;
+    private boolean vocalAttend = false;                             // la phrase « parlez après le bip » est en train d'être dite
+    private void dicterVocal(final Contact c) {
+        vocalPour = c;
+        vocalAttend = true;
+        retenirEcran(true);
+        voixTelephone("Message vocal pour " + c.nom + ". Parlez après le bip, puis touchez l'écran pour l'envoyer.", false, () -> commencerVocal(c));
+    }
+    private void commencerVocal(final Contact c) {
+        if (!vocalAttend || vocalPour != c) return;
+        vocalAttend = false;
+        Sons.parle(this);
+        ui.postDelayed(() -> {
+            if (vocalPour != c || vocal != null) return;
+            Vocal v = new Vocal(this);
+            if (!v.demarrer(this, () -> ui.post(this::finirVocal))) { vocalPour = null; retenirEcran(false); voixTelephone("Le micro ne marche pas. Réessayez.", false, null); return; }
+            vocal = v;
+            face.setEtat(FaceView.ECOUTE);
+        }, 220);
+    }
+    /** Elle a touché l'écran (ou trois minutes sont passées) : le message part. */
+    private void finirVocal() {
+        final Vocal v = vocal;
+        final Contact c = vocalPour;
+        if (v == null || c == null) return;
+        vocal = null;
+        vocalPour = null;
+        retenirEcran(false);
+        face.setEtat(FaceView.REPOS);
+        AppuiWhatsApp.vibrer(this);
+        if (!v.arreter()) { voixTelephone("Le message était trop court, je ne l'ai pas envoyé.", false, null); return; }
+        final Uri u = VocalProvider.uri(this, v.fichier);
+        final Intent i = new Intent(Intent.ACTION_SEND);
+        i.setType(VocalProvider.type(v.fichier.getName()));
+        i.setPackage("com.whatsapp");
+        i.putExtra(Intent.EXTRA_STREAM, u);
+        i.putExtra("jid", numeroWhatsApp(c) + "@s.whatsapp.net");     // directement dans la discussion de cette personne
+        i.setClipData(android.content.ClipData.newRawUri("", u));
+        i.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+        AppuiWhatsApp.derriere("vocal", "com.whatsapp", () -> {
+            try { startActivity(unique(i)); AppuiWhatsApp.envoyerVocal(c.nom); }
+            catch (Exception e) { AppuiWhatsApp.pasOuvert(); voixTelephone("Le message vocal n'est pas parti.", false, null); }
+        });
+    }
+    private boolean annulerVocal() {
+        if (vocalPour == null) return false;
+        if (vocal != null) vocal.jeter();
+        vocal = null;
+        vocalPour = null;
+        vocalAttend = false;
+        retenirEcran(false);
+        arreterVoix();
+        return true;
+    }
+
+    private Contact smsPour = null;
+    private String smsTexte = "";
+    private long smsA = 0;
+    private int smsNumero = 0;
+    /** Envoie vraiment le SMS, et attend la réponse du réseau avant de dire que c'est parti. */
+    @android.annotation.SuppressLint({"MissingPermission", "UnspecifiedRegisterReceiverFlag"})
+    private void envoyerSms(final Contact c, String texte, final java.util.function.Consumer<String> rep) {
+        final String action = getPackageName() + ".SMS_" + (++smsNumero);
+        final boolean[] fini = {false};
+        final int[] recus = {0};
+        final android.telephony.SmsManager sm = android.os.Build.VERSION.SDK_INT >= 31 ? getSystemService(android.telephony.SmsManager.class) : android.telephony.SmsManager.getDefault();
+        final ArrayList<String> morceaux = sm.divideMessage(texte);
+        final android.content.BroadcastReceiver r = new android.content.BroadcastReceiver() {
+            @Override public void onReceive(android.content.Context x, Intent i) {
+                boolean ok = getResultCode() == RESULT_OK;
+                if (fini[0] || ok && ++recus[0] < morceaux.size()) return;
+                fini[0] = true;
+                Journal.note(MainActivity.this, ok ? "SMS envoyé" : "SMS refusé par le réseau (" + getResultCode() + ")");
+                try { unregisterReceiver(this); } catch (Exception ignored) { }
+                rep.accept(ok ? "Le SMS est envoyé à " + c.nom + "." : "Le SMS n'est PAS parti : le réseau l'a refusé.");
+            }
+        };
+        android.content.IntentFilter f = new android.content.IntentFilter(action);
+        if (android.os.Build.VERSION.SDK_INT >= 33) registerReceiver(r, f, RECEIVER_NOT_EXPORTED); else registerReceiver(r, f);
+        ArrayList<android.app.PendingIntent> pi = new ArrayList<>();
+        for (int k = 0; k < morceaux.size(); k++)
+            pi.add(android.app.PendingIntent.getBroadcast(this, smsNumero * 100 + k, new Intent(action).setPackage(getPackageName()), android.app.PendingIntent.FLAG_IMMUTABLE | android.app.PendingIntent.FLAG_ONE_SHOT));
+        ui.postDelayed(() -> {
+            if (fini[0]) return;
+            fini[0] = true;
+            try { unregisterReceiver(r); } catch (Exception ignored) { }
+            rep.accept("Le téléphone n'a pas encore confirmé que le SMS est parti. Dis à Hajja que tu n'es pas sûre, et ne le renvoie pas.");
+        }, 20_000);
+        try { sm.sendMultipartTextMessage(c.tel, null, morceaux, pi, null); }
+        catch (Exception e) {
+            if (fini[0]) return;
+            fini[0] = true;
+            try { unregisterReceiver(r); } catch (Exception ignored) { }
+            rep.accept("Le SMS n'est PAS parti.");
+        }
+    }
+    static final String DEMANDER_FILS = "Il manque une autorisation sur le téléphone. Dis-le simplement à Hajja : son fils peut la donner dans le menu de réglage.";
 
     @Override
     public void onRequestPermissionsResult(int code, String[] p, int[] r) {
@@ -1308,6 +1497,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (conv != null && conv.actif()) conv.arreter("action");
         if (live != null && live.actif()) live.arreter("cache");
         if (ecoute) arreterEcoute();
+        annulerVocal();
+        if (lecture) finLecture();
         arreterVoix();
     }
 
@@ -1394,9 +1585,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                         "Silence avant de s'arrêter : " + (Conversation.silenceS(this) == 0 ? "jamais" : Conversation.silenceS(this) / 60 + " min") + " (changer)",
                         "Batterie faible : " + (Batterie.active(this) ? "elle prévient" : "elle ne dit rien") + " (changer)",
                         "Nour revient toute seule : " + (AppuiWhatsApp.retourAuto(this) ? "oui" : "non") + " (changer)",
-                        "Journal des pannes (à copier pour Claude)"}), (d, i0) -> {
+                        "Journal des pannes (à copier pour Claude)", "Messages et appels manqués : autorisations"}), (d, i0) -> {
                     if (i0 == 15) { montrerJournal(); return; }
-                    if (i0 == 16) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
+                    if (i0 == 16) { adminMessages(); return; }
+                    if (i0 == 17) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
                     if (i0 == 14) { AppuiWhatsApp.retourAuto(this, !AppuiWhatsApp.retourAuto(this)); adminSofia(); return; }
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
@@ -1667,6 +1859,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (tel.sonne()) { couperPourAppel(); tel.decrocher(); return; }
             if (tel.etatAppel() == AppelVue.APPEL) { if (!tel.joue(null)) tel.raccrocher(); return; }
         }
+        if (vocal != null) { finirVocal(); return; }                 // le message vocal est fini : il part
+        if (vocalAttend) { apresParole.clear(); arreterVoix(); commencerVocal(vocalPour); return; }      // elle connaît déjà la phrase : le bip tout de suite
+        if (vocalPour != null) return;                               // le bip est en train de sonner
+        if (arreterLecture()) return;                                // un toucher arrête la lecture des messages
         if (live != null && live.actif()) { live.arreter(null); return; }
         if (conv != null && conv.actif()) {
             if (BuildConfig.ESSAI) { conv.toucher(); return; }       // appli de test : elle se tait et le micro se ferme
@@ -2029,6 +2225,60 @@ public class MainActivity extends Activity implements SensorEventListener {
                     } else {
                         rep.accept("Aucun contact « " + qui + " » dans le téléphone. Demande à Hajja de redire le nom.");
                     }
+                    return;
+                }
+                case "vocal_whatsapp": {
+                    String qui = a.optString("nom", "");
+                    Object r = chercherContact(norm(qui), true);
+                    if (r instanceof String) { rep.accept("Plusieurs contacts possibles : " + r + " Demande à Hajja lequel."); return; }
+                    if (r == null) { rep.accept("Aucun contact « " + qui + " » avec WhatsApp. Demande à Hajja de redire le nom."); return; }
+                    final Contact c = (Contact) r;
+                    if (c.waId < 0 || numeroWhatsApp(c) == null) { rep.accept(c.nom + " n'a pas WhatsApp. Propose un SMS."); return; }
+                    if (!AppuiWhatsApp.enMarche) { rep.accept(DEMANDER_FILS); return; }
+                    rep.accept("L'application enregistre le message pour " + c.nom + ". Ne dis rien.");
+                    sansPhrase(() -> dicterVocal(c), false);
+                    return;
+                }
+                case "preparer_sms": {
+                    String qui = a.optString("nom", ""), texte = a.optString("texte", "").trim();
+                    smsPour = null;
+                    if (!aPermission(Manifest.permission.SEND_SMS)) { rep.accept(DEMANDER_FILS); return; }
+                    Object r = chercherContact(norm(qui), false);
+                    if (r instanceof String) { rep.accept("Plusieurs contacts possibles : " + r + " Demande à Hajja lequel."); return; }
+                    if (r == null) { rep.accept("Aucun contact « " + qui + " » dans le téléphone. Demande à Hajja de redire le nom."); return; }
+                    Contact c = (Contact) r;
+                    if (!Messages.portable(c.tel)) { rep.accept("Le numéro de " + c.nom + " ne peut pas recevoir de SMS (téléphone fixe)."); return; }
+                    if (texte.isEmpty()) { rep.accept("Le message est vide : demande à Hajja ce qu'il faut écrire."); return; }
+                    smsPour = c;
+                    smsTexte = texte;
+                    smsA = SystemClock.uptimeMillis();
+                    rep.accept("SMS prêt pour " + c.nom + " : « " + texte + " ». Relis-le à Hajja mot pour mot, demande si tu l'envoies, puis confirmer_sms si elle dit oui.");
+                    return;
+                }
+                case "confirmer_sms": {
+                    if (smsPour == null || SystemClock.uptimeMillis() - smsA > 180_000) { smsPour = null; rep.accept("Aucun SMS préparé : utilise d'abord preparer_sms."); return; }
+                    final Contact c = smsPour;
+                    smsPour = null;                                  // un seul envoi
+                    envoyerSms(c, smsTexte, rep);
+                    return;
+                }
+                case "lire_messages": {
+                    String quoi = norm(a.optString("quoi", ""));
+                    boolean wa = !quoi.contains("sms") || quoi.contains("whatsapp"), sms = !quoi.contains("whatsapp") || quoi.contains("sms");
+                    boolean peutSms = aPermission(Manifest.permission.READ_SMS), peutWa = Notifs.permis(this);
+                    if (!(sms && peutSms) && !(wa && peutWa)) { rep.accept(DEMANDER_FILS); return; }
+                    final List<Messages.Msg> l = Messages.recus(this, sms, wa, a.optBoolean("encore", false), this::nomDuNumero);
+                    String manque = sms && !peutSms ? " (Les SMS ne sont pas autorisés sur ce téléphone.)" : wa && !peutWa ? " (Les messages WhatsApp ne sont pas autorisés sur ce téléphone.)" : "";
+                    if (l.isEmpty()) { rep.accept("Aucun nouveau message." + manque); return; }
+                    rep.accept("L'application lit les messages elle-même. Ne dis rien.");
+                    sansPhrase(() -> lireMessages(l), false);
+                    return;
+                }
+                case "appels_manques": {
+                    boolean journal = aPermission(Manifest.permission.READ_CALL_LOG);
+                    if (!journal && !Notifs.permis(this)) { rep.accept(DEMANDER_FILS); return; }
+                    rep.accept(Messages.appelsManques(this, journal, this::nomDuNumero)
+                            + (journal ? "" : " (Les appels normaux ne sont pas autorisés sur ce téléphone : seulement WhatsApp.)"));
                     return;
                 }
                 case "confirmer_appel": {
@@ -2935,6 +3185,18 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
     }
 
+    /** Le numéro complet, comme WhatsApp l'écrit (33…), ou null. */
+    private static String numeroWhatsApp(Contact c) {
+        String n = c.waNum;
+        if ((n == null || n.length() < 8) && c.tel != null) {
+            n = c.tel.replaceAll("[^0-9+]", "");
+            if (n.startsWith("+")) n = n.substring(1);
+            else if (n.startsWith("00")) n = n.substring(2);
+            else if (n.startsWith("0")) n = "33" + n.substring(1);
+        }
+        return n == null || n.length() < 8 ? null : n;
+    }
+
     private void appelVideoDirect(long id) {
         Intent i = new Intent(Intent.ACTION_VIEW);
         i.setDataAndType(ContentUris.withAppendedId(ContactsContract.Data.CONTENT_URI, id), WA_VIDEO);
@@ -3334,7 +3596,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 39 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 40 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

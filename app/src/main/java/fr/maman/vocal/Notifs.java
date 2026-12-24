@@ -17,6 +17,16 @@ public class Notifs extends NotificationListenerService {
     @Override public void onListenerDisconnected() { ici = null; }
     @Override public void onDestroy() { ici = null; super.onDestroy(); }
 
+    /** Les notifications affichées en ce moment (accès donné par la famille), ou rien. */
+    static StatusBarNotification[] actives() {
+        Notifs n = ici;
+        try { StatusBarNotification[] l = n == null ? null : n.getActiveNotifications(); return l == null ? new StatusBarNotification[0] : l; } catch (Exception e) { return new StatusBarNotification[0]; }
+    }
+    static boolean permis(android.content.Context c) {
+        String l = android.provider.Settings.Secure.getString(c.getContentResolver(), "enabled_notification_listeners");
+        return l != null && l.contains(c.getPackageName() + "/");
+    }
+
     /** Appuie sur « Raccrocher » dans la notification de l'appel WhatsApp en cours. Rien d'autre n'est lu ni gardé. */
     static boolean raccrocher() {
         Notifs n = ici;
