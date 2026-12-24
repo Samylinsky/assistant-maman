@@ -45,4 +45,20 @@ public class Notifs extends NotificationListenerService {
         } catch (Exception ignored) { }
         return false;
     }
+
+    /** Appuie sur un bouton de la notification d'un appel en cours (haut-parleur, muet). Rien d'autre n'est lu ni gardé. */
+    static boolean boutonAppel(String[] mots) {
+        for (StatusBarNotification s : actives()) {
+            if (s == null || !s.isOngoing()) continue;
+            Notification x = s.getNotification();
+            String p = s.getPackageName();
+            if (x.actions == null || !Notification.CATEGORY_CALL.equals(x.category) && !p.contains("incallui") && !p.contains("dialer")) continue;
+            for (Notification.Action a : x.actions) {
+                if (a == null || a.title == null || a.actionIntent == null) continue;
+                String t = MainActivity.norm(a.title.toString());
+                for (String m : mots) if (t.contains(m)) try { a.actionIntent.send(); return true; } catch (PendingIntent.CanceledException ignored) { }
+            }
+        }
+        return false;
+    }
 }
