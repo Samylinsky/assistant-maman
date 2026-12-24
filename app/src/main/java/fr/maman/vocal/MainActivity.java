@@ -1488,6 +1488,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     // ================================================================ APPLI DE TEST : souvenirs et rappels
+    static final String NOM = BuildConfig.ESSAI ? "Nour" : "Assistant Maman";
     static MainActivity ecran = null;           // l'écran en cours (pour les rappels)
     private Rappels.R rappelPrepare = null;
     private long rappelPrepareA = 0;
@@ -1586,7 +1587,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
     /** Ce que l'application a fait, à la seconde près. Jamais ce que Hajja a dit, jamais un nom ni un numéro. */
     private void montrerJournal() {
-        final String j = "Nour " + infoTechnique + "\n" + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE + "\n\n" + Journal.lire(this, 150);
+        final String j = infoTechnique + "\n" + android.os.Build.MODEL + ", Android " + android.os.Build.VERSION.RELEASE + "\n\n" + Journal.lire(this, 150);
         new android.app.AlertDialog.Builder(this).setTitle("Journal des pannes").setMessage(j)
                 .setPositiveButton("Copier", (d, w) -> {
                     android.content.ClipboardManager cm = (android.content.ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
@@ -1603,10 +1604,27 @@ public class MainActivity extends Activity implements SensorEventListener {
                         "Silence avant de s'arrêter : " + (Conversation.silenceS(this) == 0 ? "jamais" : Conversation.silenceS(this) / 60 + " min") + " (changer)",
                         "Batterie faible : " + (Batterie.active(this) ? "elle prévient" : "elle ne dit rien") + " (changer)",
                         "Nour revient toute seule : " + (AppuiWhatsApp.retourAuto(this) ? "oui" : "non") + " (changer)",
-                        "Journal des pannes (à copier pour Claude)", "Messages et appels manqués : autorisations"}), (d, i0) -> {
+                        "Journal des pannes (à copier pour Claude)", "Messages et appels manqués : autorisations",
+                        "Coran sans internet : " + CoranLecteur.nbLocales(this) + " sourates sur 114 (télécharger)",
+                        "Remettre les chaînes en panne (" + Chaines.nbEnPanne(this) + ")",
+                        ancienneLa() ? "Désinstaller l'ancienne « Assistant Maman »" : "Ancienne « Assistant Maman » : déjà enlevée"}), (d, i0) -> {
                     if (i0 == 15) { montrerJournal(); return; }
                     if (i0 == 16) { adminMessages(); return; }
-                    if (i0 == 17) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
+                    if (i0 == 17) {
+                        if (CoranLecteur.nbLocales(this) >= 114) face.messageFils("Le Coran entier est déjà dans le téléphone.");
+                        else if (!CoranLecteur.wifi(this)) face.messageFils("Il faut le wifi pour télécharger le Coran.");
+                        else {
+                            face.messageFils("Le Coran se télécharge avec le wifi. Laissez Nour ouverte, environ une heure.");
+                            CoranLecteur.telecharger(this, etat -> face.messageFils("Téléchargement du Coran : " + etat));
+                        }
+                        return;
+                    }
+                    if (i0 == 18) { Chaines.toutRemettre(this); face.messageFils("Toutes les chaînes sont remises."); return; }
+                    if (i0 == 19) {
+                        if (ancienneLa()) try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:fr.maman.vocal"))); } catch (Exception ignored) { }
+                        return;
+                    }
+                    if (i0 == 20) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
                     if (i0 == 14) { AppuiWhatsApp.retourAuto(this, !AppuiWhatsApp.retourAuto(this)); adminSofia(); return; }
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
@@ -1640,6 +1658,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                 }).setNegativeButton("Fermer", null).show();
     }
 
+    /** L'ancienne « Assistant Maman » est-elle encore installée ? Tout ce qu'elle faisait est maintenant dans Nour. */
+    private boolean ancienneLa() {
+        try { getPackageManager().getPackageInfo("fr.maman.vocal", 0); return true; } catch (Exception e) { return false; }
+    }
+
     private android.view.View logo;                    // appli de test : le logo vivant
 
     private boolean textesAffiches() { return getSharedPreferences("ecran", MODE_PRIVATE).getBoolean("textes", false); }
@@ -1647,7 +1670,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Version, contacts et mesures du logo. */
     private void adminAPropos() {
         new android.app.AlertDialog.Builder(this).setTitle("À propos")
-                .setMessage("Assistant Maman, créé par Kamal.\n\n"
+                .setMessage(NOM + ", créé par Kamal.\n\n"
                         + infoTechnique + "\n\n" + Avatar.diagnostic() + "\nVoix de Sofia : " + Conversation.volumeVoix(this) + " %")
                 .setPositiveButton("Fermer", null).show();
     }
@@ -2326,6 +2349,15 @@ public class MainActivity extends Activity implements SensorEventListener {
                         sansPhrase(() -> ouvrirAppli(x[1], x[2]), !video);
                         return;
                     }
+                    if (BuildConfig.ESSAI) {                      // comme l'ancienne Assistant Maman : toutes les applications du téléphone
+                        Appli x = chercherAppli(n);
+                        if (x == null) x = chercherAppliApprox(n);
+                        if (x == null) { rep.accept("Aucune application de ce nom sur ce téléphone. Demande à Hajja de redire le nom."); return; }
+                        final Appli y = x;
+                        rep.accept(y.nom + " est en train de s'ouvrir. Ne dis rien.");
+                        sansPhrase(() -> ouvrirAppli(y.pkg, y.nom), true);
+                        return;
+                    }
                     rep.accept("Cette application n'est pas autorisée. Autorisées : YouTube, WhatsApp, TikTok, Viber.");
                     return;
                 }
@@ -2335,6 +2367,38 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (getPackageManager().getLaunchIntentForPackage("com.google.android.youtube") == null) { rep.accept("YouTube n'est pas installé."); return; }
                     rep.accept("Recherche YouTube lancée : " + q + ". Ne dis rien.");
                     sansPhrase(() -> rechercher("youtube", q), false);
+                    return;
+                }
+                case "chercher_tiktok": {
+                    final String q = a.optString("recherche", "").trim();
+                    if (q.isEmpty()) { rep.accept("Il manque ce qu'il faut chercher."); return; }
+                    if (AppuiWhatsApp.instance == null) { rep.accept(DEMANDER_FILS); return; }
+                    rep.accept("Recherche TikTok lancée : " + q + ". Ne dis rien.");
+                    sansPhrase(() -> rechercher("tiktok", q), false);
+                    return;
+                }
+                case "coran": {
+                    String quoi = norm(a.optString("action", ""));
+                    if (quoi.contains("telecharg")) {
+                        int deja = CoranLecteur.nbLocales(this);
+                        if (deja >= 114) { rep.accept("Le Coran entier est déjà dans le téléphone, il marche sans internet."); return; }
+                        if (!CoranLecteur.wifi(this)) { rep.accept("Il faut le wifi pour télécharger le Coran. Rien n'a commencé."); return; }
+                        CoranLecteur.telecharger(this, etat -> face.setEntendu("Téléchargement du Coran : " + etat));
+                        rep.accept("Le téléchargement a commencé avec le wifi (" + deja + " sourates sur 114 déjà là). Ça peut prendre une heure. Il faut laisser Nour ouverte.");
+                        return;
+                    }
+                    if (quoi.contains("arret")) {
+                        CoranLecteur.arreter();
+                        if (!modeChaines) sonEnPause = false;
+                        rep.accept("Le Coran est arrêté.");
+                        return;
+                    }
+                    int n = CoranLecteur.existe() ? CoranLecteur.sourateCourante() : CoranLecteur.derniere(this);
+                    if (quoi.contains("suivant")) n++; else if (quoi.contains("precedent")) n--;
+                    if (n < 1 || n > 114) { rep.accept(n < 1 ? "C'est déjà la première sourate." : "C'est déjà la dernière sourate."); return; }
+                    final int k = n;
+                    rep.accept("La sourate " + CoranLecteur.nom(k) + " se lance. Ne dis rien.");
+                    sansPhrase(() -> lireSourate(k), false);
                     return;
                 }
                 case "mettre_chaine": {
@@ -3207,7 +3271,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             } catch (ActivityNotFoundException e) {
                 dire("WhatsApp n'a pas pu lancer l'appel.", null);
             }
-            if (!AppuiWhatsApp.enMarche) face.setEntendu("Activez l'accessibilité Assistant Maman");
+            if (!AppuiWhatsApp.enMarche) face.setEntendu("Activez l'accessibilité " + NOM);
         });
     }
 
@@ -3285,7 +3349,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Ouvre directement la page « Accès aux notifications » d'Assistant Maman. */
     private void ouvrirReglageNotifs() {
-        face.setEntendu("Activez : Assistant Maman - lecteur");
+        face.setEntendu("Activez : " + NOM + " - lecteur");
         Intent i;
         if (android.os.Build.VERSION.SDK_INT >= 30) {
             i = new Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_DETAIL_SETTINGS);
@@ -3348,7 +3412,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (lance == null) continue;
                     AppuiWhatsApp sv = AppuiWhatsApp.instance;
                     if (sv == null) {
-                        dire("Pour chercher dans TikTok, il faut activer l'accessibilité d'Assistant Maman.", null);
+                        dire("Pour chercher dans TikTok, il faut activer l'accessibilité de " + NOM + ".", null);
                         return;
                     }
                     lance.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -3622,7 +3686,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 49 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 50 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
@@ -3746,7 +3810,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         i.addCategory(Intent.CATEGORY_LAUNCHER);
         for (ResolveInfo ri : pm.queryIntentActivities(i, 0)) {
             String pkg = ri.activityInfo.packageName;
-            if (pkg.equals(getPackageName())) continue;
+            if (pkg.equals(getPackageName()) || pkg.equals("fr.maman.vocal")) continue;
             Appli a = new Appli();
             a.nom = String.valueOf(ri.loadLabel(pm));
             a.cle = norm(a.nom).replaceFirst("^ (le|la|les|l) ", " ");

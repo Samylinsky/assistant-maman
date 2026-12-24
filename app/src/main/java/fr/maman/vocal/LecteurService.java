@@ -35,7 +35,7 @@ public class LecteurService extends Service {
                 PendingIntent.FLAG_IMMUTABLE);
         Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new Notification.Builder(this, "tele") : new Notification.Builder(this);
         Notification n = b.setSmallIcon(android.R.drawable.ic_media_play)
-                .setContentTitle("Assistant Maman")
+                .setContentTitle(MainActivity.NOM)
                 .setContentText("Télé / radio en cours")
                 .setContentIntent(retour)
                 .setOngoing(true)

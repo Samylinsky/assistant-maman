@@ -28,7 +28,7 @@ jobs:
         run: |
           B=https://github.com/Samylinsky/assistant-maman/releases/download
           V=$(cat audit/version.txt)
-          curl -fsSL -o apks/n.apk $B/$V/Assistant-Maman.apk; curl -fsSL -o apks/t.apk $B/$V/Maman-TEST-Gemini.apk
+          curl -fsSL -o apks/n.apk $B/v136/Assistant-Maman.apk; curl -fsSL -o apks/t.apk $B/$V/Maman-TEST-Gemini.apk
           mkdir ancien; curl -fsSL -o ancien/v83.apk $B/v83/Assistant-Maman.apk
           ls -l apks ancien; sha256sum apks/*.apk
           cp apks/t.apk ancien/t111.apk

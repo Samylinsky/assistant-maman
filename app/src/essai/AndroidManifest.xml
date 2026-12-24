@@ -13,6 +13,8 @@
     <uses-permission android:name="android.permission.READ_SMS" />
     <uses-permission android:name="android.permission.READ_CALL_LOG" />
     <queries>
+        <!-- l'ancienne « Assistant Maman » : pour proposer de la désinstaller -->
+        <package android:name="fr.maman.vocal" />
         <!-- les écrans d'accueil du téléphone : pour les reconnaître (bouton rond derrière le logo) et pour « Écran normal » -->
         <intent>
             <action android:name="android.intent.action.MAIN" />

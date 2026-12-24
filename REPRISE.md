@@ -3,13 +3,13 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **appli de test 49** = release `v136` = commit `69421eb` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 50** = release `v137` = commit `4166884` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
 ## Deux applis, un seul code
-- `fr.maman.vocal` : l'ancienne « Assistant Maman » v1.78 (type `debug`). **Elle ne doit pas changer** : tout ce qui est nouveau est derrière `BuildConfig.ESSAI`.
+- `fr.maman.vocal` : l'ancienne « Assistant Maman » v1.78 (type `debug`). Depuis la version 50 elle n'est plus publiée : Nour (`fr.maman.vocal.essai`, type `essai`) est la seule application. Le type `debug` sert encore aux tests automatiques et à Lint, donc on garde `BuildConfig.ESSAI`.
 - `fr.maman.vocal.essai` : « Maman TEST Gemini » (type `essai`). C'est là qu'on travaille. Numéro affiché : « TEST Gemini N » dans `MainActivity`.
 - Java natif, minSdk 26, targetSdk 34. Ressources et dessin du logo : `app/src/essai/`.
 
@@ -47,6 +47,14 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 50 : une seule application
+Demande de Samy : fusionner. Nour garde son identifiant (`.essai`), sa clé de signature et ses réglages ; nom « Nour », icône tirée du logo (`src/essai/res`).
+- Repris de l'ancienne : outil `coran` (dernière sourate, suivante, précédente, arrêter, télécharger pour écouter sans internet), toutes les applications du téléphone (avant : 4), `chercher_tiktok`, « aide », menu : Coran sans internet, remettre les chaînes en panne, désinstaller l'ancienne.
+- Sans internet, `traiter` (les ordres simples de l'ancienne) marche déjà dans Nour.
+- Pas repris : le visage de la dame (remplacé par le logo), volume + long pour raccrocher (= haut-parleur dans Nour). Pas transférable : les réglages enregistrés dans l'ancienne (chaînes approuvées, sourates téléchargées), Android sépare les deux.
+- Fichiers publiés : `Nour.apk` et `Maman-TEST-Gemini.apk` (le même, pour les anciens liens). Pas essayé sur un téléphone.
+- À faire : grand test global.
 
 ## Version 49
 Demande de Samy : la télé ou d'autres voix coupaient Nour.

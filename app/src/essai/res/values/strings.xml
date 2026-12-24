@@ -1,0 +1,4 @@
+<resources>
+    <string name="app_name">Nour</string>
+    <string name="acces_desc">Permet à Nour d\'appuyer tout seul sur le bouton d\'appel de WhatsApp, d\'écouter quand on garde le bouton volume + appuyé, et de faire défiler les vidéos à la voix (suivant, pause, retour).</string>
+</resources>

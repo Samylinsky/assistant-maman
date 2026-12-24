@@ -3326,7 +3326,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             android.util.Log.i("VoileNour", t);
             if (!getSharedPreferences("ecran", MODE_PRIVATE).getBoolean("textes", false)) return;
         }
-        ui.post(() -> android.widget.Toast.makeText(this, "Assistant Maman : " + t, android.widget.Toast.LENGTH_SHORT).show());
+        ui.post(() -> android.widget.Toast.makeText(this, MainActivity.NOM + " : " + t, android.widget.Toast.LENGTH_SHORT).show());
     }
 
     private AccessibilityNodeInfo champTexte(AccessibilityNodeInfo n) {
