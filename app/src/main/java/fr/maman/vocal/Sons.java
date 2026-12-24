@@ -13,10 +13,12 @@ final class Sons {
     private Sons() { }
 
     private static final int TAUX = 24000;
-    static final double[] PARLE = {659.3, 987.8}, FIN = {784.0, 587.3, 392.0}, ERREUR = {233.1, 0, 233.1};
+    static final double[] PARLE = {987.8}, FIN = {784.0, 587.3, 392.0}, ERREUR = {233.1, 0, 233.1};
 
-    /** Elle a fini : tu peux parler (ça monte). Le micro doit déjà marcher. */
-    static void parle(Context c) { vibrer(c, 45); jouer("parle", PARLE, 85, AudioAttributes.USAGE_VOICE_COMMUNICATION); }
+    static final int PARLE_MS = 150;
+
+    /** Tu peux parler : un seul bip. Le micro doit déjà marcher. */
+    static void parle(Context c) { vibrer(c, 45); jouer("parle", PARLE, PARLE_MS, AudioAttributes.USAGE_VOICE_COMMUNICATION); }
     /** La discussion est fermée (ça descend). */
     static void fin(Context c) { vibrer(c, 120); jouer("fin", FIN, 120, AudioAttributes.USAGE_MEDIA); }
     /** Quelque chose n'a pas marché (deux sons graves). */
