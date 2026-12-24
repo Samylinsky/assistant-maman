@@ -858,7 +858,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (!BuildConfig.ESSAI || secours || yeux) return false;
         long now = SystemClock.uptimeMillis();
         if (now < menuJusqua) return false;
-        if (sonne() || appelLance && vraiAppel()) { appelVuA = now; return true; }
+        if (sonne() || appelLance && (vraiAppel() || etaitEnAppel)) { appelVuA = now; return true; }      // l'appel vient de finir : l'image reste jusqu'au retour de Nour
         if (prepFin != 0) return true;
         if (nourLa()) {                                              // Nour se dessine sous son image : pas de trou entre les deux, même si le téléphone est lent
             long vue = MainActivity.vueA;

@@ -666,6 +666,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void ouiAuReveilMaintenant() {
         if (RappelService.actif()) return;                               // un rappel sonne : le micro attend
         if (!visible || ecoute) return;                                  // seulement si la tête jaune est devant
+        if (BuildConfig.ESSAI && conv != null && conv.actif()) return;   // on parle déjà avec Nour : pas de deuxième écoute
         if (CoranLecteur.existe() && CoranLecteur.enLecture()) return;   // le Coran joue : on ne coupe pas
         android.app.KeyguardManager km = (android.app.KeyguardManager) getSystemService(KEYGUARD_SERVICE);
         if (km != null && km.isKeyguardLocked()) return;                // écran encore verrouillé
@@ -1644,6 +1645,13 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (!cleIA().isEmpty() && Chaines.internet(this)) demarrerConversation("Un rappel vient de sonner et Hajja a touché l'écran. Dis seulement, en français : "
                     + "« D'accord. C'est l'heure : " + quoi + ". » Puis tais-toi et écoute-la.");
             else face.setEntendu("Rappel entendu ✓");
+            return;
+        }
+        if (BuildConfig.ESSAI && ecoute && !ecouteChaine && voixSofia()) {      // l'écran vient de se rallumer et le téléphone écoute déjà : un seul toucher suffit pour parler avec Nour
+            arreterEcoute();
+            CoranLecteur.baisser(false);
+            micropNeuf();
+            demarrerConversation();
             return;
         }
         if (ecoute && ecouteChaine) {              // toucher encore = annuler, la chaîne reprend
