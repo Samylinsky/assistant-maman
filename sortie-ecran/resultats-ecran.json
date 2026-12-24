@@ -1,0 +1,93 @@
+[
+ {
+  "suite": "ecran",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "ecran",
+  "id": "rallumer",
+  "titre": "Rallumer l’écran puis toucher UNE fois : Sofia répond",
+  "statut": "BUG",
+  "preuve": "{\"ancienne_ecoute_lancee\": [\"MICRO ecoute fr-FR\"], \"conversation_apres_1_toucher\": false, \"verrou\": \"isKeyguardShowing=false\"}"
+ },
+ {
+  "suite": "ecran",
+  "id": "rallumer-2",
+  "titre": "Il faut un deuxième toucher",
+  "statut": "INFO",
+  "preuve": "true"
+ },
+ {
+  "suite": "ecran",
+  "id": "ecran-eteint-detail",
+  "titre": "Micro envoyé chaque seconde après l’extinction de l’écran",
+  "statut": "INFO",
+  "preuve": "{\"avant_en_2_s\": 21, \"chaque_seconde\": [10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10, 10], \"verrous\": \"emulator_wake_lock\", \"service\": [\"isForeground=true foregroundId=8 foregroundNoti=Notification(channel=ecoute shortcut=null contentView=null vibrate=null sound=null defaults=0x0 flags=0x62 color=0x00000000 vis=PRIVATE)\"], \"permission\": \"Uid mode: RECORD_AUDIO: foreground\\nRECORD_AUDIO: allow; time=+11s210ms ago (running)\", \"enregistrement\": \"12-24 00:04:02:121 new player piid:111 uid/pid:10150/3947 type:android.media.AudioTrack attr:AudioAttributes: usage=USAGE_VOICE_COMMUNICATION content=CONTENT_TYPE_SONIFICATION flags=0x800 tags= bundle=null session:121\\n  session:113 -- source client=VOICE_COMMUNICATION, dev=2ch 44100Hz ENCODING_PCM_16BIT -- uid:10150 -- patch:18 -- pack:fr.maman.vocal.essai -- format client=1ch 16000Hz ENCODING_PCM\"}"
+ },
+ {
+  "suite": "ecran",
+  "id": "ecran-eteint",
+  "titre": "L’écran s’éteint pendant la discussion : Sofia écoute encore",
+  "statut": "OK",
+  "preuve": "{\"vivante\": true, \"micro\": 30}"
+ },
+ {
+  "suite": "ecran",
+  "id": "mode-sombre",
+  "titre": "Le téléphone passe en mode sombre écran éteint : une seule Sofia après",
+  "statut": "OK",
+  "preuve": "{\"discussions_avant\": 1, \"apres_un_toucher\": 1, \"nouvelles\": 0}"
+ },
+ {
+  "suite": "ecran",
+  "id": "dix-touchers",
+  "titre": "Dix touchers d’affilée : une seule discussion",
+  "statut": "OK",
+  "preuve": "{\"ouvertes\": 1, \"vivantes\": 1}"
+ },
+ {
+  "suite": "ecran",
+  "id": "deux-sofia",
+  "titre": "Deux demandes rapprochées : une seule Sofia parle",
+  "statut": "OK",
+  "preuve": "{\"ouvertes\": 1, \"vivantes_en_meme_temps\": 1}"
+ },
+ {
+  "suite": "ecran",
+  "id": "bouton-rond",
+  "titre": "Bouton rond pendant la discussion : le micro se coupe",
+  "statut": "OK",
+  "preuve": "{\"coupee\": true}"
+ },
+ {
+  "suite": "ecran",
+  "id": "retour",
+  "titre": "Retour dans l’appli : un toucher et elle répond",
+  "statut": "OK",
+  "preuve": "true"
+ },
+ {
+  "suite": "ecran",
+  "id": "volume-touches",
+  "titre": "Bouton volume − pendant la discussion : la voix baisse",
+  "statut": "OK",
+  "preuve": "{\"avant\": null, \"apres\": \"80\"}"
+ },
+ {
+  "suite": "ecran",
+  "id": "volume-long-sofia",
+  "titre": "Appui long volume + pendant la discussion : rien de bizarre",
+  "statut": "OK",
+  "preuve": "{\"vivante\": true, \"sofia_a_recu\": [], \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ },
+ {
+  "suite": "ecran",
+  "id": "intent-appel",
+  "titre": "Une autre appli du téléphone peut-elle lancer un appel à travers Assistant Maman ?",
+  "statut": "BUG",
+  "preuve": "{\"appel_parti\": \"en appel\", \"journal\": []}"
+ }
+]

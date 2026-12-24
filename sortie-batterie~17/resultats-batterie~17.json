@@ -1,0 +1,58 @@
+[
+ {
+  "suite": "batterie~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "batterie~17",
+  "id": "batterie",
+  "titre": "30, 15, 7 % : une phrase chacun ; branché : une phrase",
+  "statut": "OK",
+  "preuve": "{\"31\": [], \"30\": [\"[fra] Votre batterie est à 30 pour cent. Veuillez la recharger.\"], \"29\": [], \"15\": [\"[fra] La batterie est faible, 15 pour cent. Il faut recharger le téléphone maintenant, avant qu'il s'éteigne.\"], \"14\": [], \"7\": [\"[fra] Attention, batterie à 7 pour cent. Le téléphone va bientôt s'éteindre. Branchez-le tout de suite.\"], \"6\": [], \"branche\": [\"[fra] C'est bon, le téléphone est en charge.\"], \"branche-40\": [], \"debranche\": [], \"30-encore\": [\"[fra] Votre batterie est à 30 pour cent. Veuillez la recharger.\"]}"
+ },
+ {
+  "suite": "batterie~17",
+  "id": "batterie-son",
+  "titre": "Android ne coupe pas ce son",
+  "statut": "OK",
+  "preuve": "[]"
+ },
+ {
+  "suite": "batterie~17",
+  "id": "nuit",
+  "titre": "La nuit : silence ; le matin : elle prévient",
+  "statut": "OK",
+  "preuve": "{\"nuit-12\": [], \"matin\": [\"[fra] La batterie est faible, 11 pour cent. Il faut recharger le téléphone maintenant, avant qu'il s'éteigne.\"]}"
+ },
+ {
+  "suite": "batterie~17",
+  "id": "soir",
+  "titre": "À 21 h : une dernière fois avant la nuit",
+  "statut": "OK",
+  "preuve": "{\"a_21h\": [\"[fra] Votre batterie est à 27 pour cent. Veuillez la recharger.\"], \"apres\": []}"
+ },
+ {
+  "suite": "batterie~17",
+  "id": "appel-batterie",
+  "titre": "Pendant un appel : rien ; après : elle prévient",
+  "statut": "OK",
+  "preuve": "{\"pendant\": [], \"apres\": [\"[fra] La batterie est faible, 14 pour cent. Il faut recharger le téléphone maintenant, avant qu'il s'éteigne.\"]}"
+ },
+ {
+  "suite": "batterie~17",
+  "id": "discussion-batterie",
+  "titre": "Pendant une discussion : c’est elle qui le dit",
+  "statut": "OK",
+  "preuve": "[\"MESSAGE DU TÉLÉPHONE : dis seulement, d'une voix neutre et polie, sans rien ajouter : « Attention, batterie à 6 pour cen\"]"
+ },
+ {
+  "suite": "batterie~17",
+  "id": "tiktok-vite",
+  "titre": "« TikTok » : ouvert tout de suite, sans phrase",
+  "statut": "OK",
+  "preuve": "1.0"
+ }
+]

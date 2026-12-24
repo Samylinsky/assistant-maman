@@ -1,0 +1,58 @@
+[
+ {
+  "suite": "tv",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "tv",
+  "id": "phrase",
+  "titre": "Phrase de 9 secondes : dite en entier avant d’ouvrir la télé",
+  "statut": "OK",
+  "preuve": "{\"ouverte_apres_s\": 10.4}"
+ },
+ {
+  "suite": "tv",
+  "id": "cache",
+  "titre": "La page PLAY TV et la liste sont cachées par le logo",
+  "statut": "OK",
+  "preuve": "{\"pendant\": [true, true], \"appui_apres_s\": 0.7}"
+ },
+ {
+  "suite": "tv",
+  "id": "ouvert",
+  "titre": "La chaîne part, le logo s’enlève, elle dit « c’est bon »",
+  "statut": "OK",
+  "preuve": "{\"rideau\": false, \"dit_apres_s\": 1.8, \"total_s\": 30.0}"
+ },
+ {
+  "suite": "tv",
+  "id": "zapper",
+  "titre": "Trois changements de chaîne avec le pouce : la chaîne change, aucune phrase",
+  "statut": "OK",
+  "preuve": "[{\"chaine\": true, \"phrases\": 0, \"google\": 0}, {\"chaine\": true, \"phrases\": 0, \"google\": 0}, {\"chaine\": true, \"phrases\": 0, \"google\": 0}]"
+ },
+ {
+  "suite": "tv",
+  "id": "toucher-tv",
+  "titre": "Un toucher : la télé s’arrête, elle revient",
+  "statut": "OK",
+  "preuve": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity"
+ },
+ {
+  "suite": "tv",
+  "id": "appel-tv",
+  "titre": "Ça sonne pendant l’attente : le logo de la télé s’enlève",
+  "statut": "OK",
+  "preuve": "{\"avant\": true, \"pendant\": false}"
+ },
+ {
+  "suite": "tv",
+  "id": "parti",
+  "titre": "Bouton rond : plus rien par-dessus l’écran",
+  "statut": "OK",
+  "preuve": "false"
+ }
+]
