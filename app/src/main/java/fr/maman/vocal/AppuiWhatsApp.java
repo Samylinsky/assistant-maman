@@ -1259,7 +1259,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         ouvreSonA = 0;
         finVoile = 0;                                                // l'image reste de toute façon jusqu'à ce que ça s'ouvre ; après, la croix se montre tout de suite
         if (quoi.equals("appli")) Journal.note(this, "on ouvre " + pkg);
-        prepFin = prepA + (quoi.equals("vocal") ? 30_000 : quoi.equals("whatsapp") ? 15_000 : quoi.equals("telephone") ? 10_000 : 12_000);
+        prepFin = prepA + (quoi.equals("vocal") ? 60_000 : quoi.equals("whatsapp") ? 15_000 : quoi.equals("telephone") ? 10_000 : 12_000);
         pkgCourant = "";                                             // on ne confond pas avec l'application d'avant
         ui.removeCallbacks(surveilleAppel);
         ui.postDelayed(surveilleAppel, 300);                         // on regarde plus souvent pendant qu'elle s'ouvre
@@ -1284,41 +1284,162 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     private void annulerSansBruit() { prepFin = 0; actifJusqua = 0; boutonAppui = false; tkEtape = 0; jouerJusqua = 0; }
 
-    // ------------------------------------------------------------------ un message vocal : WhatsApp montre « Envoyer », on appuie dessus une seule fois
-    private static final String[] BOUTON_ENVOYER = {"envoyer", "send"};
-    static void envoyerVocal(String nom) { AppuiWhatsApp s = instance; if (s != null) s.ui.postDelayed(() -> s.vocalSuite(nom, SystemClock.uptimeMillis(), 0), 700); }
-    private void vocalSuite(final String nom, final long depuis, final long appuye) {
+    // ------------------------------------------------------------------ un message vocal : dans WhatsApp, choisir la personne s'il le demande, puis « Envoyer »
+    private static final String[] BOUTON_ENVOYER = {"envoyer", "send", "envoyer le message", "envoyer maintenant"}, BOUTON_CHERCHER = {"rechercher", "recherche", "search", "chercher"};
+    /** Où en est l'envoi. etape : 0 rien fait, 1 recherche ouverte, 2 nom écrit, 3 personne choisie. */
+    private static final class Envoi { String nom; long bouge, appuye; int etape, disparu; }
+    static void envoyerVocal(String nom) {
+        AppuiWhatsApp s = instance;
+        if (s == null) return;
+        try {                                                        // les boutons de WhatsApp ont aussi un nom technique, le même dans toutes les langues
+            android.accessibilityservice.AccessibilityServiceInfo f = s.getServiceInfo();
+            f.flags |= android.accessibilityservice.AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS;
+            s.setServiceInfo(f);
+        } catch (Exception ignored) { }
+        s.vocalParti = false;
+        Envoi e = new Envoi();
+        e.nom = nom;
+        e.bouge = SystemClock.uptimeMillis();
+        s.ui.postDelayed(() -> s.vocalSuite(e), 600);
+    }
+    private void vocalSuite(final Envoi e) {
         if (prepFin == 0 || !prepQuoi.equals("vocal")) {             // elle a touché l'écran, ou un appel est arrivé
-            if (appuye == 0) Journal.note(this, "message vocal : arrêté avant l'envoi");
+            Journal.note(this, "message vocal : arrêté " + (e.appuye == 0 ? "avant" : "après") + " Envoyer");
             return;
         }
-        long now = SystemClock.uptimeMillis(), fait = appuye;
+        long now = SystemClock.uptimeMillis();
         AccessibilityNodeInfo r = racineWhatsApp();
-        if (fait == 0 && r != null && !brouillon(r) && cliquer(r, BOUTON_ENVOYER, true)) fait = now;
-        if (fait != 0 && now - fait > 2500) {
-            boolean encore = r != null && texteOuDescription(r, "envoyer") && !brouillon(r);
-            Journal.note(this, encore ? "message vocal : WhatsApp attend encore" : "message vocal envoyé");
-            revenirNour(encore ? "Je ne suis pas sûre que le message soit parti." : "Le message vocal est envoyé à " + nom + ".");
+        boolean texte = r != null && brouillon(r) && (e.etape != 3 || contientId(r, "entry"));      // un texte commencé dans la discussion : on n'y touche pas
+        AccessibilityNodeInfo envoyer = r == null || texte ? null : boutonEnvoyer(r);
+        if (r != null && envoyer == null) envoyer = confirmer(r);
+        if (e.appuye != 0) {
+            // « Envoyé » seulement si WhatsApp a vraiment pris l'enregistrement et que plus rien n'attend à l'écran
+            boolean attend = envoyer != null || r != null && (e.etape != 0 && chercheur(r) != null);
+            e.disparu = attend ? 0 : e.disparu + 1;
+            if (e.disparu >= 4 && VocalProvider.pris) {
+                Journal.note(this, "message vocal envoyé (étape " + e.etape + ")");
+                revenirNour("Le message vocal est envoyé à " + e.nom + ".");
+                return;
+            }
+            if (envoyer != null && now - e.appuye > 1800 && now - e.bouge < 6000) { e.appuye = now; cliquerNoeud(envoyer); }      // une deuxième confirmation
+        } else if (r != null) {
+            if (envoyer != null) {
+                Journal.note(this, "message vocal : appui sur Envoyer (étape " + e.etape + ")");
+                cliquerNoeud(envoyer);
+                e.appuye = e.bouge = now;
+                vocalParti = true;
+            } else if (e.etape < 3 && liste(r, e.nom)) {             // « Envoyer à… » : WhatsApp demande à qui
+                AccessibilityNodeInfo p = personne(r, nomExact(e.nom));
+                if (p != null) { Journal.note(this, "message vocal : personne choisie dans la liste"); cliquerNoeud(p); e.etape = 3; e.bouge = now; }
+                else if (e.etape == 0 && now - e.bouge > 900 && cliquer(r, BOUTON_CHERCHER, true)) { e.etape = 1; e.bouge = now; }
+                else if (e.etape <= 1) {
+                    AccessibilityNodeInfo c = chercheur(r);
+                    if (c != null) {
+                        android.os.Bundle b = new android.os.Bundle();
+                        b.putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, e.nom);
+                        if (c.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, b)) { e.etape = 2; e.bouge = now; }
+                    }
+                }
+            }
+        }
+        if (now - e.bouge > (e.appuye != 0 ? 8000 : 9000)) {
+            Journal.note(this, "message vocal PAS envoyé : étape " + e.etape + (e.appuye != 0 ? ", Envoyer touché" : "") + ", enregistrement " + (VocalProvider.pris ? "pris" : "pas pris")
+                    + ", devant " + pkgCourant + ", écran : " + (r == null ? "WhatsApp pas visible" : squelette(r)));
+            revenirNour(e.appuye != 0 ? "Je ne suis pas sûre que le message soit parti." : "Le message vocal n'est pas parti.");
             return;
         }
-        if (fait == 0 && now - depuis > 15_000) {
-            Journal.note(this, "message vocal : bouton Envoyer introuvable");
-            revenirNour("Le message vocal n'est pas parti.");
-            return;
+        ui.postDelayed(() -> vocalSuite(e), 350);
+    }
+
+    private static String idCourt(AccessibilityNodeInfo n) { String i = n.getViewIdResourceName(); return i == null ? "" : i.substring(i.indexOf('/') + 1); }
+    private AccessibilityNodeInfo boutonEnvoyer(AccessibilityNodeInfo n) {
+        if (n == null || !n.isVisibleToUser()) return null;
+        if (!n.isEditable() && n.isEnabled()) {
+            if (idCourt(n).equals("send")) return n;
+            for (CharSequence c : new CharSequence[]{n.getContentDescription(), n.getText()}) if (c != null) {
+                String t = MainActivity.norm(c.toString()).trim();
+                for (String m : BOUTON_ENVOYER) if (t.equals(m) && (n.isClickable() || n.getParent() != null && n.getParent().isClickable())) return n;
+            }
         }
-        final long f = fait;
-        ui.postDelayed(() -> vocalSuite(nom, depuis, f), 400);
+        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo x = boutonEnvoyer(n.getChild(i)); if (x != null) return x; }
+        return null;
+    }
+    /** « Envoyer à Sabrina ? Annuler / OK » : le bouton OK, seulement si la question parle bien d'envoyer. */
+    private AccessibilityNodeInfo confirmer(AccessibilityNodeInfo r) {
+        if (!contientTexte(r, "annuler") && !contientTexte(r, "cancel") || !question(r)) return null;
+        for (String m : new String[]{"ok", "oui", "partager", "share", "yes"}) { AccessibilityNodeInfo b = personne(r, m); if (b != null) return b; }
+        return null;
+    }
+    private boolean question(AccessibilityNodeInfo n) {
+        if (n == null) return false;
+        if (n.getText() != null && MainActivity.norm(n.getText().toString()).matches(" (envoyer|partager|send|share) .+")) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (question(n.getChild(i))) return true;
+        return false;
+    }
+    /** L'écran où WhatsApp demande à qui envoyer (et pas une discussion, ni une petite question). */
+    private boolean liste(AccessibilityNodeInfo r, String nom) {
+        return !contientId(r, "entry") && (contientTexte(r, "envoyer a") || contientTexte(r, "send to") || contientTexte(r, "partager avec") || contientTexte(r, "transferer a")
+                || contientTexte(r, "contacts frequents") || contientTexte(r, "discussions recentes") || chercheur(r) != null || personne(r, nomExact(nom)) != null)
+                && !contientTexte(r, "annuler");
+    }
+    private boolean contientId(AccessibilityNodeInfo n, String id) {
+        if (n == null) return false;
+        if (idCourt(n).equals(id)) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (contientId(n.getChild(i), id)) return true;
+        return false;
+    }
+    /** Un titre ou un bouton qui dit exactement ça, avec ou sans points de suspension. */
+    private boolean contientTexte(AccessibilityNodeInfo n, String mot) {
+        if (n == null) return false;
+        if (n.getText() != null && MainActivity.norm(n.getText().toString().replace("…", " ").replace("...", " ")).trim().equals(mot)) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (contientTexte(n.getChild(i), mot)) return true;
+        return false;
+    }
+    /** Le nom sans majuscules ni accents, mais avec toutes ses lettres, arabes aussi. */
+    static String nomExact(String s) {
+        return java.text.Normalizer.normalize(s.toLowerCase(java.util.Locale.FRANCE), java.text.Normalizer.Form.NFD).replaceAll("[\\p{M}\\p{Cf}]", "").replaceAll("\\s+", " ").trim();
+    }
+    /** La ligne de cette personne, avec exactement son nom. Un nom approchant n'est jamais choisi. */
+    private AccessibilityNodeInfo personne(AccessibilityNodeInfo n, String nom) {
+        if (n == null) return null;
+        if (!n.isEditable() && n.getText() != null && nomExact(n.getText().toString()).equals(nom)) {
+            for (AccessibilityNodeInfo c = n; c != null; c = c.getParent()) if (c.isClickable()) return c;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo x = personne(n.getChild(i), nom); if (x != null) return x; }
+        return null;
+    }
+    private AccessibilityNodeInfo chercheur(AccessibilityNodeInfo n) {
+        if (n == null) return null;
+        if (n.isEditable() && !idCourt(n).equals("entry") && !idCourt(n).contains("caption")) return n;
+        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo x = chercheur(n.getChild(i)); if (x != null) return x; }
+        return null;
+    }
+    /** Pour le journal : les noms techniques des morceaux de l'écran, jamais ce qui y est écrit. */
+    private static String squelette(AccessibilityNodeInfo r) {
+        java.util.LinkedHashSet<String> s = new java.util.LinkedHashSet<>();
+        java.util.ArrayDeque<AccessibilityNodeInfo> f = new java.util.ArrayDeque<>();
+        f.add(r);
+        for (int k = 0; k < 400 && !f.isEmpty() && s.size() < 30; k++) {
+            AccessibilityNodeInfo n = f.poll();
+            String i = idCourt(n);
+            if (!i.isEmpty()) s.add(i); else if (n.isEditable()) s.add("champ"); else if (n.isClickable()) s.add("bouton:" + String.valueOf(n.getClassName()).replaceAll(".*\\.", ""));
+            for (int j = 0; j < n.getChildCount(); j++) if (n.getChild(j) != null) f.add(n.getChild(j));
+        }
+        return String.join(" ", s);
     }
     /** Un texte est déjà écrit dans la discussion : « Envoyer » enverrait ce texte, pas le vocal. */
     private boolean brouillon(AccessibilityNodeInfo n) {
         if (n == null) return false;
-        if (n.isEditable() && n.getText() != null && n.getText().length() > 0 && !n.isShowingHintText()) return true;
+        if (n.isEditable() && n.getText() != null && n.getText().length() > 0 && !n.isShowingHintText()
+                && !java.util.Arrays.asList("message", "ajouter une legende", "add a caption").contains(MainActivity.norm(n.getText().toString()).replaceAll("[^a-z ]", "").trim())) return true;
         for (int i = 0; i < n.getChildCount(); i++) if (brouillon(n.getChild(i))) return true;
         return false;
     }
 
     /** Elle touche l'écran pendant que ça s'ouvre : on arrête. Dans les 3 premières secondes, c'est sûrement sans faire exprès. */
+    private boolean vocalParti = false;                              // « Envoyer » est déjà touché : trop tard pour dire « annulé »
     private void annulerPrep() {
+        if (vocalParti && prepQuoi.equals("vocal")) return;
         if (SystemClock.uptimeMillis() - prepA < 3000) return;
         vibrer(this);
         annulerSansBruit();
