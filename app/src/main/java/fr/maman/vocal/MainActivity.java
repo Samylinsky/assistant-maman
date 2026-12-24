@@ -631,6 +631,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         h.addCategory(Intent.CATEGORY_HOME);
         for (android.content.pm.ResolveInfo r : getPackageManager().queryIntentActivities(h, 0)) {
             if (r.activityInfo == null || getPackageName().equals(r.activityInfo.packageName)) continue;
+            if (BuildConfig.ESSAI && (r.activityInfo.packageName.startsWith("fr.maman.vocal") || r.activityInfo.packageName.equals("com.android.settings"))) continue;      // le vrai écran du téléphone, pas l'ancienne appli
             Intent i = new Intent(Intent.ACTION_MAIN);
             i.addCategory(Intent.CATEGORY_HOME);
             i.setClassName(r.activityInfo.packageName, r.activityInfo.name);
@@ -2166,9 +2167,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
         if (i == null) return false;
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (!BuildConfig.ESSAI) try { startActivity(i); } catch (Exception e) { return false; }
         face.setEntendu("Retour sur la vidéo");
         AppuiWhatsApp.derriere("appli", pkg, () -> {
-            try { startActivity(i); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); return; }
+            if (BuildConfig.ESSAI) try { startActivity(i); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); return; }
             ui.postDelayed(() -> {
                 AppuiWhatsApp s = AppuiWhatsApp.instance;
                 if (s != null) { s.majTete(); s.glisserPlusTard(action); }
@@ -2955,6 +2957,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                         return;
                     }
                     lance.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                    if (!BuildConfig.ESSAI) {
+                        try { startActivity(lance); sv.rechercheTiktok(pkg, q); return; } catch (Exception ignored) { }
+                        continue;
+                    }
                     AppuiWhatsApp.derriere("appli", pkg, () -> {
                         try { startActivity(lance); sv.rechercheTiktok(pkg, q); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); dire(nom + " ne s'ouvre pas.", null); }
                     });
@@ -2964,6 +2970,15 @@ public class MainActivity extends Activity implements SensorEventListener {
                 Intent i = new Intent(Intent.ACTION_VIEW, u);
                 i.setPackage(pkg);
                 i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                if (!BuildConfig.ESSAI) {
+                    try {
+                        startActivity(i);
+                        AppuiWhatsApp sv = AppuiWhatsApp.instance;
+                        if (sv != null) sv.jouerPremiere(pkg);   // la première vidéo démarre toute seule
+                        return;
+                    } catch (Exception ignored) { }
+                    continue;
+                }
                 AppuiWhatsApp.derriere("appli", pkg, () -> {
                     try {
                         startActivity(i);

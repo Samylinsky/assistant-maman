@@ -278,6 +278,10 @@ def branchement():
     g = Gemini(os.environ['CERT'], os.environ['CLEF'])
     sh('settings put secure tts_default_synth fr.audit.banc; settings put secure voice_recognition_service fr.audit.banc/fr.audit.FauxMicro; settings put global stay_on_while_plugged_in 0; settings put system screen_off_timeout 1800000; settings put global hide_error_dialogs 1')
     sh('settings put secure immersive_mode_confirmations confirmed; locksettings set-disabled true; settings put global package_verifier_enable 0')
+    for _ in range(4):          # « Pixel Launcher ne répond pas » au démarrage du téléphone d'essai : on ferme cette fenêtre
+        x = re.search(r'Application Not Responding: ([\w.]+)', sh('dumpsys window windows'))
+        if not x: break
+        sh('am force-stop ' + x.group(1)); time.sleep(4)
     for p in ('WRITE_CONTACTS', 'READ_CONTACTS', 'RECORD_AUDIO'): sh(f'pm grant fr.audit.banc android.permission.{p}')
     sh('appops set --uid fr.audit.banc RECORD_AUDIO allow')
     note('banc', 'Le banc est prêt', 'INFO', dict(android=sh('getprop ro.build.version.release').strip(), api=sh('getprop ro.build.version.sdk').strip(), abi=sh('getprop ro.product.cpu.abilist').strip(), hote=sh('ping -c1 -W1 generativelanguage.googleapis.com | head -1').strip(), ecran=sh('wm size').strip()))
