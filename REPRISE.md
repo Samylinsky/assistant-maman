@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **appli de test 38** (la 37 avec un seul bip) = release `v124` = commit `d9ca5bc` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **appli de test 39** = release `v125` = commit `ec6634b` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,11 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 39 : comment ça marche
+- `Conversation.toucher` : un toucher ferme la discussion (sauf dans la première seconde et demie, et pendant le tasbih : pause). Un autre en ouvre une nouvelle.
+- `ENTRE_EUX` + outil `se_taire` : Google l'utilise quand on ne lui parle pas ; l'appli coupe le son, ne garde pas ce qui a été dit, et ferme après 3 fois de suite ou 20 s (`arreter("repos")`). Juste après un toucher ou une question, l'appli refuse `se_taire`.
+- Publiée sans essai sur téléphone simulé, à la demande de Samy. La suite `entre39` est écrite mais n'a jamais tourné ; `repete`, `logo` et `couper-parole` ont été adaptées sans être relancées.
 
 ## Version 37 : comment ça marche
 - `Oreille` : le téléphone détecte lui-même un mot, le garde et le redonne à Google si Google n'a rien entendu ; sinon changement de modèle, puis relance (`Conversation`). Elle doit marcher dans un silence parfait (micro qui nettoie tout) ; un bruit qui continue après le mot = ventilateur.
