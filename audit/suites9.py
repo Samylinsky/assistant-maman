@@ -2,7 +2,7 @@
 from banc import *
 from suites import G, L, prete, reparler, raccrocher
 from suites8 import voile, pastille, vn, D, taille, croix, image, nour, reference, Film, propre, fen
-import banc, random, base64
+import banc, random, base64, asyncio, struct, math
 TK = 'com.zhiliaoapp.musically'; ID = {}
 
 # ---------------------------------------------------------------- le doigt
@@ -91,12 +91,73 @@ def s_ouvrir37():
         if not c: n = len(G().c); tape(); c = G().attendre(n, 12)
         G().outil('ouvrir_application', nom='TikTok') if c else None; x = L().attendre('TIKTOK son joue', 6 if code else 14, m); time.sleep(1); photo('verrou-' + nom + '-apres')
         if code and not x: sh('input text 1234; input keyevent ENTER'); x = L().attendre('TIKTOK son joue', 12, m); time.sleep(1); photo('verrou-code-ouvert')
-        note('ouvrir-verrou-' + nom, 'Téléphone verrouillé derrière Nour (' + ('sans code' if not code else 'avec code : il le demande, puis TikTok s’ouvre') + ')', 'OK' if x and TK in haut() else 'BUG', dict(verrouille=verrou, nour_ecoute=bool(c), tiktok_joue=bool(x), devant=haut(), voix=L().voix(m), journal=vn(m)[-6:])); sh('locksettings clear --old 1234; locksettings set-disabled true'); time.sleep(1); ecran(False); time.sleep(1); ecran(True); sh('wm dismiss-keyguard'); time.sleep(2)
+        time.sleep(4); tient = joue(TK) and TK in haut(); note('ouvrir-verrou-' + nom, 'Téléphone verrouillé derrière Nour (' + ('sans code' if not code else 'avec code : il le demande, puis TikTok s’ouvre') + ')', 'OK' if x and tient else 'BUG', dict(verrouille=verrou, nour_ecoute=bool(c), tiktok_part=bool(x), joue_encore_apres_4_s=tient, devant=haut(), voix=L().voix(m), journal=vn(m)[-6:])); sh('locksettings clear --old 1234; locksettings set-disabled true'); time.sleep(1); ecran(False); time.sleep(1); ecran(True); sh('wm dismiss-keyguard'); time.sleep(2)
+
+# ---------------------------------------------------------------- Google, avec ses vraies façons de se tromper
+def force(b): v = struct.unpack(f'<{len(b) // 2}h', b[:len(b) // 2 * 2]); return math.sqrt(sum(x * x for x in v) / max(1, len(v)))
+def google(mode, dit='TikTok', outil=('ouvrir_application', dict(nom='TikTok'))):
+    """normal : il entend et agit. sourd : il n'entend pas le micro, seulement un mot redonné en entier. sourd-total : ce modèle n'entend rien, l'ancien modèle si. ecrit : il écrit ce qu'il a entendu mais ne fait rien."""
+    g = G(); g.auto = False
+    def agir(c, ecrire=True):
+        c['compris'] = c.get('compris', 0) + 1
+        if ecrire: asyncio.ensure_future(g.env(c, {'serverContent': {'inputTranscription': {'text': dit}}}))
+        if mode != 'ecrit' and outil: g.n += 1; asyncio.ensure_future(g.env(c, {'toolCall': {'functionCalls': [{'id': f'x{g.n}', 'name': outil[0], 'args': outil[1]}]}}))
+    def micro(c, b):
+        neuf_ = '3.8' in c['setup']['model']
+        if mode in ('sourd', 'sourd-total') and neuf_: return
+        f = force(b); e = c.setdefault('vad', [0, 0]); fort = f > 250
+        if fort: e[0] += 1; e[1] = 0
+        elif e[0]: e[1] += 1
+        if e[0] and e[1] >= 7: ok = e[0] >= 2; e[0] = e[1] = 0; ok and agir(c)
+    def relu(c, m):
+        son = b''.join(base64.b64decode(p['inlineData']['data']) for t in m.get('turns', []) for p in t.get('parts', []) if 'inlineData' in p)
+        if mode == 'sourd-total' and '3.8' in c['setup']['model']: return
+        if son and force(son) > 200: c['redonne_ms'] = len(son) // 32; agir(c, False)
+    g.oreille, g.relu = micro, relu
+def google_simple(): g = G(); g.oreille = g.relu = None; g.auto = True; g.mode.clear()
+def fermer_tout():
+    v = G().vivant(); v and G().fermer(1000, ''); time.sleep(.8); ouvrir(T); time.sleep(1.5)
+def toucher_et_dire(pcm, apres_bip=.35, avant_bip=None):
+    """Elle touche Nour, attend le bip (ou pas), et parle. Rend (discussion, heure de la fin du mot, bip entendu)."""
+    import micro_grpc as mic
+    m = L().m(); n = len(G().c); tape(); b = None
+    if avant_bip is not None: time.sleep(avant_bip); mic.dans_le_micro(pcm + bytes(3200)); t = time.time(); b = L().attendre('SonsNour.*parle', 12, m)
+    else: b = L().attendre('SonsNour.*parle', 12, m); time.sleep(max(0, apres_bip)); mic.dans_le_micro(pcm + bytes(3200)); t = time.time()
+    v = [c for c in G().c[n:] if c.get('sofia')]; return (v[0] if v else None), t, bool(b), m
 
 def s_micro37():
-    """Essai du micro du téléphone simulé : est-ce que la voix arrive bien jusqu'au serveur ?"""
+    """Une vraie voix dit « TikTok » dans le micro du téléphone, et Google se trompe de toutes les façons connues."""
     import micro_grpc as mic
     try: mic.preparer()
     except Exception as e: note('micro-banc', 'Le micro du banc', 'NON TESTE', repr(e)[:600]); return
-    prete(); c = discuter(); time.sleep(1); f0 = [mic.force(base64.b64decode(x)) for _, x in c['flux'][-8:]]; p = mic.parole('TikTok'); n = len(c['flux']); t = time.time(); mic.dans_le_micro(p + bytes(32000)); time.sleep(1.5); f1 = [round(mic.force(base64.b64decode(x))) for _, x in c['flux'][n:]]
-    note('micro-banc', 'Une vraie voix dans le micro arrive jusqu’au serveur', 'OK' if max(f1 or [0]) > 5 * (max(f0 or [1]) + 1) else 'NON TESTE', dict(avant=[round(x) for x in f0], pendant=f1, duree_s=round(time.time() - t, 1), parole_ms=len(p) // 32, force_envoyee=round(mic.force(p))))
+    mot = mic.parole('TikTok', vitesse=170); prete(); c = discuter(); time.sleep(1); n = len(c['flux']); mic.dans_le_micro(mot + bytes(16000)); time.sleep(1); f1 = [round(force(base64.b64decode(x))) for _, x in c['flux'][n:]]
+    note('micro-banc', 'Une vraie voix dans le micro arrive jusqu’au serveur', 'OK' if max(f1 or [0]) > 500 else 'NON TESTE', dict(pendant=f1, mot_ms=len(mot) // 32))
+    def essai_(ident, titre, mode, fois=3, au_plus=6.0, verif=None, **k):
+        r = []; google(mode)
+        for _ in range(fois):
+            fermer_tout(); c, t, b, m = toucher_et_dire(mot, **k); x = L().attendre('TIKTOK devant', 16, m); d = round(time.time() - t, 1); time.sleep(1.5); cs = [y for y in G().c if y['t'] > t - 12]
+            r.append(dict(ouvert_en_s=d if x else 'JAMAIS', bip=b, modeles=[y['setup']['model'].split('/')[-1] for y in cs if y.get('setup')], redonne_ms=[y.get('redonne_ms') for y in cs if y.get('redonne_ms')], journal=vn(m)[:9]))
+        ok = all(x['ouvert_en_s'] != 'JAMAIS' and x['ouvert_en_s'] <= au_plus for x in r) and (verif is None or all(verif(x) for x in r)); note(ident, titre, 'OK' if ok else 'BUG', r); google_simple(); return r
+    essai_('voix-normale', 'Google entend bien : TikTok s’ouvre, rien n’est redonné', 'normal', verif=lambda x: not x['redonne_ms'] and len(x['modeles']) == 1, au_plus=4)
+    essai_('voix-sourd', 'Google n’entend pas « TikTok » (panne connue) : l’appli lui redonne le mot, TikTok s’ouvre', 'sourd', verif=lambda x: x['redonne_ms'])
+    r = essai_('voix-sourd-total', 'Google reste sourd : l’appli change de modèle toute seule et redit le mot', 'sourd-total', fois=1, au_plus=14, verif=lambda x: len(x['modeles']) == 2 and '3.1' in x['modeles'][1])
+    essai_('voix-sourd-ensuite', 'Les fois suivantes, elle passe tout de suite par le modèle qui entend', 'sourd-total', fois=2, au_plus=5, verif=lambda x: '3.1' in x['modeles'][0]); stop(T); ouvrir(T); time.sleep(5)
+    essai_('voix-ecrit', 'Google a entendu « TikTok » mais ne fait rien : l’appli l’ouvre', 'ecrit', au_plus=6)
+    G().mode['delai'] = 1.6; r = []; google('normal')
+    for _ in range(3):
+        fermer_tout(); G().mode['delai'] = 1.6; c, t, b, m = toucher_et_dire(mot, avant_bip=.15); x = L().attendre('TIKTOK devant', 12, m); r.append(dict(ouvert=bool(x), bip=b, journal=vn(m)[:7])); time.sleep(1)
+    note('voix-avant-le-bip', 'Elle dit « TikTok » sans attendre le bip : le mot n’est pas perdu', 'OK' if all(x['ouvert'] for x in r) else 'BUG', r); google_simple()
+    essai_('voix-sur-le-bip', 'Elle parle en même temps que le bip', 'normal', apres_bip=0, au_plus=5)
+    # Google accepte la ligne et ne répond jamais
+    google('normal'); fermer_tout(); G().mode['muet'] = True; m = L().m(); n = len(G().c); t = time.time(); tape(); attendre(lambda: len(G().c) > n, 8); time.sleep(1); G().mode.clear(); b = L().attendre('SonsNour.*parle', 14, m); d = round(time.time() - t, 1); time.sleep(.3); mic.dans_le_micro(mot + bytes(3200)); x = L().attendre('TIKTOK devant', 9, m); note('google-muet', 'Google accepte la ligne mais ne répond pas : elle recommence toute seule', 'OK' if b and d < 10 and x else 'BUG', dict(bip_en_s=d if b else 'JAMAIS', tiktok=bool(x), journal=vn(m)[:8])); google_simple()
+    # ce qui ne doit PAS être pris pour un ordre
+    google('sourd'); fermer_tout(); m = L().m(); n = len(G().c); tape(); L().attendre('SonsNour.*parle', 12, m); time.sleep(.5); alea = random.Random(3); p = 0; o = []
+    for _ in range(16000 * 4): p = .9 * p + alea.gauss(0, 1); o.append(max(-32768, min(32767, int(p * 130))))
+    mic.dans_le_micro(struct.pack(f'<{len(o)}h', *o)); time.sleep(5); cs = [c for c in G().c[n:] if c.get('sofia')]; note('voix-bruit', 'Un ventilateur dans la pièce : rien n’est redonné à Google', 'OK' if cs and not cs[0]['client'] and len(cs) == 1 else 'BUG', dict(force=round(force(struct.pack(f'<{len(o)}h', *o))), redonne=len(cs[0]['client']) if cs else None, journal=vn(m))); google_simple()
+    # elle vient de raconter quelque chose (pas une question) : un bruit de voix dans la pièce n'est pas redonné ; après une question, « oui » l'est
+    oui = mic.parole('oui', vitesse=150); res = {}
+    for nom, phrase in (('phrase', 'Il est quinze heures.'), ('question', 'Voulez-vous appeler Samia sur WhatsApp ?')):
+        google('sourd', outil=('heure_et_date', {})); fermer_tout(); c = discuter(); time.sleep(.5); m = L().m(); G().dire(phrase, 1500); L().attendre('SonsNour.*parle', 9, m); time.sleep(.4); mic.dans_le_micro(oui + bytes(3200)); time.sleep(5); res[nom] = len(c['client']); google_simple()
+    note('voix-question', 'Après une question, un « oui » que Google rate lui est redonné ; après une simple phrase, non', 'OK' if res == dict(phrase=0, question=1) else 'BUG', res)
+    # Google écrit ce qu'elle dit mais croit qu'on ne lui parle pas
+    google('ecrit', dit='WhatsApp Samia'); fermer_tout(); c, t, b, m = toucher_et_dire(mic.parole('WhatsApp Samia', vitesse=150)); x = attendre(lambda: c and [y for y in c['textes'] if 'bien à toi' in y[1]], 9); note('voix-relance', 'Google a entendu « WhatsApp Samia » mais reste muet : l’appli le relance, une fois', 'OK' if x and len(x) == 1 else 'BUG', dict(texte=[y[1][:140] for y in (c or {}).get('textes', [])], journal=vn(m))); google_simple(); fermer_tout()

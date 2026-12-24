@@ -621,4 +621,90 @@ public class NonRegressionTest {
         for (String m : new String[]{"Répondre", "Haut-parleur", "Fin de semaine", "Terminer la mise à jour", "Enfin", ""}) assertFalse(m, AppuiWhatsApp.motRaccrocher(m));
         assertFalse(AppuiWhatsApp.motRaccrocher(null));
     }
+
+    // ------------------------------------------------------------------ version 37 : ne plus perdre un mot, et un doigt comme sur TikTok
+    /** Deux syllabes courtes (« tik-tok »), avec le bruit d'une pièce, comme le micro les donne. */
+    private static byte[] motCourt(double force, double bruit, int avantMs, int apresMs) {
+        java.util.Random r = new java.util.Random(5);
+        int av = 16 * avantMs, n = av + 16 * 330 + 16 * apresMs;
+        byte[] b = new byte[n * 2];
+        double p = 0;
+        for (int i = 0; i < n; i++) {
+            p = 0.9 * p + r.nextGaussian();
+            double x = p * bruit / 2.3, t = (i - av) / 16.0;                 // en ms depuis le début du mot
+            for (double[] s : new double[][]{{0, 110}, {190, 330}}) if (t >= s[0] && t < s[1]) {
+                double e = Math.sin(Math.PI * (t - s[0]) / (s[1] - s[0])), v = 0;
+                for (int h = 1; h < 14; h++) v += Math.sin(2 * Math.PI * 187 * h * t / 1000) / (1 + 0.15 * h);
+                x += force * e * v / 1.6;
+            }
+            int v = (int) Math.max(-32768, Math.min(32767, x));
+            b[2 * i] = (byte) v;
+            b[2 * i + 1] = (byte) (v >> 8);
+        }
+        return b;
+    }
+    private static java.util.List<Integer> ecouter(Oreille o, byte[] b) {
+        java.util.List<Integer> l = new java.util.ArrayList<>();
+        for (int i = 0; i + 3200 <= b.length; i += 3200) { int q = o.ajouter(java.util.Arrays.copyOfRange(b, i, i + 3200), 3200); if (q == Oreille.FINI || q == Oreille.BRUIT) l.add(q); }
+        return l;
+    }
+
+    @Test public void oreilleEntendUnMotCourt() {
+        for (double[] c : new double[][]{{3000, 20}, {900, 20}, {450, 15}, {1500, 150}, {1200, 300}, {3000, 700}}) {
+            Oreille o = new Oreille();
+            assertEquals("voix " + c[0] + " bruit " + c[1], java.util.Collections.singletonList(Oreille.FINI), ecouter(o, motCourt(c[0], c[1], 1500, 2000)));
+            int debut = (int) (o.debut() / 32);
+            assertTrue("début " + debut, debut <= 1500 && debut > 1100);        // jamais coupé, avec un peu de silence devant
+            assertTrue("durée " + o.dureeMs(), o.dureeMs() >= 330 && o.dureeMs() < 1000);
+            assertEquals(o.dureeMs() * 32, o.dernier().length);
+        }
+    }
+
+    @Test public void oreilleNePrendPasLeBruitPourUneVoix() {
+        for (double bruit : new double[]{0, 20, 150, 500, 1200}) assertTrue("bruit " + bruit, ecouter(new Oreille(), motCourt(0, bruit, 3000, 3000)).isEmpty());
+        byte[] chocs = motCourt(0, 25, 2000, 3000);                             // un ongle qui tape l'écran, quatre fois
+        for (int k = 0; k < 4; k++) for (int i = 0; i < 480; i++) { int o = (32000 + k * 5000 + i) * 2, v = (int) (6000 * Math.exp(-i / 90.0) * Math.sin(i * 0.7)); chocs[o] = (byte) v; chocs[o + 1] = (byte) (v >> 8); }
+        assertFalse(ecouter(new Oreille(), chocs).contains(Oreille.FINI));
+        byte[] tele = motCourt(0, 900, 6000, 9000);                             // un bruit qui ne s'arrête jamais
+        assertFalse(ecouter(new Oreille(), tele).contains(Oreille.FINI));
+    }
+
+    /** Le petit « bip » est effacé du micro, mais plus jamais le début de ce qu'elle dit. */
+    @Test public void lebipNEffacePasLaVoix() {
+        byte[] bip24 = Sons.notes(Sons.PARLE, 85), bip = new byte[3200];         // le même son, à 16 kHz
+        for (int i = 0; i < 1600; i++) { int o = i * 3 / 2 * 2; if (o + 1 < bip24.length) { bip[2 * i] = bip24[o]; bip[2 * i + 1] = bip24[o + 1]; } }
+        double avant = force(bip);
+        Oreille.sansBip(bip, bip.length);
+        assertTrue("reste " + force(bip) / avant, force(bip) < 0.3 * avant);
+        for (double f : new double[]{350, 1000, 3000}) {
+            byte[] v = motCourt(f, 15, 0, 100), w = v.clone();
+            Oreille.sansBip(w, w.length);
+            assertArrayEquals("voix " + f, v, w);
+        }
+    }
+    private static double force(byte[] b) { double s = 0; for (int i = 0; i + 1 < b.length; i += 2) { double x = (short) ((b[i] & 0xff) | (b[i + 1] << 8)); s += x * x; } return Math.sqrt(s / (b.length / 2)); }
+
+    @Test public void doigtCommeSurTikTok() {
+        assertEquals(Doigt.HAUT, Doigt.juger(2, -45, 90));                       // petit coup de pouce
+        assertEquals(Doigt.HAUT, Doigt.juger(5, -28, 70));
+        assertEquals(Doigt.BAS, Doigt.juger(-10, 60, 150));
+        assertEquals(Doigt.HAUT, Doigt.juger(10, -330, 900));                    // lentement
+        assertEquals(Doigt.HAUT, Doigt.juger(170, -220, 300));                   // de travers
+        assertEquals(Doigt.TOUCHER, Doigt.juger(0, 0, 80));
+        assertEquals(Doigt.TOUCHER, Doigt.juger(6, -14, 60));                    // un toucher un peu glissé
+        assertEquals(Doigt.TOUCHER, Doigt.juger(20, 35, 700));                   // un doigt qui tremble
+        assertEquals(Doigt.RIEN, Doigt.juger(200, 40, 200));                     // de côté
+        assertTrue(Doigt.auBord(3, 1080, 2.75f));
+        assertTrue(Doigt.auBord(1075, 1080, 2.75f));
+        assertFalse(Doigt.auBord(60, 1080, 2.75f));
+    }
+
+    /** « TikTok » tout seul est un ordre ; en parler n'en est pas un. */
+    @Test public void ordresToutSimples() {
+        for (String p : new String[]{"TikTok", "Tik Tok.", "tic tac", "TIK TOK !", "Ouvre-moi TikTok s'il te plaît", "Ouvre-moi TikTok s’il te plaît", "mets-moi TikTok", "je voudrais regarder TikTok", "تيك توك", "حطيلي تيك توك", "Nour, ouvre TikTok", "TikTok TikTok"})
+            assertEquals(p, "tiktok", OrdreSimple.appli(p));
+        assertEquals("youtube", OrdreSimple.appli("Ouvre YouTube"));
+        for (String p : new String[]{null, "", "Arrête TikTok", "J'aime pas TikTok", "Je n’aime pas TikTok", "C'est quoi TikTok ?", "Hier ma fille regardait TikTok toute la soirée", "TikTok chats", "ferme TikTok", "bonjour", "ما نحبش تيك توك", "le tic tac de l'horloge", "appelle Samy", "YouTube recette couscous", "Coran", "WhatsApp Samy"})
+            assertNull(p, OrdreSimple.appli(p));
+    }
 }
