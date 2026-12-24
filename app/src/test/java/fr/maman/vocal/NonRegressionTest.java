@@ -490,6 +490,25 @@ public class NonRegressionTest {
         assertFalse(Conversation.annonceFinie(1000, -500, -200, 0, 1000));       // elle n'a pas encore commencé
         assertTrue(Conversation.annonceFinie(5000, -500, -200, 0, 4500));        // elle ne dira rien
         assertTrue(Conversation.annonceFinie(31000, 1500, -1, 5000, 0));         // jamais bloqué
-        assertTrue(SofiaDit.bonne(SofiaDit.prete("Canal Algérie"), "C'est bon Hajja, c'est ouvert. Voilà Canal Algérie, tu peux écouter.", 4));
+        assertTrue(SofiaDit.bonne(SofiaDit.prete("Canal Algérie"), "C'est bon, c'est ouvert. Voilà Canal Algérie, vous pouvez écouter.", 4));
+    }
+
+    /** Batterie : 30, 15 et 7 %, une fois chacun ; rien la nuit ni en charge ; une dernière fois à 21 h. */
+    @Test public void batterie() {
+        assertEquals(0, Batterie.decider(31, false, 100, 10, false));
+        assertEquals(30, Batterie.decider(30, false, 100, 10, false));
+        assertEquals(0, Batterie.decider(28, false, 30, 10, false));
+        assertEquals(15, Batterie.decider(15, false, 30, 10, false));
+        assertEquals(7, Batterie.decider(5, false, 100, 10, false));
+        assertEquals(0, Batterie.decider(5, false, 7, 10, false));
+        assertEquals(0, Batterie.decider(5, true, 100, 10, false));
+        assertEquals(0, Batterie.decider(5, false, 100, 23, false));
+        assertEquals(0, Batterie.decider(5, false, 100, 7, false));
+        assertEquals(30, Batterie.decider(25, false, 30, 21, false));
+        assertEquals(0, Batterie.decider(25, false, 30, 21, true));
+        int fois = 0, dit = 100;
+        for (int n = 100; n >= 1; n--) { int s = Batterie.decider(n, false, dit, 14, false); if (s > 0) { fois++; dit = s; } }
+        assertEquals(3, fois);
+        assertFalse(Batterie.phrase(30, 30).contains("Hajja"));
     }
 }
