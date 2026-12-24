@@ -98,10 +98,16 @@ final class Batterie extends BroadcastReceiver {
 
     private void dire(final String t, final int essai) {
         if (branche != null && branche && !t.equals(EN_CHARGE)) return;                       // branché entre-temps
-        if (service.enAppelOuSonne() || !ttsPret) { if (essai < 120) ui.postDelayed(() -> dire(t, essai + 1), ttsPret ? 15_000 : 1000); return; }      // pendant un appel : après
+        final boolean pret = ttsPret || SofiaDit.clip(t) != 0;
+        if (service.enAppelOuSonne() || !pret) { if (essai < 120) ui.postDelayed(() -> dire(t, essai + 1), pret ? 15_000 : 1000); return; }      // pendant un appel : après
         MainActivity m = MainActivity.ecran;
         if (m != null && m.direDansLaDiscussion(t)) { Log.i("SonsNour", "batterie discussion"); return; }
         Log.i("SonsNour", "batterie voix");
+        if (SofiaDit.clip(t) != 0) {                                                            // en algérien, même sans internet
+            if (SofiaDit.parle() && essai < 120) { ui.postDelayed(() -> dire(t, essai + 1), 3000); return; }
+            if (SofiaDit.direClip(service, t, AudioAttributes.USAGE_ALARM) > 0) return;
+        }
+        if (!ttsPret) return;
         try {
             tts.setLanguage(Locale.FRANCE);
             tts.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build());

@@ -110,4 +110,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ github.run_number }}"
-          gh release create "$TAG" Nour.apk Maman-TEST-Gemini.apk --title "Nour $TAG" --notes-file rapport.md --latest
+          if [ "$GITHUB_REF_NAME" = "main" ]; then
+            gh release create "$TAG" Nour.apk Maman-TEST-Gemini.apk --title "Nour $TAG" --notes-file rapport.md --latest
+          else
+            # version d'essai : elle ne remplace jamais la dernière version normale
+            gh release create "$TAG" Nour.apk --target "$GITHUB_SHA" --title "Nour $TAG ESSAI ($GITHUB_REF_NAME)" --notes-file rapport.md --prerelease --latest=false
+          fi

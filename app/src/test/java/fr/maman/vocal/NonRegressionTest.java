@@ -867,4 +867,39 @@ public class NonRegressionTest {
         QuiParle.changer(Arabe.nom("الحاجّة"));
         assertTrue(QuiParle.hajja());
     }
+
+    /** Nour parle algérien : chaque phrase fixe a son enregistrement, et les autres phrases ne prennent pas un mauvais son. */
+    @Test public void phrasesFixesEnAlgerien() {
+        assertEquals(R.raw.dz_batterie30, SofiaDit.clip(Batterie.phrase(28, 30)));
+        assertEquals(R.raw.dz_batterie15, SofiaDit.clip(Batterie.phrase(15, 15)));
+        assertEquals(R.raw.dz_batterie7, SofiaDit.clip(Batterie.phrase(5, 7)));
+        assertEquals(R.raw.dz_tele_ok, SofiaDit.clip(SofiaDit.prete("Ennahar")));
+        assertEquals(R.raw.dz_tele_attente, SofiaDit.clip(SofiaDit.ENCORE));
+        assertEquals(R.raw.dz_pas_compris, SofiaDit.clip("Je n'ai pas compris. Touchez l'écran et recommencez."));
+        assertEquals(R.raw.dz_internet, SofiaDit.clip("Pas de connexion internet. Réessayez."));
+        assertEquals(R.raw.dz_contact, SofiaDit.clip("Je ne trouve pas ce contact. Touchez l'écran et dites le prénom."));
+        assertEquals(R.raw.dz_probleme, SofiaDit.clip("L'appel n'a pas marché."));
+        for (String x : new String[]{null, "", Batterie.EN_CHARGE, "Pas d'internet. Je mets le Coran enregistré.", "Il n'y a pas internet. Je vous écoute pour les ordres simples.",
+                "Je ne trouve pas de clé copiée. Copiez-la d'abord sur le site de Google.", "J'appelle Sabrina.", "Attention, tout n'a pas pu être fermé."}) assertEquals(0, SofiaDit.clip(x));
+    }
+
+    @Test public void lectureDuWav() throws Exception {
+        for (String n : new String[]{"batterie30", "batterie15", "batterie7", "tele_attente", "tele_ok", "internet", "pas_compris", "contact", "probleme"}) {
+            byte[] w = java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("src/main/res/raw/dz_" + n + ".wav"));
+            assertEquals("un seul canal", 1, w[22]);
+            assertEquals("24000 Hz", 24000, (w[24] & 255) | (w[25] & 255) << 8);
+            double s = SofiaDit.pcm(w).length / 48000.0;
+            assertTrue(n + " " + s, s > 1.5 && s < 6);
+        }
+        assertEquals(0, SofiaDit.pcm(new byte[5]).length);
+        assertEquals(0, SofiaDit.pcm(new byte[100]).length);
+    }
+
+    @Test public void nourParleAlgerien() {
+        assertEquals("Achernar", Conversation.VOIX);
+        assertFalse(Conversation.CONSIGNE.contains("français normal"));
+        assertTrue(Conversation.TOUT_ALGERIEN.contains("lettres françaises"));
+        assertFalse(Arabe.ecrire(Conversation.TOUT_ALGERIEN).contains("Hajja"));
+        assertFalse(Conversation.APRES_ARRET.contains("en français"));
+    }
 }

@@ -38,6 +38,48 @@ final class SofiaDit {
     static String prete(String chaine) { return "C'est bon, c'est ouvert. Voilà " + chaine + ", vous pouvez écouter."; }
     static final String ENCORE = "Encore un petit peu de patience, ça arrive.";
 
+    /** Les phrases fixes en algérien (voix Achernar), gardées dans l'application : elles marchent sans internet. 0 : pas de son pour cette phrase. */
+    static int clip(String t) {
+        if (t == null) return 0;
+        if (t.startsWith("Votre batterie est à ")) return R.raw.dz_batterie30;
+        if (t.startsWith("La batterie est faible, ")) return R.raw.dz_batterie15;
+        if (t.startsWith("Attention, batterie à ")) return R.raw.dz_batterie7;
+        if (t.startsWith("C'est bon, c'est ouvert. Voilà ")) return R.raw.dz_tele_ok;
+        if (t.equals(ENCORE)) return R.raw.dz_tele_attente;
+        if (t.startsWith("Je n'ai pas compris") || t.startsWith("Je n'ai pas entendu")) return R.raw.dz_pas_compris;
+        if (t.startsWith("Pas de connexion internet") || t.startsWith("Pas d'internet. Les chaînes")) return R.raw.dz_internet;
+        if (t.startsWith("Je ne trouve pas ") && !t.contains("clé")) return R.raw.dz_contact;
+        if (t.startsWith("Petit problème") || t.startsWith("La télé ne marche pas") || t.startsWith("Les chaînes ne marchent pas")
+                || t.startsWith("La récitation ne se charge pas") || t.equals("L'appel n'a pas marché.")
+                || t.startsWith("WhatsApp n'a pas pu lancer") || t.equals("La conversation s'est arrêtée.")) return R.raw.dz_probleme;
+        return 0;
+    }
+
+    /** Le son d'un fichier WAV, sans son en-tête. */
+    static byte[] pcm(byte[] wav) {
+        for (int i = 12; i + 8 <= wav.length; ) {
+            int n = (wav[i + 4] & 255) | (wav[i + 5] & 255) << 8 | (wav[i + 6] & 255) << 16 | (wav[i + 7] & 255) << 24;
+            if (wav[i] == 'd' && wav[i + 1] == 'a' && wav[i + 2] == 't' && wav[i + 3] == 'a')
+                return java.util.Arrays.copyOfRange(wav, i + 8, i + 8 + (Math.min(n < 0 ? Integer.MAX_VALUE : n, wav.length - i - 8) & ~1));
+            if (n < 0) break;
+            i += 8 + n + (n & 1);
+        }
+        return new byte[0];
+    }
+
+    /** Joue tout de suite la phrase gardée dans l'application. Rend sa durée en ms, ou 0 si elle n'existe pas ou n'a pas pu partir. */
+    static long direClip(Context ctx, String texte, int usage) {
+        int r = clip(texte);
+        if (r == 0) return 0;
+        Context c = ctx.getApplicationContext();
+        try (java.io.InputStream i = c.getResources().openRawResource(r)) {
+            ByteArrayOutputStream o = new ByteArrayOutputStream();
+            byte[] b = new byte[16384];
+            for (int n; (n = i.read(b)) > 0; ) o.write(b, 0, n);
+            return jouer(c, pcm(o.toByteArray()), usage);
+        } catch (Exception e) { return 0; }
+    }
+
     private static final int TAUX = 24000;
     private static final Handler main = new Handler(Looper.getMainLooper());
     private static final ArrayDeque<String> file = new ArrayDeque<>();
@@ -61,12 +103,12 @@ final class SofiaDit {
         return new File(d, Conversation.VOIX + "_" + Integer.toHexString(t.hashCode()) + ".pcm");
     }
 
-    static boolean gardee(Context c, String t) { return fichier(c, t).exists(); }
+    static boolean gardee(Context c, String t) { return clip(t) != 0 || fichier(c, t).exists(); }
 
     /** Prépare les phrases qui manquent (fil principal). */
     static void preparer(Context ctx, String cle, String... textes) {
         final Context c = ctx.getApplicationContext();
-        for (String t : textes) if (!fichier(c, t).exists() && !file.contains(t)) file.add(t);
+        for (String t : textes) if (clip(t) == 0 && !fichier(c, t).exists() && !file.contains(t)) file.add(t);
         if (file.isEmpty() || ws != null || cle == null || cle.isEmpty()) return;
         modele = 0;
         connecter(c, cle);
@@ -169,6 +211,11 @@ final class SofiaDit {
 
     private static void dire(Context c, String texte, long limite, java.util.function.BooleanSupplier utile, int n) {
         if (n != demande || !utile.getAsBoolean()) return;
+        if (clip(texte) != 0) {
+            if (!parle()) { direClip(c, texte, AudioAttributes.USAGE_MEDIA); return; }
+            if (SystemClock.uptimeMillis() < limite) main.postDelayed(() -> dire(c, texte, limite, utile, n), 150);
+            return;
+        }
         File f = fichier(c, texte);
         if (f.exists() && !parle()) { jouer(c, f); return; }
         if (SystemClock.uptimeMillis() < limite) main.postDelayed(() -> dire(c, texte, limite, utile, n), 150);
@@ -178,13 +225,21 @@ final class SofiaDit {
         try {
             byte[] pcm = new byte[(int) (f.length() / 2 * 2)];
             try (java.io.DataInputStream i = new java.io.DataInputStream(new FileInputStream(f))) { i.readFully(pcm); }
+            jouer(c, pcm, AudioAttributes.USAGE_MEDIA);
+        } catch (Exception ignored) { }
+    }
+
+    /** Rend la durée en ms, ou 0 si le son n'a pas pu partir. */
+    private static long jouer(Context c, byte[] pcm, int usage) {
+        if (pcm.length < 2) return 0;
+        try {
             taire();
-            final AudioAttributes a = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
+            final AudioAttributes a = new AudioAttributes.Builder().setUsage(usage).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
             final AudioTrack p = new AudioTrack.Builder().setAudioAttributes(a)
                     .setAudioFormat(new AudioFormat.Builder().setSampleRate(TAUX).setEncoding(AudioFormat.ENCODING_PCM_16BIT).setChannelMask(AudioFormat.CHANNEL_OUT_MONO).build())
                     .setBufferSizeInBytes(pcm.length).setTransferMode(AudioTrack.MODE_STATIC).build();
             p.write(pcm, 0, pcm.length);
-            p.setVolume(Conversation.gain(c));
+            p.setVolume(usage == AudioAttributes.USAGE_ALARM ? 1f : Conversation.gain(c));
             tete = () -> { try { return p.getPlaybackHeadPosition(); } catch (Exception e) { return 0; } };
             Niveau.ouvrir(TAUX, tete);                 // le logo suit aussi ces phrases
             Niveau.ecrire(tete, pcm, 0, pcm.length);
@@ -200,7 +255,8 @@ final class SofiaDit {
                 if (q != null) am.abandonAudioFocusRequest(q);
                 if (piste == p) taire();
             }, ms + 150);
-        } catch (Exception ignored) { }
+            return ms;
+        } catch (Exception e) { return 0; }
     }
 
     /** Se tait tout de suite, et oublie ce qui attendait. */

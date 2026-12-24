@@ -45,7 +45,7 @@ final class Arabe {
           + "Les prénoms arabes aussi se disent à l'arabe : « أحمد » avec son ح, « فاطمة » avec son ط. "
           + "DARIJA ALGÉRIENNE : pense la phrase en lettres arabes, puis dis-la d'un trait, avec la mélodie d'Alger. Dis « واش راكي » et pas « كيف حالك », « دروك » et pas « الآن », « بزاف » et pas « كثيرا », "
           + "« مليح » et pas « جيد », « كاش ما تحبي؟ » (tu veux quelque chose ?), « ما تقلقيش روحك » (ne t'inquiète pas), « ربي يخليك » (que Dieu te garde), « ربي يحفظ وليداتك » (que Dieu garde tes enfants). "
-          + "DOU'AS : dis-les TOUJOURS en arabe, lentement, avec toutes les voyelles, comme quelqu'un qui récite bien, puis le sens en français en une phrase courte. N'en lis jamais une écrite en lettres françaises. Celles-ci sont sûres : "
+          + "DOU'AS : dis-les TOUJOURS en arabe, lentement, avec toutes les voyelles, comme quelqu'un qui récite bien, puis le sens en darja simple, en une phrase courte. N'en lis jamais une écrite en lettres françaises. Celles-ci sont sûres : "
           + "avant de dormir « بِاسْمِكَ اللَّهُمَّ أَمُوتُ وَأَحْيَا » ; au réveil « الْحَمْدُ لِلَّهِ الَّذِي أَحْيَانَا بَعْدَ مَا أَمَاتَنَا وَإِلَيْهِ النُّشُورُ » ; "
           + "avant de manger « بِسْمِ اللَّهِ » ; après « الْحَمْدُ لِلَّهِ » ; "
           + "pour un malade « اللَّهُمَّ رَبَّ النَّاسِ، أَذْهِبِ الْبَاسَ، وَاشْفِ أَنْتَ الشَّافِي، لَا شِفَاءَ إِلَّا شِفَاؤُكَ، شِفَاءً لَا يُغَادِرُ سَقَمًا » ; "

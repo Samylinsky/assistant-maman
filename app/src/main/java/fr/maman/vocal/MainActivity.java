@@ -960,6 +960,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         String id = "u" + (++compteur);
         if (ensuite != null) apresParole.put(id, ensuite);
         arreterVoix();
+        final long ms = SofiaDit.direClip(this, texte, android.media.AudioAttributes.USAGE_MEDIA);      // les phrases fixes en algérien
+        if (ms > 0) {
+            final int gen = generationVoix;
+            clipEnCours = true;
+            face.setEtat(FaceView.PARLE);
+            ui.postDelayed(() -> { if (gen == generationVoix) { clipEnCours = false; finParole(id); } }, ms + 200);
+            return;
+        }
         java.util.List<Object> etapes = voixEnregistree(texte);
         if (etapes != null) { jouerEtapes(etapes, id, generationVoix); return; }
         if (!ttsPret) {
@@ -975,10 +983,12 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private android.media.MediaPlayer voixMp;
     private int generationVoix = 0;
+    private boolean clipEnCours = false;                       // une phrase fixe en algérien est en train d'être dite
 
     /** Coupe ce qui est en train d'être dit (enregistrement ou voix du téléphone). */
     private void arreterVoix() {
         generationVoix++;
+        if (clipEnCours) { clipEnCours = false; SofiaDit.arreter(); }
         if (voixMp != null) { try { voixMp.release(); } catch (Exception ignored) { } voixMp = null; }
         try { if (tts != null) tts.stop(); } catch (Exception ignored) { }
     }
@@ -1914,7 +1924,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (RappelService.actif()) {                   // un rappel sonne : toucher = elle a entendu, Sofia prend la suite
             String quoi = RappelService.texte();
             RappelService.entendu();
-            if (!cleIA().isEmpty() && Chaines.internet(this)) demarrerConversation("Un rappel vient de sonner et Hajja a touché l'écran. Dis seulement, en français : "
+            if (!cleIA().isEmpty() && Chaines.internet(this)) demarrerConversation("Un rappel vient de sonner et Hajja a touché l'écran. Dis seulement, en darja algérienne : "
                     + "« D'accord. C'est l'heure : " + quoi + ". » Puis tais-toi et écoute-la.");
             else face.setEntendu("Rappel entendu ✓");
             return;
@@ -2212,7 +2222,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Un message du téléphone (batterie) pendant une discussion : c'est elle qui le dit, entre deux phrases. */
     boolean direDansLaDiscussion(String t) {
-        return conv != null && conv.actif() && conv.demander("MESSAGE DU TÉLÉPHONE : dis seulement, d'une voix neutre et polie, sans rien ajouter : « " + t + " » Puis tais-toi et écoute-la.");
+        return conv != null && conv.actif() && conv.demander("MESSAGE DU TÉLÉPHONE : dis seulement, en darja algérienne, d'une voix calme, sans rien ajouter, la même chose que : « " + t + " » Puis tais-toi et écoute-la.");
     }
 
     private void apresConversation(Runnable action, boolean sortDeLAppli) {
@@ -3686,7 +3696,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 50 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 51 ESSAI algérien · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
