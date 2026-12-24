@@ -1,0 +1,58 @@
+[
+ {
+  "suite": "deuxapplis",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "deux-applis appli de test devant",
+  "titre": "Deux applis installées (appli de test devant) : toucher décroche UNE fois, puis raccroche",
+  "statut": "OK",
+  "preuve": "{\"services_actifs\": 1, \"decroche\": true, \"cinq_secondes_apres\": \"en appel\", \"raccroche\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"journal\": []}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "deux-image appli de test devant",
+  "titre": "Deux applis (appli de test devant) : après l’appel, c’est Nour qui est devant (pendant l’appel, Android décide laquelle des deux est par-dessus)",
+  "statut": "OK",
+  "preuve": "{\"ressemble\": [1.0, 0.04, 1.0]}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "deux-applis écran d’accueil",
+  "titre": "Deux applis installées (écran d’accueil) : toucher décroche UNE fois, puis raccroche",
+  "statut": "OK",
+  "preuve": "{\"services_actifs\": 1, \"decroche\": true, \"cinq_secondes_apres\": \"en appel\", \"raccroche\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"journal\": [\"l'ancienne appli est passée devant après l'appel : Nour revient\"]}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "deux-image écran d’accueil",
+  "titre": "Deux applis (écran d’accueil) : après l’appel, c’est Nour qui est devant (pendant l’appel, Android décide laquelle des deux est par-dessus)",
+  "statut": "OK",
+  "preuve": "{\"ressemble\": [0.03, 0.07, 1.0]}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "deux-applis appli normale devant",
+  "titre": "Deux applis installées (appli normale devant) : toucher décroche UNE fois, puis raccroche",
+  "statut": "OK",
+  "preuve": "{\"services_actifs\": 1, \"decroche\": true, \"cinq_secondes_apres\": \"en appel\", \"raccroche\": true, \"devant\": \"fr.maman.vocal/.MainActivity\", \"journal\": [\"décroché (bouton Répondre)\", \"raccrocher…\", \"l'ancienne appli est passée devant après l'appel : Nour revient\", \"raccroché (2e essai)\"]}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "deux-image appli normale devant",
+  "titre": "Deux applis (appli normale devant) : après l’appel, c’est Nour qui est devant (pendant l’appel, Android décide laquelle des deux est par-dessus)",
+  "statut": "OK",
+  "preuve": "{\"ressemble\": [0.96, 0.93, 1.0]}"
+ },
+ {
+  "suite": "deuxapplis",
+  "id": "deux-applis tiktok",
+  "titre": "Deux applis : TikTok ouvert par Sofia, un pouce vers le haut = UNE vidéo",
+  "statut": "OK",
+  "preuve": "{\"couches\": 2, \"journal\": [\"TIKTOK glisse suivante -> video 2\"]}"
+ }
+]

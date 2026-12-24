@@ -1,0 +1,14 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== croix
+[OK] croix-courte Simple toucher sur la croix : rien ne se passe :: {"logo": true, "tiktok": []}
+[OK] croix-longue La croix gardée 2 secondes : le logo s’enlève, TikTok se voit et joue encore :: {"logo": false, "pastille": true, "ressemble_a_nour": -0.02, "journal": ["logo enlevé avec la croix"]}
+[OK] yeux Sans le logo, TikTok marche normalement (glisser, toucher) :: ["TIKTOK glisse suivante -> video 2", "TIKTOK toucher en 540,1300", "TIKTOK toucher centre", "TIKTOK son en pause (toucher)", "TIKTOK toucher en 540,1300", "TIKTOK toucher centre", "TIKTOK son joue"]
+[OK] pastille Le petit rond Nour remet le logo :: {"logo": true, "pastille": false}
+[OK] oubli-video Oublié pendant une vidéo : le logo revient tout seul, le son continue :: {"apres_s": 12, "devant": "com.zhiliaoapp.musically/fr.audit.Video", "journal": ["oublié : le logo revient, le son continue", "logo remis"], "tiktok": []}
+[OK] doigt Quelqu’un touche l’écran de temps en temps : le logo ne revient pas :: []
+[OK] oubli-pause Oublié, sans son : Nour revient toute seule, sans se mettre à parler :: {"apres_s": 14, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "discussions": 0, "journal": ["oublié : Nour revient"]}
+[OK] ecran-normal « Écran normal » : le téléphone normal ; oublié, Nour revient :: {"apres_3_s": "com.google.android.apps.nexuslauncher/.NexusLauncherActivity", "en_touchant": "com.google.android.apps.nexuslauncher/.NexusLauncherActivity", "revient_apres_s": 7, "journal": ["oublié : Nour revient"]}
+[OK] rond Bouton rond pendant TikTok derrière le logo : Nour revient, on ne voit rien d’autre :: {"devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "film": {"images": 20, "autre_chose_que_nour": 0, "quand": [], "pire": [1.0]}}
+[OK] croix-appel Pendant un appel : la croix (à gauche) montre WhatsApp, l’appel continue, Nour revient après :: {"visible": true, "appel_continue": true, "devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "journal": ["logo enlevé avec la croix"]}
+
+FIN croix : 11 resultats, 0 BUG
