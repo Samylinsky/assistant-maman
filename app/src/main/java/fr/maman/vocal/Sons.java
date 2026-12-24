@@ -19,6 +19,9 @@ final class Sons {
 
     /** Tu peux parler : un seul bip. Le micro doit déjà marcher. */
     static void parle(Context c) { vibrer(c, 45); jouer("parle", PARLE, PARLE_MS, AudioAttributes.USAGE_VOICE_COMMUNICATION); }
+    static final int VOCAL_MS = 300;
+    /** Message vocal : la même note, plus longue. Aucune discussion n'est ouverte à ce moment-là : comme son d'appel, il sortait tout petit ; il sort maintenant comme la voix du téléphone. */
+    static void parleVocal(Context c) { vibrer(c, 60); jouer("vocal", PARLE, VOCAL_MS, AudioAttributes.USAGE_MEDIA); }
     /** La discussion est fermée (ça descend). */
     static void fin(Context c) { vibrer(c, 120); jouer("fin", FIN, 120, AudioAttributes.USAGE_MEDIA); }
     /** Quelque chose n'a pas marché (deux sons graves). */
