@@ -542,9 +542,9 @@ class Conversation {
                                {"lent", "BOOLEAN", "true si elle veut plus lentement"},
                                {"reprendre", "BOOLEAN", "true pour continuer après une pause, là où vous étiez"}}, new String[0]));
         f.put(outil("heures_priere", "Donne les heures des 5 prières d'aujourd'hui et de demain (mosquée de Tourcoing) et la prochaine prière. N'invente jamais ces heures.", new String[0][], new String[0]));
-        f.put(outil("regarder", "Ouvre la caméra : TU vois ce qui est devant Hajja (elle est aveugle) et tu le lui dis toi-même. Pour « regarde », « c'est quoi », « qu'est-ce qu'il y a sur la table », « lis-moi ça », « chouf », « guide-moi ».",
+        f.put(outil("regarder", "Ouvre la caméra : TU vois ce qui est devant Hajja (elle est aveugle) et tu le lui dis toi-même. Pour « je cherche mes lunettes », « où sont mes clés ? », « aide-moi à trouver… », « regarde », « c'est quoi », « qu'est-ce qu'il y a sur la table », « lis-moi ça », « chouf », « guide-moi ».",
                 new String[][]{{"quoi", "STRING", "Ce qu'elle veut savoir, avec ses mots : « ce qu'il y a sur la table »"},
-                               {"cherche", "STRING", "L'objet que Hajja cherche, si elle cherche quelque chose (« mes clés ») ; sinon vide. Rappelle l'outil dès qu'elle dit ce qu'elle cherche."},
+                               {"cherche", "STRING", "L'objet que Hajja cherche (« ses clés », « ses lunettes ») : l'application te fait alors la guider pas à pas ; sinon vide. Rappelle l'outil dès qu'elle dit ce qu'elle cherche."},
                                {"guider", "BOOLEAN", "true seulement si elle marche et veut être guidée en continu"}}, new String[]{"quoi"}));
         f.put(outil("arreter_regarder", "Ferme la caméra quand elle n'en a plus besoin, ou dit stop.", new String[0][], new String[0]));
         f.put(outil("reprendre_son", "Remet la télé, la radio ou le Coran qui était en pause pendant la conversation.", new String[0][], new String[0]));
@@ -776,6 +776,23 @@ class Conversation {
             + "PERSONNES : si tu vois quelqu'un, dis-le (une dame, un homme, un enfant), où il est et comment il est habillé. Ne dis JAMAIS que c'est telle personne d'après son visage : "
             + "tu peux te tromper. Demande gentiment à la personne de dire son prénom. Si on te dit qui c'est, tu peux l'appeler par ce prénom.";
     private volatile String cherche = "";
+    // Retrouver un objet : un guidage court et régulier, toujours d'après la dernière image reçue
+    static final int CHERCHE_MS = 2200, CHERCHE_MAX_MS = 6 * 60_000, CHERCHE_IMMOBILE_MS = 75_000;
+    private int guides = 0;
+    static String guideObjet(String objet, int n) {
+        return "[YEUX] Hajja cherche : « " + objet + " ». Regarde la DERNIÈRE image et guide-la avec UNE seule phrase de moins de 8 mots, puis tais-toi. "
+                + "Danger devant elle : dis-le en premier. "
+                + "Tu vois l'objet : à gauche dans l'image, « Plus à gauche. » ; à droite, « Plus à droite. » ; en haut, « Plus haut. » ; en bas, « Plus bas. » ; au milieu mais encore loin, « Tout droit, avancez doucement. » ; "
+                + "au milieu et tout près, « C'est devant vous, tendez la main. » La première fois que tu le vois, commence par « Je le vois. » "
+                + "Si sa main est dans l'image, guide sa main vers l'objet. Si elle le tient : « Vous l'avez. », puis outil arreter_regarder. "
+                + "Tu ne le vois pas : « Pas ici. » et dis de quel côté tourner doucement, toujours le même côté" + (n % 5 == 4 ? ", ou propose un autre endroit à regarder, plus haut, plus bas, ou une autre pièce" : "") + ". "
+                + "Tu crois le voir sans être sûre : « Peut-être, approchez. » Image floue ou noire : dis-le en trois mots. "
+                + "Ne dis jamais que tu le vois si ce n'est pas vrai, ne donne jamais de distance en mètres ni en centimètres, ne décris pas le reste.";
+    }
+    /** Le moment de donner l'indication suivante : elle a fini de parler, Hajja aussi, et la dernière indication a eu le temps de servir. */
+    static boolean guider(long depuisDemande, long depuisSon, long depuisVoix, long resteAParler) {
+        return resteAParler == 0 && depuisSon > 900 && depuisVoix > 1500 && depuisDemande > (depuisSon < depuisDemande ? CHERCHE_MS : 3 * CHERCHE_MS);      // pas encore répondu : on ne redemande pas tout de suite
+    }
     private volatile long actifYeux = 0, bougeDepuis = 0;
     private int nouveautes = 0;
     private volatile Yeux yeux;
@@ -790,6 +807,7 @@ class Conversation {
         guider = g;
         cherche = objet == null ? "" : objet.trim();
         nouveautes = 0;
+        guides = 0;
         bougeDepuis = 0;
         actifYeux = SystemClock.uptimeMillis();
         yeuxDepuis = SystemClock.uptimeMillis();
@@ -814,6 +832,7 @@ class Conversation {
                 if ((imagesEnvoyees >= 2 && resteAParler() == 0 && now - dernierSon > 500) || (imagesEnvoyees >= 1 && now - demande > 6000)) {
                     derniereQuestion = now;
                     grilleDite = grilleAvant;
+                    if (!cherche.isEmpty() && !guider) { envoyerTexte(guideObjet(cherche, guides++)); return; }
                     envoyerTexte("[YEUX] Regarde l'image de la caméra maintenant. Hajja veut savoir : « " + q + " ». " + REGLES_YEUX
                             + (cherche.isEmpty() ? guider ? "" : " Finis par : « Vous cherchez quelque chose ? Vous pouvez bouger le téléphone, je continue. »"
                                     : " Elle cherche : « " + cherche + " ». Si tu le vois, dis où, précisément. Sinon, dis-lui de bouger doucement le téléphone."));
@@ -850,16 +869,24 @@ class Conversation {
         derniereVoix = now;                            // elle est occupée à regarder : pas de « je me repose »
         if (bougeBrut >= Yeux.BOUGE) { if (bougeDepuis == 0) bougeDepuis = now; actifYeux = now; } else bougeDepuis = 0;
         if (now - Math.max(actifYeux, Math.max(derniereVoixReelle, derniereQuestion)) > 2 * 60_000L || now - yeuxDepuis > 12 * 60_000L) { finYeux(); return; }   // 2 minutes sans rien
+        if (!cherche.isEmpty()) {                      // elle cherche un objet : une indication après l'autre, même si l'image change peu
+            if (now - Math.max(actifYeux, derniereVoixReelle) > CHERCHE_IMMOBILE_MS || now - yeuxDepuis > CHERCHE_MAX_MS) { finYeux(); return; }      // téléphone posé, ou trop long
+            if (grilleDite == null || !guider(now - derniereQuestion, now - dernierSon, now - derniereVoixReelle, resteAParler())) return;
+            derniereQuestion = now;
+            grilleDite = g;
+            final String o = cherche;
+            final int n = guides++;
+            main.post(() -> { if (regarde()) envoyerTexte(guideObjet(o, n)); });
+            return;
+        }
         if (grilleDite == null || resteAParler() > 0) return;                     // première réponse pas encore donnée, ou elle parle
         if (now - dernierSon < 800 || now - derniereVoixReelle < 2500 || now - derniereQuestion < 3500) return;
         if (!Yeux.nouveau(Yeux.change(g, grilleDite), bougeBrut, bougeDepuis == 0 ? 0 : now - bougeDepuis)) return;
         derniereQuestion = now;
         grilleDite = g;
         final boolean demander = cherche.isEmpty() && ++nouveautes % 3 == 0;       // pas à chaque fois : ce serait fatigant
-        final String o = cherche;
         main.post(() -> { if (regarde()) envoyerTexte("[YEUX] Hajja a bougé le téléphone. Regarde la nouvelle image et dis en UNE phrase courte seulement ce qui est NOUVEAU, avec la place ; danger en premier. "
                 + "Ne répète pas ce que tu as déjà dit. Si c'est flou, dis juste de bouger plus doucement. "
-                + (o.isEmpty() ? "" : "Elle cherche : « " + o + " ». Si tu le vois, commence par « C'est bon, je le vois » et guide sa main ; sinon dis en trois mots que ce n'est pas là. N'invente pas. ")
                 + (demander ? "Puis demande : « Vous cherchez quelque chose ? »" : "")); });
     }
 
@@ -872,6 +899,7 @@ class Conversation {
         Yeux y = yeux;
         yeux = null;
         guider = false;
+        cherche = "";
         if (y != null) y.fermer();
     }
 

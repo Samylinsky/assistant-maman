@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **appli de test 42** = release `v128` = commit `4277743` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **appli de test 43** = release `v129` = commit `ad1c3c7` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -48,8 +48,13 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
 
+## Version 43 : retrouver un objet (pas essayée)
+- Outil `regarder` avec `cherche` : `Conversation.continu` demande une indication courte (`guideObjet`) dès que Nour et Hajja se taisent (`guider`), d'après la dernière image. Fin : trouvé (`arreter_regarder`), 75 s sans bouger ni parler, ou 6 minutes.
+- `Yeux.tenu` : l'image est redressée selon la façon de tenir le téléphone, sinon la gauche et la droite seraient fausses.
+- Pas de mémoire du dernier endroit vu, pas de distance.
+
 ## Versions 41 et 42 : le vocal WhatsApp
-- Samy, vrai téléphone, version 40 : messages et appels manqués marchent ; le vocal ne partait pas (bouton Envoyer jamais trouvé en 15 s). Cause exacte inconnue, correction à l'aveugle.
+- Samy, vrai téléphone, version 40 : messages et appels manqués marchent ; le vocal ne partait pas (bouton Envoyer jamais trouvé en 15 s). Cause exacte inconnue, correction à l'aveugle. **Confirmé par Samy sur la 42 : SMS et vocal partent.**
 - `vocalSuite` : gère la discussion, la liste « Envoyer à… » (nom exact, sinon recherche), la question « OK », et une deuxième ouverture sans `jid`. « Envoyé » seulement si WhatsApp a ouvert le fichier (`VocalProvider.pris`) et que plus rien n'attend.
 - En cas d'échec, le Journal des pannes donne l'étape et les noms techniques de l'écran.
 - La croix est visible pendant l'envoi du vocal : elle enlève l'image sans annuler. Un toucher ailleurs annule.
