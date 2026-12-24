@@ -132,6 +132,13 @@ class Conversation {
           + "Si une télévision ou d'autres voix s'entendent derrière la personne qui te parle, concentre-toi sur la voix la plus proche et la plus forte, et continue avec elle. "
           + "Deux personnes qui se répondent, un prénom qui n'est pas le tien, une phrase sans rapport avec votre discussion : c'est entre eux, utilise se_taire.";
 
+    /** Ce que faisait l'ancienne « Assistant Maman » et qui manquait à Nour (version 50). */
+    static final String EN_PLUS =
+            "\n\nCORAN : « Coran » ou « mets le Coran », sans nom de sourate = outil coran avec derniere. « Sourate suivante » ou « précédente » = outil coran. Avec un nom ou un numéro = lire_sourate. "
+          + "« Télécharge le Coran » = outil coran avec telecharger. "
+          + "TIKTOK : « TikTok » tout seul = ouvrir_application ; « TikTok » et un sujet (« TikTok recettes ») = chercher_tiktok. "
+          + "AIDE : si elle dit « aide » ou demande ce que tu sais faire, réponds en trois phrases courtes : appeler et envoyer des messages, le Coran, la télé et les vidéos, l'heure, les prières et les rappels, et regarder avec la caméra.";
+
     static final String MESSAGES =
             "\n\nMESSAGES ET APPELS MANQUÉS. « Envoie un vocal à Sabrina », « enregistre un message pour Sabrina » : outil vocal_whatsapp tout de suite, sans rien dire avant ni après. L'application enregistre, envoie, et dit elle-même si c'est parti : ne dis JAMAIS toi-même qu'un vocal est envoyé. "
           + "« Envoie un SMS à Sabrina », « écris à Sabrina que… » : demande ce qu'il faut écrire si elle ne l'a pas dit, puis outil preparer_sms, relis-lui le message mot pour mot avec le nom, demande « Je l'envoie ? », et utilise confirmer_sms SEULEMENT si elle dit oui. "
@@ -525,7 +532,7 @@ class Conversation {
                 new String[][]{{"nom", "STRING", "Le nom du contact, tel que Hajja l'a dit"},
                                {"moyen", "STRING", "whatsapp (sans vidéo, par défaut), whatsapp_video (avec vidéo) ou telephone"}}, new String[]{"nom"}));
         f.put(outil("confirmer_appel", "Lance l'appel préparé, seulement après que Hajja a dit oui.", new String[0][], new String[0]));
-        f.put(outil("ouvrir_application", "Ouvre une application autorisée : YouTube, WhatsApp, TikTok, Viber.",
+        f.put(outil("ouvrir_application", BuildConfig.ESSAI ? "Ouvre n'importe quelle application du téléphone (TikTok, YouTube, WhatsApp, Viber, Photos…). Jamais pour la télé ni le Coran : ils ont leur outil." : "Ouvre une application autorisée : YouTube, WhatsApp, TikTok, Viber.",
                 new String[][]{{"nom", "STRING", "Nom de l'application"}}, new String[]{"nom"}));
         f.put(outil("chercher_youtube", "Cherche une vidéo sur YouTube (récitation, nachid, émission…).",
                 new String[][]{{"recherche", "STRING", "Ce qu'il faut chercher"}}, new String[]{"recherche"}));
@@ -570,6 +577,10 @@ class Conversation {
                                {"confirme", "BOOLEAN", "true seulement si Hajja a dit oui pour supprimer"}}, new String[]{"numero", "confirme"}));
         f.put(outil("terminer_conversation", "Termine la conversation quand Hajja dit stop, au revoir, c'est bon, barka.", new String[0][], new String[0]));
         if (BuildConfig.ESSAI) {
+            f.put(outil("coran", "Le Coran quand elle ne dit pas quelle sourate : reprendre la dernière, passer à la suivante ou à la précédente, arrêter, ou télécharger tout le Coran pour l'écouter sans internet.",
+                    new String[][]{{"action", "STRING", "derniere, suivante, precedente, arreter ou telecharger"}}, new String[]{"action"}));
+            f.put(outil("chercher_tiktok", "Cherche des vidéos dans TikTok sur un sujet.",
+                    new String[][]{{"recherche", "STRING", "Ce qu'il faut chercher"}}, new String[]{"recherche"}));
             f.put(outil("vocal_whatsapp", "Enregistre et envoie un message vocal WhatsApp. L'application dit quand parler : ne dis rien.",
                     new String[][]{{"nom", "STRING", "Le nom du contact, tel que Hajja l'a dit"}}, new String[]{"nom"}));
             f.put(outil("preparer_sms", "Prépare un SMS. Il n'est pas envoyé : il faut le relire à Hajja, puis confirmer_sms après son oui.",
@@ -601,7 +612,7 @@ class Conversation {
                 .put("model", "models/" + modele)
                 .put("generationConfig", gen())
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
-                        arabe(CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX + MESSAGES + Arabe.CONSIGNE : "") + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
+                        arabe(CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX + MESSAGES + EN_PLUS + Arabe.CONSIGNE : "") + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
                                 + "\n\nMaintenant : " + java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter
                                         .ofPattern("EEEE d MMMM yyyy (yyyy-MM-dd), HH:mm", java.util.Locale.FRANCE)) + "."
                                 + (QuiParle.hajja() ? "" : "\n\nEN CE MOMENT : " + QuiParle.consigne()))

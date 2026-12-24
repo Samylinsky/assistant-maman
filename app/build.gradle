@@ -23,13 +23,13 @@ android {
     }
     buildTypes {
         debug { signingConfig signingConfigs.maman }
-        // Appli de TEST séparée (conversation Gemini) : s'installe à côté d'Assistant Maman sans la toucher
+        // Nour : la seule application depuis la version 50. Elle garde le nom technique « .essai » pour s'installer par-dessus, sans perdre les réglages
         essai {
             initWith debug
             applicationIdSuffix '.essai'
             signingConfig signingConfigs.maman
             buildConfigField 'boolean', 'ESSAI', 'true'
-            manifestPlaceholders = [nomAppli: 'Maman TEST Gemini', iconeAppli: '@drawable/icone_test']
+            manifestPlaceholders = [nomAppli: 'Nour', iconeAppli: '@mipmap/icone_nour']
             matchingFallbacks = ['debug']
         }
     }

@@ -37,11 +37,11 @@ jobs:
           echo "Erreurs Lint : $N"; test "$N" = "0"
       # 4. Fabrication
       - run: gradle assembleDebug assembleEssai --no-daemon
-      - run: cp app/build/outputs/apk/debug/app-debug.apk Assistant-Maman.apk && cp app/build/outputs/apk/essai/app-essai.apk Maman-TEST-Gemini.apk
+      - run: cp app/build/outputs/apk/debug/app-debug.apk Assistant-Maman.apk && cp app/build/outputs/apk/essai/app-essai.apk Nour.apk && cp Nour.apk Maman-TEST-Gemini.apk
       - uses: actions/upload-artifact@v5
         with:
-          name: Assistant-Maman-APK
-          path: Assistant-Maman.apk
+          name: Nour-APK
+          path: Nour.apk
       # 3. Rapport comparatif ancienne / nouvelle version
       - name: Rapport comparatif
         env:
@@ -51,13 +51,13 @@ jobs:
           VERSION=$(grep -o "versionName '[^']*'" app/build.gradle | cut -d"'" -f2)
           TESTS=$(grep -ho 'tests="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml | grep -o '[0-9]*' | paste -sd+ | bc)
           FAIL=$(grep -ho 'failures="[0-9]*"' app/build/test-results/testDebugUnitTest/*.xml | grep -o '[0-9]*' | paste -sd+ | bc)
-          TAILLE=$(du -k Assistant-Maman.apk | cut -f1)
+          TAILLE=$(du -k Nour.apk | cut -f1)
           {
-            echo "## Assistant Maman $VERSION"
+            echo "## Nour"
             echo ""
-            echo "Télécharger **Assistant-Maman.apk** et l'installer sur le téléphone."
+            echo "Télécharger **Nour.apk** et l'installer sur le téléphone."
             echo ""
-            echo "Appli de test séparée (conversation Gemini) : **Maman-TEST-Gemini.apk** (s'installe à côté, ne change pas Assistant Maman)."
+            echo "Maman-TEST-Gemini.apk est le même fichier, gardé pour les anciens liens. L'ancienne Assistant Maman (1.78) reste dans la version v136."
             echo ""
             echo "### Audit de non-régression"
             echo "- Tests automatiques : $TESTS lancés, $FAIL en échec"
@@ -110,4 +110,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="v${{ github.run_number }}"
-          gh release create "$TAG" Assistant-Maman.apk Maman-TEST-Gemini.apk --title "Assistant Maman $TAG" --notes-file rapport.md --latest
+          gh release create "$TAG" Nour.apk Maman-TEST-Gemini.apk --title "Nour $TAG" --notes-file rapport.md --latest
