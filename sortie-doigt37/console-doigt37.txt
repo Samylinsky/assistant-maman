@@ -1,0 +1,16 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== doigt37
+écran tactile {'dev': '/dev/input/event3', 'X': 32767, 'Y': 32767}
+[OK] doigt-tres-vite Glisser tres vite (90 ms) :: {"reussis": "10 sur 10", "detail": [], "journal": []}
+[BUG] doigt-vite Glisser vite (160 ms) :: {"reussis": "7 sur 10", "detail": ["geste annule", "geste annule", "geste annule"], "journal": []}
+[BUG] doigt-normal Glisser normal (300 ms) :: {"reussis": "0 sur 10", "detail": ["geste annule", "geste annule", "rien", "geste annule", "geste annule", "geste annule"], "journal": []}
+[BUG] doigt-lent Glisser lent (550 ms) :: {"reussis": "0 sur 10", "detail": ["geste annule", "geste annule", "geste annule", "geste annule", "geste annule", "geste annule"], "journal": []}
+[BUG] doigt-tres-lent Glisser tres lent (950 ms) :: {"reussis": "0 sur 10", "detail": ["geste annule", "geste annule", "geste annule", "geste annule", "geste annule", "geste annule"], "journal": []}
+[BUG] doigt-court Petit coup de pouce (45 dp, 90 ms), comme sur TikTok :: {"reussis": "0 sur 19", "detail": ["plus devant + son en pause (quitté)", "Nour est revenue", "plus devant + son en pause (quitté)", "Nour est revenue", "plus devant + son en pause (quitté)", "Nour est revenue"], "journal": []}
+[BUG] doigt-biais Glisser de travers (le pouce tourne) :: {"reussis": "0 sur 17", "detail": ["Nour est revenue", "plus devant + son en pause (quitté)", "Nour est revenue", "plus devant + son en pause (quitté)", "Nour est revenue", "plus devant + son en pause (quitté)"], "journal": []}
+[BUG] doigt-paume La main touche le bord de l’écran pendant que le pouce glisse :: {"reussis": "0 sur 12", "detail": ["Nour est revenue", "plus devant + son en pause (quitté)", "Nour est revenue", "plus devant + son en pause (quitté)", "Nour est revenue", "plus devant + son en pause (quitté)"], "journal": []}
+[OK] doigt-double Deux glissements coup sur coup : au moins une vidéo passe, aucun toucher ne part dans TikTok :: {"videos_et_touchers": [[1, 0], [1, 0], [1, 0], [1, 0], [1, 0]]}
+[BUG] doigt-toucher-apres Un toucher juste après un glissement ne part jamais dans TikTok :: [[120, "TOUCHER PARTI DANS TIKTOK"], [250, "TOUCHER PARTI DANS TIKTOK"], [400, "TOUCHER PARTI DANS TIKTOK"], [600, "pour Nour"], [900, "pour Nour"]]
+[INFO] doigt-total En tout :: 17 glissements réussis sur 98
+
+FIN doigt37 : 12 resultats, 8 BUG

@@ -1,0 +1,5 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== micro37
+[OK] micro-banc Une vraie voix dans le micro arrive jusqu’au serveur :: {"avant": [2, 2, 2, 2, 1, 2, 1, 2], "pendant": [59, 2747, 617, 225, 1331, 3362, 1395, 283, 0, 0, 0, 0, 0, 2, 2, 2, 2, 1, 2, 1, 1, 2, 2, 2, 2, 2, 2], "duree_s": 2.7, "parole_ms": 916, "force_envoyee": 1612}
+
+FIN micro37 : 2 resultats, 0 BUG

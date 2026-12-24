@@ -1,0 +1,12 @@
+[INFO] banc Le banc est prêt :: {"android": "12", "api": "31", "abi": "x86_64,arm64-v8a", "hote": "PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.", "ecran": "Physical size: 1080x2340"}
+==================== ouvrir37
+écran tactile {'dev': '/dev/input/event3', 'X': 32767, 'Y': 32767}
+[OK] ouvrir-dix Dix ouvertures de suite (froid, lent, déjà ouvert) : le son part et TikTok reste derrière le logo :: [[2.1, true], [2.1, true], [0.4, true], [1.6, true], [1.8, true], [0.5, true], [1.5, true], [2.0, true], [0.3, true], [1.6, true]]
+[BUG] ouvrir-impatiente Elle touche l’écran pendant que TikTok s’ouvre : il s’ouvre quand même :: [{"touchers": [1.0, 2.0], "son": false, "devant": "fr.maman.vocal.essai", "joue": false, "voix": []}, {"touchers": [1.5, 3.2, 4.0], "son": false, "devant": "fr.maman.vocal.essai", "joue": false, "voix": []}, {"touchers": [0.4, 0.8, 1.2, 1.6], "son": true, "devant": "com.zhiliaoapp.musically", "joue": true, "voix": []}]
+[OK] ouvrir-puis-toucher Quand la vidéo joue, un toucher ramène Nour :: {"devant": "fr.maman.vocal.essai/fr.maman.vocal.MainActivity", "nour": true}
+[BUG] ouvrir-sans-outil Google a entendu « TikTok » mais ne fait rien : l’appli l’ouvre elle-même :: {"TikTok": false, "Tik Tok.": false, "Ouvre-moi TikTok s’il te plaît": false, "tic tac": false, "تيك توك": false}
+[OK] ouvrir-pas-un-ordre Elle parle de TikTok sans le demander : il ne s’ouvre pas :: {"Hier ma fille regardait TikTok toute la soirée": false, "Arrête TikTok": false, "Je n’aime pas TikTok": false, "C’est quoi TikTok ?": false, "Bonjour ça va": false}
+[BUG] ouvrir-verrou-simple Téléphone verrouillé derrière Nour (sans code) :: {"verrouille": true, "nour_ecoute": true, "tiktok_joue": true, "devant": "", "voix": [], "journal": []}
+[BUG] ouvrir-verrou-code Téléphone verrouillé derrière Nour (avec code : il le demande, puis TikTok s’ouvre) :: {"verrouille": true, "nour_ecoute": true, "tiktok_joue": true, "devant": "", "voix": [], "journal": []}
+
+FIN ouvrir37 : 8 resultats, 4 BUG

@@ -1,0 +1,86 @@
+[
+ {
+  "suite": "doigt37~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "doigt37~17",
+  "id": "doigt-tres-vite",
+  "titre": "Glisser tres vite (90 ms)",
+  "statut": "OK",
+  "preuve": "{\"reussis\": \"10 sur 10\", \"detail\": [], \"journal\": []}"
+ },
+ {
+  "suite": "doigt37~17",
+  "id": "doigt-vite",
+  "titre": "Glisser vite (160 ms)",
+  "statut": "OK",
+  "preuve": "{\"reussis\": \"10 sur 10\", \"detail\": [], \"journal\": []}"
+ },
+ {
+  "suite": "doigt37~17",
+  "id": "doigt-normal",
+  "titre": "Glisser normal (300 ms)",
+  "statut": "OK",
+  "preuve": "{\"reussis\": \"10 sur 10\", \"detail\": [], \"journal\": []}"
+ },
+ {
+  "suite": "doigt37~17",
+  "id": "doigt-lent",
+  "titre": "Glisser lent (550 ms)",
+  "statut": "OK",
+  "preuve": "{\"reussis\": \"10 sur 10\", \"detail\": [], \"journal\": []}"
+ },
+ {
+  "suite": "doigt37~17",
+  "id": "doigt-tres-lent",
+  "titre": "Glisser tres lent (950 ms)",
+  "statut": "OK",
+  "preuve": "{\"reussis\": \"10 sur 10\", \"detail\": [], \"journal\": []}"
+ },
+ {
+  "suite": "doigt37~17",
+  "id": "doigt-court",
+  "titre": "Petit coup de pouce (45 dp, 90 ms), comme sur TikTok",
+  "statut": "BUG",
+  "preuve": "{\"reussis\": \"0 sur 19\", \"detail\": [\"plus devant + son en pause (quitté)\", \"Nour est revenue\", \"plus devant + son en pause (quitté)\", \"Nour est revenue\", \"plus devant + son en pause (quitté)\", \"Nour est revenue\"], \"journal\": []}"
+ },
+ {
+  "suite": "doigt37~17",
+  "id": "doigt-biais",
+  "titre": "Glisser de travers (le pouce tourne)",
+  "statut": "BUG",
+  "preuve": "{\"reussis\": \"2 sur 18\", \"detail\": [\"Nour est revenue\", \"plus devant + son en pause (quitté)\", \"Nour est revenue\", \"plus devant + son en pause (quitté)\", \"Nour est revenue\", \"plus devant + son en pause (quitté)\"], \"journal\": []}"
+ },
+ {
+  "suite": "doigt37~17",
+  "id": "doigt-paume",
+  "titre": "La main touche le bord de l’écran pendant que le pouce glisse",
+  "statut": "BUG",
+  "preuve": "{\"reussis\": \"0 sur 12\", \"detail\": [\"Nour est revenue\", \"plus devant + son en pause (quitté)\", \"Nour est revenue\", \"plus devant + son en pause (quitté)\", \"Nour est revenue\", \"plus devant + son en pause (quitté)\"], \"journal\": []}"
+ },
+ {
+  "suite": "doigt37~17",
+  "id": "doigt-double",
+  "titre": "Deux glissements coup sur coup : au moins une vidéo passe, aucun toucher ne part dans TikTok",
+  "statut": "OK",
+  "preuve": "{\"videos_et_touchers\": [[2, 0], [2, 0], [2, 0], [2, 0], [2, 0]]}"
+ },
+ {
+  "suite": "doigt37~17",
+  "id": "doigt-toucher-apres",
+  "titre": "Un toucher juste après un glissement ne part jamais dans TikTok",
+  "statut": "BUG",
+  "preuve": "[[120, \"TOUCHER PARTI DANS TIKTOK\"], [250, \"pour Nour\"], [400, \"pour Nour\"], [600, \"TOUCHER PARTI DANS TIKTOK\"], [900, \"TOUCHER PARTI DANS TIKTOK\"]]"
+ },
+ {
+  "suite": "doigt37~17",
+  "id": "doigt-total",
+  "titre": "En tout",
+  "statut": "INFO",
+  "preuve": "52 glissements réussis sur 99"
+ }
+]

@@ -1,0 +1,58 @@
+[
+ {
+  "suite": "ouvrir37~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "ouvrir37~17",
+  "id": "ouvrir-dix",
+  "titre": "Dix ouvertures de suite (froid, lent, déjà ouvert) : le son part et TikTok reste derrière le logo",
+  "statut": "OK",
+  "preuve": "[[2.4, true], [2.8, true], [1.2, true], [3.1, true], [2.4, true], [0.7, true], [1.9, true], [2.2, true], [0.7, true], [2.1, true]]"
+ },
+ {
+  "suite": "ouvrir37~17",
+  "id": "ouvrir-impatiente",
+  "titre": "Elle touche l’écran pendant que TikTok s’ouvre : il s’ouvre quand même",
+  "statut": "BUG",
+  "preuve": "[{\"touchers\": [1.0, 2.0], \"son\": false, \"devant\": \"fr.maman.vocal.essai\", \"joue\": false, \"voix\": []}, {\"touchers\": [1.5, 3.2, 4.0], \"son\": false, \"devant\": \"fr.maman.vocal.essai\", \"joue\": false, \"voix\": []}, {\"touchers\": [0.4, 0.8, 1.2, 1.6], \"son\": true, \"devant\": \"com.zhiliaoapp.musically\", \"joue\": true, \"voix\": []}]"
+ },
+ {
+  "suite": "ouvrir37~17",
+  "id": "ouvrir-puis-toucher",
+  "titre": "Quand la vidéo joue, un toucher ramène Nour",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"nour\": true}"
+ },
+ {
+  "suite": "ouvrir37~17",
+  "id": "ouvrir-sans-outil",
+  "titre": "Google a entendu « TikTok » mais ne fait rien : l’appli l’ouvre elle-même",
+  "statut": "BUG",
+  "preuve": "{\"TikTok\": false, \"Tik Tok.\": false, \"Ouvre-moi TikTok s’il te plaît\": false, \"tic tac\": false, \"تيك توك\": false}"
+ },
+ {
+  "suite": "ouvrir37~17",
+  "id": "ouvrir-pas-un-ordre",
+  "titre": "Elle parle de TikTok sans le demander : il ne s’ouvre pas",
+  "statut": "OK",
+  "preuve": "{\"Hier ma fille regardait TikTok toute la soirée\": false, \"Arrête TikTok\": false, \"Je n’aime pas TikTok\": false, \"C’est quoi TikTok ?\": false, \"Bonjour ça va\": false}"
+ },
+ {
+  "suite": "ouvrir37~17",
+  "id": "ouvrir-verrou-simple",
+  "titre": "Téléphone verrouillé derrière Nour (sans code)",
+  "statut": "BUG",
+  "preuve": "{\"verrouille\": true, \"nour_ecoute\": true, \"tiktok_joue\": true, \"devant\": \"\", \"voix\": [], \"journal\": []}"
+ },
+ {
+  "suite": "ouvrir37~17",
+  "id": "ouvrir-verrou-code",
+  "titre": "Téléphone verrouillé derrière Nour (avec code : il le demande, puis TikTok s’ouvre)",
+  "statut": "BUG",
+  "preuve": "{\"verrouille\": true, \"nour_ecoute\": true, \"tiktok_joue\": true, \"devant\": \"\", \"voix\": [], \"journal\": [\"menu Éteindre : le logo s'écarte\"]}"
+ }
+]

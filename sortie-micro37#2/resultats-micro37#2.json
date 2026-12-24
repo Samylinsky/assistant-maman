@@ -1,0 +1,16 @@
+[
+ {
+  "suite": "micro37#2",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "micro37#2",
+  "id": "micro-banc",
+  "titre": "Une vraie voix dans le micro arrive jusqu’au serveur",
+  "statut": "OK",
+  "preuve": "{\"avant\": [2, 2, 2, 1, 1, 2, 2, 2], \"pendant\": [2, 2548, 1186, 283, 581, 3439, 1692, 264, 102, 0, 0, 0, 0, 1, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 2, 1, 1], \"duree_s\": 2.7, \"parole_ms\": 916, \"force_envoyee\": 1612}"
+ }
+]
