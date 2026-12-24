@@ -1,0 +1,37 @@
+[
+ {
+  "suite": "page37~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "page37~17",
+  "id": "notifs-nour",
+  "titre": "Le doigt descend du haut de l’écran de Nour : les notifications s’ouvrent du premier coup, Nour est là après",
+  "statut": "OK",
+  "preuve": "{\"ouvert\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"journal\": [\"notifications ouvertes\"]}"
+ },
+ {
+  "suite": "page37~17",
+  "id": "notifs-tiktok",
+  "titre": "Pendant TikTok derrière le logo : les notifications se voient, puis le logo revient",
+  "statut": "OK",
+  "preuve": "[{\"ouvert\": true, \"reste_ouvert\": true, \"logo_revenu\": true, \"tiktok_glisse\": [], \"devant\": \"com.zhiliaoapp.musically\", \"journal\": [\"une fenêtre du téléphone s'ouvre : le logo s'écarte\"]}, {\"ouvert\": true, \"reste_ouvert\": true, \"logo_revenu\": true, \"tiktok_glisse\": [], \"devant\": \"com.zhiliaoapp.musically\", \"journal\": [\"une fenêtre du téléphone s'ouvre : le logo s'écarte\"]}, {\"ouvert\": true, \"reste_ouvert\": true, \"logo_revenu\": true, \"tiktok_glisse\": [], \"devant\": \"com.zhiliaoapp.musically\", \"journal\": [\"une fenêtre du téléphone s'ouvre : le logo s'écarte\"]}, {\"ouvert\": true, \"reste_ouvert\": true, \"logo_revenu\": true, \"tiktok_glisse\": [], \"devant\": \"com.zhiliaoapp.musically\", \"journal\": [\"une fenêtre du téléphone s'ouvre : le logo s'écarte\", \"notifications refermées trop tôt : on les rouvre\"]}, {\"ouvert\": true, \"reste_ouvert\": true, \"logo_revenu\": true, \"tiktok_glisse\": [], \"devant\": \"com.zhiliaoapp.musically\", \"journal\": [\"une fenêtre du téléphone s'ouvre : le logo s'écarte\"]}, {\"ouvert\": true, \"reste_ouvert\": true, \"logo_revenu\": true, \"tiktok_glisse\": [], \"devant\": \"com.zhiliaoapp.musically\", \"journal\": [\"une fenêtre du téléphone s'ouvre : le logo s'écarte\", \"notifications refermées trop tôt : on les rouvre\"]}]"
+ },
+ {
+  "suite": "page37~17",
+  "id": "page",
+  "titre": "Un toucher enlève la page de Nour ; le bouton du côté (éteindre, rallumer) la ramène",
+  "statut": "OK",
+  "preuve": "[{\"enlevee\": true, \"reste_enlevee\": true, \"revenue\": true, \"ressemble\": 0.94}, {\"enlevee\": true, \"reste_enlevee\": true, \"revenue\": true, \"ressemble\": 1.0}, {\"enlevee\": true, \"reste_enlevee\": true, \"revenue\": true, \"ressemble\": 1.0}, {\"enlevee\": true, \"reste_enlevee\": true, \"revenue\": true, \"ressemble\": 1.0}, {\"enlevee\": true, \"reste_enlevee\": true, \"revenue\": true, \"ressemble\": 1.0}]"
+ },
+ {
+  "suite": "page37~17",
+  "id": "page-tiktok",
+  "titre": "TikTok : un toucher sur la croix enlève Nour ; le bouton du côté la ramène",
+  "statut": "OK",
+  "preuve": "[{\"enleve\": true, \"revenue\": true, \"tiktok_joue\": false}, {\"enleve\": true, \"revenue\": true, \"tiktok_joue\": false}, {\"enleve\": true, \"revenue\": true, \"tiktok_joue\": false}, {\"enleve\": true, \"revenue\": true, \"tiktok_joue\": false}]"
+ }
+]
