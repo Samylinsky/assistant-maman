@@ -90,7 +90,7 @@ jobs:
           sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
           sudo sysctl -w net.ipv4.ip_unprivileged_port_start=443
           sudo ip addr add 10.9.9.9/32 dev lo
-          pip install -q "websockets>=14" pillow
+          pip install -q "websockets>=14" pillow numpy opencv-python-headless
           sudo apt-get install -y -q imagemagick >/dev/null
           openssl req -x509 -newkey rsa:2048 -nodes -days 30 -keyout ca.key -out ca.pem -subj "/CN=AC du banc d'essai" -addext "basicConstraints=critical,CA:TRUE" 2>/dev/null
           openssl req -newkey rsa:2048 -nodes -keyout srv.key -out srv.csr -subj "/CN=generativelanguage.googleapis.com" 2>/dev/null

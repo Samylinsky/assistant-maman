@@ -90,16 +90,16 @@ def s_quitter():
 
 def s_tv():
     """Version 33 : elle finit sa phrase avant d'ouvrir la télé, la page PLAY TV est cachée, puis elle dit « c'est bon »."""
-    import suites2; prete(); rid = lambda: 'rideau' in sh('dumpsys window windows')
+    import suites2; prete(); rid = lambda: 'voile}' in sh('dumpsys window windows')
     G().apres_ms = 9000; suites2.dz(attente=12000, play=2000); c = discuter(); time.sleep(3); m = L().m(); t = horloge(); G().outil('mettre_chaine', nom='Canal Algérie')
     o = L().attendre('DZTV ouverte', 25, m); note('phrase', 'Phrase de 9 secondes : dite en entier avant d’ouvrir la télé', 'OK' if o and 9 <= o[0] - t <= 13 else 'BUG', dict(ouverte_apres_s=o and round(o[0] - t, 1)))
     p = L().attendre('bouton PLAY TV affiche', 15, m); time.sleep(.2); r1 = rid(); photo('1-play-tv'); a = L().attendre('DZTV PLAY TV', 10, m); time.sleep(2); r2 = rid(); photo('2-liste'); note('cache', 'La page PLAY TV et la liste sont cachées par le logo', 'OK' if r1 and r2 else 'BUG', dict(pendant=[r1, r2], appui_apres_s=p and a and round(a[0] - p[0], 1)))
-    x = L().attendre('image et son partis', 60, m); time.sleep(3.5); r3 = rid(); photo('3-chaine'); foc = [y for y in L().depuis(m, 'requestAudioFocus.*USAGE_MEDIA/CONTENT_TYPE_SPEECH') if x and y[0] > x[0] - 1.5]; note('ouvert', 'La chaîne part, le logo s’enlève, elle dit « c’est bon »', 'OK' if x and not r3 and foc else 'BUG', dict(rideau=r3, dit_apres_s=foc and round(foc[-1][0] - x[0], 1), total_s=x and round(x[0] - t, 1)))
+    x = L().attendre('image et son partis', 60, m); time.sleep(3.5); r3 = rid(); photo('3-chaine'); foc = [y for y in L().depuis(m, 'requestAudioFocus.*USAGE_MEDIA/CONTENT_TYPE_SPEECH') if x and y[0] > x[0] - 1.5]; note('ouvert', 'La chaîne part, le logo reste, elle dit « c’est bon »', 'OK' if x and r3 and foc else 'BUG', dict(rideau=r3, dit_apres_s=foc and round(foc[-1][0] - x[0], 1), total_s=x and round(x[0] - t, 1)))
     time.sleep(4); z = []
     for haut_ in (True, True, False): m = L().m(); g0 = len(G().c); glisser(haut_); x = L().attendre('image et son partis', 45, m); time.sleep(6); z.append(dict(chaine=bool(x), phrases=len(L().depuis(m, 'requestAudioFocus.*USAGE_MEDIA/CONTENT_TYPE_SPEECH')) + len(L().voix(m)), google=len(G().c) - g0))
     note('zapper', 'Trois changements de chaîne avec le pouce : la chaîne change, aucune phrase', 'OK' if all(y['chaine'] and not y['phrases'] for y in z) else 'BUG', z)
     time.sleep(3); n = len(G().c); toucher(); c = G().attendre(n, 12); note('toucher-tv', 'Un toucher : la télé s’arrête, elle revient', 'OK' if c and T in haut() and not rid() else 'BUG', haut())
-    G().apres_ms = 900; suites2.dz(attente=999999); c = reparler(); m = L().m(); G().outil('mettre_chaine', nom='Samira'); L().attendre('PLAY TV affiche', 20, m); time.sleep(4); r = rid(); adb('emu', 'gsm', 'call', N1); attends_sonne(); time.sleep(3); r1 = rid(); photo('4-sonne'); note('appel-tv', 'Ça sonne pendant l’attente : le logo de la télé s’enlève', 'OK' if r and not r1 else 'BUG', dict(avant=r, pendant=r1)); adb('emu', 'gsm', 'cancel', N1); time.sleep(3); accueil(); time.sleep(3); note('parti', 'Bouton rond : plus rien par-dessus l’écran', 'OK' if not rid() else 'BUG', rid()); suites2.dz()
+    G().apres_ms = 900; suites2.dz(attente=999999); c = reparler(); m = L().m(); G().outil('mettre_chaine', nom='Samira'); L().attendre('PLAY TV affiche', 20, m); time.sleep(4); r = rid(); adb('emu', 'gsm', 'call', N1); attends_sonne(); time.sleep(3); r1 = rid(); photo('4-sonne'); note('appel-tv', 'Ça sonne pendant l’attente : le logo reste, avec l’hologramme', 'OK' if r and r1 else 'BUG', dict(avant=r, pendant=r1)); adb('emu', 'gsm', 'cancel', N1); time.sleep(3); accueil(); time.sleep(3); note('parti', 'Bouton rond : plus rien par-dessus l’écran', 'OK' if not rid() else 'BUG', rid()); suites2.dz()
 
 def s_batterie():
     """Version 35 : la batterie, sans « Hajja », jamais la nuit, jamais pendant un appel."""

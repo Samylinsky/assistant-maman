@@ -71,6 +71,7 @@ public class RappelService extends Service {
         }
         if (nouveau == null) nouveau = r == null ? new Rappels.R() : r;
         r = nouveau;
+        if (r.priere == 0) MainActivity.peutAllumer(true);              // un rappel doit pouvoir allumer l'écran
         essai = i == null ? 1 : i.getIntExtra("essai", 1);
         boolean dire = !r.quoi.isEmpty() && (r.priere == 0 || Prieres.preparer(r, System.currentTimeMillis()));
         try {
