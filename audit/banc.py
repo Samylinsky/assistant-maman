@@ -148,6 +148,7 @@ def micro(**k):
     for a, v in k.items(): s += f' --ez {a} true' if v is True else f' --ei {a} {v}' if isinstance(v, int) else f' --es {a} {q(v)}'
     sh(s)
 def dz(attente=0, play=0, pub=False, silence=1500): sh(f'am broadcast --include-stopped-packages -n dz.audit.faux/fr.audit.Reglage -a fr.audit.DZ --ei attente {attente} --ei play {play} --ez pub {str(pub).lower()} --ei silence {silence}')
+def tk(demarre=0, bloque=0): sh(f'am broadcast --include-stopped-packages -n com.zhiliaoapp.musically/fr.audit.Reglage -a fr.audit.TK --ei demarre {demarre} --ei bloque {bloque}')
 def wa(mode): sh(f'am broadcast --include-stopped-packages -n com.whatsapp/fr.audit.Reglage -a fr.audit.WA --es mode {mode}')
 def prefs(pkg, nom, d):  # écrit un réglage de l'appli (elle doit être arrêtée)
     x = '<?xml version="1.0" encoding="utf-8" standalone="yes" ?>\n<map>\n'
@@ -188,7 +189,7 @@ def touche_volume(code, ms):  # vraie touche (le service d'accessibilité la voi
 class Gemini:
     def __init__(s, cert, cle, port=443):
         from websockets.asyncio.server import serve
-        s.c = []; s.rep = queue.Queue(); s.textes = []; s.mode = {}; s.auto = True; s.n = 0; s.dit_ms = 1200
+        s.c = []; s.rep = queue.Queue(); s.textes = []; s.mode = {}; s.auto = True; s.n = 0; s.dit_ms = 1200; s.oreille = None; s.relu = None
         s.b = asyncio.new_event_loop(); ctx = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER); ctx.load_cert_chain(cert, cle)
         one = [int(900 * math.sin(i * 0.12)) for i in range(24000)]; s.pcm = struct.pack('<24000h', *one)
         async def go():
@@ -199,7 +200,7 @@ class Gemini:
         if s.mode.get('http'): return cx.respond(http.HTTPStatus(s.mode['http']), 'refus du test\n')
         if s.mode.get('bloque'): await asyncio.sleep(600)
     async def traiter(s, ws):
-        c = dict(t=time.time(), ws=ws, audio=0, video=0, textes=[], setup=None, fini=None); s.c.append(c)
+        c = dict(t=time.time(), ws=ws, audio=0, video=0, textes=[], setup=None, fini=None, flux=[], client=[]); s.c.append(c)
         try:
             async for x in ws:
                 m = json.loads(x)
@@ -210,13 +211,15 @@ class Gemini:
                     await asyncio.sleep(s.mode.get('delai', 0.2)); await s.env(c, {'setupComplete': {}}); c['pret'] = time.time()
                 elif 'realtimeInput' in m:
                     r = m['realtimeInput']
-                    if 'audio' in r: c['audio'] += 1; c['taudio'] = time.time(); c['dernier_audio'] = r['audio']['data'][:40]
+                    if 'audio' in r: c['audio'] += 1; c['taudio'] = time.time(); c['dernier_audio'] = r['audio']['data'][:40]; c['flux'].append((time.time(), r['audio']['data'])); s.oreille and s.oreille(c, base64.b64decode(r['audio']['data']))
                     if 'video' in r: c['video'] += 1; c['image'] = r['video']['data']
                     if 'text' in r:
                         c['textes'].append((time.time(), r['text'])); s.textes.append((time.time(), r['text']))
                         if s.auto and not s.mode.get('silence'):
                             dis = r['text'].startswith('[DIS] ')           # phrase courte demandée pendant l'attente de la télé
                             asyncio.ensure_future(s.parler_(c, r['text'][6:] if dis else 'réponse à : ' + r['text'][:40], 2500 if dis else s.dit_ms))
+                elif 'clientContent' in m:
+                    c['client'].append((time.time(), m['clientContent'])); s.relu and s.relu(c, m['clientContent'])
                 elif 'toolResponse' in m:
                     for f in m['toolResponse']['functionResponses']: s.rep.put((time.time(), f['id'], f['name'], f['response'].get('resultat', '')))
                     if s.auto: asyncio.ensure_future(s.parler_(c, 'D’accord Hajja', getattr(s, 'apres_ms', 900)))
