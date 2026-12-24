@@ -246,6 +246,22 @@ public class NonRegressionTest {
         assertEquals(4, coins.size());
     }
 
+    /** Pendant un appel : en haut et en bas, un toucher ne raccroche jamais ; au milieu, il raccroche. */
+    @Test public void boutonsDesAppels() {
+        for (float h : new float[]{640, 800, 915}) {
+            for (float x = 0; x <= 360; x += 5) {
+                for (float y = 0; y < AppelVue.HAUT; y += 5) assertTrue(AppelVue.zone(x, y, 360, h) != AppelVue.RACCROCHER);
+                for (float y = h - AppelVue.BAS; y <= h; y += 5) assertTrue(AppelVue.zone(x, y, 360, h) != AppelVue.RACCROCHER);
+            }
+            assertEquals(AppelVue.RACCROCHER, AppelVue.zone(180, h / 2 - 20, 360, h));
+            assertEquals(AppelVue.IMAGE, AppelVue.zone(38, 74, 360, h));
+            assertEquals(AppelVue.HAUT_PARLEUR, AppelVue.zone(300, 80, 360, h));
+            assertEquals(AppelVue.HAUT_PARLEUR, AppelVue.zone(90, h - 160, 360, h));
+            assertEquals(AppelVue.MICRO, AppelVue.zone(270, h - 160, 360, h));
+            assertEquals(AppelVue.IMAGE, AppelVue.zone(180, h - 64, 360, h));
+        }
+    }
+
     /** Prière : exactement 3 fois « bip bip », doux, en 2 secondes. */
     @Test public void bipsDePriere() {
         short[] s = Bips.son();

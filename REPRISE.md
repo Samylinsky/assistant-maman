@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **appli de test 46** = release `v132` = commit `8d3a60e` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **appli de test 47** = release `v133` = commit `8b3402e` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,13 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 47
+Demande de Samy : pendant un appel normal, la croix et le haut-parleur ne marchaient pas, l'écran s'éteignait, l'appel se coupait. Cause probable (non prouvée) : la main couvre le capteur de proximité en haut, et `joue()` ignorait le toucher ; la croix demandait 2 secondes.
+- `AppelVue.zone` : en bas, « Haut-parleur », « Couper le micro », « Enlever l'image » ; en haut, croix à gauche, haut-parleur à droite (non dessiné) ; au milieu, raccrocher. Les boutons partent quand le doigt se POSE. `joueBouton` : la joue compte seulement si le capteur est couvert depuis 1,2 s.
+- `reglage` : essaie chaque bouton de l'écran d'appel, vérifie, puis `AudioManager`. Vibrations : 1 = allumé / coupé, 2 = normal, 1 longue = raté. `remettreSon` à la fin de l'appel. Le Journal dit quel moyen a marché.
+- Boutons du son : + long = haut-parleur, − long pendant un appel = micro, + et − ensemble 0,6 s = image enlevée (ou remise pendant un appel), sans raccrocher.
+- Quand ça sonne, la croix demande toujours 2 secondes. Pas essayé sur un téléphone.
 
 ## Version 46
 - Bip du message vocal : `Sons.parleVocal` (300 ms, son « media »). L'enregistrement commence 170 ms après la fin du bip. Les autres sons n'ont pas changé.

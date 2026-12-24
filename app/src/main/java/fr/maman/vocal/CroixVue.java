@@ -9,7 +9,7 @@ import android.view.View;
 
 /**
  * Appli de test : la petite croix sur le logo, pour quelqu'un qui voit. Un simple toucher l'enlève.
- * En haut à droite ; pendant un appel, en haut à gauche (à droite, c'est le haut-parleur), et là il faut la garder 2 secondes.
+ * En haut à droite ; pendant un appel, en haut à gauche. Quand ça sonne, il faut la garder 2 secondes.
  * Ce n'est qu'un dessin : les touchers sont vus par la vitre (AppuiWhatsApp).
  */
 class CroixVue extends View {
