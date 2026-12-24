@@ -246,6 +246,35 @@ public class NonRegressionTest {
         assertEquals(4, coins.size());
     }
 
+    /** La télé plus faible que la voix proche ne passe plus ; la voix proche passe toujours, et on ne reste jamais sourd. */
+    @Test public void voixProche() {
+        Proche p = new Proche();
+        for (int i = 0; i < 20; i++) assertTrue(p.ecouter(10, false, true));                  // rien appris : tout passe
+        for (int i = 0; i < 10; i++) assertTrue(p.ecouter(2000, false, true));
+        for (int i = 0; i < 10; i++) p.ecouter(400, false, false);                              // la fin de la traîne
+        for (int i = 0; i < 100; i++) assertFalse(p.ecouter(400, i % 2 == 0, false));          // la télé, longtemps
+        assertTrue(p.ecouter(1200, false, false));                                             // sa voix, plus douce
+        for (int i = 0; i < 10; i++) p.ecouter(400, true, false);
+        assertFalse(p.ecouter(1500, true, false));                                             // un choc pendant que Nour parle
+        assertTrue(p.ecouter(1500, true, false));                                              // une vraie voix la coupe
+        for (int i = 0; i < 10; i++) p.ecouter(5, false, true);
+        boolean passe = false;
+        for (int i = 0; i <= Proche.DOUTE; i++) passe |= p.ecouter(300, false, true);            // elle répond de plus loin
+        assertTrue(passe);
+        // la télé d'abord, puis sa voix : sa voix devient la référence
+        Proche q = new Proche();
+        for (int i = 0; i < 10; i++) q.ecouter(i % 3 == 0 ? 20 : 400, false, true);
+        for (int i = 0; i < 15; i++) assertTrue(q.ecouter(2000, false, true));
+        for (int i = 0; i < 8; i++) q.ecouter(400, false, false);
+        assertFalse(q.ecouter(400, false, false));
+        // le début du mot n'est pas perdu
+        byte[] faible = new byte[3200], fort = new byte[3200];
+        for (int i = 0; i < 1600; i++) { short a = (short) (i % 2 == 0 ? 300 : -300), b = (short) (a * 7); faible[2 * i] = (byte) a; faible[2 * i + 1] = (byte) (a >> 8); fort[2 * i] = (byte) b; fort[2 * i + 1] = (byte) (b >> 8); }
+        assertEquals(1, q.filtrer(faible, 3200, false, false).size());
+        assertEquals(0, q.filtrer(faible, 3200, false, false).get(0)[1]);
+        assertEquals(3, q.filtrer(fort, 3200, false, false).size());
+    }
+
     /** Pendant un appel : en haut et en bas, un toucher ne raccroche jamais ; au milieu, il raccroche. */
     @Test public void boutonsDesAppels() {
         for (float h : new float[]{640, 800, 915}) {

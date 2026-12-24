@@ -129,6 +129,7 @@ class Conversation {
           + "quelqu'un au téléphone, ou une télévision. Ce n'est PAS pour toi. Dans ce cas, utilise TOUT DE SUITE l'outil se_taire et ne dis RIEN : pas un mot, pas de question, pas « C'est Kamal qui parle ? », et n'enregistre rien de ce qu'ils se disent. "
           + "On te parle à toi si on dit « Nour » ou « Sofia », si on répond à ce que tu viens de dire ou de demander, si on te demande une action que tu sais faire (« TikTok », « télévision », « appelle Sabrina »), "
           + "ou si on continue clairement la discussion avec toi. La première phrase après un toucher sur l'écran est toujours pour toi. "
+          + "Si une télévision ou d'autres voix s'entendent derrière la personne qui te parle, concentre-toi sur la voix la plus proche et la plus forte, et continue avec elle. "
           + "Deux personnes qui se répondent, un prénom qui n'est pas le tien, une phrase sans rapport avec votre discussion : c'est entre eux, utilise se_taire.";
 
     static final String MESSAGES =
@@ -1075,6 +1076,8 @@ class Conversation {
         try { return ((android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE)).isMusicActive(); } catch (Exception e) { return false; }
     }
 
+    private final Proche proche = new Proche();               // la télé et les gens plus loin ne la coupent plus
+
     private void prendreMicro() {
         try {
             int taux = TAUX_MICRO;
@@ -1105,18 +1108,21 @@ class Conversation {
                 dernierMicro = SystemClock.uptimeMillis();
                 // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
                 byte[] envoi = tMarche ? silence : buf;
+                java.util.List<byte[]> aEnvoyer = null;
                 if (!BuildConfig.ESSAI) { if (dernierMicro < muetJusqua && echo(buf, n)) envoi = silence; }
                 else {
                     if (!pret && musique()) { avantPret.clear(); parleAvant = false; continue; }       // une vidéo, la télé ou une phrase du téléphone finit de se taire : ce n'est pas sa voix
                     if (dernierMicro < muetJusqua) Oreille.sansBip(buf, n);
                     if (radar != null) Oreille.sansBip(buf, n, Radar.NOTE);          // seulement le bip : le début du mot n'est plus effacé avec lui
+                    if (!pret) proche.ecouter(Proche.force(envoi, n), false, true);
+                    else if (!tMarche) aEnvoyer = proche.filtrer(envoi, n, resteAParler() > 0, pourElle && dernierMicro - armeA < 12_000);
                     int quoi = oreille.ajouter(envoi, n);
                     if (quoi == Oreille.COMMENCE && !pret) parleAvant = true;
                     if (quoi == Oreille.FINI) {
                         final byte[] mot = oreille.dernier();
                         final int ms = oreille.voixMs();
                         final long debut = dernierMicro - (oreille.ici() - oreille.debut()) / 32;
-                        main.post(() -> motFini(mot, ms, debut));
+                        if (proche.ouverte()) main.post(() -> motFini(mot, ms, debut));       // un mot lointain, retenu exprès : Google n'est pas sourd
                     }
                     if (!pret) {                       // Google n'est pas encore là : on garde les 8 dernières secondes
                         avantPret.addLast(java.util.Arrays.copyOf(envoi, n));
@@ -1129,7 +1135,7 @@ class Conversation {
                         parleAvant = false;
                     }
                 }
-                try { envoyerSon(envoi, n); } catch (Exception ignored) { }
+                try { if (aEnvoyer == null) envoyerSon(envoi, n); else for (byte[] b : aEnvoyer) envoyerSon(b, b.length); } catch (Exception ignored) { }
             } } finally { micros.decrementAndGet(); }
         }, "microConv");
         filMicro.start();
@@ -1182,6 +1188,7 @@ class Conversation {
         fermerMicro();
         synchronized (this) { if (hp != null) hp.fermer(); hp = null; }
         modeAppel(false);
+        if (BuildConfig.ESSAI && proche.ignoresMs() > 0) Journal.note(ctx, "sons lointains ignorés : " + proche.ignoresMs() / 1000 + " s (voix proche : " + Math.round(proche.habituelle()) + ")");
         final WebSocket w = ws;
         try { if (w != null && !w.close(1000, null)) w.cancel(); } catch (Exception ignored) { }
         ws = null;
