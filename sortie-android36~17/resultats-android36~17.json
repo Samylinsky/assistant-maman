@@ -1,0 +1,51 @@
+[
+ {
+  "suite": "android36~17",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"17\", \"api\": \"37\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "bulle",
+  "titre": "La bulle « plein écran » d’Android (la première fois) se ferme toute seule",
+  "statut": "OK",
+  "preuve": "{\"vue\": true, \"partie\": true, \"reglage\": \"confirmed\", \"journal\": [\"bulle « plein écran » d'Android fermée\"]}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "assistant",
+  "titre": "Appui long sur le bouton du côté : l’assistant Google reste derrière le logo, un toucher ramène Nour",
+  "statut": "OK",
+  "preuve": "{\"logo\": true, \"assistant_ouvert\": false, \"nour_repond\": true, \"devant\": \"com.google.android.googlequicksearchbox/com.google.android.apps.search.assistant.surfaces.voice.ui.host.activity.defaultactivity.FragmentHostDefaultActivity\", \"film\": {\"images\": 70, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [1.0]}, \"journal\": []}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "menu",
+  "titre": "Appui long sur le bouton du côté : le menu Éteindre se voit, puis le logo revient",
+  "statut": "OK",
+  "preuve": "{\"vu\": true, \"logo_pendant\": false, \"logo_apres\": true, \"menu_ouvert\": true, \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"journal\": [\"menu Éteindre : le logo s'écarte\"]}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "video-revenue",
+  "titre": "Une autre application passe devant TikTok puis s’en va : le logo revient avec la vidéo",
+  "statut": "OK",
+  "preuve": "{\"logo_pendant\": false, \"logo_apres\": true, \"devant\": \"com.zhiliaoapp.musically/fr.audit.Video\", \"journal\": [\"la vidéo est revenue devant : le logo aussi\"]}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "pages",
+  "titre": "Bouton des pages pendant TikTok derrière le logo : Nour revient, on ne voit rien d’autre",
+  "statut": "OK",
+  "preuve": "{\"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"film\": {\"images\": 32, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [1.0]}}"
+ },
+ {
+  "suite": "android36~17",
+  "id": "rond-appel",
+  "titre": "Bouton rond pendant un appel WhatsApp : l’appel continue derrière le logo, toucher raccroche",
+  "statut": "OK",
+  "preuve": "{\"continue_\": true, \"raccroche\": true, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\", \"film\": {\"images\": 90, \"autre_chose_que_nour\": 0, \"quand\": [], \"pire\": [0.83]}, \"whatsapp\": [\"WHATSAPP APPEL (faux) vers 33639980001 video=false\", \"WHATSAPP connecte\", \"WHATSAPP raccroche par la notification\", \"WHATSAPP appel termine\"]}"
+ }
+]

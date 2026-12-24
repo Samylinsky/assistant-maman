@@ -1,0 +1,86 @@
+Subject: Input dispatching timed out (9ab837d fr.maman.vocal (server) is not responding. Waited 5005ms for MotionEvent(deviceId=-1, eventTime=125503000000, source=0x00001002, displayId=0, action=UP, actionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classificati
+...
+Subject: Input dispatching timed out (9ab837d fr.maman.vocal (server) is not responding. Waited 5005ms for MotionEvent(deviceId=-1, eventTime=125503000000, source=0x00001002, displayId=0, action=UP, actionButton=0x00000000, flags=0x00000000, metaState=0x00000000, buttonState=0x00000000, classification=NONE, edgeFlags=0x00000000, xPrecision=1.0, yPrecision=1.0, xCursorPosition=nan, yCursorPosition=nan, pointers=[0: (540.0, 1300.0)]), policyFla
+...
+"main" prio=5 tid=1 TimedWaiting
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x71fec078 self=0x738c87a867b0
+  | sysTid=6835 nice=0 cgrp=foreground sched=0/0 handle=0x738dcd5c34f8
+  | state=S schedstat=( 690673666 2614545581 1059 ) utm=52 stm=16 core=1 HZ=100
+  | stack=0x7fffd66c6000-0x7fffd66c8000 stackSize=8188KB
+  | held mutexes=
+  at java.lang.Object.wait(Native method)
+  - waiting on <0x010948ba> (a java.lang.Object)
+  at java.lang.Object.wait(Object.java:442)
+  at android.view.accessibility.AccessibilityInteractionClient.waitForResultTimedLocked(AccessibilityInteractionClient.java:1058)
+  at android.view.accessibility.AccessibilityInteractionClient.getFindAccessibilityNodeInfoResultAndClear(AccessibilityInteractionClient.java:872)
+  - locked <0x010948ba> (a java.lang.Object)
+  at android.view.accessibility.AccessibilityInteractionClient.findAccessibilityNodeInfoByAccessibilityId(AccessibilityInteractionClient.java:502)
+  at android.view.accessibility.AccessibilityWindowInfo.getRoot(AccessibilityWindowInfo.java:218)
+  at fr.maman.vocal.AppuiWhatsApp.trouverDansFenetres(AppuiWhatsApp.java:518)
+  at fr.maman.vocal.AppuiWhatsApp.cliquerRepondre(AppuiWhatsApp.java:571)
+  at fr.maman.vocal.AppuiWhatsApp.decrocher(AppuiWhatsApp.java:549)
+  at fr.maman.vocal.AppuiWhatsApp.teteToucher(AppuiWhatsApp.java:439)
+  at fr.maman.vocal.AppuiWhatsApp.toucheTete(AppuiWhatsApp.java:425)
+  at fr.maman.vocal.AppuiWhatsApp.lambda$montrerTete$12(AppuiWhatsApp.java:384)
+  at fr.maman.vocal.AppuiWhatsApp.$r8$lambda$lM_EodWU3J_HMFMxFxmJlCiYIJM(AppuiWhatsApp.java:-1)
+  at fr.maman.vocal.AppuiWhatsApp$$ExternalSyntheticLambda26.onTouch(D8$$SyntheticClass:0)
+  at android.view.View.dispatchTouchEvent(View.java:14536)
+  at android.view.ViewGroup.dispatchTransformedTouchEvent(ViewGroup.java:3120)
+  at android.view.ViewGroup.dispatchTouchEvent(ViewGroup.java:2801)
+  at android.view.View.dispatchPointerEvent(View.java:14799)
+  at android.view.ViewRootImpl$ViewPostImeInputStage.processPointerEvent(ViewRootImpl.java:6347)
+  at android.view.ViewRootImpl$ViewPostImeInputStage.onProcess(ViewRootImpl.java:6148)
+  at android.view.ViewRootImpl$InputStage.deliver(ViewRootImpl.java:5626)
+  at android.view.ViewRootImpl$InputStage.onDeliverToNext(ViewRootImpl.java:5683)
+  at android.view.ViewRootImpl$InputStage.forward(ViewRootImpl.java:5649)
+  at android.view.ViewRootImpl$AsyncInputStage.forward(ViewRootImpl.java:5814)
+  at android.view.ViewRootImpl$InputStage.apply(ViewRootImpl.java:5657)
+  at android.view.ViewRootImpl$AsyncInputStage.apply(ViewRootImpl.java:5871)
+  at android.view.ViewRootImpl$InputStage.deliver(ViewRootImpl.java:5630)
+  at android.view.ViewRootImpl$InputStage.onDeliverToNext(ViewRootImpl.java:5683)
+  at android.view.ViewRootImpl$InputStage.forward(ViewRootImpl.java:5649)
+  at android.view.ViewRootImpl$InputStage.apply(ViewRootImpl.java:5657)
+  at android.view.ViewRootImpl$InputStage.deliver(ViewRootImpl.java:5630)
+  at android.view.ViewRootImpl.deliverInputEvent(ViewRootImpl.java:8567)
+  at android.view.ViewRootImpl.doProcessInputEvents(ViewRootImpl.java:8518)
+  at android.view.ViewRootImpl.enqueueInputEvent(ViewRootImpl.java:8487)
+  at android.view.ViewRootImpl$WindowInputEventReceiver.onInputEvent(ViewRootImpl.java:8690)
+  at android.view.InputEventReceiver.dispatchInputEvent(InputEventReceiver.java:259)
+  at android.os.MessageQueue.nativePollOnce(Native method)
+  at android.os.MessageQueue.next(MessageQueue.java:335)
+  at android.os.Looper.loopOnce(Looper.java:161)
+  at android.os.Looper.loop(Looper.java:288)
+  at android.app.ActivityThread.main(ActivityThread.java:7839)
+  at java.lang.reflect.Method.invoke(Native method)
+  at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:548)
+  at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:1003)
+
+"perfetto_hprof_listener" prio=10 tid=7 Native (still starting up)
+  | group="" sCount=1 ucsCount=0 flags=1 obj=0x0 self=0x738c87a90e90
+  | sysTid=6841 nice=-20 cgrp=foreground sched=0/0 handle=0x738af6936cf0
+  | state=S schedstat=( 243915 165587 1 ) utm=0 stm=0 core=2 HZ=100
+  | stack=0x738af6840000-0x738af6842000 stackSize=987KB
+  | held mutexes=
+  native: #00 pc 00000000000b2745  /apex/com.android.runtime/lib64/bionic/libc.so (read+5)
+  native: #01 pc 0000000000029790  /apex/com.android.art/lib64/libperfetto_hprof.so (void* std::__1::__thread_proxy<std::__1::tuple<std::__1::unique_ptr<std::__1::__thread_struct, std::__1::default_delete<std::__1::__thread_struct> >, ArtPlugin_Initialize::$_33> >(void*)+288)
+  native: #02 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #03 pc 000000000005fd87  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+55)
+  (no managed stack frames)
+
+"ADB-JDWP Connection Control Thread" daemon prio=0 tid=8 WaitingInMainDebuggerLoop
+  | group="system" sCount=1 ucsCount=0 flags=1 obj=0x12e402b0 self=0x738c87ab1f00
+  | sysTid=6842 nice=-20 cgrp=foreground sched=0/0 handle=0x738af6839cf0
+  | state=S schedstat=( 296775 503574 1 ) utm=0 stm=0 core=0 HZ=100
+  | stack=0x738af6743000-0x738af6745000 stackSize=987KB
+  | held mutexes=
+  native: #00 pc 00000000000b3aaa  /apex/com.android.runtime/lib64/bionic/libc.so (__ppoll+10)
+  native: #01 pc 000000000006a26a  /apex/com.android.runtime/lib64/bionic/libc.so (poll+74)
+  native: #02 pc 000000000000a711  /apex/com.android.art/lib64/libadbconnection.so (adbconnection::AdbConnectionState::RunPollLoop(art::Thread*)+849)
+  native: #03 pc 0000000000008c01  /apex/com.android.art/lib64/libadbconnection.so (adbconnection::CallbackFunction(void*)+1425)
+  native: #04 pc 00000000000c758a  /apex/com.android.runtime/lib64/bionic/libc.so (__pthread_start(void*)+58)
+  native: #05 pc 000000000005fd87  /apex/com.android.runtime/lib64/bionic/libc.so (__start_thread+55)
+  (no managed stack frames)
+
+"Binder:6835_1" prio=5 tid=9 Native
+  | group="main" sCount=1 ucsCount=0 flags=1 obj=0x12e40328 self=0x738c87ab0330
+  | s
