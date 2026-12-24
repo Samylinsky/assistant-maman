@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **appli de test 36** = release `v122` = commit `3e917a3` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **appli de test 37** = release `v123` = commit `948cd5b` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,15 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 37 : comment ça marche
+- `Oreille` : le téléphone détecte lui-même un mot, le garde et le redonne à Google si Google n'a rien entendu ; sinon changement de modèle, puis relance (`Conversation`). Elle doit marcher dans un silence parfait (micro qui nettoie tout) ; un bruit qui continue après le mot = ventilateur.
+- `Conversation.surveilleMicro` : micro coupé par Android ou figé, rouvert ; après 3 échecs, Nour le dit.
+- `Volet` : le doigt qui descend du haut ouvre les notifications ; `ecarterLogo` / `surveillerMenu` écartent puis remettent le logo. Pendant TikTok c'est Android qui ouvre le volet, parfois il le referme : `rouvrirVolet`.
+- `pageEnlevee` : « ✕ Écran normal », un seul toucher ; Nour revient avec le bouton du côté.
+- `Doigt` : un glissement est jugé quand le doigt se lève. Android 17 : pas de trou dans la vitre, elle laisse tout passer un tiers de seconde.
+- `Journal` : boîte noire, dans le menu de réglage.
+- Suites : `micro37`, `boucle37`, `page37`, `doigt37`, `ouvrir37`. Défaut du banc sur Android 17 (déjà avec la 36) : un appel décroché est parfois coupé aussitôt par le réseau simulé. `voix-question` sur 17 : raté encore au dernier essai (n° 48).
 
 ## Version 36 : comment ça marche
 - Fenêtres du service : « vitre » (invisible, reçoit les gestes), « voile » (image de Nour, opaque, non touchable, montrée seulement après sa première image), « vitre tele », « pastille » (petit rond quand le logo est enlevé).
