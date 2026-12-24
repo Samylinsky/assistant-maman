@@ -1,0 +1,345 @@
+[
+ {
+  "suite": "sofia",
+  "id": "banc",
+  "titre": "Le banc est prêt",
+  "statut": "INFO",
+  "preuve": "{\"android\": \"12\", \"api\": \"31\", \"abi\": \"x86_64,arm64-v8a\", \"hote\": \"PING generativelanguage.googleapis.com (10.0.2.2) 56(84) bytes of data.\", \"ecran\": \"Physical size: 1080x2340\"}"
+ },
+ {
+  "suite": "sofia",
+  "id": "connexion",
+  "titre": "Toucher Sofia : la conversation démarre",
+  "statut": "OK",
+  "preuve": "{\"connexions\": 1, \"portes\": 1, \"devant\": \"fr.maman.vocal.essai/fr.maman.vocal.MainActivity\"}"
+ },
+ {
+  "suite": "sofia",
+  "id": "reglages",
+  "titre": "Réglages envoyés à Gemini",
+  "statut": "INFO",
+  "preuve": "{\"modele\": \"models/gemini-3.8-live\", \"voix\": {\"voiceConfig\": {\"prebuiltVoiceConfig\": {\"voiceName\": \"Aoede\"}}}, \"outils\": [\"appeler\", \"confirmer_appel\", \"ouvrir_application\", \"chercher_youtube\", \"mettre_chaine\", \"lire_sourate\", \"regler_volume\", \"heure_et_date\", \"tasbih\", \"heures_priere\", \"regarder\", \"arreter_regarder\", \"reprendre_son\", \"retenir_info\", \"qui_parle\", \"retenir_parler\", \"oublier_info\", \"programmer_rappel\", \"confirmer_rappel\", \"lister_rappels\", \"supprimer_rappel\", \"terminer_conversation\"], \"consigne_caracteres\": 8711}"
+ },
+ {
+  "suite": "sofia",
+  "id": "micro-envoye",
+  "titre": "Le micro est bien envoyé en continu",
+  "statut": "OK",
+  "preuve": "30 morceaux de 100 ms en 3 s"
+ },
+ {
+  "suite": "sofia",
+  "id": "accueil",
+  "titre": "Sofia dit bonjour en premier",
+  "statut": "BUG",
+  "preuve": "[]"
+ },
+ {
+  "suite": "sofia",
+  "id": "voix-sortie",
+  "titre": "Sa voix sort du téléphone",
+  "statut": "OK",
+  "preuve": "[[\"AudioTrack\", \"started\", \"USAGE_VOICE_COMMUNICATION\"]]"
+ },
+ {
+  "suite": "sofia",
+  "id": "heure",
+  "titre": "Heure et date",
+  "statut": "OK",
+  "preuve": "Nous sommes le jeudi 24 décembre 2026, 09 heures 17. Date de l'hégire : 15 du mois 7, année 1448."
+ },
+ {
+  "suite": "sofia",
+  "id": "prieres",
+  "titre": "Heures de prière",
+  "statut": "OK",
+  "preuve": "Aujourd'hui : Fajr 07:23, Dohr 12:53, Asr 14:27, Maghrib 16:49, Isha 18:12. Demain : Fajr 07:24, Dohr 12:53, Asr 14:28, Maghrib 16:50, Isha 18:12. Prochaine prière : Dohr à 12:53, dans 2 h 36 min."
+ },
+ {
+  "suite": "sofia",
+  "id": "appeler Samia",
+  "titre": "Appeler « Samia » : contact trouvé, demande confirmation",
+  "statut": "OK",
+  "preuve": "Contact trouvé : Samia Test (whatsapp sans vidéo). Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui."
+ },
+ {
+  "suite": "sofia",
+  "id": "appeler Farid",
+  "titre": "Appeler « Farid » : demande quel Farid",
+  "statut": "OK",
+  "preuve": "Plusieurs contacts possibles : J'ai trouvé plusieurs personnes : Farid Beta, Farid Alpha. Touchez l'écran et dites le nom complet. Demande à Hajja lequel."
+ },
+ {
+  "suite": "sofia",
+  "id": "appeler Hocine Voisin",
+  "titre": "Appeler « Hocine Voisin » : il n’a pas WhatsApp, un autre Hocine en a : le bon est trouvé",
+  "statut": "OK",
+  "preuve": "Contact trouvé : Hocine Voisin (telephone sans vidéo), il n'a pas WhatsApp donc appel normal. Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui."
+ },
+ {
+  "suite": "sofia",
+  "id": "appeler Leila",
+  "titre": "Appeler « Leila » : deux personnes différentes nommées Leila : demande laquelle",
+  "statut": "BUG",
+  "preuve": "Contact trouvé : Leila (whatsapp sans vidéo). Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui."
+ },
+ {
+  "suite": "sofia",
+  "id": "appeler محمد",
+  "titre": "Appeler « محمد » : contact écrit en arabe",
+  "statut": "BUG",
+  "preuve": "Aucun contact « محمد » dans le téléphone. Demande à Hajja de redire le nom."
+ },
+ {
+  "suite": "sofia",
+  "id": "appeler Mohamed",
+  "titre": "Appeler « Mohamed » : contact écrit en arabe, demandé en français",
+  "statut": "BUG",
+  "preuve": "Aucun contact « Mohamed » dans le téléphone. Demande à Hajja de redire le nom."
+ },
+ {
+  "suite": "sofia",
+  "id": "appeler Bertrand",
+  "titre": "Appeler « Bertrand » : contact inconnu",
+  "statut": "OK",
+  "preuve": "Aucun contact « Bertrand » dans le téléphone. Demande à Hajja de redire le nom."
+ },
+ {
+  "suite": "sofia",
+  "id": "retenir",
+  "titre": "Retenir une information",
+  "statut": "OK",
+  "preuve": "Retenu pour toujours : Hajja aime le couscous du vendredi"
+ },
+ {
+  "suite": "sofia",
+  "id": "retenir-garde",
+  "titre": "L’information est gardée dans le téléphone",
+  "statut": "OK",
+  "preuve": "[\"couscous du vendredi\"]"
+ },
+ {
+  "suite": "sofia",
+  "id": "oublier",
+  "titre": "Oublier une information",
+  "statut": "OK",
+  "preuve": "Effacé : Hajja aime le couscous du vendredi. N'en reparle plus."
+ },
+ {
+  "suite": "sofia",
+  "id": "oublier-garde",
+  "titre": "Elle est bien effacée du téléphone",
+  "statut": "OK",
+  "preuve": "plus rien"
+ },
+ {
+  "suite": "sofia",
+  "id": "qui-parle",
+  "titre": "Changer de personne",
+  "statut": "OK",
+  "preuve": "C'est Samy qui parle maintenant, PAS Hajja. Appelle cette personne Samy, JAMAIS « Hajja », accorde au masculin ou au féminin selon la personne, et tutoie-la. Parle-lui gentiment et simplement, comme à quelqu'un de la famille. Pas de sarcasme, pas de moquerie. Si Hajja se met à parler, utilise qui_parle avec nom = Hajja."
+ },
+ {
+  "suite": "sofia",
+  "id": "qui-parle-retour",
+  "titre": "Revenir à Hajja",
+  "statut": "OK",
+  "preuve": "C'est Hajja qui parle maintenant. Quand vous discutez, sois douce, tendre et très respectueuse."
+ },
+ {
+  "suite": "sofia",
+  "id": "parler",
+  "titre": "Retenir une correction d’accent",
+  "statut": "OK",
+  "preuve": "Retenu pour toujours : dis wach raki. Parle comme ça dès maintenant."
+ },
+ {
+  "suite": "sofia",
+  "id": "volume plus",
+  "titre": "Volume : plus ",
+  "statut": "OK",
+  "preuve": "Ta voix est réglée à 100 pour cent (avant : 100). Vidéos et Coran : 53 pour cent. C'est déjà la limite."
+ },
+ {
+  "suite": "sofia",
+  "id": "volume moins",
+  "titre": "Volume : moins ",
+  "statut": "OK",
+  "preuve": "Ta voix est réglée à 80 pour cent (avant : 100). Vidéos et Coran : 33 pour cent."
+ },
+ {
+  "suite": "sofia",
+  "id": "volume niveau0",
+  "titre": "Volume : niveau 0",
+  "statut": "OK",
+  "preuve": "Ta voix est réglée à 20 pour cent (avant : 80). Vidéos et Coran : 7 pour cent."
+ },
+ {
+  "suite": "sofia",
+  "id": "volume niveau150",
+  "titre": "Volume : niveau 150",
+  "statut": "OK",
+  "preuve": "Ta voix est réglée à 100 pour cent (avant : 20). Vidéos et Coran : 100 pour cent."
+ },
+ {
+  "suite": "sofia",
+  "id": "volume niveau60",
+  "titre": "Volume : niveau 60",
+  "statut": "OK",
+  "preuve": "Ta voix est réglée à 60 pour cent (avant : 100). Vidéos et Coran : 60 pour cent."
+ },
+ {
+  "suite": "sofia",
+  "id": "rappel",
+  "titre": "Préparer un rappel",
+  "statut": "OK",
+  "preuve": "PAS ENCORE enregistré : prends tes cachets, tous les jours à 16 h 00. Répète-le à Hajja et demande si c'est bien ça, puis confirmer_rappel si elle dit oui."
+ },
+ {
+  "suite": "sofia",
+  "id": "rappel-ok",
+  "titre": "Confirmer le rappel",
+  "statut": "OK",
+  "preuve": "Rappel enregistré : prends tes cachets, tous les jours à 16 h 00."
+ },
+ {
+  "suite": "sofia",
+  "id": "rappel-heure 25:00",
+  "titre": "Rappel avec l’heure « 25:00 »",
+  "statut": "OK",
+  "preuve": "Il manque l'heure. Demande à Hajja à quelle heure."
+ },
+ {
+  "suite": "sofia",
+  "id": "rappel-heure midi",
+  "titre": "Rappel avec l’heure « midi »",
+  "statut": "OK",
+  "preuve": "Il manque l'heure. Demande à Hajja à quelle heure."
+ },
+ {
+  "suite": "sofia",
+  "id": "rappel-heure 8h30",
+  "titre": "Rappel avec l’heure « 8h30 »",
+  "statut": "OK",
+  "preuve": "PAS ENCORE enregistré : test, tous les jours à 8 h 30. Répète-le à Hajja et demande si c'est bien ça, puis confirmer_rappel si elle dit oui."
+ },
+ {
+  "suite": "sofia",
+  "id": "rappel-heure ",
+  "titre": "Rappel avec l’heure «  »",
+  "statut": "OK",
+  "preuve": "Il manque l'heure. Demande à Hajja à quelle heure."
+ },
+ {
+  "suite": "sofia",
+  "id": "rappel-passe",
+  "titre": "Rappel dans le passé : refusé",
+  "statut": "OK",
+  "preuve": "Cette date est déjà passée ou illisible. Redemande."
+ },
+ {
+  "suite": "sofia",
+  "id": "liste",
+  "titre": "Lister les rappels",
+  "statut": "OK",
+  "preuve": "n° 1 : prends tes cachets, tous les jours à 16 h 00. "
+ },
+ {
+  "suite": "sofia",
+  "id": "supprimer-sans-oui",
+  "titre": "Supprimer sans confirmation : refusé",
+  "statut": "OK",
+  "preuve": "PAS supprimé : demande d'abord à Hajja si elle veut vraiment supprimer « prends tes cachets, tous les jours à 16 h 00 »."
+ },
+ {
+  "suite": "sofia",
+  "id": "supprimer",
+  "titre": "Supprimer après oui",
+  "statut": "OK",
+  "preuve": "Rappel supprimé : prends tes cachets, tous les jours à 16 h 00."
+ },
+ {
+  "suite": "sofia",
+  "id": "inconnu",
+  "titre": "Outil inconnu : réponse propre",
+  "statut": "OK",
+  "preuve": "Outil inconnu."
+ },
+ {
+  "suite": "sofia",
+  "id": "viber",
+  "titre": "Appli pas installée",
+  "statut": "OK",
+  "preuve": "Viber n'est pas installé sur ce téléphone."
+ },
+ {
+  "suite": "sofia",
+  "id": "interdite",
+  "titre": "Appli pas autorisée",
+  "statut": "OK",
+  "preuve": "Cette application n'est pas autorisée. Autorisées : YouTube, WhatsApp, TikTok, Viber."
+ },
+ {
+  "suite": "sofia",
+  "id": "sourate-200",
+  "titre": "Sourate 200 : refusée",
+  "statut": "OK",
+  "preuve": "Numéro de sourate invalide (1 à 114)."
+ },
+ {
+  "suite": "sofia",
+  "id": "reprendre-rien",
+  "titre": "Reprendre alors que rien n’est en pause",
+  "statut": "OK",
+  "preuve": "Il n'y avait rien en pause."
+ },
+ {
+  "suite": "sofia",
+  "id": "camera",
+  "titre": "Regarde : la caméra envoie des images et Sofia est interrogée",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"La caméra s'ouvre. Dis seulement : « Je regarde. » Ne décris RIEN avant le message [YEUX] : tu ne vois pas encore.\", \"images\": 6, \"demande\": \"[YEUX] Regarde l'image de la caméra maintenant. Hajja veut savoir : « ce qu’il y a devant ». Réponds à SA question d'abord, en une ou deux phrases courtes, avec ta voix et ta façon de parler habituell\"}"
+ },
+ {
+  "suite": "sofia",
+  "id": "camera-continu",
+  "titre": "Regarde en continu : elle reparle quand l’image change",
+  "statut": "INFO",
+  "preuve": "{\"images_en_20_s\": 20, \"relances\": 0, \"note\": \"caméra virtuelle animée\"}"
+ },
+ {
+  "suite": "sofia",
+  "id": "camera-stop",
+  "titre": "La caméra s’arrête quand on le demande",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"La caméra est fermée.\", \"images_apres\": 0}"
+ },
+ {
+  "suite": "sofia",
+  "id": "tasbih",
+  "titre": "Tasbih : 9 fois, par paquets de 3",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"C'est parti. Dis seulement : « Bismillah, on y va ensemble. » L'application te dira ensuite quoi dire, et c'est elle qui compte.\", \"ordres\": [\"[TASBIH] Dis exactement 3 fois, lentement, voix douce et rec\", \"[TASBIH] Dis exactement 3 fois, lentement, voix douce et rec\", \"[TASBIH] Dis exactement 3 fois, lentement, voix douce et rec\", \"[FIN DU TASBIH] Vous avez fini ensemble. Dis seulement : « C\"]}"
+ },
+ {
+  "suite": "sofia",
+  "id": "mauvaise-personne",
+  "titre": "Contact introuvable, puis « oui » : personne d’autre n’est appelé à la place",
+  "statut": "OK",
+  "preuve": "{\"prepare_avant\": \"Samia\", \"demande\": \"Bertrand\", \"reponse\": \"Aucun contact « Bertrand » dans le téléphone. Demande à Hajja de redire le nom.\", \"confirme\": \"Aucun appel préparé : utilise d'abord l'outil appeler.\"}"
+ },
+ {
+  "suite": "sofia",
+  "id": "fin",
+  "titre": "« Bonne nuit » : la conversation se termine",
+  "statut": "OK",
+  "preuve": "{\"reponse\": \"Conversation terminée.\", \"code\": 1000}"
+ },
+ {
+  "suite": "sofia",
+  "id": "micro-libere",
+  "titre": "Le micro est libéré après la conversation",
+  "statut": "OK",
+  "preuve": "Uid mode: RECORD_AUDIO: foreground\nRECORD_AUDIO: allow; time=+1m22s720ms ago; duration=+1m20s612ms"
+ }
+]
