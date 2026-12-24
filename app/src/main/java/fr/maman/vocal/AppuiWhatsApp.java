@@ -860,7 +860,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (now < menuJusqua) return false;
         if (sonne() || appelLance && vraiAppel()) { appelVuA = now; return true; }
         if (prepFin != 0) return true;
-        if (nourLa()) return voile != null && now < MainActivity.arriveeA + 700;      // Nour se dessine sous son image : pas de trou entre les deux
+        if (nourLa()) {                                              // Nour se dessine sous son image : pas de trou entre les deux, même si le téléphone est lent
+            long vue = MainActivity.vueA;
+            return voile != null && now < (vue == 0 ? MainActivity.arriveeA + 3500 : Math.max(MainActivity.arriveeA + 700, vue + 400));
+        }
         if (now - appelVuA < 1500 || now < finVoile) return true;
         return dzPkg != null || videoLance && estVideo(pkgCourant) || derriereNous();
     }
@@ -1057,6 +1060,12 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         videoQuittee = null;
         horsVideo = 0;
         videoLance = true;
+    }
+
+    /** L'écran de Nour est vraiment affiché : son image par-dessus peut s'en aller. */
+    void nourVue() {
+        ui.postDelayed(this::majTete, 420);
+        ui.postDelayed(this::majTete, 720);
     }
 
     // ------------------------------------------------------------------ le bouton rond derrière le logo : retour à Nour

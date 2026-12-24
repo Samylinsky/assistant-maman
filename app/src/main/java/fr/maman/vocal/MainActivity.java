@@ -542,7 +542,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     static volatile boolean visible = false;   // notre écran est devant (la tête jaune par-dessus n'est pas utile)
     /** Il est devant, ou il le sera quand l'écran se rallumera : aucune autre application ne l'a recouvert. */
     static volatile boolean devant = false;
-    static volatile long arriveeA = 0, partieA = 0;
+    static volatile long arriveeA = 0, partieA = 0, vueA = 0;       // vueA : depuis quand il est vraiment affiché, prêt à être touché (0 : pas encore)
 
     @Override
     protected void onResume() {
@@ -555,6 +555,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         visible = devant = true;
         arriveeA = SystemClock.uptimeMillis();
+        if (BuildConfig.ESSAI && hasWindowFocus()) vueA = arriveeA;
         micropNeuf();
         libererGemini();
         AppuiWhatsApp sv = AppuiWhatsApp.instance;
@@ -587,6 +588,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         super.onPause();
         if (live != null && live.actif() && isFinishing()) live.arreter("cache");
         visible = false;
+        vueA = 0;
         partieA = SystemClock.uptimeMillis();
         if (capteurs != null) capteurs.unregisterListener(this);
         ui.removeCallbacks(surveilleEcran);
@@ -1751,6 +1753,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
         if (focus) pleinEcran();
+        if (BuildConfig.ESSAI) {
+            vueA = focus ? SystemClock.uptimeMillis() : 0;
+            AppuiWhatsApp sv = AppuiWhatsApp.instance;
+            if (focus && sv != null) sv.nourVue();
+        }
         if (!BuildConfig.ESSAI || !focus || !cleIA().isEmpty() || fenetreCle) return;
         if (cleDepuisPressePapier()) { dire("J'ai trouvé la clé, c'est enregistré. Touchez l'écran pour parler avec moi.", null); return; }
         if (SystemClock.uptimeMillis() - fenetreCleFermeeA < 4000) return;
