@@ -316,6 +316,15 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (quoi == Volet.OUVRIR) AppuiWhatsApp.instance.ouvrirNotifs();
                 if (quoi != Volet.RIEN) { ui.removeCallbacks(arretCoran); return true; }
             }
+            if (a == android.view.MotionEvent.ACTION_DOWN) boutonAppel = false;
+            if (a == android.view.MotionEvent.ACTION_DOWN && appelVue != null && AppuiWhatsApp.instance != null) {      // un appel : les boutons du haut et du bas ne raccrochent pas
+                int zone = appelVue.zone(e.getX(), e.getY());
+                if (zone != AppelVue.RACCROCHER) {
+                    boutonAppel = true;
+                    if (!AppuiWhatsApp.instance.vientDeRepondre(e.getDownTime()) && !AppuiWhatsApp.instance.joueBouton(e)) AppuiWhatsApp.instance.boutonAppelTouche(zone);
+                }
+            }
+            if (boutonAppel) return true;
             if (a == android.view.MotionEvent.ACTION_DOWN) {
                 doigtY = e.getY(); doigtX = e.getX(); doigtA = e.getDownTime(); glisseFait = false; coranLongFait = false;
                 if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
@@ -332,8 +341,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             if (a == android.view.MotionEvent.ACTION_UP) {
                 ui.removeCallbacks(arretCoran);
-                if (!glisseFait && appelVue != null && AppuiWhatsApp.instance != null && appelVue.surHautParleur(doigtX, doigtY)) AppuiWhatsApp.instance.hautParleur(0);
-                else if (!glisseFait && !coranLongFait) toucher();
+                if (!glisseFait && !coranLongFait) toucher();
                 return true;
             }
             if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
@@ -644,7 +652,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         return b;
     }
 
-    private void ouvrirEcranNormal() {
+    void ouvrirEcranNormal() {
         pauseCoran();
         Intent h = new Intent(Intent.ACTION_MAIN);
         h.addCategory(Intent.CATEGORY_HOME);
@@ -1494,6 +1502,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     // ------------------------------------------------------------------ appli de test : l'hologramme des appels
     private AppelVue appelVue;
+    private boolean boutonAppel = false;
     private android.view.View boutonNormal;
     private boolean sonneVu = false;
 
@@ -1508,12 +1517,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     /** « Décroche Maman » quand ça sonne, « Raccroche Maman » pendant l'appel, et Sofia un peu transparente derrière. */
-    void montrerAppel(int etat, boolean hautParleur) {
+    void montrerAppel(int etat, boolean hautParleur, boolean micCoupe) {
         if (etat == AppelVue.SONNE && !sonneVu) couperPourAppel();
         sonneVu = etat == AppelVue.SONNE;
         if (appelVue == null || cadreRacine == null) return;
         int e = visible ? etat : AppelVue.RIEN;
-        appelVue.montrer(e, hautParleur);
+        appelVue.montrer(e, hautParleur, micCoupe);
         boutonNormal.setVisibility(e == AppelVue.RIEN ? android.view.View.VISIBLE : android.view.View.GONE);
         float a = e == AppelVue.RIEN ? 1f : 0.5f;
         for (int i = 0; i < cadreRacine.getChildCount(); i++) {
@@ -3609,7 +3618,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 46 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 47 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

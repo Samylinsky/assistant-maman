@@ -15,47 +15,64 @@ import android.view.View;
 /**
  * Appli de test : l'hologramme des appels. Il va d'un coin à l'autre de l'écran, devant Sofia un peu transparente.
  *  - ça sonne : « Décroche Maman » (vert) ; pendant l'appel : « Raccroche Maman » (rouge)
- *  - pendant l'appel : un gros bouton « Haut-parleur » en haut à droite
- * Ce n'est qu'un dessin : toucher n'importe où décroche ou raccroche, sauf sur le bouton « Haut-parleur ».
+ *  - pendant l'appel, trois gros boutons en bas, loin du capteur qui éteint l'écran : « Haut-parleur », « Micro », « Enlever l'image »
+ * Ce n'est qu'un dessin : toucher n'importe où décroche ou raccroche, sauf en haut et en bas de l'écran pendant l'appel (voir zone).
  */
 class AppelVue extends View {
 
     static final int RIEN = 0, SONNE = 1, APPEL = 2;
+    /** Ce qu'il y a sous le doigt pendant un appel. À côté d'un bouton, rien ne se passe : on ne raccroche pas sans le vouloir. */
+    static final int RACCROCHER = 0, HAUT_PARLEUR = 1, MICRO = 2, IMAGE = 3, A_COTE = 4;
     /** Un aller d'un coin à un autre. Le tour complet passe par les 4 coins. */
     static final int ALLER_MS = 2400;
     private static final int[][] COINS = {{0, 0}, {1, 1}, {1, 0}, {0, 1}};
 
     private final float d = getResources().getDisplayMetrics().density;
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), texte = new Paint(Paint.ANTI_ALIAS_FLAG);
-    private final RectF bouton = new RectF(), r = new RectF();
+    private final RectF bouton = new RectF(), boutonMicro = new RectF(), boutonImage = new RectF(), r = new RectF();
     private final Path forme = new Path();
-    private final Drawable combine, enceinte;
+    private final Drawable combine, enceinte, micro, croix;
     private Shader fond;
     private float l, h;                         // taille de l'hologramme
     private int etat = RIEN;
-    private boolean hautParleur = false;
+    private boolean hautParleur = false, coupe = false;
 
     AppelVue(Context c) {
         super(c);
         combine = c.getDrawable(R.drawable.telephone).mutate();
         enceinte = c.getDrawable(R.drawable.haut_parleur).mutate();
+        micro = c.getDrawable(R.drawable.micro_coupe).mutate();
+        croix = c.getDrawable(R.drawable.croix_image).mutate();
         texte.setTextAlign(Paint.Align.CENTER);
         texte.setTypeface(Typeface.create("sans-serif-medium", Typeface.BOLD));
         setImportantForAccessibility(IMPORTANT_FOR_ACCESSIBILITY_NO);
         setVisibility(GONE);
     }
 
-    void montrer(int nouvel, boolean hp) {
-        if (nouvel == etat && hp == hautParleur) return;
+    void montrer(int nouvel, boolean hp, boolean micCoupe) {
+        if (nouvel == etat && hp == hautParleur && micCoupe == coupe) return;
         etat = nouvel;
         hautParleur = hp;
+        coupe = micCoupe;
         fond = null;
         setVisibility(etat == RIEN ? GONE : VISIBLE);
         invalidate();
     }
 
-    /** Le doigt est sur le gros bouton « Haut-parleur » ? Tout le coin en haut à droite compte : à côté du bouton, on ne raccroche pas. */
-    boolean surHautParleur(float x, float y) { return etat == APPEL && x > bouton.left - 12 * d && y < bouton.bottom + 14 * d; }
+    /** Ce que fait un toucher ici, pendant un appel. */
+    int zone(float x, float y) { return etat != APPEL || getWidth() == 0 ? RACCROCHER : zone(x / d, y / d, getWidth() / d, getHeight() / d); }
+
+    /** Tout en dp. En haut : la croix à gauche, le haut-parleur à droite (leur place d'avant). En bas : les trois boutons. Entre les deux : raccrocher. */
+    static int zone(float x, float y, float largeur, float hauteur) {
+        if (y < HAUT) return x < 112 ? IMAGE : x > largeur / 2 ? HAUT_PARLEUR : A_COTE;
+        float bas = hauteur - y;
+        if (bas > BAS) return RACCROCHER;
+        if (bas > BAS - 16 || bas < 20) return A_COTE;                      // juste au-dessus des boutons, et tout au bord
+        if (bas < 106) return IMAGE;
+        return x < largeur / 2 ? HAUT_PARLEUR : MICRO;
+    }
+    /** Hauteurs, en dp, où un toucher ne raccroche jamais. */
+    static final int HAUT = 140, BAS = 230;
 
     /** Où est l'hologramme : {gauche-droite, haut-bas}, de 0 à 1. Il touche les 4 coins l'un après l'autre. */
     static float[] position(long t) {
@@ -68,8 +85,10 @@ class AppelVue extends View {
     @Override protected void onSizeChanged(int w, int ht, int ow, int oh) {
         l = Math.min(w * 0.66f, 300 * d);
         h = l * 0.56f;
-        float lb = Math.min(w * 0.5f, 230 * d);
-        bouton.set(w - lb - 14 * d, 42 * d, w - 14 * d, 42 * d + 88 * d);
+        float m = 14 * d, milieu = w / 2f;
+        bouton.set(m, ht - 210 * d, milieu - m / 2, ht - 112 * d);
+        boutonMicro.set(milieu + m / 2, ht - 210 * d, w - m, ht - 112 * d);
+        boutonImage.set(m, ht - 98 * d, w - m, ht - 30 * d);
         forme.reset();
         forme.addRoundRect(new RectF(0, 0, l, h), 22 * d, 22 * d, Path.Direction.CW);
         fond = null;
@@ -82,9 +101,13 @@ class AppelVue extends View {
         final long t = SystemClock.uptimeMillis();
         final boolean appel = etat == APPEL;
         final int coul = appel ? 0xFF5C6C : 0x2EF2B0;
-        if (appel) dessinerBouton(c);
+        if (appel) {
+            dessinerBouton(c, bouton, enceinte, "Haut-parleur", hautParleur);
+            dessinerBouton(c, boutonMicro, micro, coupe ? "Micro coupé" : "Couper le micro", coupe);
+            dessinerBouton(c, boutonImage, croix, "Enlever l'image", false);
+        }
 
-        float haut = appel ? bouton.bottom + 26 * d : 56 * d, bas = getHeight() - h - 56 * d, m = 20 * d;
+        float haut = appel ? (HAUT + 12) * d : 56 * d, bas = getHeight() - h - (appel ? BAS + 12 : 56) * d, m = 20 * d;
         float[] o = position(t);
         float vit = 0.88f + 0.12f * (float) Math.sin(t / 70.0) * (float) Math.sin(t / 310.0);      // la lumière tremble un peu
         long choc = t % ALLER_MS;                                                                    // temps depuis le dernier coin
@@ -159,20 +182,24 @@ class AppelVue extends View {
         p.setStrokeCap(Paint.Cap.BUTT);
     }
 
-    private void dessinerBouton(Canvas c) {
+    private void dessinerBouton(Canvas c, RectF b, Drawable image, String mots, boolean allume) {
         final int jaune = 0xFFFFC83D, sombre = 0xFF2A1D00;
-        p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(hautParleur ? jaune : 0xD9201600);
-        c.drawRoundRect(bouton, 24 * d, 24 * d, p);
+        p.setShader(null); p.setStyle(Paint.Style.FILL); p.setColor(allume ? jaune : 0xD9201600);
+        c.drawRoundRect(b, 24 * d, 24 * d, p);
         p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(3 * d); p.setColor(jaune);
-        c.drawRoundRect(bouton, 24 * d, 24 * d, p);
-        int coul = hautParleur ? sombre : jaune;
-        float cx = bouton.centerX(), ti = 38 * d;
-        enceinte.setTint(coul);
-        enceinte.setBounds((int) (cx - ti / 2), (int) (bouton.top + 8 * d), (int) (cx + ti / 2), (int) (bouton.top + 8 * d + ti));
-        enceinte.draw(c);
+        c.drawRoundRect(b, 24 * d, 24 * d, p);
+        int coul = allume ? sombre : jaune;
+        boolean large = b.width() > 3 * b.height();                          // image à gauche des mots, sinon au-dessus
+        float ti = (large ? 34 : 40) * d;
         texte.clearShadowLayer();
         texte.setColor(coul);
-        texte.setTextSize(20 * d);
-        c.drawText("Haut-parleur", cx, bouton.bottom - 16 * d, texte);
+        texte.setTextSize((large ? 22 : 19) * d);
+        float place = b.width() - 16 * d, mesure = texte.measureText(mots);
+        if (!large && mesure > place) texte.setTextSize(19 * d * place / mesure);
+        float cx = large ? b.centerX() - texte.measureText(mots) / 2 - 8 * d : b.centerX(), cy = large ? b.centerY() : b.top + 12 * d + ti / 2;
+        image.setTint(coul);
+        image.setBounds((int) (cx - ti / 2), (int) (cy - ti / 2), (int) (cx + ti / 2), (int) (cy + ti / 2));
+        image.draw(c);
+        c.drawText(mots, large ? b.centerX() + ti / 2 : b.centerX(), large ? b.centerY() + 8 * d : b.bottom - 18 * d, texte);
     }
 }
