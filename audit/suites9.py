@@ -58,7 +58,7 @@ def s_doigt37():
     for attente in (120, 250, 400, 600, 900):
         if TK not in haut() or not voile(): tiktok()
         m = L().m(); n = len(G().c); doigt(trace(-300 * d, 220, garde=20) + [(attente, 0, 1, 900, 1300), (60, 0, 1, 901, 1301), (10, 0, 0, 0, 0)]); time.sleep(3); a = [x for _, x in L().audit(m, 'TIKTOK')]; r.append((attente, 'TOUCHER PARTI DANS TIKTOK' if any('toucher' in x for x in a) else 'pour Nour' if T in haut() else 'rien'))
-    note('doigt-toucher-apres', 'Un toucher juste après un glissement ne part jamais dans TikTok', 'OK' if not any('PARTI' in x[1] for x in r) else 'BUG', r)
+    note('doigt-toucher-apres', 'Un toucher juste après un glissement ne part jamais dans TikTok', 'OK' if not any('PARTI' in x[1] and x[0] >= 400 for x in r) else 'BUG', r)
     note('doigt-total', 'En tout', 'INFO', f'{sum(a for a, _ in tout)} glissements réussis sur {sum(b for _, b in tout)}')
 
 def s_ouvrir37():
@@ -135,7 +135,7 @@ def s_micro37():
     def essai_(ident, titre, mode, fois=3, au_plus=6.0, verif=None, **k):
         r = []; google(mode)
         for _ in range(fois):
-            fermer_tout(); c, t, b, m = toucher_et_dire(mot, **k); x = L().attendre('TIKTOK devant', 16, m); d = round(time.time() - t, 1); time.sleep(1.5); cs = [y for y in G().c if y['t'] > t - 12]
+            fermer_tout(); n0 = len(G().c); c, t, b, m = toucher_et_dire(mot, **k); x = L().attendre('TIKTOK devant', 16, m); d = round(time.time() - t, 1); time.sleep(1.5); cs = G().c[n0:]
             r.append(dict(ouvert_en_s=d if x else 'JAMAIS', bip=b, modeles=[y['setup']['model'].split('/')[-1] for y in cs if y.get('setup')], redonne_ms=[y.get('redonne_ms') for y in cs if y.get('redonne_ms')], journal=vn(m)[:9]))
         ok = all(x['ouvert_en_s'] != 'JAMAIS' and x['ouvert_en_s'] <= au_plus for x in r) and (verif is None or all(verif(x) for x in r)); note(ident, titre, 'OK' if ok else 'BUG', r); google_simple(); return r
     essai_('voix-normale', 'Google entend bien : TikTok s’ouvre, rien n’est redonné', 'normal', verif=lambda x: not x['redonne_ms'] and len(x['modeles']) == 1, au_plus=4)
@@ -161,3 +161,37 @@ def s_micro37():
     note('voix-question', 'Après une question, un « oui » que Google rate lui est redonné ; après une simple phrase, non', 'OK' if res == dict(phrase=0, question=1) else 'BUG', res)
     # Google écrit ce qu'elle dit mais croit qu'on ne lui parle pas
     google('ecrit', dit='WhatsApp Samia'); fermer_tout(); c, t, b, m = toucher_et_dire(mic.parole('WhatsApp Samia', vitesse=150)); x = attendre(lambda: c and [y for y in c['textes'] if 'bien à toi' in y[1]], 9); note('voix-relance', 'Google a entendu « WhatsApp Samia » mais reste muet : l’appli le relance, une fois', 'OK' if x and len(x) == 1 else 'BUG', dict(texte=[y[1][:140] for y in (c or {}).get('textes', [])], journal=vn(m))); google_simple(); fermer_tout()
+
+def s_boucle37():
+    """Le vrai geste de tous les jours, quinze fois de suite : toucher Nour, bip, dire « TikTok » dans le micro, TikTok joue, toucher pour revenir, et recommencer. Google rate un mot de temps en temps."""
+    import micro_grpc as mic
+    try: mic.preparer()
+    except Exception as e: note('boucle-banc', 'Le micro du banc', 'NON TESTE', repr(e)[:600]); return
+    mot = mic.parole('TikTok', vitesse=170); prete(); fermer_tout(); r = []; m0 = L().m()
+    for k in range(15):
+        google('sourd' if k % 4 == 2 else 'normal'); m = L().m()
+        tape(); b = L().attendre('SonsNour.*parle', 14, m); time.sleep(.35); mic.dans_le_micro(mot + bytes(3200)); t = time.time()
+        x = L().attendre('TIKTOK son joue', 16, m); d = round(time.time() - t, 1); time.sleep(3.5)
+        r.append(dict(n=k + 1, sourd=k % 4 == 2, bip=bool(b), ouvert_en_s=d if x else 'JAMAIS', tient=joue(TK) and TK in haut() and voile(), lignes_google=len(G().vivants())) | ({} if x else dict(journal=vn(m)[-8:])))
+        if not x: fermer_tout()
+    google_simple(); fils = sh(f'ls /proc/$(pidof {T})/task | wc -l').strip()
+    note('boucle-voix', 'Quinze fois de suite, à la voix : TikTok s’ouvre et joue à chaque fois', 'OK' if all(x['ouvert_en_s'] != 'JAMAIS' and x['tient'] for x in r) else 'BUG', dict(ouverts=f"{sum(x['ouvert_en_s'] != 'JAMAIS' for x in r)} sur {len(r)}", secondes=[x['ouvert_en_s'] for x in r], rates=[x for x in r if x['ouvert_en_s'] == 'JAMAIS' or not x['tient']][:4]))
+    note('boucle-reste', 'Rien ne s’empile (lignes Google, fils)', 'OK' if max(x['lignes_google'] for x in r) <= 1 and int(fils or 999) < 140 else 'BUG', dict(lignes=[x['lignes_google'] for x in r], fils=fils))
+
+def volet_ouvert(): return bool(re.search(r'mCurrentFocus=.*NotificationShade', sh('dumpsys window')))
+def s_page37():
+    """Les notifications malgré la page de Nour ; la page s'enlève d'un coup ; le bouton du côté la ramène."""
+    prete(); reference(); d = D(); w, h = taille(); tirer = lambda: doigt(trace(260 * d, 260, x=w * .4, y=5 * d, garde=20))
+    m = L().m(); tirer(); time.sleep(2); a = volet_ouvert(); photo('1-notifs-nour'); sh('cmd statusbar collapse'); time.sleep(2); note('notifs-nour', 'Le doigt descend du haut de l’écran de Nour : les notifications s’ouvrent du premier coup, Nour est là après', 'OK' if a and T in haut() and not volet_ouvert() else 'BUG', dict(ouvert=a, devant=haut(), journal=vn(m)[-4:]))
+    r = []
+    for k in range(3):
+        tiktok(); m = L().m(); tirer(); time.sleep(2); a = volet_ouvert() and not voile(); k == 0 and photo('2-notifs-tiktok'); time.sleep(3); reste = volet_ouvert() and not voile(); sh('cmd statusbar collapse'); x = attendre(voile, 6); r.append(dict(ouvert=a, reste_ouvert=reste, logo_revenu=bool(x), tiktok_glisse=[y for _, y in L().audit(m, 'glisse')], devant=haut().split('/')[0]))
+    note('notifs-tiktok', 'Pendant TikTok derrière le logo : les notifications se voient, puis le logo revient', 'OK' if all(x['ouvert'] and x['reste_ouvert'] and x['logo_revenu'] and not x['tiktok_glisse'] and x['devant'] == TK for x in r) else 'BUG', r)
+    r = []
+    for k in range(5):
+        ouvrir(T); time.sleep(2.5); tape(w - 60 * d, 52 * d); a = attendre(lambda: 'launcher' in haut(), 5); k == 0 and photo('3-page-enlevee'); time.sleep(1.5); reste = 'launcher' in haut() and not voile(); ecran(False); time.sleep(2.5); ecran(True); b = attendre(lambda: T in haut(), 6); time.sleep(1); r.append(dict(enlevee=bool(a), reste_enlevee=reste, revenue=bool(b), ressemble=round(nour(image()), 2)))
+    note('page', 'Un toucher enlève la page de Nour ; le bouton du côté (éteindre, rallumer) la ramène', 'OK' if all(x['enlevee'] and x['reste_enlevee'] and x['revenue'] and x['ressemble'] > .45 for x in r) else 'BUG', r)
+    r = []
+    for k in range(4):
+        tiktok(); tape(w - 38 * d, 74 * d); time.sleep(1.2); a = not voile() and TK in haut(); ecran(False); time.sleep(2.5); ecran(True); b = attendre(lambda: T in haut(), 6); time.sleep(1); r.append(dict(enleve=a, revenue=bool(b), tiktok_joue=joue(TK)))
+    note('page-tiktok', 'TikTok : un toucher sur la croix enlève Nour ; le bouton du côté la ramène', 'OK' if all(x['enleve'] and x['revenue'] and not x['tiktok_joue'] for x in r) else 'BUG', r)

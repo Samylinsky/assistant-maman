@@ -27,7 +27,10 @@ final class Oreille {
     private final double[] forces = new double[90];             // les 1,8 dernières secondes : le plus calme de ces instants, c'est le bruit de la pièce
     private int nForces = 0;
     private int suite = 0, calme = 0, voisees = 0;
-    private boolean parle = false;
+    private boolean parle = false, commence = false;
+    private double somme = 0, somme2 = 0;                       // la force de la voix pendant le mot
+    private int comptees = 0;
+    private static final short EFFACE = 1;                      // ce que laisse sansBip : presque zéro, mais reconnaissable
     private long debut = 0, fin = 0;                            // du dernier mot, en octets
 
     boolean parle() { return parle; }
@@ -63,28 +66,43 @@ final class Oreille {
             s += y * y;
         }
         double force = Math.sqrt(s / (TRAME / 2));
-        if (force >= 3) forces[nForces++ % forces.length] = force;       // un silence parfait n'existe pas dans une pièce : c'est un bip effacé, ou un trou
+        // Un bip effacé n'est pas du silence, et avant son premier son le micro n'est pas encore vraiment ouvert. Tout le reste compte, même un silence parfait :
+        // beaucoup de téléphones nettoient le bruit, et une pièce calme y donne presque zéro.
+        int effaces = 0;
+        boolean rien = true;
+        for (int i = 0; i < TRAME; i += 2) { int v = (short) ((t[i] & 0xff) | (t[i + 1] << 8)); if (v == EFFACE) effaces++; if (v != 0) rien = false; }
+        if (!rien) commence = true;
+        if (commence && effaces < TRAME / 4) forces[nForces++ % forces.length] = force;
         int m = Math.min(nForces, forces.length);
         double bas = Double.MAX_VALUE;                          // le plus calme, mesuré sur 60 ms pour ne pas tomber sur un trou
         for (int i = 0; i + 2 < m; i++) bas = Math.min(bas, Math.max(forces[i], Math.max(forces[i + 1], forces[i + 2])));
-        fond = m < 5 ? 60 : Math.max(12, Math.min(1500, bas));
+        fond = m < 15 ? Math.min(60, Math.max(12, bas)) : Math.max(12, Math.min(1500, bas));      // elle peut parler dès que le micro s'ouvre : on n'a pas encore entendu la pièce
         double seuil = Math.max(180, fond * 2.6);
-        boolean voix = m >= 5 && force > (parle ? seuil * 0.65 : seuil);
+        boolean voix = force > (parle ? seuil * 0.65 : seuil);
         if (!parle) {
             suite = voix ? suite + 1 : 0;
             if (suite < 3) return RIEN;
             parle = true;
             voisees = suite;
             calme = 0;
+            somme = somme2 = 0;
+            comptees = 0;
             debut = Math.max(0, ecrit - (long) (suite + AVANT) * TRAME);
             return COMMENCE;
         }
-        if (voix) { voisees++; calme = 0; } else calme++;
+        if (voix) { voisees++; calme = 0; somme += force; somme2 += force * force; comptees++; } else calme++;
         if (calme < SILENCE && (ecrit - debut) / 32 < MOT_MAX_MS + 1500) return RIEN;
         parle = false;
         suite = 0;
         fin = ecrit - (long) Math.max(0, calme - 10) * TRAME;             // avec 200 ms de silence derrière
-        return voisees < MOT_MIN || dureeMs() > MOT_MAX_MS ? BRUIT : FINI;
+        return voisees < MOT_MIN || regulier() || dureeMs() > MOT_MAX_MS ? BRUIT : FINI;
+    }
+
+    /** Un ventilateur, un moteur : toujours la même force. Une voix monte et descend sans arrêt. */
+    private boolean regulier() {
+        if (comptees < 6) return false;
+        double moyenne = somme / comptees;
+        return Math.sqrt(Math.max(0, somme2 / comptees - moyenne * moyenne)) < 0.22 * moyenne;
     }
 
     /** Le dernier mot entendu, en entier. */
@@ -110,7 +128,7 @@ final class Oreille {
     // ------------------------------------------------------------------ le petit « bip » ne doit pas être pris pour une voix, et ne doit pas effacer la voix
     /** Pendant le bip : on efface seulement les instants où le micro n'entend que lui. Avant, on effaçait presque une demi-seconde, et le début du mot avec. */
     static void sansBip(byte[] b, int n) {
-        for (int i = 0; i + TRAME <= n; i += TRAME) if (part(b, i, TRAME, Sons.PARLE) > 0.5) Arrays.fill(b, i, i + TRAME, (byte) 0);
+        for (int i = 0; i + TRAME <= n; i += TRAME) if (part(b, i, TRAME, Sons.PARLE) > 0.5) for (int k = i; k < i + TRAME; k += 2) { b[k] = (byte) EFFACE; b[k + 1] = 0; }
     }
 
     /** Quelle part du son est faite de ces notes (et de leur octave) : 1 = seulement elles, 0 = autre chose. */

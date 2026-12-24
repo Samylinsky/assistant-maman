@@ -130,7 +130,7 @@ class Conversation {
     private volatile boolean actif = false, pret = false, arrete = false;
     private int modeleIndex = 0;
 
-    private AudioRecord micro;
+    private volatile AudioRecord micro;
     private Thread filMicro;
     private volatile VoixSortie hp;
     private int hpTaux = 24000;
@@ -159,6 +159,14 @@ class Conversation {
     boolean actif() { return actif; }
     boolean prete() { return actif && pret; }
 
+    /** Un seul client pour toutes les discussions : avant, chaque toucher en fabriquait un nouveau, avec ses fils, et ils s'empilaient. */
+    private static OkHttpClient unique = null;
+    private static synchronized OkHttpClient client() {
+        if (unique == null) unique = new OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
+                .readTimeout(0, TimeUnit.MILLISECONDS).pingInterval(20, TimeUnit.SECONDS).build();
+        return unique;
+    }
+
     private String modele() { return MODELES[ordre[Math.min(modeleIndex, ordre.length - 1)]]; }
 
     void demarrer() {
@@ -167,12 +175,12 @@ class Conversation {
         debutA = SystemClock.uptimeMillis();
         if (BuildConfig.ESSAI && SystemClock.elapsedRealtime() < sourdJusqua) ordre = ORDRE_SOURD;
         ecouteOrdre(debutTexte == null);                       // elle vient de toucher l'écran : ce qu'elle va dire est pour Nour
-        http = new OkHttpClient.Builder().connectTimeout(15, TimeUnit.SECONDS)
-                .readTimeout(0, TimeUnit.MILLISECONDS).pingInterval(20, TimeUnit.SECONDS).build();
+        http = client();
         connecter();
         main.postDelayed(() -> { if (actif) arreter("duree"); }, DUREE_MAX);
         derniereVoix = SystemClock.uptimeMillis();
         main.postDelayed(surveilleRepos, 5_000);
+        if (BuildConfig.ESSAI) main.postDelayed(surveilleMicro, 1500);
         if (BuildConfig.ESSAI) main.post(this::ouvrirMicro);      // le micro s'ouvre tout de suite : un mot dit avant le bip n'est plus perdu
     }
 
@@ -254,8 +262,39 @@ class Conversation {
 
     private boolean microMarche(long now) {
         AudioRecord m = micro;
-        try { return m != null && m.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING && now - dernierMicro < 800; } catch (Exception e) { return false; }
+        try { return m != null && !micCoupe(m) && m.getRecordingState() == AudioRecord.RECORDSTATE_RECORDING && now - dernierMicro < 800; } catch (Exception e) { return false; }
     }
+
+    /** Android coupe parfois le micro sans le dire (une autre application l'a pris) : il « marche », mais il ne rend que du silence. Le bip sonnait, et elle n'entendait plus rien. */
+    private static boolean micCoupe(AudioRecord m) {
+        if (!BuildConfig.ESSAI || android.os.Build.VERSION.SDK_INT < 29) return false;
+        try {
+            android.media.AudioRecordingConfiguration c = m.getActiveRecordingConfiguration();
+            return c != null && c.isClientSilenced();
+        } catch (Exception e) { return false; }
+    }
+
+    private int coupures = 0;
+    private long coupeA = 0;
+    /** Toutes les demi-secondes : un micro coupé ou figé est rouvert ; après trois fois, on le dit au lieu de rester muet. */
+    private final Runnable surveilleMicro = new Runnable() {
+        @Override public void run() {
+            if (!actif) return;
+            main.postDelayed(this, 500);
+            final AudioRecord m = micro;
+            final long now = SystemClock.uptimeMillis();
+            if (m == null || tMarche) { coupeA = 0; return; }
+            if (!micCoupe(m) && now - dernierMicro < 1500) { if (now - microA > 5000) coupures = 0; coupeA = 0; return; }
+            if (coupeA == 0) { coupeA = now; return; }
+            if (now - coupeA < 900 || now - microA < 1500) return;
+            coupeA = 0;
+            Journal.note(ctx, "le micro n'entend plus rien (" + (micCoupe(m) ? "coupé par Android" : "figé") + ")");
+            if (++coupures > 3) { arreter("micro"); return; }
+            fermerMicro();
+            prendreMicro();
+        }
+    };
+    private long microA = 0;                               // depuis quand ce micro est ouvert
 
     private void tuPeuxParler() {
         muetJusqua = SystemClock.uptimeMillis() + 420;  // le micro ne doit pas prendre ce petit son pour une voix
@@ -912,22 +951,25 @@ class Conversation {
             micro = new AudioRecord(MediaRecorder.AudioSource.VOICE_COMMUNICATION, taux,
                     AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, taux));
             try {
-                if (android.media.audiofx.AcousticEchoCanceler.isAvailable())
-                    android.media.audiofx.AcousticEchoCanceler.create(micro.getAudioSessionId()).setEnabled(true);
+                if (android.media.audiofx.AcousticEchoCanceler.isAvailable()) {
+                    echo = android.media.audiofx.AcousticEchoCanceler.create(micro.getAudioSessionId());
+                    if (echo != null) echo.setEnabled(true);
+                }
             } catch (Exception ignored) { }
             micro.startRecording();
         } catch (SecurityException e) { arreter("micro: permission"); return; }
         catch (Exception e) { etat("micro " + e.getMessage()); arreter("micro"); return; }
 
+        final AudioRecord mien = micro;
+        dernierMicro = microA = SystemClock.uptimeMillis();
+        if (!pret) Journal.note(ctx, "micro ouvert, " + (microA - debutA) + " ms après le toucher");
         filMicro = new Thread(() -> {
             try { android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_AUDIO); } catch (Exception ignored) { }      // entendre Hajja passe avant tout le reste
             byte[] buf = new byte[3200];              // 100 ms
             byte[] silence = new byte[3200];
             micros.incrementAndGet();
-            try { while (actif) {
-                AudioRecord mi = micro;
-                if (mi == null) break;
-                int n = mi.read(buf, 0, buf.length);
+            try { while (actif && micro == mien) {
+                int n = mien.read(buf, 0, buf.length);
                 if (n <= 0) { try { Thread.sleep(20); } catch (InterruptedException e) { break; } continue; }
                 dernierMicro = SystemClock.uptimeMillis();
                 // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
@@ -984,6 +1026,18 @@ class Conversation {
     }
 
 
+    /** Rendre le micro, et l'effet qui retire l'écho : avant, un effet restait ouvert à chaque discussion. */
+    private android.media.audiofx.AcousticEchoCanceler echo = null;
+    private void fermerMicro() {
+        final AudioRecord m = micro;
+        micro = null;
+        try { if (echo != null) echo.release(); } catch (Exception ignored) { }
+        echo = null;
+        if (m == null) return;
+        try { m.stop(); } catch (Exception ignored) { }
+        try { m.release(); } catch (Exception ignored) { }
+    }
+
     void arreter(String raison) {
         if (!actif) return;
         tContinuer = tMarche && "duree".equals(raison);
@@ -991,14 +1045,14 @@ class Conversation {
         fermerYeux();
         actif = false;
         arrete = true;
-        try { if (micro != null) { micro.stop(); micro.release(); } } catch (Exception ignored) { }
-        micro = null;
+        fermerMicro();
         synchronized (this) { if (hp != null) hp.fermer(); hp = null; }
         modeAppel(false);
         final WebSocket w = ws;
         try { if (w != null && !w.close(1000, null)) w.cancel(); } catch (Exception ignored) { }
         ws = null;
         main.removeCallbacksAndMessages(null);
+        if (BuildConfig.ESSAI && w != null) main.postDelayed(() -> { if (liens.contains(w)) w.cancel(); }, 1500);      // Google n'a pas raccroché : on coupe. Il n'accepte que quelques discussions ouvertes à la fois
         final String r = raison;
         main.post(() -> ec.fini(r));
     }

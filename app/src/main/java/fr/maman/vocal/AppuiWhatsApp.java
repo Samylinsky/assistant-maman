@@ -468,9 +468,25 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (s != 0) teteGlisser(s > 0);
     }
 
+    // ------------------------------------------------------------------ les notifications : le doigt descend depuis le haut de l'écran, comme d'habitude
+    private final Volet volet = new Volet();
+    private boolean volet(android.view.MotionEvent e) {
+        if (!BuildConfig.ESSAI) return false;
+        int quoi = volet.doigt(e.getActionMasked(), e.getRawX(), e.getRawY(), getResources().getDisplayMetrics().density);
+        if (quoi == Volet.OUVRIR) ouvrirNotifs();
+        return quoi != Volet.RIEN;
+    }
+    /** Le logo s'écarte tant que les notifications sont ouvertes, puis il revient tout seul. */
+    void ouvrirNotifs() {
+        Journal.note(this, "notifications ouvertes");
+        if (!nourLa()) ecarterLogo(120_000);
+        performGlobalAction(GLOBAL_ACTION_NOTIFICATIONS);
+    }
+
     private boolean toucheVitre(android.view.MotionEvent e) {
         final int a = e.getActionMasked(), i = e.getActionIndex();
         if (gesteRevenu(e)) return true;
+        if (volet(e)) { ui.removeCallbacks(tAppuiLong); return true; }
         if (a == android.view.MotionEvent.ACTION_DOWN) {
             doigts.clear();
             sensVoulu = 0;
@@ -1016,7 +1032,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         ui.postDelayed(() -> fin.accept(false), duree + 2500);               // Android n'a rien dit : on n'attend pas pour toujours
     }
 
-    // La vitre reste devant pendant que l'appli refait un geste : elle laisse seulement passer ce geste-là, par un trou minuscule là où il commence.
+    // La vitre reste devant pendant que l'appli refait un geste : elle laisse passer les touchers juste le temps de ce geste, un tiers de seconde.
     // Avant, elle s'enlevait presque une seconde, et un toucher de maman pouvait partir dans TikTok (un profil, les commentaires…) sans que personne le voie.
     private float passageX = -9, passageY = -9;
     private long passageJusqua = 0;
@@ -1043,29 +1059,23 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             ui.postDelayed(this::majTete, duree + 750);
             return;
         }
-        if (android.os.Build.VERSION.SDK_INT >= 33 && tete.getRootSurfaceControl() != null) {
-            android.graphics.Region tout = new android.graphics.Region(0, 0, 10_000, 10_000);
-            int x = Math.round(o[0]), y = Math.round(o[1]);
-            tout.op(new android.graphics.Rect(x - 3, y - 3, x + 4, y + 4), android.graphics.Region.Op.DIFFERENCE);
-            tete.getRootSurfaceControl().setTouchableRegion(tout);
-        } else vitreTransparente(true);
+        vitreTransparente(true);
     }
 
     private void fermerPassage(android.view.View vitre) {
         passageJusqua = 0;
-        if (tete == null || tete != vitre) return;                            // la vitre a changé entre-temps : la nouvelle n'a pas de trou
-        if (android.os.Build.VERSION.SDK_INT >= 33 && tete.getRootSurfaceControl() != null) tete.getRootSurfaceControl().setTouchableRegion(null);
-        else vitreTransparente(false);
+        if (tete == null || tete != vitre) return;                            // la vitre a changé entre-temps : la nouvelle prend déjà les touchers
+        vitreTransparente(false);
     }
 
-    /** Avant Android 13 : pas de trou possible, la vitre laisse tout passer un tiers de seconde. */
+    /** La vitre laisse tout passer, ou reprend les touchers. (Un petit trou dans la vitre, possible depuis Android 13, n'a pas marché sur le téléphone simulé Android 17.) */
     private void vitreTransparente(boolean oui) {
         if (tete == null || teteLp == null) return;
         if (oui) teteLp.flags |= android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE; else teteLp.flags &= ~android.view.WindowManager.LayoutParams.FLAG_NOT_TOUCHABLE;
         try { ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).updateViewLayout(tete, teteLp); } catch (Exception ignored) { }
     }
 
-    /** Notre propre geste est tombé sur la vitre (le trou n'était pas encore ouvert) : ce n'est pas un doigt, et il faut le refaire. */
+    /** Notre propre geste est tombé sur la vitre (elle ne laissait pas encore passer) : ce n'est pas un doigt, et il faut le refaire. */
     private boolean gesteRevenu(android.view.MotionEvent e) {
         if (e.getActionMasked() == android.view.MotionEvent.ACTION_DOWN)
             revenuEnCours = SystemClock.uptimeMillis() < passageJusqua && Math.abs(e.getRawX() - passageX) < 1.5f && Math.abs(e.getRawY() - passageY) < 1.5f;
@@ -1455,6 +1465,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         Journal.note(this, "logo remis");
         enleverPastille();
         majTete();
+        if (!doitVoiler() && !nourLa()) revenirNour(null);           // la vidéo n'est plus là (on est passé à autre chose) : Nour elle-même revient
     }
 
     private android.view.View pastille = null;                        // le petit rond Nour, ou un point invisible qui sent seulement les touchers
@@ -1614,13 +1625,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private long menuJusqua = 0, menuA = 0;
     private boolean menuVu = false;
     private void menuEteindre(CharSequence classe) {
-        if (classe != null && classe.toString().toLowerCase(java.util.Locale.ROOT).contains("globalactions")) ecarterLogo();
+        if (classe != null && classe.toString().toLowerCase(java.util.Locale.ROOT).contains("globalactions")) ecarterLogo(30_000);
     }
-    private void ecarterLogo() {
-        Journal.note(this, "menu Éteindre : le logo s'écarte");
+    private void ecarterLogo(long auPlus) {
+        Journal.note(this, "une fenêtre du téléphone s'ouvre : le logo s'écarte");
         menuVu = true;
         menuA = SystemClock.uptimeMillis();
-        menuJusqua = menuA + 30_000;
+        menuJusqua = menuA + auPlus;
         if (dzCouche != null) dzCouche.setVisibility(android.view.View.GONE);
         majTete();
     }
@@ -1629,7 +1640,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         long now = SystemClock.uptimeMillis();
         if (menuJusqua == 0) {
             if (voile == null || !voileVu || prepFin != 0 || now < finVoile || !allume || nourLa() || sonne() || vraiAppel()) return;
-            if (!fenetreSysteme()) menuVu = false; else if (!menuVu) ecarterLogo();          // une seule fois par menu
+            if (!fenetreSysteme()) menuVu = false; else if (!menuVu) ecarterLogo(30_000);          // une seule fois par menu
             return;
         }
         if (now - menuA < 1000 || now < menuJusqua && fenetreSysteme()) return;
@@ -2435,7 +2446,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         final Runnable secours3s = this::dzSecours;
         v.setOnTouchListener((x, e) -> {
             int a = e.getActionMasked();
-            if (BuildConfig.ESSAI && toucheCroix(e)) return true;
+            if (BuildConfig.ESSAI && (volet(e) || toucheCroix(e))) return true;
             if (a == android.view.MotionEvent.ACTION_DOWN) ui.postDelayed(secours3s, 3000);
             if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(secours3s);
             return gd.onTouchEvent(e);

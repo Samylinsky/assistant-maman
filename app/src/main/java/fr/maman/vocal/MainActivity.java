@@ -310,6 +310,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         face.setOnTouchListener((v, e) -> {
             int a = e.getActionMasked();
             float seuil = getResources().getDisplayMetrics().density * 70;   // ~ 1,5 à 2 cm
+            if (BuildConfig.ESSAI && AppuiWhatsApp.instance != null) {        // le doigt descend depuis le haut : les notifications, du premier coup
+                int quoi = volet.doigt(a, e.getRawX(), e.getRawY(), getResources().getDisplayMetrics().density);
+                if (quoi == Volet.OUVRIR) AppuiWhatsApp.instance.ouvrirNotifs();
+                if (quoi != Volet.RIEN) { ui.removeCallbacks(arretCoran); return true; }
+            }
             if (a == android.view.MotionEvent.ACTION_DOWN) {
                 doigtY = e.getY(); doigtX = e.getX(); doigtA = e.getDownTime(); glisseFait = false; coranLongFait = false;
                 if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
@@ -601,10 +606,12 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     // ---------------------------------------------------------------- mode Maman
 
-    /** Petit bouton en haut à droite : rester appuyé 3 secondes = écran Samsung normal (pour les voyants). */
+    private final Volet volet = new Volet();
+
+    /** Petit bouton en haut à droite : rester appuyé 3 secondes = écran Samsung normal (pour les voyants). Appli de test : un simple toucher suffit. */
     private android.view.View boutonEcranNormal() {
         android.widget.TextView b = new android.widget.TextView(this);
-        b.setText("Écran normal");
+        b.setText(BuildConfig.ESSAI ? "✕  Écran normal" : "Écran normal");
         final int gris = BuildConfig.ESSAI ? 0xFFC4C9CC : 0xFF888888;       // sur le ciel et l'or du décor : plus clair, avec une ombre
         if (BuildConfig.ESSAI) b.setShadowLayer(9f, 0, 0, 0xFF000000);
         b.setTextColor(gris);
@@ -618,11 +625,16 @@ public class MainActivity extends Activity implements SensorEventListener {
         final Runnable ouvrir = this::ouvrirEcranNormal;
         b.setOnTouchListener((v, e) -> {
             int a = e.getActionMasked();
-            if (a == android.view.MotionEvent.ACTION_DOWN) { b.setTextColor(0xFFFFFFFF); ui.postDelayed(ouvrir, 3000); }
+            if (a == android.view.MotionEvent.ACTION_DOWN) { b.setTextColor(0xFFFFFFFF); if (!BuildConfig.ESSAI) ui.postDelayed(ouvrir, 3000); }
+            if (BuildConfig.ESSAI && a == android.view.MotionEvent.ACTION_UP && e.getX() >= 0 && e.getY() >= 0 && e.getX() <= v.getWidth() && e.getY() <= v.getHeight()) {
+                AppuiWhatsApp.vibrer(this);
+                Journal.note(this, "page enlevée : écran normal");
+                ouvrir.run();
+            }
             if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) {
                 b.setTextColor(gris); ui.removeCallbacks(ouvrir);
             }
-            return true;   // un toucher court ici ne fait rien du tout
+            return true;   // ancienne appli : un toucher court ici ne fait rien du tout
         });
         return b;
     }

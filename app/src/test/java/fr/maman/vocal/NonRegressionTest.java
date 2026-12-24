@@ -648,11 +648,35 @@ public class NonRegressionTest {
         for (int i = 0; i + 3200 <= b.length; i += 3200) { int q = o.ajouter(java.util.Arrays.copyOfRange(b, i, i + 3200), 3200); if (q == Oreille.FINI || q == Oreille.BRUIT) l.add(q); }
         return l;
     }
+    private static int finis(java.util.List<Integer> l) { return java.util.Collections.frequency(l, Oreille.FINI); }
+
+    /** Le micro s'ouvre et elle parle aussitôt, dans une pièce totalement silencieuse (beaucoup de téléphones enlèvent tout le bruit) : c'était la panne du vrai téléphone. */
+    @Test public void oreilleEntendDansUnSilenceParfait() {
+        for (double bruit : new double[]{0, 1, 2, 4, 20}) for (int avant : new int[]{0, 60, 200, 700, 3000}) {
+            Oreille o = new Oreille();
+            assertEquals("bruit " + bruit + ", " + avant + " ms avant", 1, finis(ecouter(o, motCourt(2500, bruit, avant, 2000))));
+        }
+    }
+
+    @Test public void voletDesNotifications() {
+        Volet v = new Volet();
+        assertEquals(Volet.RIEN, v.doigt(0, 500, 20, 3));
+        assertEquals(Volet.RIEN, v.doigt(2, 500, 60, 3));
+        assertEquals(Volet.OUVRIR, v.doigt(2, 510, 200, 3));
+        assertEquals(Volet.PRIS, v.doigt(2, 510, 400, 3));
+        assertEquals(Volet.PRIS, v.doigt(1, 510, 600, 3));
+        assertEquals(Volet.RIEN, v.doigt(0, 500, 700, 3));                        // une vidéo qu'on fait descendre
+        assertEquals(Volet.RIEN, v.doigt(2, 500, 1500, 3));
+        assertEquals(Volet.RIEN, v.doigt(0, 500, 20, 3));                         // un simple toucher tout en haut
+        assertEquals(Volet.RIEN, v.doigt(1, 503, 26, 3));
+        v.doigt(0, 500, 20, 3);
+        assertEquals(Volet.OUVRIR, v.doigt(3, 500, 80, 3));                       // Android a pris le geste
+    }
 
     @Test public void oreilleEntendUnMotCourt() {
         for (double[] c : new double[][]{{3000, 20}, {900, 20}, {450, 15}, {1500, 150}, {1200, 300}, {3000, 700}}) {
             Oreille o = new Oreille();
-            assertEquals("voix " + c[0] + " bruit " + c[1], java.util.Collections.singletonList(Oreille.FINI), ecouter(o, motCourt(c[0], c[1], 1500, 2000)));
+            assertEquals("voix " + c[0] + " bruit " + c[1], 1, finis(ecouter(o, motCourt(c[0], c[1], 1500, 2000))));
             int debut = (int) (o.debut() / 32);
             assertTrue("début " + debut, debut <= 1500 && debut > 1100);        // jamais coupé, avec un peu de silence devant
             assertTrue("durée " + o.dureeMs(), o.dureeMs() >= 330 && o.dureeMs() < 1000);
@@ -661,7 +685,7 @@ public class NonRegressionTest {
     }
 
     @Test public void oreilleNePrendPasLeBruitPourUneVoix() {
-        for (double bruit : new double[]{0, 20, 150, 500, 1200}) assertTrue("bruit " + bruit, ecouter(new Oreille(), motCourt(0, bruit, 3000, 3000)).isEmpty());
+        for (double bruit : new double[]{0, 20, 150, 500, 1200}) assertEquals("bruit " + bruit, 0, finis(ecouter(new Oreille(), motCourt(0, bruit, 3000, 3000))));
         byte[] chocs = motCourt(0, 25, 2000, 3000);                             // un ongle qui tape l'écran, quatre fois
         for (int k = 0; k < 4; k++) for (int i = 0; i < 480; i++) { int o = (32000 + k * 5000 + i) * 2, v = (int) (6000 * Math.exp(-i / 90.0) * Math.sin(i * 0.7)); chocs[o] = (byte) v; chocs[o + 1] = (byte) (v >> 8); }
         assertFalse(ecouter(new Oreille(), chocs).contains(Oreille.FINI));
