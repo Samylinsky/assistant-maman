@@ -832,14 +832,14 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void commencerVocal(final Contact c) {
         if (!vocalAttend || vocalPour != c) return;
         vocalAttend = false;
-        Sons.parle(this);
+        Sons.parleVocal(this);
         ui.postDelayed(() -> {
             if (vocalPour != c || vocal != null) return;
             Vocal v = new Vocal(this);
             if (!v.demarrer(this, () -> ui.post(this::finirVocal))) { vocalPour = null; retenirEcran(false); voixTelephone("Le micro ne marche pas. Réessayez.", false, null); return; }
             vocal = v;
             face.setEtat(FaceView.ECOUTE);
-        }, 220);
+        }, Sons.VOCAL_MS + 170);                                     // le bip est fini, et son écho aussi : il n'est pas dans le message
     }
     /** Elle a touché l'écran (ou trois minutes sont passées) : le message part. */
     private void finirVocal() {
@@ -3609,7 +3609,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "TEST Gemini 45 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "TEST Gemini 46 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

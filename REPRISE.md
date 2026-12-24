@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **appli de test 45** = release `v131` = commit `7e356ca` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **appli de test 46** = release `v132` = commit `8d3a60e` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,9 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 46
+- Bip du message vocal : `Sons.parleVocal` (300 ms, son « media »). L'enregistrement commence 170 ms après la fin du bip. Les autres sons n'ont pas changé.
 
 ## Version 45 : la prononciation de l'arabe (pas écoutée)
 - `Arabe.ecrire` : tout ce qui part chez Gemini (consigne, souvenirs, réponses des outils, messages) a « Hajja », dou'as et formules en lettres arabes. Le code garde « Hajja » en lettres latines ; `Arabe.nom` fait le chemin inverse. Un contact « Hajja Untel » n'est pas changé.
