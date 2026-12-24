@@ -465,6 +465,9 @@ public class NonRegressionTest {
         assertFalse(Conversation.echo(ton(1600, 6000), 3200));
     }
 
+    /** Un seul bip pour « tu peux parler », pas deux. */
+    @Test public void unSeulBip() { assertEquals(1, Sons.PARLE.length); }
+
     /** Les petits sons : courts, sans clic, jamais trop forts. */
     @Test public void petitsSons() {
         for (double[] n : new double[][]{Sons.PARLE, Sons.FIN, Sons.ERREUR}) {
@@ -703,8 +706,8 @@ public class NonRegressionTest {
 
     /** Le petit « bip » est effacé du micro, mais plus jamais le début de ce qu'elle dit. */
     @Test public void lebipNEffacePasLaVoix() {
-        byte[] bip24 = Sons.notes(Sons.PARLE, 85), bip = new byte[3200];         // le même son, à 16 kHz
-        for (int i = 0; i < 1600; i++) { int o = i * 3 / 2 * 2; if (o + 1 < bip24.length) { bip[2 * i] = bip24[o]; bip[2 * i + 1] = bip24[o + 1]; } }
+        byte[] bip24 = Sons.notes(Sons.PARLE, Sons.PARLE_MS), bip = new byte[4800];         // le même son, à 16 kHz
+        for (int i = 0; i < 2400; i++) { int o = i * 3 / 2 * 2; if (o + 1 < bip24.length) { bip[2 * i] = bip24[o]; bip[2 * i + 1] = bip24[o + 1]; } }
         double avant = force(bip);
         Oreille.sansBip(bip, bip.length);
         assertTrue("reste " + force(bip) / avant, force(bip) < 0.3 * avant);
