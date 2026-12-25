@@ -167,6 +167,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** TikTok repart tout seul quand il revient devant, parfois après quelques secondes. On ne touche la vidéo que si elle reste muette. */
     private void relancerVideo(final int fois) {
+        if (SofiaDit.parle()) { ui.postDelayed(() -> relancerVideo(fois), 500); return; }      // c'est elle qui parle : on ne sait pas encore si la vidéo joue
         if (!videoLance || sonActif() || MainActivity.visible || enAppel() || sonne()) return;
         if (fois == 7 || fois == 13) {
             Journal.note(this, "la vidéo ne repart pas : on la touche");
@@ -795,9 +796,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean ouvreEncore() {
         if (ouvreA == 0) return false;
         long now = SystemClock.uptimeMillis();
-        if (ouvreSonA == 0 && prepFin == 0 && sonActif()) { ouvreSonA = now; Journal.note(this, "la vidéo a du son, " + (now - ouvreA) + " ms après la demande"); }
+        if (ouvreSonA == 0 && prepFin == 0 && sonActif()) { ouvreSonA = now; Journal.note(this, "la vidéo a du son, " + (now - ouvreA) + " ms après la demande"); if (tkEtape == 0 && !recherche()) reussi(4000); }
         if (now - ouvreA > 10_000 || ouvreSonA != 0 && now - ouvreSonA > 1500) {
             if (ouvreSonA == 0) Journal.note(this, "la vidéo est ouverte mais n'a pas de son après 10 s");
+            if (ouvreSonA == 0 && prepFin == 0 && !recherche()) rate("C'est ouvert, mais il n'y a pas de son.");
             ouvreA = 0;
             return false;
         }
@@ -1544,7 +1546,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (prepFin == 0 || prepQuoi.equals("vocal")) return;         // le message vocal a sa propre surveillance
         long now = SystemClock.uptimeMillis();
         boolean appel = prepQuoi.equals("whatsapp") || prepQuoi.equals("telephone");
-        if (now - prepA > 500 && (appel ? vraiAppel() : prepPkg != null && prepPkg.equals(pkgCourant) && !MainActivity.visible)) { if (!appel) Journal.note(this, "devant en " + (now - prepA) + " ms"); prepFin = 0; majTete(); return; }
+        if (now - prepA > 500 && (appel ? vraiAppel() : prepPkg != null && prepPkg.equals(pkgCourant) && !MainActivity.visible)) { if (!appel) Journal.note(this, "devant en " + (now - prepA) + " ms"); prepFin = 0; majTete();
+            if (appel) reussi(1500); else if (ouvreA == 0 && !prepQuoi.equals("tele")) reussi(4000);      // une vidéo : on attend en plus d'entendre son son
+            return;
+        }
         if (now < prepFin) return;
         if (prepQuoi.equals("whatsapp") && boutonAppui && "com.whatsapp".equals(pkgCourant) && now - prepA < 40_000 && !boutonAppelVisible()) { prepFin = now + 2000; return; }      // l'appel est peut-être en train de partir
         String quoi = prepQuoi;
@@ -1556,12 +1561,31 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         revenirNour(quoi.equals("whatsapp") ? "L'appel WhatsApp n'est pas parti." : appel ? "L'appel n'est pas parti." : "L'application ne s'ouvre pas.");
     }
 
-    private void annulerSansBruit() { prepFin = 0; actifJusqua = 0; boutonAppui = false; tkEtape = 0; jouerJusqua = 0; }
+    // ------------------------------------------------------------------ elle parle seulement quand c'est vraiment fait
+    private static String aDire = null;
+    private static long aDireA = 0;
+    /** La phrase à dire quand l'action demandée aura vraiment réussi (null : oublier). Rien avant ; si ça rate, le double son. */
+    static void annoncer(String phrase) { aDire = instance == null ? null : phrase; aDireA = SystemClock.uptimeMillis(); }      // sans l'accessibilité, on ne peut pas savoir si ça a réussi : on ne dit rien
+    static final String RECHERCHE_TIKTOK = "Voilà, c'est trouvé sur TikTok, Hajja.";
+    private static boolean recherche() { return RECHERCHE_TIKTOK.equals(aDire); }
+    private static void reussi(long attente) {
+        final String t = aDire;
+        aDire = null;
+        if (t != null && SystemClock.uptimeMillis() - aDireA < 45_000 && MainActivity.ecran != null) MainActivity.ecran.voila(t, attente);
+    }
+    private static void rate(String pourquoi) {
+        if (aDire == null) return;
+        aDire = null;
+        if (MainActivity.ecran != null) MainActivity.ecran.rater(pourquoi);
+    }
+
+    private void annulerSansBruit() { aDire = null; prepFin = 0; actifJusqua = 0; boutonAppui = false; tkEtape = 0; jouerJusqua = 0; }
 
     // ------------------------------------------------------------------ un message vocal : dans WhatsApp, choisir la personne s'il le demande, puis « Envoyer »
     private static final String[] BOUTON_ENVOYER = {"envoyer", "send", "envoyer le message", "envoyer maintenant"}, BOUTON_CHERCHER = {"rechercher", "recherche", "search", "chercher"};
     /** Où en est l'envoi. etape : 0 rien fait, 1 recherche ouverte, 2 nom écrit, 3 personne choisie. */
     private static final class Envoi { String nom; long bouge, appuye; int etape, disparu; Intent autrement; }
+    static String messageEnvoye(String nom) { return "Voilà, le message vocal est envoyé à " + nom + ", Hajja."; }
     static void envoyerVocal(String nom, Intent autrement) {
         AppuiWhatsApp s = instance;
         if (s == null) return;
@@ -1593,7 +1617,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             e.disparu = attend ? 0 : e.disparu + 1;
             if (e.disparu >= 4 && VocalProvider.pris) {
                 Journal.note(this, "message vocal envoyé (étape " + e.etape + ")");
-                revenirNour("Le message vocal est envoyé à " + e.nom + ".");
+                revenirNour(messageEnvoye(e.nom));
                 return;
             }
             if (envoyer != null && now - e.appuye > 1800 && now - e.bouge < 6000) { e.appuye = now; cliquerNoeud(envoyer); }      // une deuxième confirmation
@@ -3187,6 +3211,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         tkTexte = texte;
         tkEtape = 1;
         tkJusqua = SystemClock.uptimeMillis() + 20000;
+        final String phrase = aDire;
+        ui.postDelayed(() -> { if (phrase != null && aDire == phrase && tkEtape > 0) { tkEtape = 0; rate("La recherche n'a pas marché sur TikTok."); } }, 21_000);
         // Secours si la loupe n'est pas trouvée : elle est en haut à droite
         ui.postDelayed(() -> {
             if (tkEtape != 1 || !pkg.equals(pkgCourant)) return;
@@ -3219,7 +3245,18 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
     }
 
+    /** La recherche est faite et une vidéo joue : là seulement, elle le dit. */
+    private void rechercheFinie(final String phrase, final String pkg, final long limite, final int deSuite) {
+        if (phrase == null || aDire != phrase) return;
+        if (SystemClock.uptimeMillis() > limite) { rate("La recherche n'a pas marché sur TikTok."); return; }
+        final int n = pkg.equals(pkgCourant) && sonActif() ? deSuite + 1 : 0;
+        if (n >= 3) { reussi(4000); return; }
+        ui.postDelayed(() -> rechercheFinie(phrase, pkg, limite, n), 300);
+    }
+
     private void validerTiktok() {
+        final String phrase = aDire, app = tkPkg;
+        ui.postDelayed(() -> rechercheFinie(phrase, app, SystemClock.uptimeMillis() + 12_000, 0), 3000);
         tkEtape = 0;
         final String pkg = tkPkg;
         AccessibilityNodeInfo r = racineActive();

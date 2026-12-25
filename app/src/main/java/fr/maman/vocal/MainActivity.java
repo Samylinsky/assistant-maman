@@ -216,6 +216,47 @@ public class MainActivity extends Activity implements SensorEventListener {
         ui.postDelayed(() -> { if (conv == null && visible && !cleIA().isEmpty()) SofiaDit.preparer(this, cleIA(), t); }, 6000);      // la prochaine fois, ce sera la sienne
     }
 
+    /** Une phrase hors discussion : on attend un peu sa vraie voix, sinon la voix du téléphone le dit. apres : dès qu'elle a fini (jamais si ce n'est plus utile). */
+    private void parlerSeule(final String t, final long attente, final java.util.function.BooleanSupplier utile, final Runnable apres) {
+        face.setEntendu(t);
+        SofiaDit.arreter();
+        if (!cleIA().isEmpty()) SofiaDit.preparer(this, cleIA(), t);
+        parlerDes(t, SystemClock.uptimeMillis() + attente, utile, apres);
+    }
+    private void parlerDes(final String t, final long limite, final java.util.function.BooleanSupplier utile, final Runnable apres) {
+        if (!utile.getAsBoolean()) return;
+        long duree = 0;
+        if (SofiaDit.gardee(this, t)) { SofiaDit.dire(this, t, 1000, utile); duree = SofiaDit.dureeMs(this, t); }
+        else if (SystemClock.uptimeMillis() < limite) { ui.postDelayed(() -> parlerDes(t, limite, utile, apres), 150); return; }
+        else if (ttsPret) {
+            final String simple = t.replace(", Hajja", "");               // la voix du téléphone dirait « Adja »
+            try { tts.setLanguage(Locale.FRANCE); tts.speak(simple, TextToSpeech.QUEUE_FLUSH, new Bundle(), "vite"); duree = 600 + simple.length() * 75L; } catch (Exception ignored) { }
+        }
+        if (apres != null) ui.postDelayed(() -> { if (utile.getAsBoolean()) apres.run(); }, duree + 250);
+    }
+    private boolean seule() { return conv == null && !ecoute && vocalPour == null && !RappelService.actif(); }
+    /** L'action a vraiment réussi : elle le dit, une fois. */
+    void voila(String t, long attente) {
+        Journal.note(this, "réussi : elle le dit");
+        parlerSeule(t, attente, this::seule, null);
+    }
+    /** L'action a raté : le double son, puis une phrase simple. Jamais « voilà ». */
+    void rater(final String pourquoi) {
+        AppuiWhatsApp.annoncer(null);
+        if (!BuildConfig.ESSAI) { dire(pourquoi, null); return; }
+        Journal.note(this, "raté : elle le dit");
+        SofiaDit.arreter();
+        Sons.erreur(this);
+        ui.postDelayed(() -> { if (seule()) parlerSeule(pourquoi, 1500, this::seule, null); }, 600);
+    }
+    private static boolean phrasesPretes = false;
+    /** Les phrases de tous les jours sont préparées d'avance, quand rien ne se passe : elles partent sans attendre. */
+    private void preparerPhrases() {
+        if (!BuildConfig.ESSAI || phrasesPretes || !visible || !seule() || cleIA().isEmpty() || !Chaines.internet(this)) return;
+        phrasesPretes = true;
+        SofiaDit.preparer(this, cleIA(), SofiaDit.voila("TikTok"), SofiaDit.voila("YouTube"), SofiaDit.voila("WhatsApp"), SofiaDit.voila("le Coran"), AppuiWhatsApp.RECHERCHE_TIKTOK);
+    }
+
     private int changerVoix(int pas, android.media.AudioManager am) {
         int avant = Conversation.volumeVoix(this);
         if (pas > 0 && avant >= 100 && am != null)            // déjà au maximum : on monte aussi le son d'appel du téléphone
@@ -403,7 +444,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         CoranLecteur.surErreur = () -> ui.post(() -> {
             face.setEntendu("Coran : chargement impossible (" + CoranLecteur.derniereErreur + ")");
             if (!Chaines.internet(this)) { sansInternet(); return; }
-            dire("La récitation ne se charge pas. Vérifiez internet.", null);
+            rater("La récitation ne se charge pas. Vérifiez internet.");
         });
 
         tts = new TextToSpeech(this, status -> {
@@ -464,7 +505,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             final String phrase = i.getStringExtra(EXTRA_DIRE);
             i.removeExtra(EXTRA_DIRE);
             if (phrase != null && phrase.contains("message")) retenir("L'application : " + phrase);      // Gemini saura si le vocal est parti ou non
-            if (phrase != null) ui.postDelayed(() -> { if (conv == null) direVite(phrase); }, 700);
+            if (phrase != null) ui.postDelayed(() -> {
+                if (conv != null) return;
+                if (phrase.startsWith("Voilà")) voila(phrase, 3000); else if (phrase.equals("C'est annulé.")) direVite(phrase); else rater(phrase);
+            }, 700);
             return;
         }
         String parler = i.getStringExtra(EXTRA_PARLER);
@@ -587,6 +631,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         ui.removeCallbacks(surveilleEcran);
         ui.post(surveilleEcran);
         chargerEnArriereFond();
+        ui.postDelayed(this::preparerPhrases, 8000);
     }
 
     @Override
@@ -881,10 +926,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         sansNumero.removeExtra("jid");
         unique(sansNumero);
         VocalProvider.pris = false;
-        voixTelephone("J'envoie le message.", false, () -> AppuiWhatsApp.derriere("vocal", "com.whatsapp", () -> {
+        if (!cleIA().isEmpty()) SofiaDit.preparer(this, cleIA(), AppuiWhatsApp.messageEnvoye(c.nom));      // elle ne dit rien avant que WhatsApp l'ait vraiment pris
+        AppuiWhatsApp.derriere("vocal", "com.whatsapp", () -> {
             try { startActivity(unique(i)); AppuiWhatsApp.envoyerVocal(c.nom, sansNumero); }
             catch (Exception e) { AppuiWhatsApp.pasOuvert(); refuser("Le message vocal n'est pas parti."); }
-        }));
+        });
     }
     private boolean annulerVocal() {
         if (vocalPour == null) return false;
@@ -1125,31 +1171,31 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (n >= 3) {
             teleSOuvre = false;
             final String t = SofiaDit.prete(Chaines.LISTE[k].nom);
-            SofiaDit.dire(this, t, 5000, () -> modeChaines && jeton == jetonChaine);
-            ui.postDelayed(() -> {                     // sa vraie voix n'a pas pu être préparée : la voix du téléphone le dit, jamais un silence
-                if (modeChaines && jeton == jetonChaine && !SofiaDit.gardee(this, t) && ttsPret)
-                    try { tts.setLanguage(Locale.FRANCE); tts.speak(t, TextToSpeech.QUEUE_FLUSH, new Bundle(), "vite"); } catch (Exception ignored) { }
-            }, 5300);
+            parlerSeule(t, 5000, () -> modeChaines && jeton == jetonChaine && conv == null, null);
             return;
         }
         ui.postDelayed(() -> annoncerQuandSon(k, jeton, limite, n), 250);
     }
 
-    /** Pendant l'attente : on prépare les phrases, et si c'est plus long que prévu Sofia rassure Hajja. */
+    /** Pendant l'attente : on prépare la phrase. Elle ne dit rien ; une petite vibration de temps en temps montre que ça vient. */
     private void patienterDz(final int k, final int jeton) {
         if (!BuildConfig.ESSAI || !teleSOuvre) return;
-        SofiaDit.preparer(this, cleIA(), SofiaDit.prete(Chaines.LISTE[k].nom), SofiaDit.ENCORE);
-        for (long d : new long[]{18000, 34000, 50000}) ui.postDelayed(() -> {
-            AppuiWhatsApp sv = AppuiWhatsApp.instance;
-            if (modeChaines && jeton == jetonChaine && sv != null && sv.dzOccupe())
-                SofiaDit.dire(this, SofiaDit.ENCORE, 1500, () -> modeChaines && jeton == jetonChaine && sv.dzOccupe());
-        }, d);
+        SofiaDit.preparer(this, cleIA(), SofiaDit.prete(Chaines.LISTE[k].nom));
+        vibrerEnAttendant(k, jeton);
+    }
+    private void vibrerEnAttendant(final int k, final int jeton) {
+        ui.postDelayed(() -> {
+            if (!modeChaines || jeton != jetonChaine || !teleSOuvre || conv != null) return;
+            Sons.senti(this);
+            vibrerEnAttendant(k, jeton);
+        }, 3000);
     }
 
     /** La télé n'a pas marché : on ferme DZ TV et Sofia l'explique elle-même (jamais un silence). */
     private void telePasPrete(String raison, String pourLeFils) {
         pannesDeSuite = 0;
         arreterChaines();
+        Sons.erreur(this);
         if (pourLeFils != null) face.messageFils(pourLeFils, 15000);
         sofiaRevient("La télévision n'a pas marché (" + raison + "). Dis-le-lui en une phrase simple et polie, sans détail technique, sans dire « Hajja », "
                 + "et propose-lui autre chose, par exemple du Coran, ou de réessayer plus tard.");
@@ -1352,6 +1398,10 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (!modeChaines) return;
             if (c.type == 'T' || c.type == 'W') { jouerYoutube(c.adresses[0]); verifierSon(k, 20000); }
             else { Chaines.jouer(this, k); verifierSon(k, 15000); }
+            if (BuildConfig.ESSAI && teleSOuvre) {
+                patienterDz(k, jetonChaine);
+                annoncerQuandSon(k, jetonChaine, SystemClock.uptimeMillis() + 24000, 0);
+            }
         });
     }
 
@@ -1519,6 +1569,8 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Ça sonne : Sofia se tait et rend le micro. Toucher (ou dire « oui ») décroche. */
     void couperPourAppel() {
+        AppuiWhatsApp.annoncer(null);
+        SofiaDit.arreter();
         if (conv != null && conv.actif()) conv.arreter("action");
         if (live != null && live.actif()) live.arreter("cache");
         if (ecoute) arreterEcoute();
@@ -2083,6 +2135,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (debut != null && !debut.isEmpty() && !conv.demander(debut)) conv.commencerPar(debut);
             return;
         }
+        AppuiWhatsApp.annoncer(null);
+        CoranLecteur.avant = null;
         SofiaDit.arreter();
         arreterVoix();
         face.setEtat(FaceView.PARLE);
@@ -2255,6 +2309,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     /** Exécute VRAIMENT l'outil demandé par Gemini, vérifie, et renvoie le vrai résultat. */
+    /** La phrase de réussite : préparée tout de suite, dite seulement quand c'est vraiment fait. */
+    private void bientot(String phrase) {
+        AppuiWhatsApp.annoncer(phrase);
+        if (!cleIA().isEmpty()) SofiaDit.preparer(this, cleIA(), phrase);
+    }
+
     private void executerOutil(String nom, org.json.JSONObject a, java.util.function.Consumer<String> rep) {
         face.setEntendu("Outil → " + nom + " " + a);
         try {
@@ -2348,8 +2408,9 @@ public class MainActivity extends Activity implements SensorEventListener {
                     final boolean vid = videoPrepare;
                     appelPrepare = null;
                     videoPrepare = false;
-                    rep.accept((vid ? "Appel vidéo" : "Appel") + " en cours de lancement vers " + c.nom + ".");
-                    apresConversation(() -> { if (wa) appelWhatsApp(c, vid); else appelTelephone(c); });
+                    rep.accept((vid ? "Appel vidéo" : "Appel") + " en cours de lancement vers " + c.nom + ". Ne dis rien : l'application le dira quand l'appel sera vraiment parti.");
+                    bientot("Voilà, j'appelle " + c.nom + ", Hajja.");
+                    sansPhrase(() -> { if (wa) appelWhatsApp(c, vid); else appelTelephone(c); }, true);
                     return;
                 }
                 case "ouvrir_application": {
@@ -2360,6 +2421,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                         if (x[0].equals("tiktok") && getPackageManager().getLaunchIntentForPackage(x[1]) == null) x[1] = "com.ss.android.ugc.trill";      // l'autre TikTok
                         if (getPackageManager().getLaunchIntentForPackage(x[1]) == null) { rep.accept(x[2] + " n'est pas installé sur ce téléphone."); return; }
                         rep.accept(x[2] + " est en train de s'ouvrir. Ne dis rien.");
+                        bientot(SofiaDit.voila(x[2]));
                         boolean video = x[0].equals("youtube") || x[0].equals("tiktok");
                         sansPhrase(() -> ouvrirAppli(x[1], x[2]), !video);
                         return;
@@ -2370,6 +2432,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                         if (x == null) { rep.accept("Aucune application de ce nom sur ce téléphone. Demande à Hajja de redire le nom."); return; }
                         final Appli y = x;
                         rep.accept(y.nom + " est en train de s'ouvrir. Ne dis rien.");
+                        bientot(SofiaDit.voila(y.nom));
                         sansPhrase(() -> ouvrirAppli(y.pkg, y.nom), true);
                         return;
                     }
@@ -2381,6 +2444,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (q.isEmpty()) { rep.accept("Il manque ce qu'il faut chercher."); return; }
                     if (getPackageManager().getLaunchIntentForPackage("com.google.android.youtube") == null) { rep.accept("YouTube n'est pas installé."); return; }
                     rep.accept("Recherche YouTube lancée : " + q + ". Ne dis rien.");
+                    bientot(SofiaDit.voila("YouTube"));
                     sansPhrase(() -> rechercher("youtube", q), false);
                     return;
                 }
@@ -2389,6 +2453,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (q.isEmpty()) { rep.accept("Il manque ce qu'il faut chercher."); return; }
                     if (AppuiWhatsApp.instance == null) { rep.accept(DEMANDER_FILS); return; }
                     rep.accept("Recherche TikTok lancée : " + q + ". Ne dis rien.");
+                    bientot(AppuiWhatsApp.RECHERCHE_TIKTOK);
                     sansPhrase(() -> rechercher("tiktok", q), false);
                     return;
                 }
@@ -2424,10 +2489,9 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (ch >= 0 && !Chaines.permise(this, ch)) { rep.accept(Chaines.LISTE[ch].nom + " n'est pas disponible. Propose une autre chaîne."); return; }
                     final int k = ch >= 0 ? ch : Chaines.derniere(this);
                     if (Chaines.parDz(this, k)) rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se prépare, elle n'est PAS encore prête. "
-                            + "Dis seulement, tout de suite : « Veuillez patienter, il y en a pour 10 à 15 secondes. » Dis la phrase en entier. "
-                            + "Ne dis pas que c'est prêt : l'application le dira avec ta voix quand la chaîne démarrera.");
-                    else rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance.");
-                    apresConversation(() -> ouvrirChaine(k), false);
+                            + "Ne dis rien : l'application le dira avec ta voix quand la chaîne démarrera.");
+                    else rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance. Ne dis rien : l'application le dira quand le son sera là.");
+                    sansPhrase(() -> ouvrirChaine(k), false);
                     return;
                 }
                 case "lire_sourate": {
@@ -2490,9 +2554,9 @@ public class MainActivity extends Activity implements SensorEventListener {
                                 + "Si elle dit qu'elle l'a trouvé, ou stop : outil arreter_regarder.");
                         return;
                     }
-                    if (deja) { rep.accept("La caméra est déjà ouverte, tu continues de regarder. Dis seulement « D'accord, je regarde. », puis attends le message [YEUX]."); return; }
-                    rep.accept("La caméra s'ouvre. Dis seulement : « Je regarde. »" + (premiere ? " Ajoute : « Je peux me tromper, gardez votre canne. »" : "")
-                            + " Ne décris RIEN avant le message [YEUX] : tu ne vois pas encore.");
+                    if (deja) { rep.accept("La caméra est déjà ouverte, tu continues de regarder. Ne dis rien, attends le message [YEUX]."); return; }
+                    rep.accept("La caméra s'ouvre. Ne dis RIEN avant le message [YEUX] : tu ne vois pas encore. Quand il arrive, réponds."
+                            + (premiere ? " Cette fois, finis par : « Je peux me tromper, gardez votre canne. »" : ""));
                     return;
                 }
                 case "arreter_regarder": {
@@ -2505,12 +2569,20 @@ public class MainActivity extends Activity implements SensorEventListener {
                         final String v = videoEnPause;
                         videoEnPause = null;
                         rep.accept(v + " reprend. Ne dis rien.");
-                        sansPhrase(() -> { if (!retourVideo(AppuiWhatsApp::reprendreVideo)) dire(v + " ne peut pas reprendre.", null); }, false);
+                        bientot(SofiaDit.voila(v));
+                        sansPhrase(() -> { if (!retourVideo(AppuiWhatsApp::reprendreVideo)) rater(v + " ne peut pas reprendre."); }, false);
                         return;
                     }
                     if (!sonEnPause) { rep.accept("Il n'y avait rien en pause."); return; }
                     rep.accept("Le son reprend. Ne dis rien.");
-                    sansPhrase(() -> reprendreSon(), false);
+                    sansPhrase(() -> {
+                        if (!modeChaines && !coranYaqin && CoranLecteur.existe()) {
+                            ui.postDelayed(() -> parlerSeule(SofiaDit.voila("le Coran"), 2500, () -> conv == null && !ecoute && CoranLecteur.existe(), this::reprendreSon), 400);      // la discussion finit de se fermer
+                            return;
+                        }
+                        reprendreSon();
+                        if (modeChaines) annoncerQuandSon(Chaines.courante(), jetonChaine, SystemClock.uptimeMillis() + 15000, 0);
+                    }, false);
                     return;
                 }
                 case "retenir_info": {
@@ -3236,7 +3308,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 startActivity(new Intent(Intent.ACTION_CALL, Uri.parse("tel:" + Uri.encode(numero))));
             } catch (Exception e) {
                 AppuiWhatsApp.pasOuvert();
-                dire("L'appel n'a pas marché.", null);
+                rater("L'appel n'a pas marché.");
             }
         }));
     }
@@ -3273,7 +3345,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 return;
             }
             if (enVideo) {
-                if (idVideo < 0) dire("WhatsApp n'a pas pu lancer l'appel.", null); else appelVideoDirect(idVideo);
+                if (idVideo < 0) rater("WhatsApp n'a pas pu lancer l'appel."); else appelVideoDirect(idVideo);
                 return;
             }
             // Méthode 1 : demande d'appel directe à WhatsApp
@@ -3284,7 +3356,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             try {
                 startActivity(unique(i));
             } catch (ActivityNotFoundException e) {
-                dire("WhatsApp n'a pas pu lancer l'appel.", null);
+                rater("WhatsApp n'a pas pu lancer l'appel.");
             }
             if (!AppuiWhatsApp.enMarche) face.setEntendu("Activez l'accessibilité " + NOM);
         });
@@ -3308,7 +3380,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         i.setPackage("com.whatsapp");
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         AppuiWhatsApp.derriere("whatsapp", "com.whatsapp", () -> {
-            try { startActivity(unique(i)); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); dire("WhatsApp n'a pas pu lancer l'appel.", null); }
+            try { startActivity(unique(i)); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); rater("WhatsApp n'a pas pu lancer l'appel."); }
         });
     }
 
@@ -3330,7 +3402,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 startActivity(unique(i));
             } catch (Exception e) {
                 AppuiWhatsApp.pasOuvert();
-                dire("WhatsApp ne s'ouvre pas.", null);
+                rater("WhatsApp ne s'ouvre pas.");
             }
         });
     }
@@ -3342,6 +3414,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         face.setEntendu("Coran → sourate " + n + " " + CoranLecteur.nom(n));
         getSharedPreferences("coran", MODE_PRIVATE).edit().putInt("sourate", n).apply();
         CoranLecteur.arreter();
+        if (BuildConfig.ESSAI && voixSofia()) {            // la sourate est chargée : elle le dit, puis la récitation commence (jamais les deux ensemble)
+            final String t = SofiaDit.voila("la sourate " + CoranLecteur.nom(n));
+            SofiaDit.preparer(this, cleIA(), t);
+            CoranLecteur.avant = lancer -> parlerSeule(t, 2500, () -> conv == null && !ecoute && CoranLecteur.existe() && CoranLecteur.sourateCourante() == n, lancer);
+            CoranLecteur.jouer(this, n);
+            return;
+        }
         dire("Sourate " + CoranLecteur.nom(n) + ".", () -> CoranLecteur.jouer(this, n));
     }
 
@@ -3436,7 +3515,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                         continue;
                     }
                     AppuiWhatsApp.derriere("appli", pkg, () -> {
-                        try { startActivity(lance); sv.rechercheTiktok(pkg, q); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); dire(nom + " ne s'ouvre pas.", null); }
+                        try { startActivity(lance); sv.rechercheTiktok(pkg, q); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); rater(nom + " ne s'ouvre pas."); }
                     });
                     return;
                 }
@@ -3458,7 +3537,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                         startActivity(i);
                         AppuiWhatsApp sv = AppuiWhatsApp.instance;
                         if (sv != null) sv.jouerPremiere(pkg);   // la première vidéo démarre toute seule
-                    } catch (Exception e) { AppuiWhatsApp.pasOuvert(); dire(nom + " ne s'ouvre pas.", null); }
+                    } catch (Exception e) { AppuiWhatsApp.pasOuvert(); rater(nom + " ne s'ouvre pas."); }
                 });
                 return;
             }
@@ -3688,7 +3767,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (pkg.contains("musically") || pkg.contains("trill") || pkg.contains("youtube")) AppuiWhatsApp.videoLance = true;
         else AppuiWhatsApp.lancee = pkg;
         dire("J'ouvre " + nom + ".", () -> AppuiWhatsApp.derriere("appli", pkg, () -> {
-            try { startActivity(i); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); dire("Je n'arrive pas à ouvrir " + nom + ".", null); }
+            try { startActivity(i); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); rater("Je n'arrive pas à ouvrir " + nom + "."); }
         }));
         return true;
     }
@@ -3701,7 +3780,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 54 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 55 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

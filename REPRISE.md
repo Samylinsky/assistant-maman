@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 54** = release `v143` = commit `9b66dbc` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 55** = release `v144` = commit `246f1fa` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,12 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 55
+- Demande de Samy (25 décembre) : à chaque action, elle se tait tant que ce n'est pas vraiment réussi, puis « Voilà TikTok, Hajja. ». Jamais de « voilà » si ça rate : double son, puis une phrase (`MainActivity.rater`).
+- `bientot(phrase)` (outil reçu) prépare la voix et confie la phrase à `AppuiWhatsApp.annoncer` ; `reussi()` la dit : vidéo = devant ET du son ; application = devant ; appel = `vraiAppel()` ; recherche TikTok = une vidéo joue après la recherche ; télé = `annoncerQuandSon` ; Coran = sourate chargée (`CoranLecteur.avant`), la phrase d'abord, la récitation après ; vocal WhatsApp = `vocalSuite`. SMS, rappels, volume : Gemini le dit d'après la réponse de l'outil.
+- La télé ne dit plus « Veuillez patienter » : petite vibration toutes les 3 s.
+- Sans internet ou sans clé, l'ancienne voix annonce encore avant. La branche `nour-algerien` n'a PAS ce changement (elle est à 54). Pas essayé sur un téléphone.
 
 ## Version 54
 - « Sofia » devient « Nour » dans les menus, les messages et la consigne de la voix. Elle répond encore si on l'appelle Sofia. Les noms dans le code (`SofiaDit`, `adminSofia`) n'ont pas changé. Essai algérien : même changement sur sa branche, sans nouvelle release.
