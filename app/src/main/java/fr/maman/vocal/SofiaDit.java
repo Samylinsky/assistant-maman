@@ -35,8 +35,9 @@ import okhttp3.WebSocketListener;
 final class SofiaDit {
     private SofiaDit() { }
 
-    static String prete(String chaine) { return "C'est bon, c'est ouvert. Voilà " + chaine + ", vous pouvez écouter."; }
-    static final String ENCORE = "Encore un petit peu de patience, ça arrive.";
+    static String prete(String chaine) { return voila(chaine) + " Vous pouvez écouter."; }
+    /** Demande de son fils (25 décembre 2026) : rien avant que ce soit vraiment fait, puis cette phrase. */
+    static String voila(String quoi) { return "Voilà " + quoi + ", Hajja."; }
 
     private static final int TAUX = 24000;
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -88,6 +89,7 @@ final class SofiaDit {
                                             new JSONObject().put("voiceName", Conversation.VOIX)))))
                             .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
                                     "Tu es l'assistante vocale d'un téléphone. Voix claire, calme et polie, français normal, sans accent. "
+                                            + "« " + Arabe.HAJJA + " » se dit à l'algérienne : le ح soufflé du fond de la gorge, le « dj » appuyé. "
                                             + "Quand tu reçois [DIS] suivi d'une phrase, dis cette phrase exactement, une seule fois, et rien d'autre."))))
                             .put("outputAudioTranscription", new JSONObject())).toString());
                 } catch (Exception e) { main.post(() -> panne(c, cle, s)); }
@@ -118,7 +120,7 @@ final class SofiaDit {
     private static void suivante() {
         son.reset(); dit.setLength(0);
         if (file.isEmpty() || ws == null) { fermer(); return; }
-        try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", "[DIS] " + file.peek())).toString()); }
+        try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", "[DIS] " + Arabe.ecrire(file.peek()))).toString()); }
         catch (Exception e) { fermer(); }
     }
 
@@ -158,9 +160,14 @@ final class SofiaDit {
         String v = CatalogueTV.norm(voulu).trim(), e = CatalogueTV.norm(entendu).trim();
         if (e.isEmpty()) return true;                  // pas de transcription : la durée suffit
         if (e.length() > v.length() * 1.6 + 10) return false;
+        if (v.endsWith(" hajja")) v = v.substring(0, v.length() - 6);              // la transcription l'écrit souvent en arabe
         String fin = v.substring(v.lastIndexOf(' ') + 1);
-        return e.contains(fin);
+        if (e.replace(" ", "").contains(fin)) return true;                         // « Tik Tok »
+        return v.startsWith("voila ") && e.contains("voila ") && e.length() >= v.length() * 0.6;      // un nom écrit autrement, mais la phrase est entière
     }
+
+    /** Combien de temps dure une phrase gardée. */
+    static long dureeMs(Context c, String t) { return fichier(c, t).length() * 1000L / (2 * TAUX); }
 
     /** Dit la phrase dès qu'elle est prête (attend au plus maxMs), si c'est encore utile. */
     static void dire(Context ctx, String texte, long maxMs, java.util.function.BooleanSupplier utile) {
@@ -190,7 +197,8 @@ final class SofiaDit {
             Niveau.ecrire(tete, pcm, 0, pcm.length);
             // la télé baisse pendant que Sofia parle, puis remonte toute seule
             final AudioManager am = (AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
-            final AudioFocusRequest q = android.os.Build.VERSION.SDK_INT >= 26 ? new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(a).build() : null;
+            final boolean appel = am.getMode() == AudioManager.MODE_IN_CALL || am.getMode() == AudioManager.MODE_IN_COMMUNICATION;      // pendant un appel, on ne touche pas à son son
+            final AudioFocusRequest q = !appel && android.os.Build.VERSION.SDK_INT >= 26 ? new AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(a).build() : null;
             if (q != null) am.requestAudioFocus(q);
             piste = p;
             long ms = pcm.length * 1000L / (2 * TAUX);

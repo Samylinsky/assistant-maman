@@ -41,6 +41,8 @@ public class CoranLecteur {
 
     private static MediaPlayer lecteur;
     private static int sourate = 0;
+    /** Une seule fois : ce qu'il faut faire quand la sourate est vraiment prête, avant qu'elle commence. Il reçoit de quoi la lancer. */
+    static java.util.function.Consumer<Runnable> avant = null;
     private static Context ctx;
     /** Appelé si la sourate ne peut pas se charger (pas d'internet…). */
     static Runnable surErreur = null;
@@ -76,7 +78,12 @@ public class CoranLecteur {
             java.io.File local = fichier(ctx, n);
             if (local != null && local.length() > 0) lecteur.setDataSource(local.getAbsolutePath());   // sans internet
             else lecteur.setDataSource(String.format(java.util.Locale.ROOT, URL, n));
-            lecteur.setOnPreparedListener(MediaPlayer::start);
+            lecteur.setOnPreparedListener(mp -> {
+                final java.util.function.Consumer<Runnable> a = avant;
+                avant = null;
+                if (a == null) { mp.start(); return; }
+                a.accept(() -> { try { if (lecteur == mp) mp.start(); } catch (Exception ignored) { } });
+            });
             lecteur.setOnCompletionListener(mp -> {
                 if (sourate >= 114) return;
                 // Sans internet : la prochaine sourate enregistrée
@@ -85,6 +92,7 @@ public class CoranLecteur {
                 jouer(ctx, s2);
             });
             lecteur.setOnErrorListener((mp, what, extra) -> {
+                avant = null;
                 derniereErreur = "erreur " + what + "/" + extra;
                 arreter();
                 if (surErreur != null) surErreur.run();
@@ -92,6 +100,7 @@ public class CoranLecteur {
             });
             lecteur.prepareAsync();
         } catch (Exception e) {
+            avant = null;
             derniereErreur = e.getClass().getSimpleName();
             arreter();
             if (surErreur != null) surErreur.run();

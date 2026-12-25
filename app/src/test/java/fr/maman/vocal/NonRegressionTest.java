@@ -92,7 +92,12 @@ public class NonRegressionTest {
         assertFalse("coupée", SofiaDit.bonne(p, "C'est bon Hajja", 1.0));
         assertFalse("vide", SofiaDit.bonne(p, "", 0.2));
         assertFalse("bavarde", SofiaDit.bonne(p, "D'accord, je vais dire la phrase que tu m'as demandée. C'est bon Hajja, voilà Ennahar, tu peux écouter. Autre chose ?", 9));
-        assertTrue(SofiaDit.bonne(SofiaDit.ENCORE, "Encore un petit peu, Hajja, ça arrive.", 2.5));
+        String v = SofiaDit.voila("TikTok");
+        assertEquals("Voilà TikTok, Hajja.", v);
+        assertTrue(SofiaDit.bonne(v, "Voilà Tik Tok, الحاجّة.", 1.6));
+        assertFalse("coupée", SofiaDit.bonne(v, "Voilà", 1.6));
+        assertFalse("autre chose", SofiaDit.bonne(v, "D'accord, je le dis.", 1.6));
+        assertTrue("un prénom écrit autrement", SofiaDit.bonne("Voilà, j'appelle Sabrina, Hajja.", "Voilà, j'appelle Sabrine, Hajja.", 2));
     }
 
     @Test public void yeuxEnContinu() {
