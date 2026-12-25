@@ -291,7 +291,7 @@ class Conversation {
 
     private void bipQuandPret(int essai) {
         if (!actif) return;
-        if (BuildConfig.ESSAI && oreille.parle() && essai < 25) { main.postDelayed(() -> bipQuandPret(essai + 1), 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
+        if (BuildConfig.ESSAI && oreille.parle() && essai < 8) { main.postDelayed(() -> bipQuandPret(essai + 1), 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
         if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); tuPeuxParler(); Journal.note(ctx, "bip, " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher"); return; }
         if (essai < 25) main.postDelayed(() -> bipQuandPret(essai + 1), 120); else arreter("micro");
     }
@@ -334,6 +334,7 @@ class Conversation {
 
     private void tuPeuxParler() {
         muetJusqua = SystemClock.uptimeMillis() + Sons.PARLE_MS + 300;  // le micro ne doit pas prendre ce petit son pour une voix
+        if (bipA == 0) bipA = SystemClock.uptimeMillis();
         Sons.parle(ctx);
     }
 
@@ -354,12 +355,14 @@ class Conversation {
     void toucher() {
         if (!actif) return;
         final long now = SystemClock.uptimeMillis();
-        if (!pret && pretA == 0) {                             // elle s'ouvre encore : on ne la referme pas ; si ça traîne, ce toucher recommence tout de suite avec une ligne neuve
+        if (pretA == 0) {                                      // elle s'ouvre encore : on ne la referme pas ; si ça traîne, ce toucher essaie une ligne de plus
             Sons.senti(ctx);
-            if (now - ligneA > 3000) { Journal.note(ctx, "touché pendant l'ouverture, " + (now - debutA) + " ms : nouvelle ligne"); nouvelleLigne(); }
+            Journal.note(ctx, "touché pendant l'ouverture, " + (now - debutA) + " ms");
+            doubler();
             return;
         }
-        if (now - Math.max(debutA, pretA) < 1500) { Sons.senti(ctx); return; }      // plusieurs touchers de suite : le dernier ne doit pas refermer ce que le premier vient d'ouvrir
+        // Google est prêt mais la sonnette n'a pas encore sonné : on tapait encore, et ce toucher la refermait sans un bruit (journal du 25 décembre 2026)
+        if (debutTexte == null && bipA == 0 || now - Math.max(debutA, Math.max(pretA, bipA)) < 1500) { Sons.senti(ctx); return; }      // plusieurs touchers de suite : le dernier ne doit pas refermer ce que le premier vient d'ouvrir
         if (tMarche) { interrompre(); return; }                // pendant le tasbih : pause, comme avant
         Journal.note(ctx, "un toucher l'arrête");
         arreter(null);
@@ -395,14 +398,23 @@ class Conversation {
     }
 
     private long ligneA = 0;                               // depuis quand on attend cette ligne
-    private void nouvelleLigne() {
-        final WebSocket vieux = ws;
-        ws = null;
-        if (vieux != null) try { vieux.cancel(); } catch (Exception ignored) { }
-        lenteurs = 0;
-        avecVoix = true;
-        modeleIndex = 0;
-        connecter();
+    private long bipA = 0;                                 // la première sonnette de cette discussion
+    private final java.util.Set<WebSocket> enPlus = java.util.concurrent.ConcurrentHashMap.newKeySet();
+    static final int LENT_MS = 2000;
+    /** D'habitude Google est prêt en une demi-seconde. Deux secondes sans rien : une deuxième ligne part en même temps, sans couper la première ; la première prête gagne. */
+    private final Runnable doubler = this::doubler;
+    private void doubler() {
+        if (!BuildConfig.ESSAI || !actif || pret || ws == null || enPlus.size() >= 2 || SystemClock.uptimeMillis() - ligneA < LENT_MS - 50) return;
+        Journal.note(ctx, "Google est lent : une ligne de plus");
+        enPlus.add(ouvrirLigne(modele()));
+    }
+    private void jeterEnPlus() { for (WebSocket w : enPlus) if (enPlus.remove(w)) try { w.cancel(); } catch (Exception ignored) { } }
+    /** Une ligne en plus est prête la première : elle devient la vraie. */
+    private synchronized void gagne(WebSocket s) {
+        if (pret || arrete || !enPlus.remove(s)) return;
+        final WebSocket lente = ws;
+        ws = s;
+        if (lente != null) try { lente.cancel(); } catch (Exception ignored) { }
     }
 
     /** L'ouverture dure : une petite vibration de temps en temps, pour qu'elle sache que ça vient. */
@@ -416,30 +428,41 @@ class Conversation {
 
     private void connecter() {
         pret = false;
+        jeterEnPlus();
+        ouverte = false;
         ligneA = SystemClock.uptimeMillis();
+        if (BuildConfig.ESSAI) { main.removeCallbacks(doubler); main.postDelayed(doubler, LENT_MS); }
         final String modele = modele();
         if (BuildConfig.ESSAI) { main.removeCallbacks(tropLong); main.postDelayed(tropLong, TROP_LONG_MS); }
         etat("connexion " + modele.replace("gemini-", "") + "…");
+        ws = ouvrirLigne(modele);
+    }
+
+    private volatile boolean ouverte = false;              // la ligne est ouverte, mais Google n'a pas encore dit « prêt »
+    private WebSocket ouvrirLigne(final String modele) {
         Request r = new Request.Builder()
                 .url("wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContent?key=" + cle)
                 .build();
-        ws = http.newWebSocket(r, new WebSocketListener() {
+        return http.newWebSocket(r, new WebSocketListener() {
             @Override public void onClosed(WebSocket s, int code, String raison) { liens.remove(s); }
             @Override public void onOpen(WebSocket s, Response resp) {
                 liens.add(s);
+                ouverte = true;
                 if (arrete) { s.cancel(); return; }
                 try { s.send(setup(modele).toString()); } catch (Exception e) { echec("setup " + e.getMessage()); }
             }
-            @Override public void onMessage(WebSocket s, String texte) { if (s == ws) recu(texte); }
-            @Override public void onMessage(WebSocket s, okio.ByteString octets) { if (s == ws) recu(octets.utf8()); }
+            @Override public void onMessage(WebSocket s, String texte) { if (s != ws && texte.contains("setupComplete")) gagne(s); if (s == ws) recu(texte); }
+            @Override public void onMessage(WebSocket s, okio.ByteString octets) { onMessage(s, octets.utf8()); }
             @Override public void onClosing(WebSocket s, int code, String raison) {
                 s.close(1000, null);
+                enPlus.remove(s);
                 if (s != ws) return;
                 if (!pret) echec("refus " + code + " " + raison);
                 else if (actif && !arrete) arreter("coupure " + code + " " + raison);
             }
             @Override public void onFailure(WebSocket s, Throwable t, Response resp) {
                 liens.remove(s);
+                enPlus.remove(s);
                 if (s != ws) return;
                 String m = t.getClass().getSimpleName() + " " + t.getMessage();
                 if (resp != null) m = "http " + resp.code() + " " + m;
@@ -468,13 +491,13 @@ class Conversation {
     private final Runnable tropLong = this::reconnecter;
     private void reconnecter() {
         if (!actif || pret) return;
-        Journal.note(ctx, "Google ne répond pas depuis " + TROP_LONG_MS / 1000 + " s (" + modele() + ")");
+        Journal.note(ctx, "Google ne répond pas depuis " + TROP_LONG_MS / 1000 + " s (" + modele() + (ouverte ? "), ligne ouverte" : "), ligne pas ouverte : le réseau"));
         final WebSocket vieux = ws;
         ws = null;
         if (vieux != null) try { vieux.cancel(); } catch (Exception ignored) { }
         avecVoix = true;
         modeleIndex++;
-        if (++lenteurs > 2 || modeleIndex >= ordre.length) { arreter("connexion: trop long"); return; }
+        if (++lenteurs > 1 || modeleIndex >= ordre.length) { arreter("connexion: trop long"); return; }
         connecter();
     }
 
@@ -680,6 +703,7 @@ class Conversation {
             if (m.has("setupComplete")) {
                 main.removeCallbacks(tropLong);
                 pretA = SystemClock.uptimeMillis();
+                jeterEnPlus();
                 etat("conversation · " + modele().replace("gemini-", ""));
                 if (BuildConfig.ESSAI) {
                     final byte[] mot = aRejouer;
@@ -1238,6 +1262,7 @@ class Conversation {
         synchronized (this) { if (hp != null) hp.fermer(); hp = null; }
         modeAppel(false);
         if (BuildConfig.ESSAI && proche.ignoresMs() > 0) Journal.note(ctx, "sons lointains ignorés : " + proche.ignoresMs() / 1000 + " s (voix proche : " + Math.round(proche.habituelle()) + ")");
+        jeterEnPlus();
         final WebSocket w = ws;
         try { if (w != null && !w.close(1000, null)) w.cancel(); } catch (Exception ignored) { }
         ws = null;
