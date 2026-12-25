@@ -215,6 +215,7 @@ class Conversation {
         main.postDelayed(() -> { if (actif) arreter("duree"); }, DUREE_MAX);
         derniereVoix = SystemClock.uptimeMillis();
         main.postDelayed(surveilleRepos, 5_000);
+        if (BuildConfig.ESSAI) main.postDelayed(patience, 1500);
         if (BuildConfig.ESSAI) main.postDelayed(surveilleMicro, 1500);
         if (BuildConfig.ESSAI) main.post(this::ouvrirMicro);      // le micro s'ouvre tout de suite : un mot dit avant le bip n'est plus perdu
     }
@@ -332,7 +333,7 @@ class Conversation {
     private long microA = 0;                               // depuis quand ce micro est ouvert
 
     private void tuPeuxParler() {
-        muetJusqua = SystemClock.uptimeMillis() + 420;  // le micro ne doit pas prendre ce petit son pour une voix
+        muetJusqua = SystemClock.uptimeMillis() + Sons.PARLE_MS + 300;  // le micro ne doit pas prendre ce petit son pour une voix
         Sons.parle(ctx);
     }
 
@@ -352,7 +353,13 @@ class Conversation {
     /** Appli de test : un toucher pendant la discussion l'arrête pour de bon, micro fermé ; un autre toucher en ouvre une nouvelle. */
     void toucher() {
         if (!actif) return;
-        if (pretA == 0 || SystemClock.uptimeMillis() - debutA < 1500) return;      // elle s'ouvre à peine : un doigt qui touche deux fois ne doit pas la refermer
+        final long now = SystemClock.uptimeMillis();
+        if (!pret && pretA == 0) {                             // elle s'ouvre encore : on ne la referme pas ; si ça traîne, ce toucher recommence tout de suite avec une ligne neuve
+            Sons.senti(ctx);
+            if (now - ligneA > 3000) { Journal.note(ctx, "touché pendant l'ouverture, " + (now - debutA) + " ms : nouvelle ligne"); nouvelleLigne(); }
+            return;
+        }
+        if (now - Math.max(debutA, pretA) < 1500) { Sons.senti(ctx); return; }      // plusieurs touchers de suite : le dernier ne doit pas refermer ce que le premier vient d'ouvrir
         if (tMarche) { interrompre(); return; }                // pendant le tasbih : pause, comme avant
         Journal.note(ctx, "un toucher l'arrête");
         arreter(null);
@@ -387,8 +394,29 @@ class Conversation {
         return Math.sqrt(s / Math.max(1, n / 2)) < 1200;
     }
 
+    private long ligneA = 0;                               // depuis quand on attend cette ligne
+    private void nouvelleLigne() {
+        final WebSocket vieux = ws;
+        ws = null;
+        if (vieux != null) try { vieux.cancel(); } catch (Exception ignored) { }
+        lenteurs = 0;
+        avecVoix = true;
+        modeleIndex = 0;
+        connecter();
+    }
+
+    /** L'ouverture dure : une petite vibration de temps en temps, pour qu'elle sache que ça vient. */
+    private final Runnable patience = new Runnable() {
+        @Override public void run() {
+            if (!actif || pretA != 0) return;
+            Sons.senti(ctx);
+            main.postDelayed(this, 1500);
+        }
+    };
+
     private void connecter() {
         pret = false;
+        ligneA = SystemClock.uptimeMillis();
         final String modele = modele();
         if (BuildConfig.ESSAI) { main.removeCallbacks(tropLong); main.postDelayed(tropLong, TROP_LONG_MS); }
         etat("connexion " + modele.replace("gemini-", "") + "…");
@@ -1041,14 +1069,12 @@ class Conversation {
     private void etat(String t) { main.post(() -> ec.etat(t)); }
 
     // ------------------------------------------------------------------ son (même méthode que « Regarde »)
-    private int modeAvant = android.media.AudioManager.MODE_NORMAL;
 
     /** Comme un appel en haut-parleur : le téléphone retire sa propre voix du micro. */
     private void modeAppel(boolean oui) {
         try {
             android.media.AudioManager am = (android.media.AudioManager) ctx.getSystemService(Context.AUDIO_SERVICE);
             if (oui) {
-                modeAvant = am.getMode();
                 am.setMode(android.media.AudioManager.MODE_IN_COMMUNICATION);
                 if (android.os.Build.VERSION.SDK_INT >= 31) {
                     for (android.media.AudioDeviceInfo d : am.getAvailableCommunicationDevices())
@@ -1059,7 +1085,9 @@ class Conversation {
                     am.setStreamVolume(android.media.AudioManager.STREAM_VOICE_CALL, max * 3 / 4, 0);
             } else {
                 if (android.os.Build.VERSION.SDK_INT >= 31) am.clearCommunicationDevice(); else am.setSpeakerphoneOn(false);
-                am.setMode(modeAvant);
+                // toujours « normal » : avant, on remettait le mode trouvé en ouvrant. Ouverte juste après une autre, elle trouvait celui de la discussion d'avant,
+                // et le téléphone restait en mode appel : après un appel demandé, chaque toucher essayait de raccrocher au lieu d'ouvrir la discussion.
+                am.setMode(android.media.AudioManager.MODE_NORMAL);
             }
         } catch (Exception ignored) { }
     }
