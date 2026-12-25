@@ -796,7 +796,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean ouvreEncore() {
         if (ouvreA == 0) return false;
         long now = SystemClock.uptimeMillis();
-        if (ouvreSonA == 0 && prepFin == 0 && sonActif()) { ouvreSonA = now; Journal.note(this, "la vidéo a du son, " + (now - ouvreA) + " ms après la demande"); if (tkEtape == 0 && !recherche()) reussi(4000); }
+        if (ouvreSonA == 0 && prepFin == 0 && (sonActif() || SofiaDit.parle() && SofiaDit.autresSons(this) > 0)) { ouvreSonA = now; Journal.note(this, "la vidéo a du son, " + (now - ouvreA) + " ms après la demande"); if (tkEtape == 0 && !recherche()) aDire = null; }      // la vidéo joue : plus aucune phrase dessus
         if (now - ouvreA > 10_000 || ouvreSonA != 0 && now - ouvreSonA > 1500) {
             if (ouvreSonA == 0) Journal.note(this, "la vidéo est ouverte mais n'a pas de son après 10 s");
             if (ouvreSonA == 0 && prepFin == 0 && !recherche()) rate("C'est ouvert, mais il n'y a pas de son.");
@@ -1520,9 +1520,23 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         AppuiWhatsApp s = instance;
         if (!BuildConfig.ESSAI || s == null) { ouvrir.run(); return; }
         s.preparer(quoi, pkg);
-        s.montrerVoile(ouvrir);
+        final String phrase = aDire;
+        s.montrerVoile(() -> {
+            ouvrir.run();
+            if (quoi.equals("appli") && !recherche()) s.direAvantSon(phrase, SystemClock.uptimeMillis() + 1500);
+        });
         s.majTete();
     }
+    /** Une vidéo : dès que le téléphone a accepté de l'ouvrir (l'écran de Nour est parti), elle dit « Voilà TikTok », avant le son. */
+    private void direAvantSon(final String phrase, final long limite) {
+        if (phrase == null || aDire != phrase || dejaDit || ouvreA == 0 || SystemClock.uptimeMillis() > limite) return;
+        MainActivity m = MainActivity.ecran;
+        if (m == null || MainActivity.visible || !m.seule() || sonne() || vraiAppel()) { ui.postDelayed(() -> direAvantSon(phrase, limite), 40); return; }
+        dejaDit = true;
+        m.voilaAvantVideo(phrase);
+    }
+    /** La phrase est déjà dite ; on garde aDire pour prévenir si, finalement, ça rate. */
+    private static boolean dejaDit = false;
 
     private void preparer(String quoi, String pkg) {
         yeux = false;
@@ -1547,7 +1561,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         long now = SystemClock.uptimeMillis();
         boolean appel = prepQuoi.equals("whatsapp") || prepQuoi.equals("telephone");
         if (now - prepA > 500 && (appel ? vraiAppel() : prepPkg != null && prepPkg.equals(pkgCourant) && !MainActivity.visible)) { if (!appel) Journal.note(this, "devant en " + (now - prepA) + " ms"); prepFin = 0; majTete();
-            if (appel) reussi(1500); else if (ouvreA == 0 && !prepQuoi.equals("tele")) reussi(4000);      // une vidéo : on attend en plus d'entendre son son
+            if (appel) reussi(1500); else if (prepQuoi.equals("tele")) return;
+            else if (ouvreA == 0) reussi(800);
+            else if (!recherche() && SofiaDit.autresSons(this) == 0) direAvantSon(aDire, now + 300);      // si ce n'est pas déjà dit
             return;
         }
         if (now < prepFin) return;
@@ -1565,13 +1581,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private static String aDire = null;
     private static long aDireA = 0;
     /** La phrase à dire quand l'action demandée aura vraiment réussi (null : oublier). Rien avant ; si ça rate, le double son. */
-    static void annoncer(String phrase) { aDire = instance == null ? null : phrase; aDireA = SystemClock.uptimeMillis(); }      // sans l'accessibilité, on ne peut pas savoir si ça a réussi : on ne dit rien
+    static void annoncer(String phrase) { aDire = instance == null ? null : phrase; dejaDit = false; aDireA = SystemClock.uptimeMillis(); }      // sans l'accessibilité, on ne peut pas savoir si ça a réussi : on ne dit rien
     static final String RECHERCHE_TIKTOK = "Voilà, c'est trouvé sur TikTok, Hajja.";
     private static boolean recherche() { return RECHERCHE_TIKTOK.equals(aDire); }
     private static void reussi(long attente) {
         final String t = aDire;
         aDire = null;
-        if (t != null && SystemClock.uptimeMillis() - aDireA < 45_000 && MainActivity.ecran != null) MainActivity.ecran.voila(t, attente);
+        if (t != null && !dejaDit && SystemClock.uptimeMillis() - aDireA < 45_000 && MainActivity.ecran != null) MainActivity.ecran.voila(t, attente);
     }
     private static void rate(String pourquoi) {
         if (aDire == null) return;
@@ -2528,6 +2544,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     boolean dzActif() { return dzPkg != null; }
     /** Appelé quand la chaîne a été trouvée et lancée dans DZ TV. */
     static Runnable dzJoue = null;
+    /** Appelé dès que la liste des chaînes a laissé la place à la chaîne, avant le son. */
+    static Runnable dzOuvert = null;
+    private int dzHors = 0;                    // combien de regards de suite sans la liste
+    private boolean dzDefile = false;
     /** Appelé quand on a quitté DZ TV soi-même (bouton rond, pages, autre appli). */
     static Runnable dzParti = null;
     /** DZ TV demande de regarder une pub (fenêtre « Récompense »). */
@@ -2605,7 +2625,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (BuildConfig.ESSAI && MainActivity.visible) preparer("tele", pkg);      // une nouvelle demande (changer de chaîne avec le pouce ne passe pas ici : le logo enlevé reste enlevé)
         dzPkg = pkg;
         dzCible = bouton;
-        dzClics = 0; dzCliqueA = 0; dzPlayA = 0; dzCoucheApres = 0; dzVibreA = SystemClock.uptimeMillis();
+        dzHors = 0; dzClics = 0; dzCliqueA = 0; dzPlayA = 0; dzCoucheApres = 0; dzVibreA = SystemClock.uptimeMillis();
         dzEtapeN = 1;
         dzDebut = SystemClock.uptimeMillis();
         dzJusqua = dzDebut + DzTv.MAX_MS;
@@ -2628,8 +2648,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         // La vitre dès le début : pendant l'attente, un toucher arrête tout et elle n'appuie sur rien par erreur
         if (dzCouche == null && SystemClock.uptimeMillis() > dzCoucheApres && pkgDevant(dzPkg)) mettreDzCouche();
         if (SystemClock.uptimeMillis() - dzVibreA > 4000) { dzVibreA = SystemClock.uptimeMillis(); vibrerDoux(); }   // « ça arrive »
+        dzDefile = false;
         dzEtape();
-        if (gen == dzGen && dzEtapeN != 0 && dzPkg != null) ui.postDelayed(() -> dzBoucle(gen), 400);
+        if (gen == dzGen && dzEtapeN != 0 && dzPkg != null) ui.postDelayed(() -> dzBoucle(gen), dzDefile ? 400 : 200);
     }
 
     private void dzOuvrir() {
@@ -2701,6 +2722,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         AccessibilityNodeInfo play = dzTexte(r, "PLAY TV");
         if (dzCliqueA > 0) {
             long depuis = now - dzCliqueA;
+            dzHors = !liste1 && play == null && depuis > 500 ? dzHors + 1 : 0;
+            if (dzHors == 2 && dzOuvert != null) ui.post(dzOuvert);
             boolean parti = !liste1 && play == null && depuis > 1500;
             if (parti || (depuis > 2500 && sonActif())) {
                 dzEtapeN = 0;
@@ -2731,6 +2754,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 boolean ok = liste.performAction(dzScroll < 15 ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
                                                                : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
                 dzScroll++;
+                dzDefile = true;
                 if (!ok && dzScroll < 15) dzScroll = 15;    // fin de la liste : on remonte
             }
             return;
@@ -3248,10 +3272,20 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     /** La recherche est faite et une vidéo joue : là seulement, elle le dit. */
     private void rechercheFinie(final String phrase, final String pkg, final long limite, final int deSuite) {
         if (phrase == null || aDire != phrase) return;
+        if (SystemClock.uptimeMillis() > limite && dejaDit) { aDire = null; return; }      // déjà dit : on ne se contredit pas
         if (SystemClock.uptimeMillis() > limite) { rate("La recherche n'a pas marché sur TikTok."); return; }
         final int n = pkg.equals(pkgCourant) && sonActif() ? deSuite + 1 : 0;
-        if (n >= 3) { reussi(4000); return; }
+        if (n >= 3) { aDire = null; return; }                       // la vidéo joue : si elle n'a rien dit avant, elle ne parle pas dessus
         ui.postDelayed(() -> rechercheFinie(phrase, pkg, limite, n), 300);
+    }
+
+    /** Les résultats arrivent, rien ne joue encore : c'est le moment de le dire. */
+    private void direTrouve(final String phrase, final String pkg, final long limite) {
+        if (phrase == null || aDire != phrase || dejaDit || SystemClock.uptimeMillis() > limite) return;
+        MainActivity m = MainActivity.ecran;
+        if (m == null || !m.seule() || !pkg.equals(pkgCourant) || sonActif()) { ui.postDelayed(() -> direTrouve(phrase, pkg, limite), 80); return; }
+        dejaDit = true;
+        m.voilaAvantVideo(phrase);
     }
 
     private void validerTiktok() {
@@ -3265,10 +3299,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (sugg != null) {
             toucherNoeud(sugg);
             info("3/3 suggestion touchée");
+            ui.postDelayed(() -> direTrouve(phrase, app, SystemClock.uptimeMillis() + 1500), 500);
         } else {
             // 2) Toucher le bouton rouge « Rechercher » à sa vraie place
             AccessibilityNodeInfo bouton = boutonRechercherDroite(r);
-            if (bouton != null) { toucherNoeud(bouton); info("3/3 bouton touché"); }
+            if (bouton != null) { toucherNoeud(bouton); info("3/3 bouton touché"); ui.postDelayed(() -> direTrouve(phrase, app, SystemClock.uptimeMillis() + 1500), 500); }
             else {
                 DisplayMetrics m = getResources().getDisplayMetrics();
                 Path p = new Path();

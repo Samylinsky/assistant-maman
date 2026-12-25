@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 55** = release `v144` = commit `246f1fa` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 56** = release `v145` = commit `22a4506` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,16 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 56
+Retour de Samy sur 55 : « Voilà… » tombait au milieu de la vidéo ou du direct. Règle : la phrase tient dans le temps d'ouverture, jamais par-dessus, et elle ne retarde rien.
+- TikTok / YouTube / reprise : `AppuiWhatsApp.direAvantSon` parle dès que l'écran de Nour est parti (le téléphone a accepté d'ouvrir). `dejaDit` garde `aDire` pour signaler un échec ensuite (pas devant, ou pas de son après 10 s : double son).
+- `SofiaDit.direAvantVideo` : si un autre son démarre avant la fin (`autresSons`, 250 ms de suite, plus de 350 ms restantes), la phrase s'efface. Le Journal le note.
+- `sansBlancs` coupe le silence autour des phrases gardées. Phrase pas encore gardée : voix du téléphone tout de suite.
+- DZ TV : `dzOuvert` (la liste a disparu, 2 regards de suite) → phrase ; si le direct a déjà du son, aucune phrase. Recherche toutes les 200 ms au lieu de 400 (400 après un défilement).
+- Chaînes jouées par Nour : direct muet (`couperTele`) le temps de la phrase.
+- Recherche TikTok : `direTrouve` juste après l'appui, tant que rien ne joue.
+- Pas essayé sur un téléphone.
 
 ## Version 55
 - Demande de Samy (25 décembre) : à chaque action, elle se tait tant que ce n'est pas vraiment réussi, puis « Voilà TikTok, Hajja. ». Jamais de « voilà » si ça rate : double son, puis une phrase (`MainActivity.rater`).

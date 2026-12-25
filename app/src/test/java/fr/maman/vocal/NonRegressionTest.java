@@ -85,8 +85,15 @@ public class NonRegressionTest {
         assertEquals(-1, CatalogueTV.prochaine(0, 1, new boolean[0]));
     }
 
+    @Test public void phraseSansSilenceAutour() {
+        byte[] pcm = new byte[2 * 24000];                       // 1 s, avec de la voix de 0,4 à 0,6 s
+        for (int i = 9600; i < 14400; i++) pcm[2 * i + 1] = 20;
+        assertEquals(2 * (4800 + 2 * 960), SofiaDit.sansBlancs(pcm).length);
+        assertEquals("que du silence : on n'y touche pas", 200, SofiaDit.sansBlancs(new byte[200]).length);
+    }
+
     @Test public void phrasesDeSofia() {
-        String p = SofiaDit.prete("Ennahar");
+        String p = "Voilà Ennahar, Hajja. Vous pouvez écouter.";
         assertTrue(SofiaDit.bonne(p, "C'est bon Hadja, voilà Enahar, tu peux écouter.", 3.2));
         assertTrue(SofiaDit.bonne(p, "", 3.2));
         assertFalse("coupée", SofiaDit.bonne(p, "C'est bon Hajja", 1.0));
@@ -557,7 +564,7 @@ public class NonRegressionTest {
         assertFalse(Conversation.annonceFinie(1000, -500, -200, 0, 1000));       // elle n'a pas encore commencé
         assertTrue(Conversation.annonceFinie(5000, -500, -200, 0, 4500));        // elle ne dira rien
         assertTrue(Conversation.annonceFinie(31000, 1500, -1, 5000, 0));         // jamais bloqué
-        assertTrue(SofiaDit.bonne(SofiaDit.prete("Canal Algérie"), "C'est bon, c'est ouvert. Voilà Canal Algérie, vous pouvez écouter.", 4));
+        assertTrue(SofiaDit.bonne("Voilà Canal Algérie, Hajja. Vous pouvez écouter.", "C'est bon, c'est ouvert. Voilà Canal Algérie, vous pouvez écouter.", 4));
     }
 
     /** Batterie : 30, 15 et 7 %, une fois chacun ; rien la nuit ni en charge ; une dernière fois à 21 h. */

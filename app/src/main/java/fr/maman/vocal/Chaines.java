@@ -327,6 +327,9 @@ class Chaines {
 
     static void baisser(boolean bas) { try { if (lecteur != null) lecteur.setVolume(bas ? 0.15f : 1f); } catch (Exception ignored) { } }
 
+    /** Le direct est muet pendant qu'elle dit « Voilà… », puis il revient. */
+    static void couper(boolean oui) { try { if (lecteur != null) lecteur.setVolume(oui ? 0f : 1f); } catch (Exception ignored) { } }
+
     private static void liberer() {
         if (session != null) { try { session.release(); } catch (Exception ignored) { } session = null; }
         if (lecteur != null) { try { lecteur.release(); } catch (Exception ignored) { } lecteur = null; }

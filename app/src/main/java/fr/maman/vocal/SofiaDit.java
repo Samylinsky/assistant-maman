@@ -35,7 +35,6 @@ import okhttp3.WebSocketListener;
 final class SofiaDit {
     private SofiaDit() { }
 
-    static String prete(String chaine) { return voila(chaine) + " Vous pouvez écouter."; }
     /** Demande de son fils (25 décembre 2026) : rien avant que ce soit vraiment fait, puis cette phrase. */
     static String voila(String quoi) { return "Voilà " + quoi + ", Hajja."; }
 
@@ -167,7 +166,65 @@ final class SofiaDit {
     }
 
     /** Combien de temps dure une phrase gardée. */
-    static long dureeMs(Context c, String t) { return fichier(c, t).length() * 1000L / (2 * TAUX); }
+    static long dureeMs(Context c, String t) {
+        try { return lire(fichier(c, t)).length * 1000L / (2 * TAUX); } catch (Exception e) { return 0; }
+    }
+
+    private static byte[] lire(File f) throws java.io.IOException {
+        byte[] pcm = new byte[(int) (f.length() / 2 * 2)];
+        try (java.io.DataInputStream i = new java.io.DataInputStream(new FileInputStream(f))) { i.readFully(pcm); }
+        return sansBlancs(pcm);
+    }
+
+    /** Enlève le silence du début et de la fin (on garde 40 ms) : la phrase part tout de suite et finit plus tôt. */
+    static byte[] sansBlancs(byte[] pcm) {
+        int n = pcm.length / 2, a = 0, b = n;
+        while (a < n && Math.abs(echantillon(pcm, a)) < SILENCE) a++;
+        if (a == n) return pcm;
+        while (b > a && Math.abs(echantillon(pcm, b - 1)) < SILENCE) b--;
+        int marge = TAUX * 40 / 1000;
+        a = Math.max(0, a - marge);
+        b = Math.min(n, b + marge);
+        return java.util.Arrays.copyOfRange(pcm, a * 2, b * 2);
+    }
+    private static final int SILENCE = 300;
+    private static int echantillon(byte[] pcm, int i) { return (short) ((pcm[2 * i] & 255) | pcm[2 * i + 1] << 8); }
+
+    /** Combien d'autres sons (vidéo, télé) sont en marche dans le téléphone, sans compter les voix. */
+    static int autresSons(Context c) {
+        int n = 0;
+        try {
+            for (android.media.AudioPlaybackConfiguration p : ((AudioManager) c.getSystemService(Context.AUDIO_SERVICE)).getActivePlaybackConfigurations()) {
+                AudioAttributes a = p.getAudioAttributes();
+                int u = a.getUsage();
+                if (a.getContentType() != AudioAttributes.CONTENT_TYPE_SPEECH
+                        && (u == AudioAttributes.USAGE_MEDIA || u == AudioAttributes.USAGE_GAME || u == AudioAttributes.USAGE_UNKNOWN)) n++;
+            }
+        } catch (Exception ignored) { }
+        return n;
+    }
+
+    /** Dit tout de suite une phrase gardée, juste avant une vidéo. Si la vidéo démarre avant la fin, elle s'efface : jamais sa voix sur la vidéo. */
+    static void direAvantVideo(Context ctx, String texte) {
+        demande++;
+        final Context c = ctx.getApplicationContext();
+        jouer(c, fichier(c, texte));
+        if (piste != null) ceder(c, piste, autresSons(c), 0);
+    }
+
+    /** moins : le plus petit nombre d'autres sons vu depuis le début ; un de plus = la vidéo a démarré. */
+    private static void ceder(final Context c, final AudioTrack p, final int moins, final int deSuite) {
+        main.postDelayed(() -> {
+            if (piste != p) return;
+            int n = autresSons(c);
+            if (n <= moins) { ceder(c, p, n, 0); return; }
+            if (parleJusqua - SystemClock.uptimeMillis() < 350) return;                   // elle a presque fini
+            if (deSuite < 4) { ceder(c, p, moins, deSuite + 1); return; }                 // un son ouvert à l'avance n'est pas encore la vidéo
+            Journal.note(c, "la vidéo a démarré avant la fin de la phrase : elle se tait");
+            try { p.setVolume(Conversation.gain(c) * 0.3f); } catch (Exception ignored) { }
+            main.postDelayed(() -> { if (piste == p) taire(); }, 80);
+        }, 50);
+    }
 
     /** Dit la phrase dès qu'elle est prête (attend au plus maxMs), si c'est encore utile. */
     static void dire(Context ctx, String texte, long maxMs, java.util.function.BooleanSupplier utile) {
@@ -183,8 +240,7 @@ final class SofiaDit {
 
     private static void jouer(Context c, File f) {
         try {
-            byte[] pcm = new byte[(int) (f.length() / 2 * 2)];
-            try (java.io.DataInputStream i = new java.io.DataInputStream(new FileInputStream(f))) { i.readFully(pcm); }
+            byte[] pcm = lire(f);
             taire();
             final AudioAttributes a = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
             final AudioTrack p = new AudioTrack.Builder().setAudioAttributes(a)
