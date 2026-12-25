@@ -232,9 +232,28 @@ public class MainActivity extends Activity implements SensorEventListener {
             final String simple = t.replace(", Hajja", "");               // la voix du téléphone dirait « Adja »
             try { tts.setLanguage(Locale.FRANCE); tts.speak(simple, TextToSpeech.QUEUE_FLUSH, new Bundle(), "vite"); duree = 600 + simple.length() * 75L; } catch (Exception ignored) { }
         }
-        if (apres != null) ui.postDelayed(() -> { if (utile.getAsBoolean()) apres.run(); }, duree + 250);
+        if (apres != null) ui.postDelayed(() -> { if (utile.getAsBoolean()) apres.run(); }, duree + 120);
     }
-    private boolean seule() { return conv == null && !ecoute && vocalPour == null && !RappelService.actif(); }
+    /** Dit la phrase tout de suite, sans rien attendre : sa voix si elle est gardée, sinon celle du téléphone. Rend la durée en ms. */
+    private long direTout(String t, boolean avantVideo) {
+        face.setEntendu(t);
+        SofiaDit.arreter();
+        if (SofiaDit.gardee(this, t)) {
+            if (avantVideo) SofiaDit.direAvantVideo(this, t); else SofiaDit.dire(this, t, 0, () -> true);
+            return SofiaDit.dureeMs(this, t);
+        }
+        if (!cleIA().isEmpty()) SofiaDit.preparer(this, cleIA(), t);      // la prochaine fois, ce sera la sienne
+        if (!ttsPret) return 0;
+        final String simple = t.replace(", Hajja", "");
+        try { tts.setLanguage(Locale.FRANCE); tts.speak(simple, TextToSpeech.QUEUE_FLUSH, new Bundle(), "vite"); } catch (Exception e) { return 0; }
+        return 400 + simple.length() * 75L;
+    }
+    /** La vidéo est en train de s'ouvrir : « Voilà TikTok » tient dans ce petit moment, avant le son. */
+    void voilaAvantVideo(String t) {
+        Journal.note(this, "ça s'ouvre : elle le dit avant le son");
+        direTout(t, true);
+    }
+    boolean seule() { return conv == null && !ecoute && vocalPour == null && !RappelService.actif(); }
     /** L'action a vraiment réussi : elle le dit, une fois. */
     void voila(String t, long attente) {
         Journal.note(this, "réussi : elle le dit");
@@ -424,8 +443,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (!modeChaines) return;
             final int k = Chaines.courante();
             verifierSon(k, 15000);
-            if (BuildConfig.ESSAI && teleSOuvre) annoncerQuandSon(k, jetonChaine, SystemClock.uptimeMillis() + 24000, 0);
+            annoncerDz(k);
         };
+        AppuiWhatsApp.dzOuvert = () -> annoncerDz(Chaines.courante());
         AppuiWhatsApp.dzParti = () -> {                               // on a quitté DZ TV soi-même : tout s'arrête
             if (!modeChaines) return;
             modeChaines = false;
@@ -1163,24 +1183,36 @@ public class MainActivity extends Activity implements SensorEventListener {
         dire(nom + " n'est pas disponible pour le moment. Je mets la suivante.", () -> { if (modeChaines) annoncerEtJouer(k + sensChaine); });
     }
 
-    /** « C'est bon, tu peux écouter » : seulement quand le son de la chaîne est vraiment parti (0,5 s de suite). */
-    private void annoncerQuandSon(final int k, final int jeton, final long limite, final int deSuite) {
+    /** Une chaîne jouée par Nour : dès que le direct est vraiment là, il reste muet le temps de « Voilà… », puis on l'entend. */
+    private void annoncerTele(final int k, final int jeton, final long limite, final int deSuite) {
+        if (!modeChaines || jeton != jetonChaine || !teleSOuvre || SystemClock.uptimeMillis() > limite) return;
+        final AppuiWhatsApp sv = AppuiWhatsApp.instance;
+        final boolean flux = Chaines.LISTE[k].type == 'A';
+        final int n = conv == null && (flux ? Chaines.enLecture() : sv != null && sv.sonActif()) ? deSuite + 1 : 0;
+        if (n < (flux ? 1 : 3)) { ui.postDelayed(() -> annoncerTele(k, jeton, limite, n), 60); return; }
+        teleSOuvre = false;
+        couperTele(true);
+        ui.postDelayed(() -> couperTele(false), direTout(SofiaDit.voila(Chaines.LISTE[k].nom), false) + 60);
+    }
+    private void couperTele(boolean oui) {
+        Chaines.couper(oui);
+        if (yt != null) yt.evaluateJavascript("document.querySelectorAll('video').forEach(function(v){v.volume=" + (oui ? 0 : 1) + "})", null);
+    }
+
+    /** DZ TV vient d'ouvrir la chaîne : elle le dit avant le son du direct. S'il est déjà là, elle se tait. */
+    private void annoncerDz(int k) {
+        if (!BuildConfig.ESSAI || !modeChaines || !teleSOuvre) return;
+        teleSOuvre = false;
         AppuiWhatsApp sv = AppuiWhatsApp.instance;
-        if (!modeChaines || jeton != jetonChaine || sv == null || SystemClock.uptimeMillis() > limite) return;
-        final int n = sv.sonActif() ? deSuite + 1 : 0;
-        if (n >= 3) {
-            teleSOuvre = false;
-            final String t = SofiaDit.prete(Chaines.LISTE[k].nom);
-            parlerSeule(t, 5000, () -> modeChaines && jeton == jetonChaine && conv == null, null);
-            return;
-        }
-        ui.postDelayed(() -> annoncerQuandSon(k, jeton, limite, n), 250);
+        if (conv != null) return;
+        if (sv != null && sv.sonActif() && SofiaDit.autresSons(this) > 0) { Journal.note(this, "télé : le direct est déjà là, aucune phrase"); return; }
+        direTout(SofiaDit.voila(Chaines.LISTE[k].nom), true);
     }
 
     /** Pendant l'attente : on prépare la phrase. Elle ne dit rien ; une petite vibration de temps en temps montre que ça vient. */
     private void patienterDz(final int k, final int jeton) {
         if (!BuildConfig.ESSAI || !teleSOuvre) return;
-        SofiaDit.preparer(this, cleIA(), SofiaDit.prete(Chaines.LISTE[k].nom));
+        SofiaDit.preparer(this, cleIA(), SofiaDit.voila(Chaines.LISTE[k].nom));
         vibrerEnAttendant(k, jeton);
     }
     private void vibrerEnAttendant(final int k, final int jeton) {
@@ -1400,7 +1432,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             else { Chaines.jouer(this, k); verifierSon(k, 15000); }
             if (BuildConfig.ESSAI && teleSOuvre) {
                 patienterDz(k, jetonChaine);
-                annoncerQuandSon(k, jetonChaine, SystemClock.uptimeMillis() + 24000, 0);
+                annoncerTele(k, jetonChaine, SystemClock.uptimeMillis() + 24000, 0);
             }
         });
     }
@@ -2577,11 +2609,15 @@ public class MainActivity extends Activity implements SensorEventListener {
                     rep.accept("Le son reprend. Ne dis rien.");
                     sansPhrase(() -> {
                         if (!modeChaines && !coranYaqin && CoranLecteur.existe()) {
-                            ui.postDelayed(() -> parlerSeule(SofiaDit.voila("le Coran"), 2500, () -> conv == null && !ecoute && CoranLecteur.existe(), this::reprendreSon), 400);      // la discussion finit de se fermer
+                            ui.postDelayed(() -> parlerSeule(SofiaDit.voila("le Coran"), 600, () -> conv == null && !ecoute && CoranLecteur.existe(), this::reprendreSon), 400);      // la discussion finit de se fermer
+                            return;
+                        }
+                        if (modeChaines) {                                       // la phrase d'abord, le direct ensuite : jamais l'une sur l'autre
+                            final int jeton = jetonChaine;
+                            ui.postDelayed(() -> parlerSeule(SofiaDit.voila(Chaines.LISTE[Chaines.courante()].nom), 0, () -> conv == null && !ecoute && modeChaines && jeton == jetonChaine, this::reprendreSon), 400);
                             return;
                         }
                         reprendreSon();
-                        if (modeChaines) annoncerQuandSon(Chaines.courante(), jetonChaine, SystemClock.uptimeMillis() + 15000, 0);
                     }, false);
                     return;
                 }
@@ -3417,7 +3453,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (BuildConfig.ESSAI && voixSofia()) {            // la sourate est chargée : elle le dit, puis la récitation commence (jamais les deux ensemble)
             final String t = SofiaDit.voila("la sourate " + CoranLecteur.nom(n));
             SofiaDit.preparer(this, cleIA(), t);
-            CoranLecteur.avant = lancer -> parlerSeule(t, 2500, () -> conv == null && !ecoute && CoranLecteur.existe() && CoranLecteur.sourateCourante() == n, lancer);
+            CoranLecteur.avant = lancer -> parlerSeule(t, 1000, () -> conv == null && !ecoute && CoranLecteur.existe() && CoranLecteur.sourateCourante() == n, lancer);
             CoranLecteur.jouer(this, n);
             return;
         }
@@ -3780,7 +3816,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 55 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 56 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
