@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 50** = release `v137` = commit `4166884` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 53** = release `v141` = commit `a34d155` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -48,11 +48,12 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
 
-## Version 53 (essai, branche `nour-algerien`, release `v140`, commit `94a483e`)
-- Part de l'essai 52 (voix algérienne), PAS encore dans `main` ni dans `app/` d'ici : à fusionner quand Samy valide la voix.
+## Version 53 (`main` = release `v141` = commit `a34d155` ; en algérien : branche `nour-algerien`, release suivante)
+- 53 normale = 50 + sons + touchers, en français. L'essai algérien (52) reste sur sa branche, avec les mêmes corrections, jusqu'à ce que Samy valide la voix.
+- Journal de Samy (25 décembre, 1 h 05 à 1 h 07, Nour 50) : Google prêt d'habitude en 0,5 s, là 5 à 10 s ou jamais. Et un toucher après « Google est prêt » mais AVANT la sonnette refermait la discussion (4 fois). Corrigé : `bipA` ; deuxième ligne en parallèle après 2 s (`doubler`, `gagne`) ; abandon et double son après 12 s au lieu de 18 ; petite vibration toutes les 1,5 s pendant l'attente ; le journal dit si la ligne était ouverte ou pas.
 - `Sons` : `sonnette` (659 puis 988 Hz, collées, 300 ms) = « à vous de parler » ; `refus` (deux coups de 330 Hz) + deux vibrations = « ça n'a pas marché » ; `fin` inchangé (descend). `senti` = petite vibration, le toucher est reçu.
 - La vidéo Dona : sonnette qui monte d'une octave (587 puis 1175 Hz, environ 0,27 s). La nôtre est différente exprès.
-- Touchers sans effet, causes trouvées dans le code (pas confirmées par un journal) : muet tant que Google n'est pas prêt (jusqu'à 18 s) ; le deuxième toucher refermait ce qui venait de s'ouvrir ; doigt qui glisse = rien ; `modeAppel(false)` remettait MODE_IN_COMMUNICATION (donc `vraiAppel()` vrai après un appel demandé : chaque toucher essayait de raccrocher).
+- Autres causes possibles vues dans le code : muet tant que Google n'est pas prêt (jusqu'à 18 s) ; le deuxième toucher refermait ce qui venait de s'ouvrir ; doigt qui glisse = rien ; `modeAppel(false)` remettait MODE_IN_COMMUNICATION (donc `vraiAppel()` vrai après un appel demandé : chaque toucher essayait de raccrocher).
 - Pas essayé sur un téléphone.
 
 ## Version 50 : une seule application

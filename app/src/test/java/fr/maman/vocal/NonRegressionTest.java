@@ -510,19 +510,33 @@ public class NonRegressionTest {
         assertFalse(Conversation.echo(ton(1600, 6000), 3200));
     }
 
-    /** Un seul bip pour « tu peux parler », pas deux. */
-    @Test public void unSeulBip() { assertEquals(1, Sons.PARLE.length); }
+    /** « Tu peux parler » : une seule sonnette, sans trou au milieu, qui monte. « Ça n'a pas marché » : deux coups séparés, plus graves. */
+    @Test public void sonnetteEtRefus() {
+        assertTrue(Sons.PARLE[1] > Sons.PARLE[0]);
+        assertEquals(1, coups(Sons.sonnette(Sons.PARLE_MS)));
+        assertEquals(1, coups(Sons.sonnette(Sons.VOCAL_MS)));
+        assertEquals(2, coups(Sons.refus()));
+    }
+    private static int coups(byte[] b) {
+        int n = 0;
+        boolean dedans = false;
+        for (int o = 0; o + 960 <= b.length; o += 960) {                        // 20 ms
+            boolean son = force(java.util.Arrays.copyOfRange(b, o, o + 960)) > 300;
+            if (son && !dedans) n++;
+            dedans = son;
+        }
+        return n;
+    }
 
     /** Les petits sons : courts, sans clic, jamais trop forts. */
     @Test public void petitsSons() {
-        for (double[] n : new double[][]{Sons.PARLE, Sons.FIN, Sons.ERREUR}) {
-            byte[] b = Sons.notes(n, 100);
+        for (byte[] b : new byte[][]{Sons.sonnette(Sons.PARLE_MS), Sons.sonnette(Sons.VOCAL_MS), Sons.notes(Sons.FIN, 120), Sons.refus()}) {
             int max = 0, avant = 0, saut = 0;
             for (int i = 0; i < b.length; i += 2) {
                 int v = (short) ((b[i] & 0xff) | (b[i + 1] << 8));
                 max = Math.max(max, Math.abs(v)); saut = Math.max(saut, Math.abs(v - avant)); avant = v;
             }
-            assertTrue(max > 5000 && max < 14000);
+            assertTrue(max > 5000 && max < 16000);
             assertTrue("clic " + saut, saut < 5000);
             assertEquals(0, avant);
         }
@@ -751,8 +765,8 @@ public class NonRegressionTest {
 
     /** Le petit « bip » est effacé du micro, mais plus jamais le début de ce qu'elle dit. */
     @Test public void lebipNEffacePasLaVoix() {
-        byte[] bip24 = Sons.notes(Sons.PARLE, Sons.PARLE_MS), bip = new byte[4800];         // le même son, à 16 kHz
-        for (int i = 0; i < 2400; i++) { int o = i * 3 / 2 * 2; if (o + 1 < bip24.length) { bip[2 * i] = bip24[o]; bip[2 * i + 1] = bip24[o + 1]; } }
+        byte[] bip24 = Sons.sonnette(Sons.PARLE_MS), bip = new byte[9600];         // le même son, à 16 kHz
+        for (int i = 0; i < 4800; i++) { int o = i * 3 / 2 * 2; if (o + 1 < bip24.length) { bip[2 * i] = bip24[o]; bip[2 * i + 1] = bip24[o + 1]; } }
         double avant = force(bip);
         Oreille.sansBip(bip, bip.length);
         assertTrue("reste " + force(bip) / avant, force(bip) < 0.3 * avant);

@@ -831,6 +831,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         return true;
     }
 
+    /** Le double son « ça n'a pas marché », puis pourquoi. */
+    private void refuser(final String pourquoi) {
+        Sons.erreur(this);
+        ui.postDelayed(() -> { if (conv == null) voixTelephone(pourquoi, false, null); }, 600);
+    }
+
     private Vocal vocal = null;
     private Contact vocalPour = null;
     private boolean vocalAttend = false;                             // la phrase « parlez après le bip » est en train d'être dite
@@ -847,7 +853,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         ui.postDelayed(() -> {
             if (vocalPour != c || vocal != null) return;
             Vocal v = new Vocal(this);
-            if (!v.demarrer(this, () -> ui.post(this::finirVocal))) { vocalPour = null; retenirEcran(false); voixTelephone("Le micro ne marche pas. Réessayez.", false, null); return; }
+            if (!v.demarrer(this, () -> ui.post(this::finirVocal))) { vocalPour = null; retenirEcran(false); refuser("Le micro ne marche pas. Réessayez."); return; }
             vocal = v;
             face.setEtat(FaceView.ECOUTE);
         }, Sons.VOCAL_MS + 170);                                     // le bip est fini, et son écho aussi : il n'est pas dans le message
@@ -862,7 +868,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         retenirEcran(false);
         face.setEtat(FaceView.REPOS);
         AppuiWhatsApp.vibrer(this);
-        if (!v.arreter()) { voixTelephone("Le message était trop court, je ne l'ai pas envoyé.", false, null); return; }
+        if (!v.arreter()) { refuser("Le message était trop court, je ne l'ai pas envoyé."); return; }
         final Uri u = VocalProvider.uri(this, v.fichier);
         final Intent i = new Intent(Intent.ACTION_SEND);
         i.setType(VocalProvider.type(v.fichier.getName()));
@@ -877,7 +883,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         VocalProvider.pris = false;
         voixTelephone("J'envoie le message.", false, () -> AppuiWhatsApp.derriere("vocal", "com.whatsapp", () -> {
             try { startActivity(unique(i)); AppuiWhatsApp.envoyerVocal(c.nom, sansNumero); }
-            catch (Exception e) { AppuiWhatsApp.pasOuvert(); voixTelephone("Le message vocal n'est pas parti.", false, null); }
+            catch (Exception e) { AppuiWhatsApp.pasOuvert(); refuser("Le message vocal n'est pas parti."); }
         }));
     }
     private boolean annulerVocal() {
@@ -1862,6 +1868,11 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Pouce vers le haut = sourate suivante, vers le bas = précédente. */
     private void glisser(boolean versLeHaut) {
+        if (BuildConfig.ESSAI && !modeChaines && !coranYaqin && !CoranLecteur.existe() && !AppuiWhatsApp.videoLance) {      // rien à faire glisser : c'était un toucher, avec un doigt qui a bougé
+            AppuiWhatsApp tel = AppuiWhatsApp.instance;
+            if (vocalPour == null && (conv == null || !conv.actif()) && (tel == null || !tel.enAppelOuSonne())) toucher();
+            return;
+        }
         if (ecoute) return;
         if (modeChaines) {
             sensChaine = versLeHaut ? 1 : -1;
@@ -1919,7 +1930,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             else face.setEntendu("Rappel entendu ✓");
             return;
         }
-        if (BuildConfig.ESSAI && ecoute && !ecouteChaine && voixSofia()) {      // l'écran vient de se rallumer et le téléphone écoute déjà : un seul toucher suffit pour parler avec Nour
+        if (BuildConfig.ESSAI && ecoute && !ecouteChaine && !cleIA().isEmpty() && Chaines.internet(this)) {      // l'écran vient de se rallumer et le téléphone écoute déjà : un seul toucher suffit pour parler avec Nour
             arreterEcoute();
             CoranLecteur.baisser(false);
             micropNeuf();
@@ -2060,7 +2071,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             dire("Il faut la clé Gemini. Copiez-la sur le site de Google, puis revenez ici et touchez l'écran.", null);
             return;
         }
-        if (!Chaines.internet(this)) { dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
+        if (!Chaines.internet(this)) { if (BuildConfig.ESSAI) Sons.erreur(this); dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
         Journal.note(this, "on parle à Nour" + (verrouille(this) ? " (téléphone verrouillé)" : ""));
         String aSavoir = "";
         if (BuildConfig.ESSAI && debut != null && debut.contains(Conversation.APRES_ARRET)) {      // pas de phrase : elle le sait, un bip, et elle écoute
@@ -2129,6 +2140,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (raison == null || "action".equals(raison)) return;
                 face.setEntendu("Conversation arrêtée : " + raison);
                 if (BuildConfig.ESSAI) Sons.erreur(MainActivity.this);
+                final Runnable suite = () -> {
+                if (conv != null || ecoute) return;                      // elle a déjà touché de nouveau
                 if (!"duree".equals(raison)) panneGeminiJusqua = SystemClock.uptimeMillis() + 60_000;   // panne : l'ancienne voix peut prévenir
                 if ("cle".equals(raison)) dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
                 else if (raison.startsWith("micro")) dire("Je n'arrive pas à vous entendre, le micro ne marche pas. Touchez l'écran pour réessayer.", null);
@@ -2136,6 +2149,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                 else if (raison.startsWith("connexion") || raison.startsWith("coupure"))
                     dire("La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.", MainActivity.this::ecouterMaintenant);
                 else dire("La conversation s'est arrêtée.", null);
+                };
+                if (BuildConfig.ESSAI) ui.postDelayed(suite, 600); else suite.run();          // le double son d'abord, la phrase après
             }
         });
         conv.demarrer();
@@ -3686,7 +3701,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 50 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 53 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
