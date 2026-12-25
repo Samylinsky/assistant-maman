@@ -29,7 +29,7 @@ class OuiNon {
     static final int ATTENTE_MS = 3000;
     private static final Set<String> OUI = new HashSet<>(Arrays.asList("oui", "ouais", "wi", "decroche", "decrocher", "reponds", "repondre", "allo", "accepte"));
     private static final Set<String> NON = new HashSet<>(Arrays.asList("non", "nan", "raccroche", "raccrocher", "refuse", "refuser"));
-    private static final Set<String> NEUTRE = new HashSet<>(Arrays.asList("merci", "maman", "hajja", "sofia"));
+    private static final Set<String> NEUTRE = new HashSet<>(Arrays.asList("merci", "maman", "hajja", "nour", "sofia"));
 
     private final Context ctx;
     private final Suite suite;

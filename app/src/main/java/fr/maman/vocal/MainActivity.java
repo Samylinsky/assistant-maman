@@ -221,7 +221,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (pas > 0 && avant >= 100 && am != null)            // déjà au maximum : on monte aussi le son d'appel du téléphone
             try { am.adjustStreamVolume(android.media.AudioManager.STREAM_VOICE_CALL, android.media.AudioManager.ADJUST_RAISE, 0); } catch (Exception ignored) { }
         int p = Conversation.reglerVoix(this, avant + pas, conv);
-        face.messageFils("Voix de Sofia : " + p + " %", 3000);
+        face.messageFils("Voix de Nour : " + p + " %", 3000);
         return p;
     }
 
@@ -1373,7 +1373,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         new android.app.AlertDialog.Builder(this)
                 .setTitle("Chaînes de maman (" + Chaines.nbPermises(this) + " actives) · mode strict " + (Chaines.strict(this) ? "OUI" : "NON"))
                 .setItems(lignes, (d, i) -> adminChaine(i))
-                .setPositiveButton(BuildConfig.ESSAI ? "Sofia et rappels" : "Ajouter une chaîne", (d, w) -> { if (BuildConfig.ESSAI) adminSofia(); else adminAjouter(); })
+                .setPositiveButton(BuildConfig.ESSAI ? "Nour et rappels" : "Ajouter une chaîne", (d, w) -> { if (BuildConfig.ESSAI) adminSofia(); else adminAjouter(); })
                 .setNeutralButton("Tester tout", (d, w) -> {
                     face.messageFils("Test des chaînes en cours… (12 s maximum par chaîne)");
                     Chaines.testerTout(this, r -> { face.messageFils(r); adminTV(); });
@@ -1603,8 +1603,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void adminSofia() {
-        new android.app.AlertDialog.Builder(this).setTitle("Sofia et rappels")
-                .setItems(avecAncienne(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Sofia a retenu", "Comment Sofia parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
+        new android.app.AlertDialog.Builder(this).setTitle("Nour et rappels")
+                .setItems(avecAncienne(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Nour a retenu", "Comment Nour parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
                         textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos",
                         "Logo : " + (Avatar.fixe(this) ? "sans mouvement" : "animé") + " (changer)",
                         "Silence avant de s'arrêter : " + (Conversation.silenceS(this) == 0 ? "jamais" : Conversation.silenceS(this) / 60 + " min") + " (changer)",
@@ -1677,7 +1677,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void adminAPropos() {
         new android.app.AlertDialog.Builder(this).setTitle("À propos")
                 .setMessage(NOM + ", créé par Kamal.\n\n"
-                        + infoTechnique + "\n\n" + Avatar.diagnostic() + "\nVoix de Sofia : " + Conversation.volumeVoix(this) + " %")
+                        + infoTechnique + "\n\n" + Avatar.diagnostic() + "\nVoix de Nour : " + Conversation.volumeVoix(this) + " %")
                 .setPositiveButton("Fermer", null).show();
     }
 
@@ -1715,12 +1715,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void adminCorrections() {
         final java.util.List<String> l = corrections();
         new android.app.AlertDialog.Builder(this)
-                .setTitle(l.isEmpty() ? "Aucune correction. Dites à Sofia : « on ne dit pas…, on dit… »" : "Touchez une correction pour l'effacer")
+                .setTitle(l.isEmpty() ? "Aucune correction. Dites à Nour : « on ne dit pas…, on dit… »" : "Touchez une correction pour l'effacer")
                 .setItems(l.toArray(new String[0]), (d, i) -> { l.remove(i); garderCorrections(l); adminCorrections(); })
                 .setPositiveButton("Écrire", (d, w) -> {
                     final android.widget.EditText t = new android.widget.EditText(this);
                     t.setHint("Exemple : ne dis pas « comment vas-tu », dis « wach raki »");
-                    new android.app.AlertDialog.Builder(this).setTitle("Comment Sofia doit parler").setView(t)
+                    new android.app.AlertDialog.Builder(this).setTitle("Comment Nour doit parler").setView(t)
                             .setPositiveButton("Enregistrer", (e, x) -> {
                                 String c = t.getText().toString().replace('\n', ' ').trim();
                                 if (!c.isEmpty()) { l.add(c.length() > 200 ? c.substring(0, 200) : c); garderCorrections(l); }
@@ -1733,7 +1733,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void adminSouvenirs() {
         final java.util.List<String> l = souvenirs();
         new android.app.AlertDialog.Builder(this)
-                .setTitle(l.isEmpty() ? "Sofia n'a encore rien retenu" : "Touchez un souvenir pour l'effacer")
+                .setTitle(l.isEmpty() ? "Nour n'a encore rien retenu" : "Touchez un souvenir pour l'effacer")
                 .setItems(l.toArray(new String[0]), (d, i) -> { l.remove(i); garderSouvenirs(l); effacerDiscussion(); adminSouvenirs(); })
                 .setNegativeButton("Fermer", null).show();
     }
@@ -2811,7 +2811,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
 
         if (BuildConfig.ESSAI && (contientMot(t, "tasbih") || contientMot(t, "tesbih") || contientMot(t, "dhikr") || contientMot(t, "zikr") || contientMot(t, "dikr"))) {
-            if (cleIA().isEmpty() || !Chaines.internet(this)) dire("Pour le tasbih avec Sofia, il faut internet.", null);
+            if (cleIA().isEmpty() || !Chaines.internet(this)) dire("Pour le tasbih avec Nour, il faut internet.", null);
             else demarrerConversation("Hajja vient de demander : « " + phrase + " ». Utilise tout de suite l'outil tasbih.");
             return true;
         }
@@ -3701,7 +3701,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 53 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 54 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
