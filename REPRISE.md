@@ -48,6 +48,13 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
 
+## Version 53 (essai, branche `nour-algerien`, release `v140`, commit `94a483e`)
+- Part de l'essai 52 (voix algérienne), PAS encore dans `main` ni dans `app/` d'ici : à fusionner quand Samy valide la voix.
+- `Sons` : `sonnette` (659 puis 988 Hz, collées, 300 ms) = « à vous de parler » ; `refus` (deux coups de 330 Hz) + deux vibrations = « ça n'a pas marché » ; `fin` inchangé (descend). `senti` = petite vibration, le toucher est reçu.
+- La vidéo Dona : sonnette qui monte d'une octave (587 puis 1175 Hz, environ 0,27 s). La nôtre est différente exprès.
+- Touchers sans effet, causes trouvées dans le code (pas confirmées par un journal) : muet tant que Google n'est pas prêt (jusqu'à 18 s) ; le deuxième toucher refermait ce qui venait de s'ouvrir ; doigt qui glisse = rien ; `modeAppel(false)` remettait MODE_IN_COMMUNICATION (donc `vraiAppel()` vrai après un appel demandé : chaque toucher essayait de raccrocher).
+- Pas essayé sur un téléphone.
+
 ## Version 50 : une seule application
 Demande de Samy : fusionner. Nour garde son identifiant (`.essai`), sa clé de signature et ses réglages ; nom « Nour », icône tirée du logo (`src/essai/res`).
 - Repris de l'ancienne : outil `coran` (dernière sourate, suivante, précédente, arrêter, télécharger pour écouter sans internet), toutes les applications du téléphone (avant : 4), `chercher_tiktok`, « aide », menu : Coran sans internet, remettre les chaînes en panne, désinstaller l'ancienne.
