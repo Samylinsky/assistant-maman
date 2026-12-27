@@ -268,6 +268,95 @@ public class MainActivity extends Activity implements SensorEventListener {
         Sons.erreur(this);
         ui.postDelayed(() -> { if (seule()) parlerSeule(pourquoi, 1500, this::seule, null); }, 600);
     }
+    // ------------------------------------------------------------------ une autorisation manque : elle le dit, jamais un silence
+    /** Ce qui manque pour que Nour marche vraiment ; vide si tout va bien. */
+    private List<String> autorisationsManquantes() {
+        List<String> l = new ArrayList<>();
+        if (AppuiWhatsApp.instance == null) l.add("l'accessibilité");
+        if (!aPermission(Manifest.permission.RECORD_AUDIO)) l.add("le micro");
+        if (!aPermission(Manifest.permission.READ_CONTACTS)) l.add("les contacts");
+        if (!aPermission(Manifest.permission.CALL_PHONE)) l.add("les appels");
+        return l;
+    }
+    private static final long RAPPEL_AUTORISATION = 3 * 3600_000L;
+    private static long autorisationDiteA = 0;
+    /** En ouvrant Nour : une phrase s'il manque une autorisation, puis toutes les 3 heures au plus. */
+    private void prevenirAutorisations(final int essai) {
+        if (!BuildConfig.ESSAI || !visible || cleIA().isEmpty()) return;      // sans la clé, le fils est encore en train d'installer
+        final List<String> l = autorisationsManquantes();
+        if (l.isEmpty()) { autorisationDiteA = 0; return; }
+        if (autorisationDiteA != 0 && SystemClock.elapsedRealtime() - autorisationDiteA < RAPPEL_AUTORISATION) return;
+        AppuiWhatsApp tel = AppuiWhatsApp.instance;
+        android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
+        if (!seule() || verrouille(this) || SofiaDit.parle() || modeChaines || am.isMusicActive() || am.getMode() != android.media.AudioManager.MODE_NORMAL || tel != null && tel.enAppelOuSonne()) {
+            if (essai < 20) ui.postDelayed(() -> prevenirAutorisations(essai + 1), 15_000);
+            return;
+        }
+        autorisationDiteA = SystemClock.elapsedRealtime();
+        String quoi = String.join(", ", l);
+        Journal.note(this, "il manque : " + quoi);
+        face.messageFils("⚠ Il manque : " + quoi + ". Dites « administrateur », puis « Nour et rappels », puis « Autorisations ».", 60_000);
+        direVite("Attention, il manque une autorisation à Nour : " + quoi + ". Demandez à votre fils de la remettre.");
+    }
+    /** Menu du fils : ouvre la bonne page pour la première autorisation qui manque. */
+    private void reparerAutorisations() {
+        List<String> l = autorisationsManquantes();
+        if (l.isEmpty()) { face.messageFils("Toutes les autorisations importantes sont là ✓"); return; }
+        face.messageFils("⚠ Il manque : " + String.join(", ", l), 60_000);
+        try {
+            if (AppuiWhatsApp.instance == null) startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS));
+            else startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:" + getPackageName())));
+        } catch (Exception ignored) { }
+    }
+    /** Sans l'accessibilité, on regarde au moins si le téléphone est passé en mode appel : elle le dit, ou le double son. */
+    private void verifierAppelSansAcces(final String phrase, final long limite) {
+        ui.postDelayed(() -> {
+            if (AppuiWhatsApp.instance != null || conv != null) return;
+            int m = ((android.media.AudioManager) getSystemService(AUDIO_SERVICE)).getMode();
+            if (m == android.media.AudioManager.MODE_IN_CALL || m == android.media.AudioManager.MODE_IN_COMMUNICATION) { voila(phrase, 500); return; }
+            if (SystemClock.uptimeMillis() > limite) rater("L'appel n'est pas parti. Il manque une autorisation à Nour. Demandez à votre fils.");
+            else verifierAppelSansAcces(phrase, limite);
+        }, 700);
+    }
+
+    // ------------------------------------------------------------------ les réglages dans un fichier
+    private void sauver() {
+        new android.app.AlertDialog.Builder(this).setTitle("Sauvegarder les réglages")
+                .setMessage("Choisissez où garder le fichier. Le mieux : votre Google Drive, il survit à une réinitialisation du téléphone.\n\nNour le mettra à jour une fois par jour.\n\nCe fichier contient la clé Gemini et les informations sur la famille : ne l'envoyez à personne.")
+                .setPositiveButton("Choisir", (d, w) -> {
+                    try {
+                        startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("application/json")
+                                .putExtra(Intent.EXTRA_TITLE, Sauvegarde.NOM), Sauvegarde.CREER);
+                    } catch (Exception e) { face.messageFils("Ce téléphone ne permet pas de choisir un fichier."); }
+                }).setNegativeButton("Annuler", null).show();
+    }
+    private void remettre() {
+        try {
+            startActivityForResult(new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*"), Sauvegarde.OUVRIR);
+        } catch (Exception e) { face.messageFils("Ce téléphone ne permet pas de choisir un fichier."); }
+    }
+    @Override
+    protected void onActivityResult(int code, int resultat, Intent i) {
+        super.onActivityResult(code, resultat, i);
+        if (code != Sauvegarde.CREER && code != Sauvegarde.OUVRIR) return;
+        final Uri u = resultat == RESULT_OK && i != null ? i.getData() : null;
+        if (u == null) return;
+        face.messageFils(code == Sauvegarde.CREER ? "Sauvegarde en cours…" : "Je remets les réglages…");
+        new Thread(() -> {
+            final boolean ok = code == Sauvegarde.CREER ? Sauvegarde.ecrire(this, u) : Sauvegarde.lire(this, u);
+            ui.post(() -> {
+                if (code == Sauvegarde.CREER) { face.messageFils(ok ? "Réglages sauvegardés ✓" : "La sauvegarde n'a pas marché. Choisissez un autre endroit."); return; }
+                if (!ok) { face.messageFils("Ce fichier n'est pas une sauvegarde de Nour. Rien n'a été changé."); return; }
+                Chaines.charger(this);
+                Rappels.programmerTout(this);
+                chargerMemoire();
+                face.setTextes(textesAffiches());
+                majDz();
+                face.messageFils("Réglages remis ✓ Il reste à redonner les autorisations.", 60_000);
+            });
+        }).start();
+    }
+
     private static boolean phrasesPretes = false;
     /** Les phrases de tous les jours sont préparées d'avance, quand rien ne se passe : elles partent sans attendre. */
     private void preparerPhrases() {
@@ -434,7 +523,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         AppuiWhatsApp.dzPub = () -> {                                 // DZ TV veut une pub : on la refuse, on saute DZ TV 1 h
             if (!modeChaines) return;
             jetonChaine++;
-            dzBloqueJusqua = android.os.SystemClock.elapsedRealtime() + 3600_000L;
+            dzBloqueJusqua = android.os.SystemClock.elapsedRealtime() + DZ_PUB_MS;
             face.setEntendu("DZ TV demande une pub → chaînes DZ TV sautées pendant 1 heure");
             if (BuildConfig.ESSAI) { telePasPrete("l'application de télé demande de regarder une publicité", "DZ TV demande une publicité : refusée. Chaînes DZ TV arrêtées pendant 1 heure."); return; }
             annoncerEtJouer(Chaines.courante() + sensChaine);
@@ -652,6 +741,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         ui.post(surveilleEcran);
         chargerEnArriereFond();
         ui.postDelayed(this::preparerPhrases, 8000);
+        if (BuildConfig.ESSAI) {
+            ui.removeCallbacks(controle);
+            ui.postDelayed(controle, 6000);
+        }
     }
 
     @Override
@@ -797,6 +890,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     private boolean aPermission(String p) {
         return checkSelfPermission(p) == PackageManager.PERMISSION_GRANTED;
     }
+
+    private final Runnable controle = () -> { prevenirAutorisations(0); Sauvegarde.chaqueJour(this); };
 
     private void demanderPermissions() {
         List<String> manque = new ArrayList<>();
@@ -1135,6 +1230,24 @@ public class MainActivity extends Activity implements SensorEventListener {
     private int sensChaine = 1, chainesSautees = 0;
     private String dzPkgCache = null;
     private int jetonChaine = 0, pannesDeSuite = 0;
+    private static final long DZ_PUB_MS = 3600_000L;
+    /** Pourquoi la télé ne peut pas marcher maintenant : la vraie raison, en mots simples. */
+    private String raisonTele() {
+        String fils = " Demandez à votre fils.";
+        if (!Chaines.dzActivee(this)) return "La télé algérienne est désactivée dans les réglages." + fils;
+        if (dzPkg() == null) return "L'application de télé n'est pas installée sur ce téléphone." + fils;
+        if (AppuiWhatsApp.instance == null) return "La télé ne peut pas marcher, il manque l'autorisation d'accessibilité." + fils;
+        if (android.os.SystemClock.elapsedRealtime() < dzBloqueJusqua) return "L'application de télé demande de regarder une publicité. Réessayez dans quelques minutes.";
+        return "La télé ne marche pas pour le moment. Réessayez dans quelques minutes.";
+    }
+    /** Elle demande la télé : une ancienne pub ou une ancienne panne ne l'en prive plus pendant une heure. */
+    private void redonnerTele(int voulue) {
+        long reste = dzBloqueJusqua - android.os.SystemClock.elapsedRealtime();
+        if (reste > 0 && reste < DZ_PUB_MS - 2 * 60_000L) dzBloqueJusqua = 0;
+        majDz();
+        if (voulue >= 0 && !Chaines.permise(this, voulue)) Chaines.redonner(this, voulue);
+        if (Chaines.nbPermises(this) == 0) Chaines.toutRemettre(this);
+    }
     private long dzBloqueJusqua = 0;      // DZ TV demande une pub : ses chaînes sont sautées jusque-là
 
     /** Vérifie, un peu après le lancement, qu'il y a bien du son. Sinon la chaîne est enlevée. */
@@ -1367,6 +1480,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!Chaines.internet(this)) { sansInternet(); return; }
         majDz();
         if (Chaines.nbPermises(this) == 0) {
+            if (BuildConfig.ESSAI) { rater(raisonTele()); return; }
             dire("Aucune chaîne n'est encore choisie. Votre fils doit les choisir dans le mode administrateur.", null);
             return;
         }
@@ -1399,6 +1513,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         final int k = Chaines.prochaineQuiMarche(this, i, sensChaine);
         if (k < 0) {
             arreterChaines();
+            if (BuildConfig.ESSAI) { rater(raisonTele()); return; }
             dire("Aucune chaîne n'est disponible pour le moment.", null);
             return;
         }
@@ -1413,6 +1528,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (++chainesSautees < n) { annoncerEtJouer(k + sensChaine); return; }
                 chainesSautees = 0;
                 arreterChaines();
+                if (BuildConfig.ESSAI) { rater(raisonTele()); return; }
                 dire("La télé ne marche pas pour le moment.", null);
                 return;
             }
@@ -1687,7 +1803,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private void adminSofia() {
-        new android.app.AlertDialog.Builder(this).setTitle("Nour et rappels")
+        final List<String> manque = autorisationsManquantes();
+        new android.app.AlertDialog.Builder(this).setTitle(manque.isEmpty() ? "Nour et rappels" : "Nour et rappels · ⚠ il manque " + String.join(", ", manque))
                 .setItems(avecAncienne(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Nour a retenu", "Comment Nour parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
                         textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos",
                         "Logo : " + (Avatar.fixe(this) ? "sans mouvement" : "animé") + " (changer)",
@@ -1697,7 +1814,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                         "Journal des pannes (à copier pour Claude)", "Messages et appels manqués : autorisations",
                         "Coran sans internet : " + CoranLecteur.nbLocales(this) + " sourates sur 114 (télécharger)",
                         "Remettre les chaînes en panne (" + Chaines.nbEnPanne(this) + ")",
-                        ancienneLa() ? "Désinstaller l'ancienne « Assistant Maman »" : "Ancienne « Assistant Maman » : déjà enlevée"}), (d, i0) -> {
+                        ancienneLa() ? "Désinstaller l'ancienne « Assistant Maman »" : "Ancienne « Assistant Maman » : déjà enlevée",
+                        "Autorisations : " + (manque.isEmpty() ? "tout est là ✓" : "⚠ il manque " + String.join(", ", manque)),
+                        "Sauvegarder les réglages" + (Sauvegarde.existe(this) ? " (déjà fait, mis à jour chaque jour)" : ""),
+                        "Remettre les réglages sauvegardés"}), (d, i0) -> {
                     if (i0 == 15) { montrerJournal(); return; }
                     if (i0 == 16) { adminMessages(); return; }
                     if (i0 == 17) {
@@ -1714,7 +1834,10 @@ public class MainActivity extends Activity implements SensorEventListener {
                         if (ancienneLa()) try { startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.parse("package:fr.maman.vocal"))); } catch (Exception ignored) { }
                         return;
                     }
-                    if (i0 == 20) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
+                    if (i0 == 20) { reparerAutorisations(); return; }
+                    if (i0 == 21) { sauver(); return; }
+                    if (i0 == 22) { remettre(); return; }
+                    if (i0 == 23) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
                     if (i0 == 14) { AppuiWhatsApp.retourAuto(this, !AppuiWhatsApp.retourAuto(this)); adminSofia(); return; }
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
@@ -2144,7 +2267,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** debut : ce que Gemini doit dire en premier (null = saluer). */
     private void demarrerConversation(String debut) {
         if (RappelService.actif()) RappelService.entendu();
-        if (!aPermission(Manifest.permission.RECORD_AUDIO)) { demanderPermissions(); return; }
+        if (!aPermission(Manifest.permission.RECORD_AUDIO)) {
+            demanderPermissions();
+            if (BuildConfig.ESSAI) { Sons.erreur(this); ui.postDelayed(() -> direVite("Je ne peux pas vous entendre. Il manque l'autorisation du micro. Demandez à votre fils."), 600); }
+            return;
+        }
         if (cleIA().isEmpty()) {
             if (cleDepuisPressePapier()) {
                 dire("J'ai trouvé la clé, c'est enregistré. Touchez l'écran pour parler avec moi.", null);
@@ -2218,29 +2345,64 @@ public class MainActivity extends Activity implements SensorEventListener {
                 EcouteService.arreter(MainActivity.this);
                 if ("duree".equals(raison)) { demarrerConversation(""); return; }   // Google coupe à 15 min : on reprend sans rien dire
                 if ("repos".equals(raison)) { face.setEntendu("La dame se repose. Touchez l'écran pour parler."); if (BuildConfig.ESSAI) verifierFermeture(null, 0); return; }
+                if (BuildConfig.ESSAI && raison != null && raison.startsWith("coupure") && visible && reconnexionPermise()) {
+                    face.setEntendu("La ligne a coupé, je reviens…");
+                    reconnecter(raison, SystemClock.uptimeMillis() + 10_000);
+                    return;
+                }
                 face.setEtat(FaceView.REPOS);
                 if ("quitte".equals(raison)) { verifierFermeture(RETOUR, 0); return; }
                 if (raison == null && BuildConfig.ESSAI && !sonEnPause && videoEnPause == null) verifierFermeture(null, 0);
                 if (raison == null && sonEnPause) { sonEnPause = false; reprendreSon(); }   // au revoir : la télé / le Coran reprend
                 if (raison == null && videoEnPause != null) { videoEnPause = null; retourVideo(AppuiWhatsApp::reprendreVideo); }   // au revoir : la vidéo reprend
                 if (raison == null || "action".equals(raison)) return;
-                face.setEntendu("Conversation arrêtée : " + raison);
-                if (BuildConfig.ESSAI) Sons.erreur(MainActivity.this);
-                final Runnable suite = () -> {
-                if (conv != null || ecoute) return;                      // elle a déjà touché de nouveau
-                if (!"duree".equals(raison)) panneGeminiJusqua = SystemClock.uptimeMillis() + 60_000;   // panne : l'ancienne voix peut prévenir
-                if ("cle".equals(raison)) dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
-                else if (raison.startsWith("micro")) dire("Je n'arrive pas à vous entendre, le micro ne marche pas. Touchez l'écran pour réessayer.", null);
-                else if ("duree".equals(raison)) dire("On a bien parlé. Touchez l'écran pour reparler.", null);
-                else if (raison.startsWith("connexion") || raison.startsWith("coupure"))
-                    dire("La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.", MainActivity.this::ecouterMaintenant);
-                else dire("La conversation s'est arrêtée.", null);
-                };
-                if (BuildConfig.ESSAI) ui.postDelayed(suite, 600); else suite.run();          // le double son d'abord, la phrase après
+                direPanne(raison);
             }
         });
         conv.demarrer();
         EcouteService.demarrer(this);
+    }
+
+    private long coupureA = 0;
+    private int coupuresLigne = 0;
+    /** Deux fois par minute au plus : jamais une boucle si Google refuse. */
+    private boolean reconnexionPermise() {
+        long now = SystemClock.uptimeMillis();
+        if (now - coupureA > 60_000) coupuresLigne = 0;
+        coupureA = now;
+        return ++coupuresLigne <= 2;
+    }
+    /** La ligne a coupé pendant la discussion : elle revient toute seule, avec le son « vous pouvez parler ». Une petite vibration pendant l'attente. */
+    private void reconnecter(final String raison, final long limite) {
+        ui.postDelayed(() -> {
+            AppuiWhatsApp tel = AppuiWhatsApp.instance;
+            if (conv != null || ecoute || !visible || RappelService.actif() || tel != null && tel.enAppelOuSonne()) return;      // elle a déjà touché, ou un appel passe avant
+            if (Chaines.internet(this)) {
+                Journal.note(this, "la ligne a coupé : je me reconnecte");
+                demarrerConversation("La ligne a coupé un instant pendant que vous parliez. " + Conversation.APRES_ARRET);
+                return;
+            }
+            if (SystemClock.uptimeMillis() > limite) { face.setEtat(FaceView.REPOS); direPanne(raison); return; }
+            Sons.senti(this);
+            reconnecter(raison, limite);
+        }, 1000);
+    }
+
+    /** La discussion s'est arrêtée sans qu'on le veuille : le double son, puis une phrase. */
+    private void direPanne(final String raison) {
+        face.setEntendu("Conversation arrêtée : " + raison);
+        if (BuildConfig.ESSAI) Sons.erreur(MainActivity.this);
+        final Runnable suite = () -> {
+            if (conv != null || ecoute) return;                      // elle a déjà touché de nouveau
+            if (!"duree".equals(raison)) panneGeminiJusqua = SystemClock.uptimeMillis() + 60_000;   // panne : l'ancienne voix peut prévenir
+            if ("cle".equals(raison)) dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
+            else if (raison.startsWith("micro")) dire("Je n'arrive pas à vous entendre, le micro ne marche pas. Touchez l'écran pour réessayer.", null);
+            else if ("duree".equals(raison)) dire("On a bien parlé. Touchez l'écran pour reparler.", null);
+            else if (raison.startsWith("connexion") || raison.startsWith("coupure"))
+                dire("La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.", MainActivity.this::ecouterMaintenant);
+            else dire("La conversation s'est arrêtée.", null);
+        };
+        if (BuildConfig.ESSAI) ui.postDelayed(suite, 600); else suite.run();          // le double son d'abord, la phrase après
     }
 
     /** « TikTok », et rien d'autre : si Google a entendu mais n'a rien fait une seconde et demie après, l'application l'ouvre elle-même. */
@@ -2358,6 +2520,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     String moyen = dem.contains("tel") ? "telephone" : "whatsapp";
                     boolean enVideo = dem.contains("video") || dem.contains("visio");
                     if (enVideo) moyen = "whatsapp";
+                    if (BuildConfig.ESSAI && (!aPermission(Manifest.permission.READ_CONTACTS) || moyen.equals("telephone") && !aPermission(Manifest.permission.CALL_PHONE))) { rep.accept(DEMANDER_FILS); return; }
                     appelPrepare = null; videoPrepare = false;            // nom introuvable, puis « oui » : on n'appelle surtout pas la personne d'avant
                     Object r = chercherContact(norm(qui), "whatsapp".equals(moyen));
                     if (r == null && "whatsapp".equals(moyen)) r = chercherContact(norm(qui), false);
@@ -2442,7 +2605,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                     videoPrepare = false;
                     rep.accept((vid ? "Appel vidéo" : "Appel") + " en cours de lancement vers " + c.nom + ". Ne dis rien : l'application le dira quand l'appel sera vraiment parti.");
                     bientot("Voilà, j'appelle " + c.nom + ", Hajja.");
-                    sansPhrase(() -> { if (wa) appelWhatsApp(c, vid); else appelTelephone(c); }, true);
+                    sansPhrase(() -> {
+                        if (wa) appelWhatsApp(c, vid); else appelTelephone(c);
+                        if (BuildConfig.ESSAI && AppuiWhatsApp.instance == null && (wa || aPermission(Manifest.permission.CALL_PHONE)))
+                            verifierAppelSansAcces("Voilà, j'appelle " + c.nom + ", Hajja.", SystemClock.uptimeMillis() + 15_000);
+                    }, true);
                     return;
                 }
                 case "ouvrir_application": {
@@ -2514,12 +2681,19 @@ public class MainActivity extends Activity implements SensorEventListener {
                     return;
                 }
                 case "mettre_chaine": {
-                    majDz();
                     String q = a.optString("nom", "");
-                    if (Chaines.nbPermises(this) == 0) { rep.accept("Aucune chaîne n'est encore choisie par son fils."); return; }
+                    majDz();
                     int ch = q.isEmpty() ? Chaines.derniere(this) : Chaines.chercher(this, q);
+                    redonnerTele(ch);
+                    if (Chaines.nbPermises(this) == 0 || ch >= 0 && !Chaines.permise(this, ch) && DzTv.bouton(Chaines.LISTE[ch].id) != null && !Chaines.dz) {
+                        String r = raisonTele();
+                        Journal.note(this, "télé impossible : " + r);
+                        rep.accept("La télé ne se met pas. Dis seulement : « " + r + " »");
+                        return;
+                    }
+                    if (q.isEmpty() && ch >= 0 && !Chaines.permise(this, ch)) ch = -1;
                     if (ch >= 0 && !Chaines.permise(this, ch)) { rep.accept(Chaines.LISTE[ch].nom + " n'est pas disponible. Propose une autre chaîne."); return; }
-                    final int k = ch >= 0 ? ch : Chaines.derniere(this);
+                    final int k = ch >= 0 ? ch : Chaines.prochaineQuiMarche(this, Chaines.derniere(this), 1);
                     if (Chaines.parDz(this, k)) rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se prépare, elle n'est PAS encore prête. "
                             + "Ne dis rien : l'application le dira avec ta voix quand la chaîne démarrera.");
                     else rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance. Ne dis rien : l'application le dira quand le son sera là.");
@@ -3333,6 +3507,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void appelTelephone(Contact c) {
         if (!aPermission(Manifest.permission.CALL_PHONE)) {
+            if (BuildConfig.ESSAI) { rater("Je ne peux pas appeler. Il manque l'autorisation des appels. Demandez à votre fils."); demanderPermissions(); return; }
             dire("Il faut autoriser les appels.", this::demanderPermissions);
             return;
         }
@@ -3762,7 +3937,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                         dire(BuildConfig.ESSAI ? "C'est enregistré. Touchez l'écran pour parler avec moi." : "C'est enregistré. Dites : regarde.", null);
                     }
                 })
-                .setNegativeButton("Annuler", null)
+                .setNegativeButton(BuildConfig.ESSAI ? "Remettre une sauvegarde" : "Annuler", BuildConfig.ESSAI ? (d, w) -> remettre() : null)
                 .setNeutralButton("Coller", (d, w) -> {
                     if (cleDepuisPressePapier()) dire(BuildConfig.ESSAI ? "C'est enregistré. Touchez l'écran pour parler avec moi." : "C'est enregistré. Dites : regarde.", null);
                     else dire("Je ne trouve pas de clé copiée. Copiez-la d'abord sur le site de Google.", null);
@@ -3816,7 +3991,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 56 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 57 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

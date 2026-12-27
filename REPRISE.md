@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 56** = release `v145` = commit `22a4506` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 57** = release `v146` = commit `e244d81` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,15 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 57
+Les 5 corrections du contrôle du 27 décembre, acceptées par Samy (« Oui »).
+- Autorisations : `prevenirAutorisations` (6 s après l'ouverture, puis toutes les 3 h au plus), menu « Autorisations », `verifierAppelSansAcces`. Attention : `dire()` est muet quand Gemini marche ; pour un échec, utiliser `rater()`.
+- Télé : `raisonTele` et `redonnerTele` (une demande à la voix efface une ancienne pub, après 2 min, ou une ancienne panne).
+- Modèles : `gemini-3.1-flash-live-preview` arrêté le 17/11/2026, remplacé par `gemini-3.8-live-extended-thinking` (outils NON_BLOCKING obligatoires, thinkingLevel low). Jamais essayé avec une vraie clé.
+- Coupure : `reconnecter`, 2 fois par minute au plus, attend internet 10 s.
+- `Sauvegarde` : fichier JSON choisi par le fils (contient la clé, en clair), mis à jour chaque jour ; remise possible aussi depuis la fenêtre de la clé.
+- Pas essayé sur un téléphone.
 
 ## Version 56
 Retour de Samy sur 55 : « Voilà… » tombait au milieu de la vidéo ou du direct. Règle : la phrase tient dans le temps d'ouverture, jamais par-dessus, et elle ne retarde rien.

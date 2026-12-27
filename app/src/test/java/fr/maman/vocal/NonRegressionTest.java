@@ -85,6 +85,22 @@ public class NonRegressionTest {
         assertEquals(-1, CatalogueTV.prochaine(0, 1, new boolean[0]));
     }
 
+    @Test public void sauvegardeGardeLesTypes() throws Exception {
+        java.util.Map<String, Object> m = new java.util.HashMap<>();
+        m.put("oui", true); m.put("n", 7); m.put("quand", 1798399963123456L); m.put("texte", "é « ا »\nligne");
+        org.json.JSONObject o = new org.json.JSONObject(Sauvegarde.versJson(m).toString());
+        for (String k : m.keySet()) assertEquals(m.get(k), Sauvegarde.valeur(o.getJSONObject(k)));
+        assertNull(Sauvegarde.valeur(null));
+        assertNull(Sauvegarde.valeur(new org.json.JSONObject("{\"t\":\"i\",\"v\":\"abc\"}")));
+    }
+
+    @Test public void modeleDeSecours() throws Exception {
+        for (String x : Conversation.MODELES) assertFalse("arrêté par Google", x.equals("gemini-3.1-flash-live-preview"));
+        org.json.JSONArray f = Conversation.outils(Conversation.REFLECHI).getJSONObject(0).getJSONArray("functionDeclarations");
+        for (int i = 0; i < f.length(); i++) assertEquals("NON_BLOCKING", f.getJSONObject(i).getString("behavior"));
+        assertFalse(Conversation.outils(Conversation.MODELES[0]).getJSONObject(0).getJSONArray("functionDeclarations").getJSONObject(0).has("behavior"));
+    }
+
     @Test public void phraseSansSilenceAutour() {
         byte[] pcm = new byte[2 * 24000];                       // 1 s, avec de la voix de 0,4 à 0,6 s
         for (int i = 9600; i < 14400; i++) pcm[2 * i + 1] = 20;
