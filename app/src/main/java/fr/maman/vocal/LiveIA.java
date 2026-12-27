@@ -56,7 +56,7 @@ class LiveIA {
     }
 
     /** Modèles « Live » essayés dans l'ordre. */
-    private static final String[] MODELES = {"gemini-3.8-live", "gemini-live-1", "gemini-3.1-flash-live-preview"};
+    private static final String[] MODELES = Conversation.MODELES;
     private static final long DUREE_MAX = 10 * 60_000L;   // sécurité : 10 minutes maximum
 
     static final String CONSIGNE_FR =

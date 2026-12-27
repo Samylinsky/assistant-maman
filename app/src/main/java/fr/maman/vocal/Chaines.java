@@ -146,6 +146,8 @@ class Chaines {
         pref(c).edit().putString("p" + id(i), raison).putLong("t" + id(i), System.currentTimeMillis()).apply();
     }
     static void enlevePanne(Context c, int i) { pref(c).edit().remove("p" + id(i)).remove("t" + id(i)).apply(); }
+    /** Elle la demande elle-même : on lui redonne sa chance, même après une panne. */
+    static void redonner(Context c, int i) { pref(c).edit().remove("p" + id(i)).remove("t" + id(i)).remove("dz" + id(i)).apply(); }
     static void toutRemettre(Context c) { pref(c).edit().clear().apply(); }
 
     /** Maman ne peut écouter que les chaînes approuvées, favorites, avec un flux, et pas en panne. */

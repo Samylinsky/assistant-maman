@@ -39,9 +39,10 @@ class Conversation {
         default void pasPourElle() { }
     }
 
-    static final String[] MODELES = {"gemini-3.8-live", "gemini-live-1", "gemini-3.1-flash-live-preview"};
-    /** Depuis fin novembre 2026, le premier modèle n'entend parfois pas les mots courts. Quand ça arrive, on passe par le dernier, qui entend bien, pendant deux heures. */
-    private static final int[] ORDRE = {0, 1, 2}, ORDRE_SOURD = {2, 0, 1};
+    static final String[] MODELES = {"gemini-3.8-live", "gemini-3.8-live-extended-thinking", "gemini-live-1"};      // gemini-3.1-flash-live-preview : arrêté par Google le 17 novembre 2026
+    static final String REFLECHI = MODELES[1];
+    /** Le premier modèle n'entend parfois pas les mots courts. Quand ça arrive, on passe par le deuxième pendant un quart d'heure ; s'il refuse, une ligne neuve avec le premier. */
+    private static final int[] ORDRE = {0, 1, 2}, ORDRE_SOURD = {1, 0, 2};
     private static volatile long sourdJusqua = 0;
     private int[] ordre = ORDRE;
     private static final long DUREE_MAX = 14 * 60_000L;   // Google coupe vers 15 min : on reconnecte sans rien dire
@@ -538,7 +539,7 @@ class Conversation {
             main.postDelayed(() -> verifierEntendu(mot, t, 1), SOURD2_MS);
         } else if (essai == 1 && ordre[modeleIndex] != ORDRE_SOURD[0]) {
             Journal.note(ctx, "Google reste sourd (" + modele() + ") : je passe par un autre modèle");
-            sourdJusqua = SystemClock.elapsedRealtime() + 2 * 3600_000L;
+            sourdJusqua = SystemClock.elapsedRealtime() + 15 * 60_000L;
             ordre = ORDRE_SOURD;
             modeleIndex = 0;
             avecVoix = true;
@@ -665,7 +666,7 @@ class Conversation {
     private JSONObject setup(String modele) throws Exception {
         JSONObject s = new JSONObject()
                 .put("model", "models/" + modele)
-                .put("generationConfig", gen())
+                .put("generationConfig", gen(modele))
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
                         arabe(CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX + MESSAGES + EN_PLUS + Arabe.CONSIGNE : "") + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
                                 + "\n\nMaintenant : " + java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter
@@ -674,7 +675,7 @@ class Conversation {
                                 + (parler == null || parler.isEmpty() ? "" : "\n\nLa famille t'a appris à parler comme ça (respecte-le toujours) :\n" + parler)
                                 + arabe("\n\nTes souvenirs :\n" + (souvenirs == null || souvenirs.isEmpty() ? "(rien encore)" : souvenirs)
                                 + (contexte == null || contexte.isEmpty() ? "" : "\n\nCe que vous vous êtes dit juste avant (reprends naturellement) :\n" + contexte))))))
-                .put("tools", outils())
+                .put("tools", outils(modele))
                 .put("outputAudioTranscription", new JSONObject())
                 .put("inputAudioTranscription", new JSONObject())
                 .put("contextWindowCompression", new JSONObject().put("slidingWindow", new JSONObject()));
@@ -684,8 +685,17 @@ class Conversation {
     /** Appli de test : les mots arabes sont écrits en arabe, pour être bien prononcés. */
     private static String arabe(String t) { return BuildConfig.ESSAI ? Arabe.ecrire(t) : t; }
 
-    private JSONObject gen() throws Exception {
+    /** Le modèle de secours n'accepte que des outils qui ne le bloquent pas. */
+    static JSONArray outils(String modele) throws Exception {
+        JSONArray t = outils();
+        if (!REFLECHI.equals(modele)) return t;
+        JSONArray f = t.getJSONObject(0).getJSONArray("functionDeclarations");
+        for (int i = 0; i < f.length(); i++) f.getJSONObject(i).put("behavior", "NON_BLOCKING");
+        return t;
+    }
+    private JSONObject gen(String modele) throws Exception {
         JSONObject g = new JSONObject().put("responseModalities", new JSONArray().put("AUDIO"));
+        if (REFLECHI.equals(modele)) g.put("thinkingConfig", new JSONObject().put("thinkingLevel", "low"));      // le plus rapide
         if (avecVoix) g.put("speechConfig", new JSONObject().put("voiceConfig",
                 new JSONObject().put("prebuiltVoiceConfig", new JSONObject().put("voiceName", VOIX))));
         return g;
