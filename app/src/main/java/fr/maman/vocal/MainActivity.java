@@ -2722,6 +2722,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     appelPrepare = null; videoPrepare = false;            // nom introuvable, puis « oui » : on n'appelle surtout pas la personne d'avant
                     Object r = chercherContact(norm(qui), "whatsapp".equals(moyen));
                     if (r == null && "whatsapp".equals(moyen)) r = chercherContact(norm(qui), false);
+                    if (r == null) { if (relireContacts(nom, a, rep)) return; r = contactProche(qui, false); }
                     if (r instanceof Contact) {
                         appelPrepare = (Contact) r;
                         moyenPrepare = ((Contact) r).waId < 0 ? "telephone" : moyen;
@@ -2733,15 +2734,20 @@ public class MainActivity extends Activity implements SensorEventListener {
                     } else if (r instanceof String) {
                         rep.accept("Plusieurs contacts possibles : " + r + " Demande à Hajja lequel.");
                     } else {
-                        rep.accept("Aucun contact « " + qui + " » dans le téléphone. Demande à Hajja de redire le nom.");
+                        rep.accept(introuvable(qui, "dans le téléphone"));
                     }
                     return;
                 }
                 case "vocal_whatsapp": {
                     String qui = a.optString("nom", "");
                     Object r = chercherContact(norm(qui), true);
+                    if (r == null) {
+                        if (relireContacts(nom, a, rep)) return;
+                        r = contactProche(qui, true);
+                        if (r instanceof Contact) { rep.accept("Un contact s'écrit presque pareil : " + ((Contact) r).nom + ". Demande à Hajja si c'est bien lui. Si oui, refais vocal_whatsapp avec exactement ce nom."); return; }      // le message partirait sans autre question
+                    }
                     if (r instanceof String) { rep.accept("Plusieurs contacts possibles : " + r + " Demande à Hajja lequel."); return; }
-                    if (r == null) { rep.accept("Aucun contact « " + qui + " » avec WhatsApp. Demande à Hajja de redire le nom."); return; }
+                    if (r == null) { rep.accept(introuvable(qui, "avec WhatsApp")); return; }
                     final Contact c = (Contact) r;
                     if (c.waId < 0 || numeroWhatsApp(c) == null) { rep.accept(c.nom + " n'a pas WhatsApp. Propose un SMS."); return; }
                     if (!AppuiWhatsApp.enMarche) { rep.accept(DEMANDER_FILS); return; }
@@ -2754,8 +2760,9 @@ public class MainActivity extends Activity implements SensorEventListener {
                     smsPour = null;
                     if (!aPermission(Manifest.permission.SEND_SMS)) { rep.accept(DEMANDER_FILS); return; }
                     Object r = chercherContact(norm(qui), false);
+                    if (r == null) { if (relireContacts(nom, a, rep)) return; r = contactProche(qui, false); }
                     if (r instanceof String) { rep.accept("Plusieurs contacts possibles : " + r + " Demande à Hajja lequel."); return; }
-                    if (r == null) { rep.accept("Aucun contact « " + qui + " » dans le téléphone. Demande à Hajja de redire le nom."); return; }
+                    if (r == null) { rep.accept(introuvable(qui, "dans le téléphone")); return; }
                     Contact c = (Contact) r;
                     if (!Messages.portable(c.tel)) { rep.accept("Le numéro de " + c.nom + " ne peut pas recevoir de SMS (téléphone fixe)."); return; }
                     if (texte.isEmpty()) { rep.accept("Le message est vide : demande à Hajja ce qu'il faut écrire."); return; }
@@ -3608,6 +3615,58 @@ public class MainActivity extends Activity implements SensorEventListener {
         return null;
     }
 
+    private volatile long contactsA = 0;
+    /** Introuvable : la fiche vient peut-être d'être créée ou renommée. On relit les contacts une fois, puis on refait la demande. Faux : ils viennent déjà d'être lus. */
+    private boolean relireContacts(final String outil, final org.json.JSONObject a, final java.util.function.Consumer<String> rep) {
+        if (SystemClock.uptimeMillis() - contactsA < 5000 && contactsA != 0 || !aPermission(Manifest.permission.READ_CONTACTS)) return false;
+        new Thread(() -> {
+            contacts = lireContacts();
+            contactsA = SystemClock.uptimeMillis();
+            ui.post(() -> executerOutil(outil, a, rep));
+        }).start();
+        return true;
+    }
+    private String introuvable(String qui, String ou) {
+        Journal.note(this, "contact introuvable " + ou + " (" + contacts.size() + " contacts lus)");      // jamais le nom
+        if (norm(qui).trim().isEmpty()) return "Refais l'outil avec le nom écrit en lettres françaises (pas en arabe).";
+        return "Aucun contact « " + qui + " » " + ou + ". Demande à Hajja de redire le nom.";
+    }
+    /** Google écrit parfois un nom autrement (« Fréro », « Frérot », « Frérot2 »). Un Contact, une phrase s'il y en a plusieurs, ou null.
+     *  Seulement quand on demande ensuite « oui » avec le vrai nom : jamais un appel direct. */
+    private Object contactProche(String qui, boolean whatsappSeulement) {
+        double best = 0.8;
+        List<Contact> l = new ArrayList<>();
+        for (Contact c : contacts) {
+            if (whatsappSeulement && c.waId < 0) continue;
+            double p = proximite(norm(qui), c.cle);
+            if (p <= 0.8 || p < best - 0.001) continue;
+            if (p > best + 0.001) { l.clear(); best = p; }
+            l.add(c);
+        }
+        if (l.size() <= 1) return l.isEmpty() ? null : l.get(0);
+        StringBuilder b = new StringBuilder();
+        for (int i = 0; i < Math.min(3, l.size()); i++) b.append(i == 0 ? "" : ", ").append(l.get(i).nom);
+        return b.append(".").toString();
+    }
+    private static String sonDuNom(String mot) {
+        String t = phon(mot).replace("eau", "o").replace("au", "o");
+        return t.length() < 4 ? t : t.replaceAll("(?<=...)[tsxdpe]+$", "");      // les lettres qu'on n'entend pas à la fin
+    }
+    /** De 0 à 1 : le nom dit (en entier, ou un de ses mots) et le nom de la fiche (en entier, ou le premier mot). */
+    static double proximite(String dit, String fiche) {
+        dit = dit.trim(); fiche = fiche.trim();
+        if (dit.isEmpty() || fiche.isEmpty()) return 0;
+        double best = 0;
+        List<String> dits = new ArrayList<>(java.util.Arrays.asList(dit.split(" ")));
+        dits.add(dit);
+        for (String x : dits) for (String y : new String[]{fiche, fiche.split(" ")[0]}) {
+            String u = sonDuNom(x), v = sonDuNom(y);
+            if (u.length() < 4 || v.length() < 4) continue;                    // trop court : trop de confusions
+            best = Math.max(best, 1 - lev(u, v) / (double) Math.max(u.length(), v.length()));
+        }
+        return best;
+    }
+
     /** L'appli dont le nom ressemble le plus à ce qui a été dit (au moins 70 %). */
     private Appli chercherAppliApprox(String t) {
         String dit = t.trim();
@@ -4191,11 +4250,11 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private void chargerEnArriereFond() {
         new Thread(() -> {
-            if (aPermission(Manifest.permission.READ_CONTACTS)) contacts = lireContacts();
+            if (aPermission(Manifest.permission.READ_CONTACTS)) { contacts = lireContacts(); contactsA = SystemClock.uptimeMillis(); }
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 62 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 63 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
