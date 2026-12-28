@@ -42,12 +42,16 @@ final class Accueil {
         SharedPreferences p = etat(c);
         long now = System.currentTimeMillis();
         String t = choisir(reglage(c), !jour().equals(p.getString("jour", "")), now - p.getLong("vu", 0), occupe);
-        vu(c);
+        Journal.note(c, t != null ? "accueil : " + (SofiaDit.gardee(c, t) ? "phrase prête" : "phrase pas encore prête") : "accueil : bip seul ("
+                + (reglage(c) == SON_SEUL ? "réglage" : occupe ? "vidéo, télé, Coran ou appel" : "déjà dit il y a moins de 2 minutes") + ")");
         return t;
     }
-    /** Dernière fois qu'on lui a parlé : l'appui, ou la fin de la discussion. */
-    static void vu(Context c) { etat(c).edit().putLong("vu", System.currentTimeMillis()).apply(); }
-    /** Le salut du jour n'est compté que s'il a vraiment été dit. */
-    static void dit(Context c, String t) { if (SALAM.equals(t)) etat(c).edit().putString("jour", jour()).apply(); }
+    /** Les deux minutes et le salut du jour ne comptent qu'à partir d'une phrase vraiment dite : sinon des appuis répétés la faisaient taire pour toujours. */
+    static void dit(Context c, String t) {
+        SharedPreferences.Editor e = etat(c).edit().putLong("vu", System.currentTimeMillis());
+        if (SALAM.equals(t)) e.putString("jour", jour());
+        e.apply();
+    }
+    static boolean pretes(Context c) { return SofiaDit.gardee(c, NAAM_HAJJA) && SofiaDit.gardee(c, SALAM) && SofiaDit.gardee(c, NAAM); }
     private static String jour() { return java.time.LocalDate.now().toString(); }
 }
