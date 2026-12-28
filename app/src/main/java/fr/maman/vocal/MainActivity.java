@@ -2733,7 +2733,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                                 + (((Contact) r).waId < 0 && "whatsapp".equals(moyen) ? ", il n'a pas WhatsApp donc appel normal" : "")
                                 + ". Demande à Hajja de confirmer, puis appelle confirmer_appel si elle dit oui.");
                     } else if (r instanceof String) {
-                        rep.accept("Plusieurs contacts possibles : " + r + " Demande à Hajja lequel.");
+                        rep.accept(plusieurs((String) r));
                     } else {
                         rep.accept(introuvable(qui, "dans le téléphone"));
                     }
@@ -2748,7 +2748,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                         r = mieux(r, qui, true);
                         if (r instanceof Contact && r != avant) { rep.accept("Un contact s'écrit presque pareil : " + ((Contact) r).nom + ". Demande à Hajja si c'est bien lui. Si oui, refais vocal_whatsapp avec exactement ce nom."); return; }      // le message partirait sans autre question
                     }
-                    if (r instanceof String) { rep.accept("Plusieurs contacts possibles : " + r + " Demande à Hajja lequel."); return; }
+                    if (r instanceof String) { rep.accept(plusieurs((String) r)); return; }
                     if (r == null) { rep.accept(introuvable(qui, "avec WhatsApp")); return; }
                     final Contact c = (Contact) r;
                     if (c.waId < 0 || numeroWhatsApp(c) == null) { rep.accept(c.nom + " n'a pas WhatsApp. Propose un SMS."); return; }
@@ -2764,7 +2764,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     Object r = chercherContact(norm(qui), false);
                     if (r == null && relireContacts(nom, a, rep)) return;
                     r = mieux(r, qui, false);
-                    if (r instanceof String) { rep.accept("Plusieurs contacts possibles : " + r + " Demande à Hajja lequel."); return; }
+                    if (r instanceof String) { rep.accept(plusieurs((String) r)); return; }
                     if (r == null) { rep.accept(introuvable(qui, "dans le téléphone")); return; }
                     Contact c = (Contact) r;
                     if (!Messages.portable(c.tel)) { rep.accept("Le numéro de " + c.nom + " ne peut pas recevoir de SMS (téléphone fixe)."); return; }
@@ -3605,7 +3605,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             for (Contact u : uniques) if (u.cle.equals(c.cle)) { deja = true; break; }
             if (!deja) uniques.add(c);
         }
-        trouves = uniques;
+        trouves = personnes(uniques);
         if (trouves.size() == 1) return trouves.get(0);
         if (trouves.size() > 1) {
             StringBuilder sb = new StringBuilder("J'ai trouvé plusieurs personnes : ");
@@ -3618,6 +3618,32 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         return null;
     }
+
+    private static String plusieurs(String r) {
+        return "Plusieurs contacts possibles : " + r.replace("J'ai trouvé plusieurs personnes : ", "").replace(" Touchez l'écran et dites le nom complet.", "")
+                + " Demande à Hajja lequel, en UNE question courte qui dit ces noms. Sa réponse est pour toi, même un seul mot (« le premier », un prénom, un surnom) : refais alors le même outil avec le nom complet, écrit comme dans cette liste.";
+    }
+    /** Deux fiches avec le même numéro : une seule personne. Et s'il reste plusieurs personnes, les lignes fixes sans WhatsApp ne comptent pas (Samy : « c'est qu'avec les portables »). */
+    static List<Contact> personnes(List<Contact> l) {
+        List<Contact> r = new ArrayList<>();
+        for (Contact c : l) {
+            int i = 0;
+            while (i < r.size() && !memePersonne(r.get(i), c)) i++;
+            if (i == r.size()) r.add(c);
+            else if (r.get(i).waId < 0 && c.waId >= 0) r.set(i, c);        // celle qui a WhatsApp
+        }
+        if (r.size() < 2) return r;
+        List<Contact> portables = new ArrayList<>();
+        for (Contact c : r) if (c.waId >= 0 || c.mobile || !fixe(c.tel)) portables.add(c);
+        return portables.isEmpty() ? r : portables;
+    }
+    private static boolean memePersonne(Contact a, Contact b) {
+        if (a.waNum != null && !a.waNum.isEmpty() && a.waNum.equals(b.waNum)) return true;
+        for (String f : a.fins) if (b.fins.contains(f)) return true;
+        return false;
+    }
+    /** Ligne fixe française : 01 à 04, ou 09. */
+    static boolean fixe(String tel) { return tel != null && tel.replaceAll("[^0-9+]", "").matches("(0|\\+33|0033)[12349][0-9]{8}"); }
 
     private volatile long contactsA = 0;
     /** Introuvable : la fiche vient peut-être d'être créée ou renommée. On relit les contacts une fois, puis on refait la demande. Faux : ils viennent déjà d'être lus. */
@@ -3647,6 +3673,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (p > best + 0.001) { l.clear(); best = p; }
             l.add(c);
         }
+        l = personnes(l);
         if (l.size() <= 1) return l.isEmpty() ? null : l.get(0);
         StringBuilder b = new StringBuilder();
         for (int i = 0; i < Math.min(3, l.size()); i++) b.append(i == 0 ? "" : ", ").append(l.get(i).nom);
@@ -4276,7 +4303,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 64 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 65 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

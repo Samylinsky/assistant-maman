@@ -895,6 +895,34 @@ public class NonRegressionTest {
         assertTrue("la fiche n'a que le surnom", MainActivity.proximite(MainActivity.norm("Camille Serette"), MainActivity.norm("Sœurette"), false) > 0.8);
     }
 
+    /** Nour 65 : la réponse à « laquelle ? », et une personne qui a deux fiches. */
+    @Test public void choisirUnContact() {
+        for (String p : new String[]{"Sœurette", "Camille Serette", "la première", "celle qui a le surnom"}) {
+            assertTrue(p, Conversation.pourNour(p, true));
+            assertFalse("sans question : " + p, Conversation.pourNour(p, false));
+        }
+        assertFalse(Conversation.pourNour("", true));
+        assertFalse("une conversation", Conversation.pourNour("je suis passé hier chez ton frère et il m'a dit que", true));
+        assertTrue(Conversation.demandeReponse("Contact trouvé. Demande à Hajja de confirmer."));
+        assertFalse(Conversation.demandeReponse("Appel en cours de lancement."));
+        assertTrue(MainActivity.fixe("01 02 03 04 05"));
+        assertTrue(MainActivity.fixe("+33 3 00 00 00 00"));
+        for (String n : new String[]{"06 00 00 00 00", "+33 7 00 00 00 00", "+213 5 00 00 00 00", "", null}) assertFalse(String.valueOf(n), MainActivity.fixe(n));
+        MainActivity.Contact a = fiche("Camille Sœurette", "600000001", 5), b = fiche("CamilleSœurette", "600000001", -1), c = fiche("Camille Voisine", "600000002", 6);
+        assertEquals("même numéro", 1, MainActivity.personnes(java.util.Arrays.asList(b, a)).size());
+        assertSame("celle qui a WhatsApp", a, MainActivity.personnes(java.util.Arrays.asList(b, a)).get(0));
+        assertEquals("deux vraies personnes", 2, MainActivity.personnes(java.util.Arrays.asList(a, b, c)).size());
+        MainActivity.Contact d = fiche("Camille maison", "300000003", -1);
+        d.tel = "0300000003";
+        assertEquals("sans la ligne fixe", 1, MainActivity.personnes(java.util.Arrays.asList(d, a)).size());
+    }
+    private static MainActivity.Contact fiche(String nom, String fin, long wa) {
+        MainActivity.Contact c = new MainActivity.Contact();
+        c.nom = nom; c.cle = MainActivity.norm(nom); c.tel = "0" + fin; c.waId = wa;
+        c.fins.add(fin);
+        return c;
+    }
+
     /** Le dialogue demandé : « oui », « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
     @Test public void dialogueAvecPrenom() {
         assertEquals("Oui, Hajja, dites-moi.", SofiaDit.oui());
