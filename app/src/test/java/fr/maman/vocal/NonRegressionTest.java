@@ -875,6 +875,12 @@ public class NonRegressionTest {
         assertTrue("des voix sans fin", Conversation.inutile(31_000, 500, true, 15_000));
     }
 
+    /** Nour 61 : le menu du fils s'ouvre même si Google envoie le mot en morceaux. */
+    @Test public void motAdministrateur() {
+        for (String p : new String[]{"Administrateur.", "admini" + "strateur", "admini strateur", "mode admin", "Nour, administrateur"}) assertTrue(p, OrdreSimple.admin(p));
+        for (String p : new String[]{null, "", "admini", "je vais à l'administration", "TikTok"}) assertFalse("" + p, OrdreSimple.admin(p));
+    }
+
     /** Le dialogue demandé : « oui », « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
     @Test public void dialogueAvecPrenom() {
         assertEquals("Oui, Hajja, dites-moi.", SofiaDit.oui());

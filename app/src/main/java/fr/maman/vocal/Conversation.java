@@ -717,7 +717,7 @@ class Conversation {
     private final StringBuilder phrase = new StringBuilder();
     private final Runnable relance = this::relancer;
     static final int ORDRE_MAX_MS = 4000;
-    private static final java.util.regex.Pattern DEMANDE = java.util.regex.Pattern.compile(" (nour|sofia|tiktok|tik tok|youtube|whatsapp|tele\\w*|tv|chaines?|coran|sourate|radio|mets|mettez|ouvre|ouvrez|lance|appelle|appeler|appelez|telephone|envoie|envoyer|message|messages|lis|heure|priere|prieres|tasbih|cherche|trouve|arrete|stop|rappelle|meteo) ");
+    private static final java.util.regex.Pattern DEMANDE = java.util.regex.Pattern.compile(" (administrateur|nour|sofia|tiktok|tik tok|youtube|whatsapp|tele\\w*|tv|chaines?|coran|sourate|radio|mets|mettez|ouvre|ouvrez|lance|appelle|appeler|appelez|telephone|envoie|envoyer|message|messages|lis|heure|priere|prieres|tasbih|cherche|trouve|arrete|stop|rappelle|meteo) ");
     /** Un mot qui s'adresse à Nour : un ordre, son nom, « oui », « non ». Sinon, si Google juge que ce n'est pas pour elle, on ne le force pas à répondre. */
     static boolean pourNour(String phrase) {
         if (phrase == null || phrase.trim().isEmpty()) return false;
