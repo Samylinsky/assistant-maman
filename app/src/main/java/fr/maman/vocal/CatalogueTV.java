@@ -139,6 +139,12 @@ final class CatalogueTV {
         return -1;
     }
 
+    /** « chaîne algérienne », sans dire laquelle. */
+    static boolean algeriennes(String brut) {
+        String t = brut == null ? "" : norm(brut).replaceAll(" (la|les|le|une|des|de|d|l|mets|met|moi|chaines?|tele|television|tv) ", "  ").replaceAll(" (la|les|le|une|des|de|d|l|mets|met|moi|chaines?|tele|television|tv) ", " ").trim();
+        return t.matches("algerien(ne)?s?|algerie") || brut != null && t.isEmpty() && brut.contains("الجزائرية");
+    }
+
     /** La prochaine chaîne permise à partir de i (i compris), dans le sens donné. -1 si aucune : jamais de boucle sans fin. */
     static int prochaine(int i, int sens, boolean[] permise) {
         int n = permise.length;

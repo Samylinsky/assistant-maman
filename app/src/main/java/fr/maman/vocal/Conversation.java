@@ -29,6 +29,10 @@ import okhttp3.WebSocketListener;
 class Conversation {
 
     interface Ecouteur {
+        /** Le téléphone a compris ces mots sans Google. */
+        default void compris(java.util.List<String> textes) { }
+        /** Les noms qu'elle peut dire : applications, chaînes. */
+        default java.util.ArrayList<String> motsAttendus() { return new java.util.ArrayList<>(); }
         void etat(String t);
         void parole(String t);
         void entendu(String t);
@@ -207,13 +211,48 @@ class Conversation {
         ecouteOrdre(debutTexte == null);                       // elle vient de toucher l'écran : ce qu'elle va dire est pour Nour
         http = client();
         connecter();
+        if (debutTexte == null) locale = OreilleLocale.ouvrir(ctx, this::compris);      // les ordres simples n'attendent pas Google
         main.postDelayed(() -> { if (actif) arreter("duree"); }, DUREE_MAX);
         derniereVoix = SystemClock.uptimeMillis();
         main.postDelayed(surveilleRepos, 5_000);
         if (BuildConfig.ESSAI) main.postDelayed(patience, 1500);
         if (BuildConfig.ESSAI) main.postDelayed(surveilleMicro, 1500);
-        if (BuildConfig.ESSAI) main.post(this::ouvrirMicro);      // le micro s'ouvre tout de suite : un mot dit avant le bip n'est plus perdu
+        if (BuildConfig.ESSAI) main.post(() -> {                  // le micro s'ouvre tout de suite, et le son « parlez » part dès qu'il marche : Google reçoit ensuite tout ce qu'elle a dit
+            ouvrirMicro();
+            if (debutTexte == null) bipTot();
+            final OreilleLocale l = locale;
+            if (l != null) main.post(() -> { if (actif) l.demarrer(ec.motsAttendus()); });
+        });
     }
+
+    // ------------------------------------------------------------------ les ordres simples, compris par le téléphone lui-même
+    private volatile OreilleLocale locale = null;
+    private java.util.List<String> partiel = null;
+    private long partielA = 0;
+    private volatile boolean motDit = false;                   // son premier mot est fini
+    static final int CALME_MS = 450;
+
+    /** Elle vient de toucher, et Nour n'a encore rien dit ni rien fait : ce mot est un ordre, pas la réponse à une question. */
+    boolean premier() { return debutTexte == null && reponseA == 0 && dernierSon == 0 && !finit; }
+    boolean parleEncore() { return oreille.parle(); }
+    boolean bientotFinie() { return finit; }
+
+    private void compris(java.util.List<String> textes, boolean fini) {
+        if (!actif || !premier()) return;
+        partiel = textes;
+        partielA = SystemClock.uptimeMillis();
+        if (fini || motDit) { ec.compris(textes); return; }
+        main.removeCallbacks(regarderPartiel);
+        main.post(regarderPartiel);
+    }
+    /** Le mot est déjà compris : dès qu'elle se tait un petit moment, ça part. */
+    private final Runnable regarderPartiel = new Runnable() {
+        @Override public void run() {
+            if (!actif || partiel == null || !premier()) return;
+            boolean calme = motDit || (oreille.parle() ? oreille.calmeMs() >= CALME_MS : SystemClock.uptimeMillis() - partielA >= CALME_MS);
+            if (calme) { ec.compris(partiel); partiel = null; } else main.postDelayed(this, 50);
+        }
+    };
 
     // ------------------------------------------------------------------ silence : elle demande une fois, puis elle se repose
     static final int REPONSE_MS = 30_000;
@@ -284,8 +323,19 @@ class Conversation {
         ecouteOrdre(question);                          // elle a posé une question : la réponse (« oui ») est pour elle
     }
 
+    /** Dès que le micro prend vraiment le son, sans attendre Google. Tant qu'une vidéo ou une phrase finit de se taire, on attend. */
+    private void bipTot() {
+        if (!actif || pret || bipA != 0) return;               // Google a été plus rapide : bipQuandPret s'en charge
+        if (!sonPris || !microMarche(SystemClock.uptimeMillis()) || musique()) { main.postDelayed(this::bipTot, 30); return; }
+        derniereVoix = SystemClock.uptimeMillis();
+        if (oreille.parle()) { main.postDelayed(this::bipTot, 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
+        tuPeuxParler();
+        Journal.note(ctx, "son « parlez », " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher (sans attendre Google)");
+    }
+    private volatile boolean sonPris = false;
+
     private void bipQuandPret(int essai) {
-        if (!actif) return;
+        if (!actif || bipA != 0) return;                       // une seule sonnette par toucher
         if (BuildConfig.ESSAI && oreille.parle() && essai < 8) { main.postDelayed(() -> bipQuandPret(essai + 1), 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
         if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); tuPeuxParler(); Journal.note(ctx, "bip, " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher"); return; }
         if (essai < 25) main.postDelayed(() -> bipQuandPret(essai + 1), 120); else arreter("micro");
@@ -318,6 +368,7 @@ class Conversation {
             if (!micCoupe(m) && now - dernierMicro < 1500) { if (now - microA > 5000) coupures = 0; coupeA = 0; return; }
             if (coupeA == 0) { coupeA = now; return; }
             if (now - coupeA < 900 || now - microA < 1500) return;
+            if (micCoupe(m)) { OreilleLocale l = locale != null ? locale : enCours; if (l != null) l.gene(); }
             coupeA = 0;
             Journal.note(ctx, "le micro n'entend plus rien (" + (micCoupe(m) ? "coupé par Android" : "figé") + ")");
             if (++coupures > 3) { arreter("micro"); return; }
@@ -592,7 +643,7 @@ class Conversation {
                 new String[][]{{"nom", "STRING", "Nom de l'application"}}, new String[]{"nom"}));
         f.put(outil("chercher_youtube", "Cherche une vidéo sur YouTube (récitation, nachid, émission…).",
                 new String[][]{{"recherche", "STRING", "Ce qu'il faut chercher"}}, new String[]{"recherche"}));
-        f.put(outil("mettre_chaine", "Met une chaîne de télévision ou de radio approuvée par son fils (La Mecque, Médine, Radio Coran, et les chaînes algériennes : Canal Algérie, Ennahar, Echorouk, El Bilad, Samira TV, Coran TV Algérie…). Lis la réponse : certaines chaînes demandent d'attendre.",
+        f.put(outil("mettre_chaine", "Met une chaîne de télévision ou de radio approuvée par son fils (La Mecque, Médine, Radio Coran, et les chaînes algériennes : Canal Algérie, Ennahar, Echorouk, El Bilad, Samira TV, Coran TV Algérie…). Si elle dit seulement « chaîne algérienne » ou « les chaînes algériennes » : nom = « chaîne algérienne ». Lis la réponse : certaines chaînes demandent d'attendre.",
                 new String[][]{{"nom", "STRING", "Nom de la chaîne, ou vide pour la dernière"}}, new String[0]));
         f.put(outil("lire_sourate", "Lit une sourate du Coran (récitation).",
                 new String[][]{{"numero", "INTEGER", "Numéro de la sourate, de 1 à 114"}}, new String[]{"numero"}));
@@ -1186,28 +1237,34 @@ class Conversation {
                 // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
                 byte[] envoi = tMarche ? silence : buf;
                 java.util.List<byte[]> aEnvoyer = null;
+                sonPris = true;
                 if (!BuildConfig.ESSAI) { if (dernierMicro < muetJusqua && echo(buf, n)) envoi = silence; }
                 else {
-                    if (!pret && musique()) { avantPret.clear(); parleAvant = false; continue; }       // une vidéo, la télé ou une phrase du téléphone finit de se taire : ce n'est pas sa voix
+                    if (!pret && bipA == 0 && musique()) { avantPret.clear(); parleAvant = false; continue; }       // une vidéo, la télé ou une phrase du téléphone finit de se taire : ce n'est pas sa voix
                     if (dernierMicro < muetJusqua) Oreille.sansBip(buf, n);
                     if (radar != null) Oreille.sansBip(buf, n, Radar.NOTE);          // seulement le bip : le début du mot n'est plus effacé avec lui
                     if (!pret) proche.ecouter(Proche.force(envoi, n), false, true);
                     else if (!tMarche) aEnvoyer = proche.filtrer(envoi, n, resteAParler() > 0, pourElle && dernierMicro - armeA < 12_000);
                     int quoi = oreille.ajouter(envoi, n);
                     if (quoi == Oreille.COMMENCE && !pret) parleAvant = true;
+                    final OreilleLocale l = locale;
+                    if (l != null) {
+                        l.son(envoi, n);
+                        if (quoi == Oreille.FINI) { enCours = l; locale = null; motDit = true; l.motFini(); }      // seulement son premier mot
+                    }
                     if (quoi == Oreille.FINI) {
                         final byte[] mot = oreille.dernier();
                         final int ms = oreille.voixMs();
                         final long debut = dernierMicro - (oreille.ici() - oreille.debut()) / 32;
                         if (proche.ouverte()) main.post(() -> motFini(mot, ms, debut));       // un mot lointain, retenu exprès : Google n'est pas sourd
                     }
-                    if (!pret) {                       // Google n'est pas encore là : on garde les 8 dernières secondes
+                    if (!pret) {                       // Google n'est pas encore là : on garde les 15 dernières secondes
                         avantPret.addLast(java.util.Arrays.copyOf(envoi, n));
-                        while (avantPret.size() > 80) avantPret.removeFirst();
+                        while (avantPret.size() > 150) avantPret.removeFirst();
                         continue;
                     }
                     if (!avantPret.isEmpty()) {
-                        if (parleAvant) try { for (byte[] b : avantPret) envoyerSon(b, b.length); } catch (Exception ignored) { }
+                        if (parleAvant || bipA != 0) try { for (byte[] b : avantPret) envoyerSon(b, b.length); } catch (Exception ignored) { }
                         avantPret.clear();
                         parleAvant = false;
                     }
@@ -1245,6 +1302,13 @@ class Conversation {
 
     /** Rendre le micro, et l'effet qui retire l'écho : avant, un effet restait ouvert à chaque discussion. */
     private android.media.audiofx.AcousticEchoCanceler echo = null;
+    private volatile OreilleLocale enCours = null;
+    private void fermerLocale() {
+        final OreilleLocale a = locale, b = enCours;
+        locale = enCours = null;
+        if (a != null) a.fermer();
+        if (b != null) b.fermer();
+    }
     private void fermerMicro() {
         final AudioRecord m = micro;
         micro = null;
@@ -1260,6 +1324,7 @@ class Conversation {
         tContinuer = tMarche && "duree".equals(raison);
         tMarche = false;
         fermerYeux();
+        fermerLocale();
         actif = false;
         arrete = true;
         fermerMicro();

@@ -830,6 +830,37 @@ public class NonRegressionTest {
             assertNull(p, OrdreSimple.appli(p));
     }
 
+    /** Les ordres qui partent sans attendre Google : la télé, les chaînes par leur nom, le Coran, WhatsApp. */
+    @Test public void ordresSansAttendre() {
+        java.util.List<CatalogueTV.Entree> l = new java.util.ArrayList<>();
+        DzTv.completer(l);
+        java.util.List<String> noms = new java.util.ArrayList<>(java.util.Arrays.asList("La Mecque"));
+        for (CatalogueTV.Entree e : l) {                       // dans le vrai catalogue, le nom de la chaîne fait partie de ses noms à la voix
+            e.alias = (String.join("|", e.alias) + "|" + e.nomFr).split("\\|");
+            noms.addAll(java.util.Arrays.asList(e.alias));
+        }
+        for (String p : new String[]{"chaîne algérienne", "Les chaînes algériennes", "mets-moi la chaîne algérienne s'il te plaît", "télé algérienne", "la télévision algérienne"})
+            assertEquals(p, OrdreSimple.ALGERIENNES, OrdreSimple.tele(p, noms));
+        for (String p : new String[]{"télévision", "mets la télé", "La télévision s'il te plaît"}) assertEquals(p, "", OrdreSimple.tele(p, noms));
+        String[][] chaines = {{"Nahar", "ennahar"}, {"mets la chaîne Nahar", "ennahar"}, {"Ennahar", "ennahar"}, {"El Bilad", "elbilad"}, {"Echorouk", "echorouk"}, {"Canal Algérie", "tv2"}, {"chaîne Samira", "samira"}};
+        for (String[] c : chaines) {
+            String n = OrdreSimple.tele(c[0], noms);
+            assertNotNull(c[0], n);
+            assertEquals(c[0], c[1], l.get(CatalogueTV.chercher(l, n, null)).id);
+        }
+        assertEquals("la mecque", OrdreSimple.tele("La Mecque", noms));
+        for (String p : new String[]{null, "", "chaîne", "Samira", "Bahia", "appelle Samira", "arrête la télé", "éteins la télévision", "la télé est trop forte", "Algérie", "oui", "la chaîne suivante", "TikTok"})
+            assertNull(p, OrdreSimple.tele(p, noms));
+        assertEquals("whatsapp", OrdreSimple.commande("Ouvre WhatsApp", noms)[2]);
+        assertEquals("coran", OrdreSimple.commande("Mets le Coran", noms)[0]);
+        for (String p : new String[]{null, "WhatsApp vidéo", "un WhatsApp", "arrête le Coran", "Coran sourate Yassine", "appelle Kamal", "bonjour", "oui"}) assertNull(p, OrdreSimple.commande(p, noms));
+        assertTrue(CatalogueTV.algeriennes("chaîne algérienne"));
+        assertTrue(CatalogueTV.algeriennes("les chaînes algériennes"));
+        assertFalse(CatalogueTV.algeriennes("Canal Algérie"));
+        assertFalse(CatalogueTV.algeriennes("Nahar"));
+        assertFalse(CatalogueTV.algeriennes(""));
+    }
+
     /** Messages reçus et appels manqués : ce que la voix dit, et rien de plus. */
     @Test public void messagesLus() {
         java.time.ZoneId z = java.time.ZoneId.of("Europe/Paris");
