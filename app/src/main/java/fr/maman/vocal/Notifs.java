@@ -46,6 +46,25 @@ public class Notifs extends NotificationListenerService {
         return false;
     }
 
+    /** Ouvre l'écran d'appel du téléphone, comme si on touchait la notification de l'appel en cours. */
+    static boolean ouvrirAppel(android.content.Context c) {
+        for (StatusBarNotification s : actives()) {
+            if (s == null || !s.isOngoing() || s.getPackageName().startsWith("com.whatsapp")) continue;
+            Notification x = s.getNotification();
+            String p = s.getPackageName();
+            if (x.contentIntent == null || !Notification.CATEGORY_CALL.equals(x.category) && !p.contains("incallui") && !p.contains("dialer")) continue;
+            try {
+                if (android.os.Build.VERSION.SDK_INT >= 34) {
+                    android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+                    o.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                    x.contentIntent.send(c, 0, null, null, null, null, o.toBundle());
+                } else x.contentIntent.send();
+                return true;
+            } catch (Exception ignored) { }
+        }
+        return false;
+    }
+
     /** Appuie sur un bouton de la notification d'un appel en cours (haut-parleur, muet). Rien d'autre n'est lu ni gardé. */
     static boolean boutonAppel(String[] mots) {
         for (StatusBarNotification s : actives()) {

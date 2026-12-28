@@ -415,8 +415,19 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (am.isSpeakerphoneOn()) return true;
             if (android.os.Build.VERSION.SDK_INT < 31) return false;
             android.media.AudioDeviceInfo a = am.getCommunicationDevice();
-            return a != null && a.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
+            if (a != null && a.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER) return true;
+            return appelNormal() && sortie() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
         } catch (Exception e) { return false; }
+    }
+    /** Par où le son de l'appel sort vraiment, d'après Android. Pendant un appel normal, les deux autres réponses parlent de ce que les applications ont demandé, pas de ce que le téléphone fait :
+     *  le haut-parleur s'allumait peut-être, on ne le voyait pas, et le moyen suivant l'éteignait. 0 : on ne sait pas. */
+    private int sortie() {
+        if (android.os.Build.VERSION.SDK_INT < 33) return 0;
+        try {
+            java.util.List<android.media.AudioDeviceInfo> l = ((AudioManager) getSystemService(AUDIO_SERVICE)).getAudioDevicesForAttributes(
+                    new android.media.AudioAttributes.Builder().setUsage(android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION).setContentType(android.media.AudioAttributes.CONTENT_TYPE_SPEECH).build());
+            return l.isEmpty() ? 0 : l.get(0).getType();
+        } catch (Exception e) { return 0; }
     }
 
     private boolean microApp = false, microNous = false, sonNous = false;      // coupé avec le bouton de WhatsApp ; réglages faits par nous, à défaire à la fin de l'appel
@@ -467,15 +478,28 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
     private void reglageToucher(final boolean son, final boolean voulu) {
         montrerEcranAppel();
+        reglageToucher(son, voulu, boutonsAppel(son).isEmpty(), 0);
+    }
+    /** cache : l'écran d'appel n'était pas affiché derrière Nour. On attend qu'il arrive (3 s au plus), on presse son bouton, et seulement ensuite un vrai toucher. */
+    private void reglageToucher(final boolean son, final boolean voulu, final boolean cache, final int essai) {
         ui.postDelayed(() -> {
-            java.util.List<AccessibilityNodeInfo> l = boutonsAppel(son);
+            if (!vraiAppel()) { reglageEnCours = false; return; }
             if (etatReglage(son) == voulu) { finReglage(son, voulu, true, "en retard"); return; }
-            if (l.isEmpty()) { reglageAndroid(son, voulu); return; }
+            java.util.List<AccessibilityNodeInfo> l = boutonsAppel(son);
+            if (l.isEmpty()) {
+                if (son && essai == 2 && appelNormal() && !Notifs.ouvrirAppel(this)) Journal.note(this, "écran d'appel : pas de notification à ouvrir");
+                if (son && essai < 8) reglageToucher(son, voulu, cache, essai + 1); else reglageAndroid(son, voulu);
+                return;
+            }
             final AccessibilityNodeInfo b = l.get(0);
             final String avant = decrit(b);
-            toucherNoeud(b);
-            attendre(son, voulu, b, avant, 8, "vrai toucher", () -> reglageAndroid(son, voulu));
-        }, 900);
+            final Runnable doigt = () -> {
+                if (etatReglage(son) == voulu) { finReglage(son, voulu, true, "en retard"); return; }
+                toucherNoeud(b);
+                attendre(son, voulu, b, avant, 8, "vrai toucher", () -> reglageAndroid(son, voulu));
+            };
+            if (cache && b.performAction(AccessibilityNodeInfo.ACTION_CLICK)) attendre(son, voulu, b, avant, 8, "bouton, écran d'appel ramené", doigt); else doigt.run();
+        }, essai == 0 ? 900 : 350);
     }
     private void reglageAndroid(final boolean son, final boolean voulu) {
         directement(son, voulu);
@@ -498,16 +522,17 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** Rien n'a marché : le Journal garde le nom des boutons de l'écran d'appel (jamais un numéro). */
     private void noterBoutons() {
-        StringBuilder t = new StringBuilder();
+        StringBuilder t = new StringBuilder(), f = new StringBuilder();
         try {
             for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
                 AccessibilityNodeInfo r = racine(w);
+                if (r != null && r.getPackageName() != null) f.append(r.getPackageName()).append(' ');
                 if (r == null || r.getPackageName() == null || boutonRaccrocher(r) == null) continue;
                 t.append(r.getPackageName()).append(" : ");
                 nomsAppel(r, t);
             }
         } catch (Exception ignored) { }
-        Journal.note(this, "boutons de l'écran d'appel : " + (t.length() == 0 ? "aucun trouvé" : t));
+        Journal.note(this, "boutons de l'écran d'appel : " + (t.length() == 0 ? "aucun trouvé" : t) + " ; fenêtres : " + f + "; sortie du son : " + sortie() + (Notifs.permis(this) ? "" : " ; accès aux notifications NON"));
     }
     private static void nomsAppel(AccessibilityNodeInfo n, StringBuilder t) {
         if (n == null || t.length() > 400) return;
@@ -573,12 +598,23 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 AccessibilityNodeInfo r = racine(w);
                 if (r == null || r.getPackageName() == null || getPackageName().contentEquals(r.getPackageName())) continue;
                 boolean sys = "com.android.systemui".contentEquals(r.getPackageName()), ecran = !sys && boutonRaccrocher(r) != null;
-                if (son) boutonsAppel(r, MOTS_HAUT_PARLEUR, sys ? systeme : l, ecran ? 120 : 40);
+                if (son) { if (!sys) parIdentifiant(r, l); boutonsAppel(r, MOTS_HAUT_PARLEUR, sys ? systeme : l, ecran ? 120 : 40); }
                 else if (ecran) boutonsAppel(r, MOTS_MICRO, l, 120);      // « muet », « silencieux » : seulement sur un écran d'appel
             }
         } catch (Exception ignored) { }
         if (l.isEmpty()) l.addAll(systeme);                      // la notification de l'appel
         return l;
+    }
+    /** Le bouton du haut-parleur par son nom interne : le mot écrit dessus change d'un téléphone à l'autre. Seulement dans l'écran d'appel du téléphone. */
+    private void parIdentifiant(AccessibilityNodeInfo n, java.util.List<AccessibilityNodeInfo> l) {
+        if (n == null || l.size() >= 4 || n.getPackageName() == null || !n.getPackageName().toString().matches(".*(incallui|dialer|telecom|android\\.phone).*")) return;
+        String id = n.getViewIdResourceName();
+        if (id != null && id.substring(id.indexOf('/') + 1).toLowerCase(java.util.Locale.ROOT).contains("speaker")) {
+            AccessibilityNodeInfo c = n;
+            for (int k = 0; k < 4 && c != null && !c.isClickable(); k++) c = c.getParent();
+            if (c != null && c.isClickable() && c.isEnabled() && !l.contains(c)) l.add(c);
+        }
+        for (int i = 0; i < n.getChildCount(); i++) parIdentifiant(n.getChild(i), l);
     }
     private void boutonsAppel(AccessibilityNodeInfo n, String[] mots, java.util.List<AccessibilityNodeInfo> l, int auPlus) {
         if (n == null || l.size() >= 4) return;
@@ -604,7 +640,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         int a = e.getActionMasked();
         if (a == android.view.MotionEvent.ACTION_DOWN) {
             bX = e.getX(); bY = e.getY();
-            bBon = !vientDeRepondre(e.getDownTime()) && !joueBouton(e);
+            bBon = !vientDeRepondre(e.getDownTime()) && !(zone == AppelVue.HAUT_PARLEUR ? joueHautParleur(e) : joueBouton(e));
+            if (!bBon) Journal.note(this, "bouton d'appel ignoré : " + (vientDeRepondre(e.getDownTime()) ? "on vient de décrocher" : "la joue, d'après le capteur"));
             if (bBon && (zone == AppelVue.HAUT_PARLEUR || zone == AppelVue.MICRO)) lancerBouton(zone);
             return;
         }
@@ -618,7 +655,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
     /** Le capteur du haut est couvert : une main qui passe, ou l'oreille qui arrive ? On attend une seconde pour le savoir. */
     private void lancerBouton(final int zone) {
-        if (!proche || !aLOreille()) { faireBouton(zone); return; }
+        if (zone == AppelVue.HAUT_PARLEUR || !proche || !aLOreille()) { faireBouton(zone); return; }      // la main qui va vers le bouton du haut couvre le capteur : ce n'est pas l'oreille
         ui.postDelayed(() -> { if (!proche && vraiAppel()) faireBouton(zone); }, 1000);
     }
     private void faireBouton(int zone) {
@@ -633,6 +670,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (tropLarge(e)) return true;
         return proche && SystemClock.uptimeMillis() - procheDepuis > 1200 && aLOreille();
     }
+    /** Pour le haut-parleur : son bouton du haut est tout près du capteur. Il faut 3 secondes couvert pour croire que c'est l'oreille. */
+    private boolean joueHautParleur(android.view.MotionEvent e) { return vraiAppel() && (tropLarge(e) || proche && SystemClock.uptimeMillis() - procheDepuis > 3000 && aLOreille()); }
     private long procheDepuis = 0;
     private boolean tropLarge(android.view.MotionEvent e) { return e.getTouchMajor() > 30f / 25.4f * getResources().getDisplayMetrics().xdpi; }       // une surface de plus de 3 cm n'est pas un doigt
 
