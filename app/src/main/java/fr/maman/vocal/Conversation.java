@@ -315,6 +315,11 @@ class Conversation {
         Journal.note(ctx, "accueil dit, " + (now - debutA) + " ms après l'appui");
         return true;
     }
+    /** La toute première fois, la phrase se prépare encore : on l'attend un peu, au lieu de ne rien dire. */
+    private boolean attendAccueil() {
+        return BuildConfig.ESSAI && !parNom && accueil != null && dernierSon == 0 && !SofiaDit.gardee(ctx, accueil) && SystemClock.uptimeMillis() - debutA < ATTENTE_MS;
+    }
+    static final int ATTENTE_MS = 4000;
     private final Runnable finAccueil = () -> finirAccueil(false);
     /** La phrase est finie, ou un appui l'a coupée : le son « parlez » tout de suite, et le micro écoute. */
     private void finirAccueil(boolean coupee) {
@@ -464,6 +469,7 @@ class Conversation {
         if (!sonPris || !microMarche(SystemClock.uptimeMillis()) || musique()) { main.postDelayed(this::bipTot, 30); return; }
         derniereVoix = SystemClock.uptimeMillis();
         if (oreille.parle()) { main.postDelayed(this::bipTot, 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
+        if (attendAccueil()) { main.postDelayed(this::bipTot, 60); return; }
         if (direOui()) return;
         tuPeuxParler();
         Journal.note(ctx, "son « parlez », " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher (sans attendre Google)");
@@ -473,6 +479,7 @@ class Conversation {
     private void bipQuandPret(int essai) {
         if (!actif || bipA != 0) return;                       // une seule sonnette par toucher
         if (BuildConfig.ESSAI && oreille.parle() && essai < 8) { main.postDelayed(() -> bipQuandPret(essai + 1), 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
+        if (attendAccueil()) { main.postDelayed(() -> bipQuandPret(essai), 60); return; }
         if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); if (direOui()) return; tuPeuxParler(); Journal.note(ctx, "bip, " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher"); return; }
         if (essai < 25) main.postDelayed(() -> bipQuandPret(essai + 1), 120); else arreter("micro");
     }
@@ -515,8 +522,18 @@ class Conversation {
     private long microA = 0;                               // depuis quand ce micro est ouvert
 
     private void tuPeuxParler() {
-        muetJusqua = SystemClock.uptimeMillis() + Sons.PARLE_MS + 300;  // le micro ne doit pas prendre ce petit son pour une voix
+        muetJusqua = SystemClock.uptimeMillis() + Sons.PARLE_MS + (BuildConfig.ESSAI ? 300 + Sons.REVEIL_MS + SORTIE_MS : 300);  // le micro ne doit pas prendre ce petit son pour une voix
         if (bipA == 0) bipA = SystemClock.uptimeMillis();
+        if (BuildConfig.ESSAI) try {
+            synchronized (this) {
+                if (hp == null) { hpTaux = 24000; hp = new VoixSortie(hpTaux, gain(ctx)); }
+                if (hp.taux == 24000) {
+                    hp.ecrire(Sons.parlePourVoix(ctx));
+                    Journal.note(ctx, "bip envoyé (" + Sons.volumes(ctx) + ")");
+                    return;
+                }
+            }
+        } catch (Exception e) { Journal.note(ctx, "bip : haut-parleur " + e.getClass().getSimpleName()); }
         Sons.parle(ctx);
     }
 
@@ -1519,7 +1536,6 @@ class Conversation {
         main.removeCallbacksAndMessages(null);
         if (BuildConfig.ESSAI && w != null) main.postDelayed(() -> { if (liens.contains(w)) w.cancel(); }, 1500);      // Google n'a pas raccroché : on coupe. Il n'accepte que quelques discussions ouvertes à la fois
         accueilEnCours = false;
-        if (BuildConfig.ESSAI && dernierSon > 0) Accueil.vu(ctx);
         final String r = raison;
         main.post(() -> ec.fini(r));
     }

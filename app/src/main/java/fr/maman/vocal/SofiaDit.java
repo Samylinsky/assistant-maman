@@ -126,6 +126,7 @@ final class SofiaDit {
         if (s != ws) return;
         boolean etaitPret = pret;
         ws = null;
+        if (!etaitPret) Journal.note(c, "voix : pas de ligne pour préparer les phrases");
         if (!etaitPret && ++modele < Conversation.MODELES.length) connecter(c, cle);
         else fermer();
     }
@@ -164,7 +165,9 @@ final class SofiaDit {
             if (sc.optBoolean("turnComplete", false) && !file.isEmpty()) {
                 String voulu = file.poll();
                 byte[] pcm = son.toByteArray();
-                if (bonne(voulu, dit.toString(), pcm.length / (2.0 * TAUX))) {
+                boolean ok = bonne(voulu, dit.toString(), pcm.length / (2.0 * TAUX));
+                if (Accueil.est(voulu)) Journal.note(c, "accueil préparé : " + (ok ? "gardé" : "refusé") + " (" + pcm.length / (2 * TAUX / 1000) + " ms, " + dit.toString().trim().length() + " lettres)");
+                if (ok) {
                     File f = fichier(c, voulu), tmp = new File(f.getPath() + ".tmp");
                     try (FileOutputStream o = new FileOutputStream(tmp)) { o.write(pcm); }
                     tmp.renameTo(f);

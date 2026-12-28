@@ -359,6 +359,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         }).start();
     }
 
+    /** « Naâm, Hajja ? » d'abord, même si une discussion s'ouvre déjà : Nour écoute dès son ouverture, et la phrase n'était jamais préparée. */
+    private void preparerAccueil() {
+        if (!BuildConfig.ESSAI || cleIA().isEmpty() || Accueil.pretes(this) || !Chaines.internet(this)) return;
+        SofiaDit.preparer(this, cleIA(), Accueil.SALAM, Accueil.NAAM_HAJJA, Accueil.NAAM);
+        ui.removeCallbacks(encoreAccueil);
+        ui.postDelayed(encoreAccueil, 10_000);
+    }
+    private final Runnable encoreAccueil = () -> { if (visible) preparerAccueil(); };      // jusqu'à ce qu'elles soient toutes gardées
     private static boolean phrasesPretes = false;
     /** Les phrases de tous les jours sont préparées d'avance, quand rien ne se passe : elles partent sans attendre. */
     private void preparerPhrases() {
@@ -783,6 +791,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         ui.removeCallbacks(surveilleEcran);
         ui.post(surveilleEcran);
         chargerEnArriereFond();
+        ui.postDelayed(this::preparerAccueil, 100);
         ui.postDelayed(this::preparerPhrases, 8000);
         ui.postDelayed(() -> { if (visible) Veille.demarrer(this); }, 1200);
         if (BuildConfig.ESSAI) {
@@ -2539,7 +2548,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (BuildConfig.ESSAI && debut == null && !conv.parNom()) {
             AppuiWhatsApp tel = AppuiWhatsApp.instance;
             String bonjour = Accueil.pour(this, media || tel != null && tel.enAppelOuSonne());
-            if (bonjour != null && !SofiaDit.gardee(this, bonjour)) { phrasesPretes = false; ui.postDelayed(this::preparerPhrases, 40_000); }      // pas encore dans le téléphone : le son seul, cette fois
+            preparerAccueil();
             conv.accueillir(bonjour);
         }
         conv.demarrer();
@@ -4363,7 +4372,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 68 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 70 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
