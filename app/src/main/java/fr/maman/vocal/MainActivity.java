@@ -2249,6 +2249,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         long leve = e.getEventTime();
         if (!main && Doigt.expres(leve - e.getDownTime(), froleA == 0 ? -1 : leve - froleA)) { froleA = 0; if (!vibreAppui) Sons.senti(this); return false; }
         froleA = main ? 0 : leve;
+        face.setEntendu("Appuyez un peu plus longtemps, jusqu'à la vibration.");
         Journal.note(this, "écran frôlé : rien");
         return true;
     }

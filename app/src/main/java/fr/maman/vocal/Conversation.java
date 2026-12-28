@@ -131,10 +131,10 @@ class Conversation {
             "\n\nQUAND DES GENS PARLENT ENTRE EUX (cette règle passe avant toutes les autres) : ton micro reste ouvert, tu entends donc aussi des personnes qui se parlent entre elles dans la pièce, "
           + "quelqu'un au téléphone, ou une télévision. Ce n'est PAS pour toi. Dans ce cas, utilise TOUT DE SUITE l'outil se_taire et ne dis RIEN : pas un mot, pas de question, pas « C'est Kamal qui parle ? », et n'enregistre rien de ce qu'ils se disent. "
           + "On te parle à toi si on dit « Nour » (ou « Sofia », ton ancien nom), si on répond à ce que tu viens de dire ou de demander, si on te demande une action que tu sais faire (« TikTok », « télévision », « appelle Sabrina »), "
-          + "ou si on continue clairement la discussion avec toi. Un ordre ou une question dits juste après un toucher sont pour toi. "
+          + "ou si on continue clairement la discussion avec toi. La PREMIÈRE phrase après un appui sur l'écran est toujours pour toi : fais-la ou réponds. "
           + "Si une télévision ou d'autres voix s'entendent derrière la personne qui te parle, concentre-toi sur la voix la plus proche et la plus forte, et continue avec elle. "
           + "Deux personnes qui se répondent, un prénom qui n'est pas le tien, une phrase sans rapport avec votre discussion : c'est entre eux, utilise se_taire. "
-          + "AU MOINDRE DOUTE : se_taire. Te taire à tort n'est pas grave, elle répétera ; parler au milieu d'une conversation de famille est très gênant. "
+          + "Pour les phrases suivantes, AU MOINDRE DOUTE : se_taire. Te taire à tort n'est pas grave, elle répétera ; parler au milieu d'une conversation de famille est très gênant. "
           + "Après avoir répondu ou fait ce qu'on t'a demandé, ne relance pas la discussion et ne pose pas de question pour la faire durer.";
 
     /** Ce que faisait l'ancienne « Assistant Maman » et qui manquait à Nour (version 50). */
@@ -273,7 +273,7 @@ class Conversation {
         final byte[] oui = BuildConfig.ESSAI && dernierSon == 0 && bipA == 0 ? SofiaDit.son(ctx, SofiaDit.oui()) : null;
         if (oui == null) return false;
         long now = SystemClock.uptimeMillis(), ms = oui.length / 48;      // « Oui, … ? » : elle peut parler dès la fin, le micro est déjà ouvert
-        ouiJusqua = now + ms + 200;
+        ouiJusqua = now + ms + 300;
         bipA = now + ms;
         derniereVoix = now;
         try {
@@ -675,7 +675,7 @@ class Conversation {
         if (!actif || finit || tMarche || reactionA > depuis || dernierSon > depuis) return;
         if (!pret) { if (aRejouer == null) main.postDelayed(() -> verifierEntendu(mot, depuis, essai), 500); return; }
         if (pretA > depuis && SystemClock.uptimeMillis() - pretA < SOURD_MS) { main.postDelayed(() -> verifierEntendu(mot, depuis, essai), 300); return; }      // elle a parlé avant : Google vient seulement de le recevoir
-        if (mot.length > ORDRE_MAX_MS * 32) return;            // trop long pour un ordre : des gens qui parlent, on ne force pas Google à répondre
+        if (!premier() && mot.length > ORDRE_MAX_MS * 32) return;            // trop long pour un ordre : des gens qui parlent, on ne force pas Google à répondre
         if (essai == 0) {
             Journal.note(ctx, "Google n'a pas entendu : je lui redonne le mot");
             final long t = SystemClock.uptimeMillis();
@@ -717,6 +717,8 @@ class Conversation {
     private final StringBuilder phrase = new StringBuilder();
     private final Runnable relance = this::relancer;
     static final int ORDRE_MAX_MS = 4000;
+    /** Plus de 15 mots d'un coup juste après l'appui : plutôt une conversation de famille. Moins : c'est pour elle, elle répond toujours. */
+    private boolean longue() { return phrase.toString().trim().split("\\s+").length > 15; }
     private static final java.util.regex.Pattern DEMANDE = java.util.regex.Pattern.compile(" (administrateur|nour|sofia|tiktok|tik tok|youtube|whatsapp|tele\\w*|tv|chaines?|coran|sourate|radio|mets|mettez|ouvre|ouvrez|lance|appelle|appeler|appelez|telephone|envoie|envoyer|message|messages|lis|heure|priere|prieres|tasbih|cherche|trouve|arrete|stop|rappelle|meteo) ");
     /** Un mot qui s'adresse à Nour : un ordre, son nom, « oui », « non ». Sinon, si Google juge que ce n'est pas pour elle, on ne le force pas à répondre. */
     static boolean pourNour(String phrase) {
@@ -731,7 +733,7 @@ class Conversation {
     private void relancer() {
         if (!actif || !pret || finit || tMarche || !pourElle || phrase.length() == 0) return;
         pourElle = false;
-        if (!pourNour(phrase.toString())) { Journal.note(ctx, "ce n'est pas un ordre : elle se tait"); return; }
+        if (!(premier() && !longue()) && !pourNour(phrase.toString())) { Journal.note(ctx, "ce n'est pas un ordre : elle se tait"); return; }
         Journal.note(ctx, "Google a entendu mais ne répond pas : je le relance");
         envoyerTexte("Elle vient de te dire : « " + phrase.toString().trim() + " ». C'est bien à toi qu'elle parle : réponds-lui, ou utilise tout de suite l'outil qu'il faut.");
     }
@@ -894,7 +896,7 @@ class Conversation {
             if (m.has("goAway")) { etat("Google va couper bientôt"); return; }
             JSONObject tc = m.optJSONObject("toolCall");
             if (tc != null) {
-                final boolean attendue = pourElle && SystemClock.uptimeMillis() - armeA < 12_000;      // elle vient de toucher l'écran, ou de recevoir une question
+                final boolean attendue = pourElle && SystemClock.uptimeMillis() - armeA < 12_000 && (premier() && !longue() || pourNour(phrase.toString()));      // elle vient de toucher l'écran, ou de recevoir une question
                 jette = false;
                 reaction(true);
                 appelsOutils(tc.optJSONArray("functionCalls"), attendue);
@@ -952,7 +954,7 @@ class Conversation {
             if (a == null) continue;
             final String id = a.optString("id"), nom = a.optString("name");
             final JSONObject args = a.optJSONObject("args") == null ? new JSONObject() : a.optJSONObject("args");
-            if (SE_TAIRE.equals(nom)) { main.post(() -> seTaire(id, attendue && !parNom && pourNour(phrase.toString()))); continue; }
+            if (SE_TAIRE.equals(nom)) { main.post(() -> seTaire(id, attendue && !parNom)); continue; }
             main.post(() -> { entreEux = 0; ec.outil(nom, args, resultat -> repondre(id, nom, resultat)); });
         }
     }
