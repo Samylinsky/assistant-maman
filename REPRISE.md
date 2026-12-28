@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 61** = release `v154` = commit `a4a2212` de `main` (`v153` = 61 incomplète). Rien n'est en attente, aucun changement non publié.
-- Secours : 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 62** = release `v155` = commit `2bd9476` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,13 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 62 (28 décembre 2026) : haut-parleur pendant un appel normal ; pas essayée sur un téléphone
+Samy (Samsung S23 Ultra) : marche sur WhatsApp, pas sur un appel normal. Cause NON prouvée ; Android n'autorise pas une autre application à le régler directement pendant un appel normal, il faut presser le bouton de l'écran d'appel. Trois causes possibles trouvées dans le code, corrigées ensemble :
+- écran d'appel pas affiché derrière Nour, donc pas de bouton : on le ramène (`showInCallScreen`, puis la notification de l'appel), on attend jusqu'à 3 s, on presse ;
+- état mal lu (allumé sans qu'on le voie, puis éteint par le moyen suivant) : `sortie()` lit la vraie sortie du son (Android 13+) ;
+- main près du capteur en haut prise pour l'oreille, toucher ignoré sans un bruit : `joueHautParleur`, 3 s.
+Aussi : bouton cherché par son nom interne (`parIdentifiant`). En cas d'échec le Journal dit : boutons, fenêtres, sortie du son, accès aux notifications.
 
 ## Version 61 (28 décembre 2026) : « administrateur » et réponses ; pas essayée sur un téléphone
 - Samy : « administrateur » n'ouvrait pas le menu, puis « elle répond rien ». Google envoie la transcription en morceaux et chaque morceau était regardé seul : `OrdreSimple.admin` regarde la phrase recollée ; le téléphone le reconnaît aussi. Nouveau bouton « ⚙ Réglages » en haut à gauche, à garder 3 s.
