@@ -362,7 +362,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void preparerPhrases() {
         if (!BuildConfig.ESSAI || phrasesPretes || !visible || !seule() || cleIA().isEmpty() || !Chaines.internet(this)) return;
         phrasesPretes = true;
-        SofiaDit.preparer(this, cleIA(), SofiaDit.voila("TikTok"), SofiaDit.voila("YouTube"), SofiaDit.voila("WhatsApp"), SofiaDit.voila("le Coran"), AppuiWhatsApp.RECHERCHE_TIKTOK);
+        SofiaDit.preparer(this, cleIA(), SofiaDit.voila("TikTok"), SofiaDit.voila("YouTube"), SofiaDit.voila("WhatsApp"), SofiaDit.voila("le Coran"), AppuiWhatsApp.RECHERCHE_TIKTOK,
+                ALGERIENNES, SofiaDit.voila("Canal Algérie"), SofiaDit.voila("Ennahar TV"), SofiaDit.voila("Echorouk TV"), SofiaDit.voila("El Bilad TV"));
     }
 
     private int changerVoix(int pas, android.media.AudioManager am) {
@@ -1305,7 +1306,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (n < (flux ? 1 : 3)) { ui.postDelayed(() -> annoncerTele(k, jeton, limite, n), 60); return; }
         teleSOuvre = false;
         couperTele(true);
-        ui.postDelayed(() -> couperTele(false), direTout(SofiaDit.voila(Chaines.LISTE[k].nom), false) + 60);
+        ui.postDelayed(() -> couperTele(false), direTout(voilaTele(k), false) + 60);
     }
     private void couperTele(boolean oui) {
         Chaines.couper(oui);
@@ -1319,13 +1320,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         AppuiWhatsApp sv = AppuiWhatsApp.instance;
         if (conv != null) return;
         if (sv != null && sv.sonActif() && SofiaDit.autresSons(this) > 0) { Journal.note(this, "télé : le direct est déjà là, aucune phrase"); return; }
-        direTout(SofiaDit.voila(Chaines.LISTE[k].nom), true);
+        direTout(voilaTele(k), true);
     }
 
     /** Pendant l'attente : on prépare la phrase. Elle ne dit rien ; une petite vibration de temps en temps montre que ça vient. */
     private void patienterDz(final int k, final int jeton) {
         if (!BuildConfig.ESSAI || !teleSOuvre) return;
-        SofiaDit.preparer(this, cleIA(), SofiaDit.voila(Chaines.LISTE[k].nom));
+        SofiaDit.preparer(this, cleIA(), voilaTele(k));
         vibrerEnAttendant(k, jeton);
     }
     private void vibrerEnAttendant(final int k, final int jeton) {
@@ -1471,6 +1472,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         try { yt.loadUrl("about:blank"); yt.onPause(); } catch (Exception ignored) { }
     }
 
+    static final String ALGERIENNES = SofiaDit.voila("les chaînes algériennes");
+    private boolean teleToutes = false;                        // elle a demandé « chaîne algérienne », sans dire laquelle
+    private String phraseTele = null;
+    private String voilaTele(int k) { return phraseTele != null ? phraseTele : SofiaDit.voila(Chaines.LISTE[k].nom); }
+
     private void ouvrirChaine(int i) {
         if (BuildConfig.ESSAI && Chaines.parDz(this, i) && verrouille(this)) { deverrouiller(() -> ouvrirChaine(i), () -> { }); return; }
         if (live != null && live.actif()) live.arreter("cache");
@@ -1485,6 +1491,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         modeChaines = true;
+        phraseTele = teleToutes ? ALGERIENNES : null;
+        teleToutes = false;
         teleSOuvre = true;
         LecteurService.demarrer(this);
         sensChaine = 1;
@@ -2329,8 +2337,20 @@ public class MainActivity extends Activity implements SensorEventListener {
                 entenduTampon.append(t);
                 if (BuildConfig.ESSAI) surveillerOrdre(moi[0], t);
             }
+            @Override public void compris(List<String> textes) {
+                for (String t : textes) {
+                    String[] o = OrdreSimple.commande(t, nomsChaines());
+                    if (o != null) { ordreDirect(moi[0], o, "le téléphone"); return; }
+                }
+            }
+            @Override public ArrayList<String> motsAttendus() {
+                ArrayList<String> l = new ArrayList<>(java.util.Arrays.asList("TikTok", "YouTube", "WhatsApp", "Coran", "télévision", "chaîne algérienne", "chaînes algériennes"));
+                for (int i = 0; i < Chaines.LISTE.length; i++) if (Chaines.permise(MainActivity.this, i)) l.add(Chaines.LISTE[i].nom);
+                return l;
+            }
             @Override public void pasPourElle() { entenduTampon.setLength(0); }
             @Override public void outil(String nom, org.json.JSONObject args, java.util.function.Consumer<String> rep) {
+                if (dejaFait == moi[0]) { rep.accept("C'est déjà fait. Ne dis rien."); return; }      // l'ordre simple est parti sans l'attendre
                 outilA = SystemClock.uptimeMillis();
                 Journal.note(MainActivity.this, "Google utilise l'outil " + nom);
                 executerOutil(nom, args, rep);
@@ -2409,12 +2429,37 @@ public class MainActivity extends Activity implements SensorEventListener {
     private long outilA = 0, ordreA = 0;
     private String ordre = "";
     private Runnable filet = null;
+    private Conversation dejaFait = null;
+    private List<String> nomsChaines() {
+        List<String> l = new ArrayList<>();
+        for (Chaines.Chaine c : Chaines.LISTE) { l.addAll(java.util.Arrays.asList(c.mots)); l.add(c.nom); }
+        return l;
+    }
+    /** Un ordre tout simple, juste après le toucher : il part tout de suite, sans attendre la réponse de Google. */
+    private void ordreDirect(final Conversation c, final String[] o, String qui) {
+        if (conv != c || !c.actif() || !c.premier() || dejaFait == c) return;
+        Journal.note(this, qui + " a compris « " + (o[2].isEmpty() ? "télévision" : o[2]) + " » : je le fais tout de suite");
+        dejaFait = c;
+        try { executerOutil(o[0], new org.json.JSONObject().put(o[1], o[2]), x -> { }); } catch (Exception ignored) { }
+        if (c.actif() && !c.bientotFinie()) dejaFait = null; else outilA = SystemClock.uptimeMillis();      // ça n'a pas pu se faire : Google, qui a entendu aussi, s'en occupe et l'explique
+    }
+    /** Google a écrit l'ordre : dès qu'elle a fini de parler, il part. */
+    private void directQuandFini(final Conversation c, final String[] o) {
+        filet = () -> {
+            if (conv != c || !c.actif() || outilA >= ordreA) return;
+            if (c.parleEncore()) { ui.postDelayed(filet, 80); return; }
+            ordreDirect(c, o, "Google");
+        };
+        ui.postDelayed(filet, 200);
+    }
     private void surveillerOrdre(final Conversation c, String morceau) {
         long now = SystemClock.uptimeMillis();
         if (now - ordreA > 4000 || outilA > ordreA) ordre = "";          // une nouvelle phrase
         ordre += morceau;
         ordreA = now;
         if (filet != null) ui.removeCallbacks(filet);
+        final String[] direct = c.premier() ? OrdreSimple.commande(ordre, nomsChaines()) : null;
+        if (direct != null) { directQuandFini(c, direct); return; }
         final String appli = OrdreSimple.appli(ordre);
         if (appli == null) return;
         filet = () -> {
@@ -2697,7 +2742,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (Chaines.parDz(this, k)) rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se prépare, elle n'est PAS encore prête. "
                             + "Ne dis rien : l'application le dira avec ta voix quand la chaîne démarrera.");
                     else rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance. Ne dis rien : l'application le dira quand le son sera là.");
-                    sansPhrase(() -> ouvrirChaine(k), false);
+                    final boolean toutes = CatalogueTV.algeriennes(q) && Chaines.LISTE[k].groupe.startsWith("Algérie");
+                    sansPhrase(() -> { teleToutes = toutes; ouvrirChaine(k); }, false);
                     return;
                 }
                 case "lire_sourate": {
@@ -3991,7 +4037,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 57 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 58 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

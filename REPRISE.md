@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 57** = release `v146` = commit `e244d81` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 58** = release `v148` = commit `d24a940` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,13 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 58 (28 décembre 2026) : rapide et fluide, pas essayée sur un téléphone
+- `Conversation.bipTot` : le son « parlez » part dès que le micro prend le son, sans attendre Google (`bipQuandPret` ne sert plus que si Google est prêt avant). Tout ce qui est dit ensuite est gardé (`avantPret`, 15 s) et envoyé quand Google est prêt. Une seule sonnette par toucher (`bipA`).
+- `OreilleLocale` : reconnaissance du téléphone (Android 13+, `createOnDeviceSpeechRecognizer` + `EXTRA_AUDIO_SOURCE`), nourrie avec notre micro ; premier mot après le toucher seulement. Repli silencieux sur Google. Jamais essayée en vrai : si le français manque, Android le télécharge en wifi (erreur 13 dans le journal).
+- `OrdreSimple.commande` : TikTok, YouTube, WhatsApp, Coran, télé, « chaîne algérienne », noms des chaînes. Les noms qui sont aussi des prénoms (Samira, Bahia, Maher…) demandent « chaîne » devant. `MainActivity.ordreDirect` l'exécute une seule fois (`dejaFait`), aussi quand c'est Google qui a écrit l'ordre (200 ms au lieu de 1500).
+- « chaîne algérienne » : `phraseTele` = « Voilà les chaînes algériennes, Hajja. », puis un toucher et le nom de la chaîne.
+- `v147` = la même version, sans les phrases des chaînes préparées sous leur vrai nom.
 
 ## Version 57
 Les 5 corrections du contrôle du 27 décembre, acceptées par Samy (« Oui »).

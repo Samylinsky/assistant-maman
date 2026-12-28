@@ -34,6 +34,8 @@ final class Oreille {
     private long debut = 0, fin = 0;                            // du dernier mot, en octets
 
     boolean parle() { return parle; }
+    /** Depuis combien de temps elle se tait, au milieu de sa phrase. */
+    synchronized int calmeMs() { return parle ? calme * 20 : 0; }
     /** Combien de temps ont duré le dernier mot, et la voix dedans. */
     int dureeMs() { return (int) ((fin - debut) / 32); }
     int voixMs() { return voisees * 20; }

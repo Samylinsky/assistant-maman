@@ -11,8 +11,11 @@ final class OrdreSimple {
 
     private static final String[][] APPLIS = {
             {"tiktok", "tik tok", "tic tac", "tic toc", "tiktoc", "tictoc", "tik tak", "tiktak", "tick tock", "ticktock", "titok", "titoc", "tic tok", "tik toc", "tictac", "tik tock", "tiktock", "tic tock"},
-            {"youtube", "you tube", "youtub", "yu tube", "youtoube", "utube"}};
-    private static final String[][] ARABE = {{"تيك توك", "تيكتوك", "تك توك", "تكتوك", "تيك تاك"}, {"يوتيوب", "يوتوب", "اليوتيوب"}};
+            {"youtube", "you tube", "youtub", "yu tube", "youtoube", "utube"},
+            {"whatsapp", "whats app", "what s app", "watsapp", "wattsapp", "whatsap", "watsap", "ouatsap", "ouatsapp"}};
+    private static final String[][] ARABE = {{"تيك توك", "تيكتوك", "تك توك", "تكتوك", "تيك تاك"}, {"يوتيوب", "يوتوب", "اليوتيوب"}, {"واتساب", "واتس اب", "الواتساب"}};
+    /** « WhatsApp vidéo », « un WhatsApp » : c'est un appel ou un message, pas l'application. */
+    private static final java.util.Set<String> PAS_WHATSAPP = new java.util.HashSet<>(java.util.Arrays.asList("video", "videos", "un", "des", "ecouter", "voir", "regarder"));
     /** Les seuls mots permis autour du nom. */
     private static final java.util.Set<String> POLIS = new java.util.HashSet<>(java.util.Arrays.asList(
             ("ouvre ouvres ouvrir ouvrez ouvert lance lances lancer lancez mets met mettez mettre remets remet remettre allume allumer demarre demarrer regarder voir ecouter "
@@ -30,10 +33,53 @@ final class OrdreSimple {
             String r = t;
             for (int fois = 0; fois < 2; fois++) for (String m : noms) r = r.replace(" " + m + " ", " @ ");       // deux fois : « TikTok TikTok »
             if (!r.contains("@")) continue;
-            for (String mot : r.trim().split(" +")) if (!mot.equals("@") && !POLIS.contains(mot)) return null;
+            for (String mot : r.trim().split(" +")) if (!mot.equals("@") && (!POLIS.contains(mot) || noms[0].equals("whatsapp") && PAS_WHATSAPP.contains(mot))) return null;
             return arabeEnTrop(phrase, null) ? null : noms[0];
         }
         for (int i = 0; i < ARABE.length; i++) for (String m : ARABE[i]) if (phrase.contains(m)) return arabeEnTrop(phrase, m) || !t.trim().isEmpty() ? null : APPLIS[i][0];
+        return null;
+    }
+
+    private static final java.util.Set<String> TELE = new java.util.HashSet<>(java.util.Arrays.asList("chaine chaines chene chenes tele teles television televisions tv de du d en".split(" ")));
+    /** Aussi un prénom ou un mot de tous les jours : seulement avec « chaîne » ou « télé » devant. */
+    private static final java.util.Set<String> AMBIGU = new java.util.HashSet<>(java.util.Arrays.asList("samira bahia maher hayat jeunesse qatar one bilad medine medina recitants".split(" ")));
+    static final String ALGERIENNES = "chaîne algérienne";
+
+    /** « chaîne algérienne », « Nahar », « mets la télé » : le nom à donner à l'outil de la télé ("" = la dernière chaîne), ou null. noms : ceux des chaînes. */
+    static String tele(String phrase, Iterable<String> noms) {
+        if (phrase == null || phrase.length() > 80 || phrase.contains("?") || arabeEnTrop(phrase, null)) return null;
+        String t = MainActivity.norm(phrase);
+        boolean tele = false, ecran = false;
+        for (String mot : t.trim().split(" +")) {
+            if (mot.startsWith("tele") || mot.equals("tv")) ecran = true;
+            if (mot.length() > 2 && TELE.contains(mot) || mot.equals("tv")) tele = true;
+        }
+        String reste = utile(t);
+        if (reste.isEmpty()) return ecran ? "" : null;
+        if (tele && reste.matches("(algerien|algerienne|algerie)s?( (algerien|algerienne|algerie)s?)*")) return ALGERIENNES;
+        for (String nom : noms) {
+            String n = MainActivity.norm(nom), u = utile(n);
+            if (u.isEmpty() || !u.equals(reste) || !t.contains(n)) continue;
+            return !tele && AMBIGU.contains(u) ? null : n.trim();
+        }
+        return null;
+    }
+    private static String utile(String t) {
+        StringBuilder b = new StringBuilder();
+        for (String mot : t.trim().split(" +")) if (!POLIS.contains(mot) && !TELE.contains(mot)) b.append(b.length() == 0 ? "" : " ").append(mot);
+        return b.toString();
+    }
+
+    /** Un ordre tout simple : {outil, nom du réglage, valeur}, ou null. */
+    static String[] commande(String phrase, Iterable<String> chaines) {
+        String a = appli(phrase);
+        if (a != null) return new String[]{"ouvrir_application", "nom", a};
+        String c = tele(phrase, chaines);
+        if (c != null) return new String[]{"mettre_chaine", "nom", c};
+        if (phrase != null && !phrase.contains("?") && !arabeEnTrop(phrase, null) && MainActivity.norm(phrase).contains(" coran ")) {
+            for (String mot : MainActivity.norm(phrase).trim().split(" +")) if (!mot.equals("coran") && !POLIS.contains(mot)) return null;
+            return new String[]{"coran", "action", "reprendre"};
+        }
         return null;
     }
 
