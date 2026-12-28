@@ -2365,6 +2365,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         entenduTampon.setLength(0);
     }
 
+    /** « Je ne trouve pas Untel », « je ne peux pas l'appeler » : Google relisait ces phrases à chaque discussion et refusait d'essayer encore, même une fois la fiche corrigée. */
+    static List<String> sansEchecs(java.util.Collection<String> lignes) {
+        List<String> l = new ArrayList<>();
+        for (String x : lignes)
+            if (!x.startsWith("La dame :") || !norm(x).matches(".* (trouve|trouver|peux|arrive|existe|connais|plusieurs|quelle personne|quel contact) .*") || !norm(x).matches(".* (contacts?|appel|appeler|appelle|personnes?|trouve|trouver|plusieurs) .*")) l.add(x);
+        return l;
+    }
     private void chargerMemoire() {
         if (!memoire.isEmpty()) return;
         String m = getSharedPreferences("conversation", MODE_PRIVATE).getString("memoire", "");
@@ -2447,7 +2454,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         Conversation.profil = getSharedPreferences("conversation", MODE_PRIVATE).getString("profil", "");
         Conversation.souvenirs = String.join("\n", souvenirs());
         Conversation.parler = String.join("\n", corrections());
-        String contexte = String.join("\n", memoire) + (aSavoir.isEmpty() ? "" : "\n(À savoir, n'en parle pas de toi-même : " + aSavoir + ")");
+        String contexte = String.join("\n", sansEchecs(memoire)) + (aSavoir.isEmpty() ? "" : "\n(À savoir, n'en parle pas de toi-même : " + aSavoir + ")");
         final Conversation[] moi = new Conversation[1];
         if (!"".equals(debut)) dateDiscussion = "--- " + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM, HH 'h' mm", Locale.FRANCE)) + " ---";
         moi[0] = conv = new Conversation(this, cleIA(), contexte, debut, new Conversation.Ecouteur() {
@@ -2719,7 +2726,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     String moyen = dem.contains("tel") ? "telephone" : "whatsapp";
                     boolean enVideo = dem.contains("video") || dem.contains("visio");
                     if (enVideo) moyen = "whatsapp";
-                    if (BuildConfig.ESSAI && (!aPermission(Manifest.permission.READ_CONTACTS) || moyen.equals("telephone") && !aPermission(Manifest.permission.CALL_PHONE))) { rep.accept(DEMANDER_FILS); return; }
+                    if (BuildConfig.ESSAI && (!aPermission(Manifest.permission.READ_CONTACTS) || moyen.equals("telephone") && !aPermission(Manifest.permission.CALL_PHONE))) { Journal.note(this, "appel : il manque l'autorisation " + (aPermission(Manifest.permission.READ_CONTACTS) ? "Téléphone" : "Contacts")); rep.accept(DEMANDER_FILS); return; }
                     appelPrepare = null; videoPrepare = false;            // nom introuvable, puis « oui » : on n'appelle surtout pas la personne d'avant
                     Object r = chercherContact(norm(qui), "whatsapp".equals(moyen));
                     if (r == null && "whatsapp".equals(moyen)) r = chercherContact(norm(qui), false);
@@ -4311,7 +4318,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 65 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 66 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

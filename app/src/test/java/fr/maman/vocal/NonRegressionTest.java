@@ -916,6 +916,12 @@ public class NonRegressionTest {
         d.tel = "0300000003";
         assertEquals("sans la ligne fixe", 1, MainActivity.personnes(java.util.Arrays.asList(d, a)).size());
     }
+    /** Nour 66 : un ancien échec ne doit pas empêcher d'essayer encore. */
+    @Test public void anciensEchecsOublies() {
+        java.util.List<String> l = MainActivity.sansEchecs(java.util.Arrays.asList("Hajja : appelle frérot", "La dame : Je ne peux pas appeler Frérot. Quelle personne voulez-vous appeler ?",
+                "La dame : Je ne trouve pas ce contact.", "La dame : Il est 15 heures.", "Hajja : je ne trouve pas mes lunettes"));
+        assertEquals(java.util.Arrays.asList("Hajja : appelle frérot", "La dame : Il est 15 heures.", "Hajja : je ne trouve pas mes lunettes"), l);
+    }
     private static MainActivity.Contact fiche(String nom, String fin, long wa) {
         MainActivity.Contact c = new MainActivity.Contact();
         c.nom = nom; c.cle = MainActivity.norm(nom); c.tel = "0" + fin; c.waId = wa;

@@ -124,7 +124,9 @@ class Conversation {
           + "Si on te demande ce que c'était, utilise heures_priere et dis quelle prière arrive. "
           // --- appels vidéo
           + "APPELS : « WhatsApp Sabrina » = appel whatsapp sans vidéo. « WhatsApp vidéo Sabrina » ou « appel vidéo Sabrina » = moyen whatsapp_video. "
-          + "Quand tu demandes de confirmer, dis si c'est avec ou sans vidéo.";
+          + "Quand tu demandes de confirmer, dis si c'est avec ou sans vidéo. "
+          + "Après « appelle » ou « WhatsApp », TOUT mot est le nom d'un contact, même un surnom ou un mot de la famille (« frérot », « ma sœur », « voisine ») : utilise TOUJOURS l'outil appeler avec ce mot, sans demander qui c'est. "
+          + "Ne dis JAMAIS de toi-même « je ne peux pas l'appeler » ou « je ne le trouve pas » : seul l'outil le sait. Même si ça n'a pas marché avant, refais l'outil à chaque demande : les contacts ont pu changer.";
 
     /** Appli de test : elle ne se mêle pas de ce que les gens se disent entre eux. */
     static final String ENTRE_EUX =
