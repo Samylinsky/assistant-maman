@@ -413,6 +413,7 @@ class Conversation {
         }
         bipPour = son;
         tuPeuxParler();
+        if (choix()) Journal.note(ctx, "question posée : c'est à elle de répondre");
         ecouteOrdre(question || choix());                          // elle a posé une question : la réponse (« oui ») est pour elle
     }
 
@@ -929,6 +930,7 @@ class Conversation {
                 main.post(() -> {
                     if (reponseA > phraseA) phrase.setLength(0);          // une nouvelle phrase
                     phraseA = SystemClock.uptimeMillis();
+                    if (phrase.length() == 0 && choix()) Journal.note(ctx, "sa réponse est entendue");
                     phrase.append(t);
                     main.removeCallbacks(relance);
                     if (pourElle) main.postDelayed(relance, RELANCE_MS);

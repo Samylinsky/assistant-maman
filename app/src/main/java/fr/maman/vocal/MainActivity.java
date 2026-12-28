@@ -797,6 +797,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         boolean ecranEteint = pm != null && !pm.isInteractive();
         if (!ecranEteint) devant = false;                         // une autre application l'a recouvert
         if (conv != null) conv.fermerYeux();                      // la caméra n'est plus permise hors de l'écran
+        if (BuildConfig.ESSAI && conv != null && conv.actif() && !ecranEteint) Journal.note(this, "Nour n'est plus à l'écran : la discussion se ferme");
         if (conv != null && conv.actif() && !(BuildConfig.ESSAI && ecranEteint)) conv.arreter("action");   // écran éteint : elle écoute encore
         // Écran éteint ou autre appli : la caméra n'est plus permise, on arrête le direct proprement
         if (live != null && live.actif()) live.arreter("cache");
@@ -2484,7 +2485,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (dejaFait == moi[0]) { rep.accept("C'est déjà fait. Ne dis rien."); return; }      // l'ordre simple est parti sans l'attendre
                 outilA = SystemClock.uptimeMillis();
                 Journal.note(MainActivity.this, "Google utilise l'outil " + nom);
-                executerOutil(nom, args, rep);
+                executerOutil(nom, args, r -> { if (BuildConfig.ESSAI) noterResultat(r); rep.accept(r); });
             }
             @Override public void fini(String raison) {
                 viderEntendu();
@@ -3619,6 +3620,13 @@ public class MainActivity extends Activity implements SensorEventListener {
         return null;
     }
 
+    /** Pour le journal : où en est la demande, sans aucun nom. */
+    private void noterResultat(String r) {
+        if (r.startsWith("Contact trouvé")) Journal.note(this, "un contact trouvé : elle demande « oui »");
+        else if (r.startsWith("Plusieurs contacts")) Journal.note(this, "plusieurs contacts : elle demande lequel");
+        else if (r.startsWith("Un contact s'écrit presque pareil")) Journal.note(this, "un contact presque pareil : elle demande si c'est lui");
+        else if (r.equals(DEMANDER_FILS)) Journal.note(this, "il manque une autorisation pour le faire");
+    }
     private static String plusieurs(String r) {
         return "Plusieurs contacts possibles : " + r.replace("J'ai trouvé plusieurs personnes : ", "").replace(" Touchez l'écran et dites le nom complet.", "")
                 + " Demande à Hajja lequel, en UNE question courte qui dit ces noms. Sa réponse est pour toi, même un seul mot (« le premier », un prénom, un surnom) : refais alors le même outil avec le nom complet, écrit comme dans cette liste.";
