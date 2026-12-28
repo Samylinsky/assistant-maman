@@ -70,6 +70,13 @@ final class OrdreSimple {
         return b.toString();
     }
 
+    /** « administrateur » : le menu du fils. Google l'envoie parfois en morceaux (« admini », « strateur »), ou l'écrit un peu autrement. */
+    static boolean admin(String phrase) {
+        if (phrase == null || phrase.length() > 60) return false;
+        String t = MainActivity.norm(phrase), colle = t.replace(" ", "");
+        return colle.contains("administrateur") || colle.contains("administratrice") || t.contains(" mode admin ") || colle.equals("admin");
+    }
+
     /** Un ordre tout simple : {outil, nom du réglage, valeur}, ou null. */
     static String[] commande(String phrase, Iterable<String> chaines) {
         String a = appli(phrase);

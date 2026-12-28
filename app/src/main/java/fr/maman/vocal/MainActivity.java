@@ -443,6 +443,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         cadre.addView(face);
         boutonNormal = boutonEcranNormal();
         cadre.addView(boutonNormal);
+        if (BuildConfig.ESSAI) { boutonReglages = boutonReglages(); cadre.addView(boutonReglages); }
         if (BuildConfig.ESSAI) { appelVue = new AppelVue(this); cadre.addView(appelVue); }      // les touchers passent au travers
         setContentView(cadre);
         if (BuildConfig.ESSAI) {                       // seulement l'image de Nour, sur tout l'écran ; la barre du bas revient en glissant le doigt depuis le bas
@@ -851,6 +852,39 @@ public class MainActivity extends Activity implements SensorEventListener {
                 b.setTextColor(gris); ui.removeCallbacks(ouvrir);
             }
             return true;   // ancienne appli : un toucher court ici ne fait rien du tout
+        });
+        return b;
+    }
+
+    private long reglagesA = 0;
+    /** Le menu du fils, demandé à la voix ou avec le bouton. Une seule fois, même si Google et le téléphone le comprennent tous les deux. */
+    private void ouvrirReglages() {
+        long now = SystemClock.uptimeMillis();
+        if (now - reglagesA < 3000) return;
+        reglagesA = now;
+        Journal.note(this, "menu administrateur");
+        if (conv != null) conv.arreter("action");
+        ui.postDelayed(this::adminTV, 500);
+    }
+
+    /** En haut à gauche, pour le fils : gardé appuyé 3 secondes, il ouvre le menu sans parler. Un toucher court ne fait rien, pour que sa mère ne l'ouvre pas. */
+    private android.view.View boutonReglages() {
+        final android.widget.TextView b = new android.widget.TextView(this);
+        b.setText("⚙  Réglages");
+        b.setContentDescription("Réglages. Garder appuyé trois secondes.");
+        b.setShadowLayer(9f, 0, 0, 0xFF000000);
+        b.setTextColor(0xFFC4C9CC);
+        b.setTextSize(13);
+        int pad = (int) (getResources().getDisplayMetrics().density * 14);
+        b.setPadding(pad, pad * 3, pad, pad);
+        b.setLayoutParams(new android.widget.FrameLayout.LayoutParams(android.widget.FrameLayout.LayoutParams.WRAP_CONTENT, android.widget.FrameLayout.LayoutParams.WRAP_CONTENT,
+                android.view.Gravity.TOP | android.view.Gravity.START));
+        final Runnable ouvrir = () -> { AppuiWhatsApp.vibrer(this); ouvrirReglages(); };
+        b.setOnTouchListener((v, e) -> {
+            int a = e.getActionMasked();
+            if (a == android.view.MotionEvent.ACTION_DOWN) { b.setTextColor(0xFFFFFFFF); ui.postDelayed(ouvrir, 3000); }
+            if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) { b.setTextColor(0xFFC4C9CC); ui.removeCallbacks(ouvrir); }
+            return true;
         });
         return b;
     }
@@ -1764,7 +1798,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private AppelVue appelVue;
     private boolean boutonAppel = false;
     private int zoneAppel = 0;
-    private android.view.View boutonNormal;
+    private android.view.View boutonNormal, boutonReglages;
     private boolean sonneVu = false;
 
     /** Ça sonne : Sofia se tait et rend le micro. Toucher (ou dire « oui ») décroche. */
@@ -1787,10 +1821,11 @@ public class MainActivity extends Activity implements SensorEventListener {
         int e = visible ? etat : AppelVue.RIEN;
         appelVue.montrer(e, hautParleur, micCoupe);
         boutonNormal.setVisibility(e == AppelVue.RIEN ? android.view.View.VISIBLE : android.view.View.GONE);
+        if (boutonReglages != null) boutonReglages.setVisibility(boutonNormal.getVisibility());
         float a = e == AppelVue.RIEN ? 1f : 0.5f;
         for (int i = 0; i < cadreRacine.getChildCount(); i++) {
             android.view.View v = cadreRacine.getChildAt(i);
-            if (v != face && v != appelVue && v != boutonNormal && v.getAlpha() != a) v.setAlpha(a);
+            if (v != face && v != appelVue && v != boutonNormal && v != boutonReglages && v.getAlpha() != a) v.setAlpha(a);
         }
     }
 
@@ -2214,6 +2249,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         long leve = e.getEventTime();
         if (!main && Doigt.expres(leve - e.getDownTime(), froleA == 0 ? -1 : leve - froleA)) { froleA = 0; if (!vibreAppui) Sons.senti(this); return false; }
         froleA = main ? 0 : leve;
+        face.setEntendu("Appuyez un peu plus longtemps, jusqu'à la vibration.");
         Journal.note(this, "écran frôlé : rien");
         return true;
     }
@@ -2427,23 +2463,19 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (dit.length() > 0) retenir("La dame : " + dit);
                 dit.setLength(0);
                 face.setEntendu("[" + etat + "] Hajja : " + t);
-                String n = norm(t);
-                if (n.contains(" administrateur ") || n.contains(" mode admin ")) {   // le fils : réglages (jamais via Gemini)
-                    if (conv != null) conv.arreter("action");
-                    ui.postDelayed(MainActivity.this::adminTV, 500);
-                    return;
-                }
+                if (OrdreSimple.admin(t)) { ouvrirReglages(); return; }      // le fils : réglages (jamais via Gemini)
                 entenduTampon.append(t);
                 if (BuildConfig.ESSAI) surveillerOrdre(moi[0], t);
             }
             @Override public void compris(List<String> textes) {
                 for (String t : textes) {
+                    if (OrdreSimple.admin(t)) { ouvrirReglages(); return; }
                     String[] o = OrdreSimple.commande(t, nomsChaines());
                     if (o != null) { ordreDirect(moi[0], o, "le téléphone"); return; }
                 }
             }
             @Override public ArrayList<String> motsAttendus() {
-                ArrayList<String> l = new ArrayList<>(java.util.Arrays.asList("TikTok", "YouTube", "WhatsApp", "Coran", "télévision", "chaîne algérienne", "chaînes algériennes"));
+                ArrayList<String> l = new ArrayList<>(java.util.Arrays.asList("TikTok", "YouTube", "WhatsApp", "Coran", "administrateur", "télévision", "chaîne algérienne", "chaînes algériennes"));
                 for (int i = 0; i < Chaines.LISTE.length; i++) if (Chaines.permise(MainActivity.this, i)) l.add(Chaines.LISTE[i].nom);
                 return l;
             }
@@ -2578,6 +2610,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         ordre += morceau;
         ordreA = now;
         if (filet != null) ui.removeCallbacks(filet);
+        if (OrdreSimple.admin(ordre)) { ordre = ""; ouvrirReglages(); return; }      // le mot est arrivé en plusieurs morceaux
         final String[] direct = c.premier() ? OrdreSimple.commande(ordre, nomsChaines()) : null;
         if (direct != null) { directQuandFini(c, direct); return; }
         final String appli = OrdreSimple.appli(ordre);
@@ -4162,7 +4195,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 60 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 61 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
