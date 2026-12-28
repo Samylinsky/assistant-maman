@@ -124,7 +124,9 @@ class Conversation {
           + "Si on te demande ce que c'était, utilise heures_priere et dis quelle prière arrive. "
           // --- appels vidéo
           + "APPELS : « WhatsApp Sabrina » = appel whatsapp sans vidéo. « WhatsApp vidéo Sabrina » ou « appel vidéo Sabrina » = moyen whatsapp_video. "
-          + "Quand tu demandes de confirmer, dis si c'est avec ou sans vidéo.";
+          + "Quand tu demandes de confirmer, dis si c'est avec ou sans vidéo. "
+          + "Après « appelle » ou « WhatsApp », TOUT mot est le nom d'un contact, même un surnom ou un mot de la famille (« frérot », « ma sœur », « voisine ») : utilise TOUJOURS l'outil appeler avec ce mot, sans demander qui c'est. "
+          + "Ne dis JAMAIS de toi-même « je ne peux pas l'appeler » ou « je ne le trouve pas » : seul l'outil le sait. Même si ça n'a pas marché avant, refais l'outil à chaque demande : les contacts ont pu changer.";
 
     /** Appli de test : elle ne se mêle pas de ce que les gens se disent entre eux. */
     static final String ENTRE_EUX =
@@ -756,7 +758,7 @@ class Conversation {
     static JSONArray outils() throws Exception {
         JSONArray f = new JSONArray();
         f.put(outil("appeler", "Prépare un appel vers un contact du téléphone. Ne lance pas l'appel : il faut ensuite confirmer_appel après le oui de Hajja.",
-                new String[][]{{"nom", "STRING", "Le nom du contact, tel que Hajja l'a dit, toujours en lettres françaises"},
+                new String[][]{{"nom", "STRING", "Le nom du contact, COMPLET : tous les mots que Hajja a dits (prénom ET surnom ou nom, jamais le prénom seul si elle a dit plus), toujours en lettres françaises"},
                                {"moyen", "STRING", "whatsapp (sans vidéo, par défaut), whatsapp_video (avec vidéo) ou telephone"}}, new String[]{"nom"}));
         f.put(outil("confirmer_appel", "Lance l'appel préparé, seulement après que Hajja a dit oui.", new String[0][], new String[0]));
         f.put(outil("ouvrir_application", BuildConfig.ESSAI ? "Ouvre n'importe quelle application du téléphone (TikTok, YouTube, WhatsApp, Viber, Photos…). Jamais pour la télé ni le Coran : ils ont leur outil." : "Ouvre une application autorisée : YouTube, WhatsApp, TikTok, Viber.",
@@ -809,9 +811,9 @@ class Conversation {
             f.put(outil("chercher_tiktok", "Cherche des vidéos dans TikTok sur un sujet.",
                     new String[][]{{"recherche", "STRING", "Ce qu'il faut chercher"}}, new String[]{"recherche"}));
             f.put(outil("vocal_whatsapp", "Enregistre et envoie un message vocal WhatsApp. L'application dit quand parler : ne dis rien.",
-                    new String[][]{{"nom", "STRING", "Le nom du contact, tel que Hajja l'a dit, toujours en lettres françaises"}}, new String[]{"nom"}));
+                    new String[][]{{"nom", "STRING", "Le nom du contact, COMPLET : tous les mots que Hajja a dits (prénom ET surnom ou nom, jamais le prénom seul si elle a dit plus), toujours en lettres françaises"}}, new String[]{"nom"}));
             f.put(outil("preparer_sms", "Prépare un SMS. Il n'est pas envoyé : il faut le relire à Hajja, puis confirmer_sms après son oui.",
-                    new String[][]{{"nom", "STRING", "Le nom du contact, tel que Hajja l'a dit, toujours en lettres françaises"},
+                    new String[][]{{"nom", "STRING", "Le nom du contact, COMPLET : tous les mots que Hajja a dits (prénom ET surnom ou nom, jamais le prénom seul si elle a dit plus), toujours en lettres françaises"},
                                    {"texte", "STRING", "Le message, avec ses mots à elle, sans rien ajouter"}}, new String[]{"nom", "texte"}));
             f.put(outil("confirmer_sms", "Envoie le SMS préparé, seulement après que Hajja a dit oui.", new String[0][], new String[0]));
             f.put(outil("lire_messages", "Lit à Hajja les messages reçus (SMS et WhatsApp), avec la voix du téléphone.",

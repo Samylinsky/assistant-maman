@@ -3,7 +3,7 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 65** = release `v160` = commit `1c57103` de `main` (`v159` = la même sans les lignes de journal). Rien n'est en attente.
+- Dernière version publiée : **Nour 67** = release `v164` = commit `7ae4f84` de `main`. Rien n'est en attente. (65 = `v160`, 66 = `v161`, jamais données à Samy ; `v162` et `v163` n'existent pas, essais automatiques en échec.)
 - Secours : 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
@@ -47,6 +47,12 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Versions 66 et 67 (28 décembre 2026) : le nom complet ; pas essayées sur un téléphone
+Samy : « Nour ne garde que le prénom », « elle doit tenir compte du nom comme il est dans le répertoire », et « je ne peux pas appeler [surnom] ».
+- 67 : `proximite(…, entier)` : chaque mot dit compte autant, même court (avant, un mot de moins de 4 sons était ignoré, donc toutes les personnes au même prénom étaient à égalité). Chaque mot doit ressembler à plus de 0,5, la moyenne à plus de 0,7 (`NOM_ENTIER`). Fiche écrite en un seul mot : comparée d'un bloc.
+- `mieux` : nom exact du répertoire d'abord, puis nom complet, puis un seul mot. `memeNom` faux : Nour dit que ce n'est pas exactement ce nom et demande. `nomComplet` : si Google n'a gardé que le prénom, le mot suivant est repris dans la phrase entendue.
+- 66 : `sansEchecs` retire « je ne trouve pas… » et « je ne peux pas appeler… » de la mémoire envoyée à Google ; consigne : toujours refaire l'outil. Cause supposée, pas prouvée.
 
 ## Version 65 (28 décembre 2026) : la réponse à « lequel ? » ; pas essayée sur un téléphone
 Journal de Samy (version 63) : après l'outil `appeler`, « des gens parlent entre eux » ou « ce n'est pas un ordre : elle se tait ». Depuis la 60, seuls un ordre, « oui » ou « non » comptaient : un prénom répondu à « lequel ? » était ignoré.
