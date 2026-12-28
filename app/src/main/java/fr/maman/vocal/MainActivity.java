@@ -363,7 +363,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!BuildConfig.ESSAI || phrasesPretes || !visible || !seule() || cleIA().isEmpty() || !Chaines.internet(this)) return;
         phrasesPretes = true;
         SofiaDit.preparer(this, cleIA(), SofiaDit.voila("TikTok"), SofiaDit.voila("YouTube"), SofiaDit.voila("WhatsApp"), SofiaDit.voila("le Coran"), AppuiWhatsApp.RECHERCHE_TIKTOK,
-                ALGERIENNES, SofiaDit.voila("Canal Algérie"), SofiaDit.voila("Ennahar"), SofiaDit.voila("Echorouk"), SofiaDit.voila("El Bilad"));
+                ALGERIENNES, SofiaDit.voila("Canal Algérie"), SofiaDit.voila("Ennahar TV"), SofiaDit.voila("Echorouk TV"), SofiaDit.voila("El Bilad TV"));
     }
 
     private int changerVoix(int pas, android.media.AudioManager am) {
