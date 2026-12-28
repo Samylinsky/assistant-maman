@@ -881,6 +881,14 @@ public class NonRegressionTest {
         for (String p : new String[]{null, "", "admini", "je vais à l'administration", "TikTok"}) assertFalse("" + p, OrdreSimple.admin(p));
     }
 
+    /** Nour 63 : un contact dont Google écrit le nom un peu autrement. */
+    @Test public void contactEcritAutrement() {
+        String f = MainActivity.norm("Frérot");
+        for (String p : new String[]{"Fréro", "frérots", "Frero", "mon frérot", "Freraud"}) assertTrue(p, MainActivity.proximite(MainActivity.norm(p), f) > 0.8);
+        assertTrue("chiffre collé", MainActivity.proximite(MainActivity.norm("frérot"), MainActivity.norm("Frérot2")) > 0.8);
+        for (String p : new String[]{"", "docteur", "maman", "frère"}) assertFalse(p, MainActivity.proximite(MainActivity.norm(p), f) > 0.8);
+    }
+
     /** Le dialogue demandé : « oui », « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
     @Test public void dialogueAvecPrenom() {
         assertEquals("Oui, Hajja, dites-moi.", SofiaDit.oui());
