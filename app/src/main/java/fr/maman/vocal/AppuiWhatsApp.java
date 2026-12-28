@@ -40,11 +40,22 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             else hautParleur();                    // appli de test : volume + appuyé 1 seconde allume ou éteint le haut-parleur (appui court : le son monte)
             return;
         }
-        if (BuildConfig.ESSAI && sonne()) return;
+        if (BuildConfig.ESSAI && (sonne() || ecranSonnerie())) return;
+        if (BuildConfig.ESSAI && Chaines.internet(this) && MainActivity.cle(this)) { nourParBouton(); return; }      // sans internet : l'écoute simple d'avant
         Intent i = new Intent(this, EcouteActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         startActivity(i);
     };
+
+    private boolean parBouton = false;
+    /** Volume + gardé appuyé (demande de son fils, 28 décembre 2026) : comme un toucher sur le logo, et Nour écoute tout de suite, où que l'on soit. */
+    private void nourParBouton() {
+        Journal.note(this, "appui long sur volume + : Nour écoute");
+        if (MainActivity.visible && MainActivity.ecran != null) { vibrer(this, 60); MainActivity.ecran.ouverteExpres(0); return; }
+        parBouton = true;
+        teteToucher();
+        parBouton = false;
+    }
 
     /** Appui long sur volume + = écouter, où que l'on soit. Appui court = monter le son, comme d'habitude. */
     // Volume − appuyé 1 seconde = tout arrêter (sortie de secours). Appui court = baisser le son.
@@ -851,7 +862,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private void teteToucher() {
-        if (vientDeRepondre(tDebut)) return;                     // deux touchers de suite : on ne raccroche pas
+        if (!parBouton && vientDeRepondre(tDebut)) return;                     // deux touchers de suite : on ne raccroche pas
         // On regarde l'écran : bouton « Répondre » = décrocher, bouton rouge « Terminer » = raccrocher
         boolean repondre = ecranSonnerie();
         if (BuildConfig.ESSAI && (repondre || sonne()) && MainActivity.ecran != null) MainActivity.ecran.couperPourAppel();      // le micro est rendu à l'appel
@@ -869,7 +880,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             cacherTete();
             Intent i = new Intent(this, MainActivity.class);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
-            if (nom != null) i.putExtra(MainActivity.EXTRA_PARLER, nom);
+            if (nom != null) i.putExtra(MainActivity.EXTRA_PARLER, nom); else if (parBouton) i.putExtra(MainActivity.EXTRA_ECOUTE, true);
             startActivity(i);
             return;
         }
@@ -1523,7 +1534,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         final String phrase = aDire;
         s.montrerVoile(() -> {
             ouvrir.run();
-            if (quoi.equals("appli") && !recherche()) s.direAvantSon(phrase, SystemClock.uptimeMillis() + 1500);
+            s.sonsMin = Integer.MAX_VALUE;
+            s.sonsPlus = 0;
+            if (quoi.equals("appli") && !recherche()) s.direAvantSon(phrase, SystemClock.uptimeMillis() + 3500);
         });
         s.majTete();
     }
@@ -1532,9 +1545,15 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (phrase == null || aDire != phrase || dejaDit || ouvreA == 0 || SystemClock.uptimeMillis() > limite) return;
         MainActivity m = MainActivity.ecran;
         if (m == null || MainActivity.visible || !m.seule() || sonne() || vraiAppel()) { ui.postDelayed(() -> direAvantSon(phrase, limite), 40); return; }
+        int sons = SofiaDit.autresSons(this);
+        sonsMin = Math.min(sonsMin, sons);
+        sonsPlus = sons > sonsMin ? sonsPlus + 1 : 0;
+        if (sonsPlus > 5) { dejaDit = true; Journal.note(this, "la vidéo a déjà du son : elle ne dit pas « voilà »"); return; }
+        if (SofiaDit.resteMs() > 0) { ui.postDelayed(() -> direAvantSon(phrase, limite), 40); return; }      // elle finit « Oui, j'ouvre… »
         dejaDit = true;
         m.voilaAvantVideo(phrase);
     }
+    private int sonsMin = Integer.MAX_VALUE, sonsPlus = 0;       // un son de plus pendant un moment : la vidéo a démarré
     /** La phrase est déjà dite ; on garde aDire pour prévenir si, finalement, ça rate. */
     private static boolean dejaDit = false;
 
@@ -1582,8 +1601,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private static long aDireA = 0;
     /** La phrase à dire quand l'action demandée aura vraiment réussi (null : oublier). Rien avant ; si ça rate, le double son. */
     static void annoncer(String phrase) { aDire = instance == null ? null : phrase; dejaDit = false; aDireA = SystemClock.uptimeMillis(); }      // sans l'accessibilité, on ne peut pas savoir si ça a réussi : on ne dit rien
-    static final String RECHERCHE_TIKTOK = "Voilà, c'est trouvé sur TikTok, Hajja.";
-    private static boolean recherche() { return RECHERCHE_TIKTOK.equals(aDire); }
+    static String rechercheTiktok() { return "Voilà, c'est trouvé sur TikTok, " + SofiaDit.nom + "."; }
+    private static boolean recherche() { return rechercheTiktok().equals(aDire); }
     private static void reussi(long attente) {
         final String t = aDire;
         aDire = null;
@@ -1601,7 +1620,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private static final String[] BOUTON_ENVOYER = {"envoyer", "send", "envoyer le message", "envoyer maintenant"}, BOUTON_CHERCHER = {"rechercher", "recherche", "search", "chercher"};
     /** Où en est l'envoi. etape : 0 rien fait, 1 recherche ouverte, 2 nom écrit, 3 personne choisie. */
     private static final class Envoi { String nom; long bouge, appuye; int etape, disparu; Intent autrement; }
-    static String messageEnvoye(String nom) { return "Voilà, le message vocal est envoyé à " + nom + ", Hajja."; }
+    static String messageEnvoye(String nom) { return "Voilà, le message vocal est envoyé à " + nom + ", " + SofiaDit.nom + "."; }
     static void envoyerVocal(String nom, Intent autrement) {
         AppuiWhatsApp s = instance;
         if (s == null) return;
@@ -3530,6 +3549,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     protected void onServiceConnected() {
         enMarche = true;
         instance = this;
+        Veille.demarrer(this);
+        SofiaDit.chargerNom(this);
         if (BuildConfig.ESSAI) { if (batterie != null) batterie.arreter(); batterie = new Batterie(this); batterie.demarrer(); demarrerVoile(); }
         ui.removeCallbacks(surveilleAppel);
         ui.post(surveilleAppel);

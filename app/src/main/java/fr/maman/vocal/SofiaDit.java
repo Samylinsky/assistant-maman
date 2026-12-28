@@ -36,7 +36,27 @@ final class SofiaDit {
     private SofiaDit() { }
 
     /** Demande de son fils (25 décembre 2026) : rien avant que ce soit vraiment fait, puis cette phrase. */
-    static String voila(String quoi) { return "Voilà " + quoi + ", Hajja."; }
+    static String voila(String quoi) { return "Voilà " + quoi + ", " + nom + "."; }
+
+    /** Le prénom qu'elle dit : écrit par le fils dans l'application, gardé dans le téléphone. Jamais dans le code ni dans le journal. */
+    static volatile String nom = "Hajja";
+    static void chargerNom(Context c) {
+        String n = c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getString("prenom", "").trim();
+        nom = n.isEmpty() ? "Hajja" : n;
+    }
+    /** Le dialogue demandé par son fils (28 décembre 2026) : « Nour » → oui ; « TikTok » → j'ouvre ; ouvert pour de vrai → voilà. */
+    static String oui() { return "Oui, " + nom + " ?"; }
+    static String jouvre(String quoi) { return "Oui, j'ouvre " + quoi + "."; }
+    static String jeMets(String quoi) { return "Oui, je mets " + quoi + "."; }
+    static String ouvert() { return "Voilà, c'est ouvert, " + nom + "."; }
+    /** Tout de suite, seulement si la phrase est déjà gardée ; sinon elle se prépare pour la prochaine fois, et rien n'est retardé. */
+    static void siGardee(Context c, String cle, String t) {
+        if (gardee(c, t)) dire(c, t, 0, () -> true); else if (cle != null && !cle.isEmpty()) preparer(c, cle, t);
+    }
+    /** Combien de temps il reste à la phrase en cours. */
+    static long resteMs() { return Math.max(0, parleJusqua - SystemClock.uptimeMillis()); }
+    /** Le son d'une phrase gardée, ou null. */
+    static byte[] son(Context c, String t) { try { return gardee(c, t) ? lire(fichier(c, t)) : null; } catch (Exception e) { return null; } }
 
     private static final int TAUX = 24000;
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -155,11 +175,12 @@ final class SofiaDit {
 
     /** A-t-elle dit la phrase, et rien de plus ? (la transcription peut écrire les noms autrement) */
     static boolean bonne(String voulu, String entendu, double secondes) {
-        if (secondes < 0.8 || secondes > 12) return false;
-        String v = CatalogueTV.norm(voulu).trim(), e = CatalogueTV.norm(entendu).trim();
+        String v = CatalogueTV.norm(voulu).trim(), e = CatalogueTV.norm(entendu).trim(), n = " " + CatalogueTV.norm(nom).trim();
+        if (secondes < (v.startsWith("oui") && v.length() < 24 ? 0.4 : 0.8) || secondes > 12) return false;
         if (e.isEmpty()) return true;                  // pas de transcription : la durée suffit
         if (e.length() > v.length() * 1.6 + 10) return false;
-        if (v.endsWith(" hajja")) v = v.substring(0, v.length() - 6);              // la transcription l'écrit souvent en arabe
+        if (v.endsWith(" hajja")) v = v.substring(0, v.length() - 6);
+        else if (n.length() > 1 && v.endsWith(n)) v = v.substring(0, v.length() - n.length());              // un prénom s'écrit de plusieurs façons
         String fin = v.substring(v.lastIndexOf(' ') + 1);
         if (e.replace(" ", "").contains(fin)) return true;                         // « Tik Tok »
         return v.startsWith("voila ") && e.contains("voila ") && e.length() >= v.length() * 0.6;      // un nom écrit autrement, mais la phrase est entière

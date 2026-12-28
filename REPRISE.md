@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 58** = release `v148` = commit `d24a940` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 59** = release `v150` = commit `37814c7` de `main` (`v149` n'existe pas : construction arrêtée par Lint). Rien n'est en attente, aucun changement non publié.
+- Secours : 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,14 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 59 (28 décembre 2026) : « Nour » sans toucher, boutons, dialogue ; pas essayée sur un téléphone
+- Mot « Nour » reconnu dans le téléphone (rien ne part chez Google avant) : `MotNour` (openWakeWord mel + embedding, puis petit réseau à nous `assets/nour/nour.bin`), `Veille` (quand écouter, réglages, apprentissage de la voix), `VeilleService` (notification micro). Elle n'écoute pas pendant un appel, une vidéo, la télé, le Coran, ou si une autre appli prend le micro.
+- Mesuré avec des voix de synthèse jamais entendues à l'apprentissage : sans la voix apprise (seuil 0,97) entre 54 et 66 % des « Nour » dits au calme et environ 4 à 5 fausses alertes par heure de lecture française continue ; avec cinq exemples (0,995 + ressemblance 0,55) 69 % au calme, 54 % dans le bruit, 1,8 par heure. Le modèle publié est réappris avec toutes les voix : ses propres chiffres ne sont donc pas indépendants. Aucune voix humaine réelle essayée pour le mot.
+- Réglages : administrateur > « Nour et rappels » : répondre au nom (oui / moins sensible / non), prénom, apprendre sa voix. Le prénom n'est JAMAIS dans le code (dépôt public), défaut « Hajja ».
+- Bouton du côté (réglage Samsung, ouvrir Nour) et volume + long : Nour écoute tout de suite (`ouverteExpres`, `nourParBouton`).
+- Dialogue : `SofiaDit.oui/jouvre/ouvert`. « Voilà » sauté si le son de la vidéo a commencé.
+- Si « Nour » est mal reconnu : lire le journal (« presque « Nour » »), puis SEUIL, SEUIL_APPRIS, PROCHE. Refaire le modèle : `outils/mot-nour/` (gen, g2, g3 = voix ; feat ; jeu2 ; train2 ; enr = essai voix apprise ; fin = toutes les voix). L'APK passe de 9 à 43 Mo (onnxruntime).
 
 ## Version 58 (28 décembre 2026) : rapide et fluide, pas essayée sur un téléphone
 - `Conversation.bipTot` : le son « parlez » part dès que le micro prend le son, sans attendre Google (`bipQuandPret` ne sert plus que si Google est prêt avant). Tout ce qui est dit ensuite est gardé (`avantPret`, 15 s) et envoyé quand Google est prêt. Une seule sonnette par toucher (`bipA`).

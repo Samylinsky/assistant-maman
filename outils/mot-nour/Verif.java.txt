@@ -1,0 +1,7 @@
+package fr.maman.vocal;
+import java.nio.*; import java.nio.file.*;
+public class Verif { public static void main(String[] a) throws Exception {
+ MotNour m=new MotNour(Files.readAllBytes(Path.of(a[0])),Files.readAllBytes(Path.of(a[1])),Files.readAllBytes(Path.of(a[2])));
+ ShortBuffer s=ByteBuffer.wrap(Files.readAllBytes(Path.of(a[3]))).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer(); short[] x=new short[1280]; int i=0; long t=System.nanoTime(); int n=0;
+ while(s.remaining()>=1280){ s.get(x); float f=m.ajouter(x); if(f>.3f) System.out.println(i+" "+f); i++; n++; }
+ System.out.println("ms/pas "+(System.nanoTime()-t)/1e6/n+" pas "+n); } }

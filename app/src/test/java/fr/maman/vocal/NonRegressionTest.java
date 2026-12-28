@@ -861,6 +861,21 @@ public class NonRegressionTest {
         assertFalse(CatalogueTV.algeriennes(""));
     }
 
+    /** Le dialogue demandé : « oui », « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
+    @Test public void dialogueAvecPrenom() {
+        assertEquals("Oui, Hajja ?", SofiaDit.oui());
+        assertEquals("Oui, j'ouvre TikTok.", SofiaDit.jouvre("TikTok"));
+        assertTrue(SofiaDit.bonne(SofiaDit.oui(), "Oui الحاجّة ؟", 0.7));
+        try {
+            SofiaDit.nom = "Prénom";
+            assertEquals("Voilà, c'est ouvert, Prénom.", SofiaDit.ouvert());
+            assertTrue("le prénom écrit autrement", SofiaDit.bonne(SofiaDit.ouvert(), "Voilà, c'est ouvert, Prenon.", 1.6));
+            assertFalse("coupée", SofiaDit.bonne(SofiaDit.ouvert(), "Voilà", 1.6));
+        } finally { SofiaDit.nom = "Hajja"; }
+        assertEquals(1f, MotNour.cosinus(new float[]{1, 2}, new float[]{2, 4}), 0.001f);
+        assertEquals(0f, MotNour.cosinus(new float[]{1, 0}, new float[]{0, 3}), 0.001f);
+    }
+
     /** Messages reçus et appels manqués : ce que la voix dit, et rien de plus. */
     @Test public void messagesLus() {
         java.time.ZoneId z = java.time.ZoneId.of("Europe/Paris");

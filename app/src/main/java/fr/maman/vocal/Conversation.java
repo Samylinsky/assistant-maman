@@ -218,12 +218,83 @@ class Conversation {
         if (BuildConfig.ESSAI) main.postDelayed(patience, 1500);
         if (BuildConfig.ESSAI) main.postDelayed(surveilleMicro, 1500);
         if (BuildConfig.ESSAI) main.post(() -> {                  // le micro s'ouvre tout de suite, et le son « parlez » part dès qu'il marche : Google reçoit ensuite tout ce qu'elle a dit
-            ouvrirMicro();
-            if (debutTexte == null) bipTot();
+            if (reprise != null) reprendreMicro(); else ouvrirMicro();
+            if (debutTexte == null && !parNom) bipTot();
             final OreilleLocale l = locale;
             if (l != null) main.post(() -> { if (actif) l.demarrer(ec.motsAttendus()); });
         });
     }
+
+    // ------------------------------------------------------------------ « Nour, ouvre TikTok » : elle a été appelée par son nom, sans toucher
+    private Veille.Reprise reprise = null;
+    private volatile boolean parNom = false;
+    private volatile byte[] dejaDit = null;                    // ce qui a été dit entre le mot et maintenant
+    private int dejaLu = 0;
+    private long nomA = 0;
+    private boolean bascule = false;
+    private volatile long ouiJusqua = 0;                       // elle dit « oui » : le micro ne doit pas l'entendre
+    static final int NOM_SEUL_MS = 450, PERSONNE_MS = 8000;
+    /** À appeler avant demarrer. */
+    void appeleeParNom(Veille.Reprise r) { reprise = r; parNom = true; dejaDit = r.son; }
+    /** Le micro qui a entendu son nom continue, sans être coupé : l'ordre dit juste après n'est pas perdu. */
+    private void reprendreMicro() {
+        final Veille.Reprise r = reprise;
+        reprise = null;
+        if (!actif) { r.fermer(); return; }
+        nomA = SystemClock.uptimeMillis();
+        micro = r.micro;
+        lancerFil();
+        main.postDelayed(suiteNom, 150);
+    }
+    /** L'ordre est fini, ou elle a seulement dit « Nour » : le micro de discussion (qui retire l'écho) prend la place, et le son « parlez » si elle attend. */
+    private final Runnable suiteNom = new Runnable() {
+        @Override public void run() {
+            if (!actif || bascule) return;
+            long now = SystemClock.uptimeMillis();
+            if (motDit && !oreille.parle()) { main.postDelayed(() -> basculer(false), 500); return; }
+            if (!oreille.parle() && now - nomA > NOM_SEUL_MS) { basculer(true); return; }
+            main.postDelayed(this, 60);
+        }
+    };
+    private void basculer(boolean sonner) {
+        if (!actif || bascule || !parNom) return;
+        bascule = true;
+        fermerMicro();
+        sonPris = false;
+        modeAppel(true);
+        prendreMicro();
+        if (!sonner) return;
+        main.postDelayed(personne, PERSONNE_MS);
+        final byte[] oui = dernierSon == 0 ? SofiaDit.son(ctx, SofiaDit.oui()) : null;
+        if (oui == null) { main.post(this::sonnerNom); return; }      // la phrase n'est pas encore prête : le son « parlez »
+        long now = SystemClock.uptimeMillis(), ms = oui.length / 48;      // « Oui, … ? » : elle peut parler dès la fin, le micro est déjà ouvert
+        ouiJusqua = now + ms + 200;
+        bipA = now + ms;
+        derniereVoix = now;
+        try {
+            synchronized (this) {
+                if (hp == null) { hpTaux = 24000; hp = new VoixSortie(hpTaux, gain(ctx)); }
+                hp.ecrire(oui);
+            }
+            Journal.note(ctx, "elle a dit « Nour » : « oui »");
+        } catch (Exception e) { ouiJusqua = 0; bipA = 0; main.post(this::sonnerNom); }
+    }
+    private void sonnerNom() {
+        if (!actif || bipA != 0 || oreille.parle() || dernierSon != 0) return;
+        if (!sonPris || !microMarche(SystemClock.uptimeMillis())) { main.postDelayed(this::sonnerNom, 30); return; }
+        derniereVoix = SystemClock.uptimeMillis();
+        tuPeuxParler();
+        Journal.note(ctx, "elle a dit « Nour » : son « parlez »");
+    }
+    /** Le mot a peut-être été entendu par erreur : personne ne dit rien, elle s'en va sans un bruit. */
+    private final Runnable personne = new Runnable() {
+        @Override public void run() {
+            if (!actif || motDit || reponseA != 0 || dernierSon != 0 || derniereVoixReelle != 0) return;
+            if (oreille.parle()) { main.postDelayed(this, 1000); return; }
+            Journal.note(ctx, "« Nour » entendu, mais personne ne dit rien : elle s'en va");
+            arreter("personne");
+        }
+    };
 
     // ------------------------------------------------------------------ les ordres simples, compris par le téléphone lui-même
     private volatile OreilleLocale locale = null;
@@ -780,7 +851,7 @@ class Conversation {
                     return;
                 }
                 tContinuer = false;
-                if (debutTexte == null) main.post(() -> bipQuandPret(0));      // aucune phrase : le bip, et elle écoute
+                if (debutTexte == null) { if (!parNom) main.post(() -> bipQuandPret(0)); }      // aucune phrase : le bip, et elle écoute
                 else if (!debutTexte.isEmpty()) envoyerTexte(debutTexte);     // vide : on reprend sans rien dire
 
                 return;
@@ -846,7 +917,7 @@ class Conversation {
             if (a == null) continue;
             final String id = a.optString("id"), nom = a.optString("name");
             final JSONObject args = a.optJSONObject("args") == null ? new JSONObject() : a.optJSONObject("args");
-            if (SE_TAIRE.equals(nom)) { main.post(() -> seTaire(id, attendue)); continue; }
+            if (SE_TAIRE.equals(nom)) { main.post(() -> seTaire(id, attendue && !parNom)); continue; }
             main.post(() -> { entreEux = 0; ec.outil(nom, args, resultat -> repondre(id, nom, resultat)); });
         }
     }
@@ -870,13 +941,13 @@ class Conversation {
         repondre(id, SE_TAIRE, "D'accord. Ne dis rien, et attends qu'on s'adresse à toi.");
         entreEux++;
         main.removeCallbacks(finEntreEux);
-        main.postDelayed(finEntreEux, entreEux >= ENTRE_EUX_MAX ? 0 : ENTRE_EUX_MS);
+        main.postDelayed(finEntreEux, entreEux >= ENTRE_EUX_MAX || parNom && dernierSon == 0 ? 0 : ENTRE_EUX_MS);
     }
     private final Runnable finEntreEux = this::fermerEntreEux;
     private void fermerEntreEux() {
         if (!actif || finit || entreEux == 0 || tMarche || yeux != null) return;
         Journal.note(ctx, "personne ne lui parle : elle ferme le micro");
-        arreter("repos");
+        arreter(parNom && dernierSon == 0 ? "personne" : "repos");
     }
 
     private void repondre(String id, String nom, String resultat) {
@@ -1184,6 +1255,7 @@ class Conversation {
 
     private void demarrerSon() {
         if (!actif) return;
+        if (reprise != null) { main.postDelayed(this::demarrerSon, 50); return; }
         if (micro == null) modeAppel(true);
         synchronized (this) {                        // sa voix est peut-être déjà arrivée : un seul haut-parleur
             if (!actif) return;
@@ -1222,6 +1294,10 @@ class Conversation {
         } catch (SecurityException e) { arreter("micro: permission"); return; }
         catch (Exception e) { etat("micro " + e.getMessage()); arreter("micro"); return; }
 
+        lancerFil();
+    }
+
+    private void lancerFil() {
         final AudioRecord mien = micro;
         dernierMicro = microA = SystemClock.uptimeMillis();
         if (!pret) Journal.note(ctx, "micro ouvert, " + (microA - debutA) + " ms après le toucher");
@@ -1231,26 +1307,36 @@ class Conversation {
             byte[] silence = new byte[3200];
             micros.incrementAndGet();
             try { while (actif && micro == mien) {
-                int n = mien.read(buf, 0, buf.length);
+                int n;
+                final byte[] d = dejaDit;
+                if (d != null) {                                 // d'abord ce qui a été dit juste après « Nour »
+                    n = Math.min(buf.length, d.length - dejaLu);
+                    System.arraycopy(d, dejaLu, buf, 0, n);
+                    dejaLu += n;
+                    if (dejaLu >= d.length) dejaDit = null;
+                    if (n == 0) continue;
+                } else n = mien.read(buf, 0, buf.length);
                 if (n <= 0) { try { Thread.sleep(20); } catch (InterruptedException e) { break; } continue; }
                 dernierMicro = SystemClock.uptimeMillis();
                 // tasbih : Hajja parle en même temps, on n'écoute pas ; sinon micro toujours ouvert : Hajja peut couper la parole (l'écho est retiré comme dans un appel)
-                byte[] envoi = tMarche ? silence : buf;
+                byte[] envoi = tMarche || dernierMicro < ouiJusqua ? silence : buf;
                 java.util.List<byte[]> aEnvoyer = null;
                 sonPris = true;
                 if (!BuildConfig.ESSAI) { if (dernierMicro < muetJusqua && echo(buf, n)) envoi = silence; }
                 else {
-                    if (!pret && bipA == 0 && musique()) { avantPret.clear(); parleAvant = false; continue; }       // une vidéo, la télé ou une phrase du téléphone finit de se taire : ce n'est pas sa voix
+                    if (!pret && bipA == 0 && !parNom && musique()) { avantPret.clear(); parleAvant = false; continue; }       // une vidéo, la télé ou une phrase du téléphone finit de se taire : ce n'est pas sa voix
                     if (dernierMicro < muetJusqua) Oreille.sansBip(buf, n);
                     if (radar != null) Oreille.sansBip(buf, n, Radar.NOTE);          // seulement le bip : le début du mot n'est plus effacé avec lui
                     if (!pret) proche.ecouter(Proche.force(envoi, n), false, true);
                     else if (!tMarche) aEnvoyer = proche.filtrer(envoi, n, resteAParler() > 0, pourElle && dernierMicro - armeA < 12_000);
                     int quoi = oreille.ajouter(envoi, n);
                     if (quoi == Oreille.COMMENCE && !pret) parleAvant = true;
+                    if (quoi == Oreille.FINI && parNom && !bascule && oreille.debut() < 9600 && oreille.voixMs() < 240) quoi = Oreille.BRUIT;      // la fin du mot « Nour » lui-même, pas un ordre
+                    if (quoi == Oreille.FINI) motDit = true;
                     final OreilleLocale l = locale;
                     if (l != null) {
                         l.son(envoi, n);
-                        if (quoi == Oreille.FINI) { enCours = l; locale = null; motDit = true; l.motFini(); }      // seulement son premier mot
+                        if (quoi == Oreille.FINI) { enCours = l; locale = null; l.motFini(); }      // seulement son premier mot
                     }
                     if (quoi == Oreille.FINI) {
                         final byte[] mot = oreille.dernier();
@@ -1264,7 +1350,7 @@ class Conversation {
                         continue;
                     }
                     if (!avantPret.isEmpty()) {
-                        if (parleAvant || bipA != 0) try { for (byte[] b : avantPret) envoyerSon(b, b.length); } catch (Exception ignored) { }
+                        if (parleAvant || bipA != 0 || parNom) try { for (byte[] b : avantPret) envoyerSon(b, b.length); } catch (Exception ignored) { }
                         avantPret.clear();
                         parleAvant = false;
                     }
@@ -1277,6 +1363,7 @@ class Conversation {
 
     private synchronized void jouer(byte[] pcm, int taux) {
         if (!actif || pcm.length == 0) return;
+        if (parNom && !bascule) main.post(() -> basculer(false));      // sa voix doit sortir du haut-parleur, et ne pas revenir dans le micro
         // durée de ce morceau, ajoutée à ce qui reste à jouer (+ 0,6 s de marge)
         long ms = pcm.length * 1000L / (2L * taux);
         long now = SystemClock.uptimeMillis();
@@ -1326,6 +1413,7 @@ class Conversation {
         fermerYeux();
         fermerLocale();
         actif = false;
+        if (reprise != null) { reprise.fermer(); reprise = null; }
         arrete = true;
         fermerMicro();
         synchronized (this) { if (hp != null) hp.fermer(); hp = null; }

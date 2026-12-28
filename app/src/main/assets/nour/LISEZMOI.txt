@@ -1,0 +1,2 @@
+mel.onnx et emb.onnx : modèles d'openWakeWord v0.5.1 (https://github.com/dscripka/openWakeWord), licence Apache 2.0.
+nour.bin : petit réseau appris pour le mot « Nour » avec des voix de synthèse. Aucune voix réelle de la famille.
