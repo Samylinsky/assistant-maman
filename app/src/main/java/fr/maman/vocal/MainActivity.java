@@ -364,7 +364,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void preparerPhrases() {
         if (!BuildConfig.ESSAI || phrasesPretes || !visible || !seule() || cleIA().isEmpty() || !Chaines.internet(this)) return;
         phrasesPretes = true;
-        SofiaDit.preparer(this, cleIA(), SofiaDit.oui(), SofiaDit.ouvert(), SofiaDit.jouvre("TikTok"), SofiaDit.jouvre("YouTube"), SofiaDit.jouvre("WhatsApp"), SofiaDit.jeMets("les chaînes algériennes"), SofiaDit.voila("TikTok"), SofiaDit.voila("YouTube"), SofiaDit.voila("WhatsApp"), SofiaDit.voila("le Coran"), AppuiWhatsApp.rechercheTiktok(),
+        SofiaDit.preparer(this, cleIA(), Accueil.NAAM_HAJJA, Accueil.SALAM, Accueil.NAAM, SofiaDit.oui(), SofiaDit.ouvert(), SofiaDit.jouvre("TikTok"), SofiaDit.jouvre("YouTube"), SofiaDit.jouvre("WhatsApp"), SofiaDit.jeMets("les chaînes algériennes"), SofiaDit.voila("TikTok"), SofiaDit.voila("YouTube"), SofiaDit.voila("WhatsApp"), SofiaDit.voila("le Coran"), AppuiWhatsApp.rechercheTiktok(),
                 algeriennes(), SofiaDit.voila("Canal Algérie"), SofiaDit.voila("Ennahar TV"), SofiaDit.voila("Echorouk TV"), SofiaDit.voila("El Bilad TV"));
     }
 
@@ -692,7 +692,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             Journal.note(this, "ouverte exprès : elle écoute tout de suite");
             reprendreApres = false;
             android.media.AudioManager am = (android.media.AudioManager) getSystemService(AUDIO_SERVICE);
-            if (!modeChaines && !coranYaqin && !CoranLecteur.existe() && am != null && am.isMusicActive()) verifierVideoArretee(0);      // une vidéo joue encore derrière
+            if (!modeChaines && !coranYaqin && !CoranLecteur.existe() && am != null && am.isMusicActive()) { videoVueA = SystemClock.uptimeMillis(); verifierVideoArretee(0); }      // une vidéo joue encore derrière
             doigtA = SystemClock.uptimeMillis();
             toucher();
         }, essai == 0 ? 150 : 100);
@@ -766,6 +766,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             ui.postDelayed(() -> { if (conv == null && visible) demarrerConversation(
                     "Hajja revient dans l'application après l'action. " + Conversation.APRES_ARRET); }, 1200);
         }
+        if (BuildConfig.ESSAI && !visible && AppuiWhatsApp.instance != null && AppuiWhatsApp.instance.surVideo()) videoVueA = SystemClock.uptimeMillis();
         visible = devant = true;
         arriveeA = SystemClock.uptimeMillis();
         if (BuildConfig.ESSAI && hasWindowFocus()) vueA = arriveeA;
@@ -1908,7 +1909,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                         "Remettre les réglages sauvegardés",
                         "Répondre quand on dit « Nour » : " + Veille.nomReglage(this) + " (changer)",
                         "Le prénom que Nour dit : " + SofiaDit.nom + " (changer)",
-                        "Apprendre sa voix à Nour" + (Veille.voixApprise(this) ? " (déjà fait ✓, recommencer)" : " (elle dit cinq fois « Nour »)")}), (d, i0) -> {
+                        "Apprendre sa voix à Nour" + (Veille.voixApprise(this) ? " (déjà fait ✓, recommencer)" : " (elle dit cinq fois « Nour »)"),
+                        "Quand on appuie sur Nour : " + Accueil.nomReglage(this) + " (changer)"}), (d, i0) -> {
                     if (i0 == 15) { montrerJournal(); return; }
                     if (i0 == 16) { adminMessages(); return; }
                     if (i0 == 17) {
@@ -1931,7 +1933,13 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (i0 == 23) { Veille.changer(this); adminSofia(); return; }
                     if (i0 == 24) { adminPrenom(); return; }
                     if (i0 == 25) { apprendreVoix(); return; }
-                    if (i0 == 26) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
+                    if (i0 == 26) {
+                        new android.app.AlertDialog.Builder(this).setTitle("Quand on appuie sur Nour")
+                                .setSingleChoiceItems(Accueil.CHOIX, Accueil.reglage(this), (q, k) -> { Accueil.regler(this, k); q.dismiss(); face.messageFils("Enregistré : " + Accueil.CHOIX[k]); })
+                                .setNegativeButton("Fermer", null).show();
+                        return;
+                    }
+                    if (i0 == 27) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
                     if (i0 == 14) { AppuiWhatsApp.retourAuto(this, !AppuiWhatsApp.retourAuto(this)); adminSofia(); return; }
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
@@ -2335,6 +2343,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private boolean reprendreApres = false;     // une action a fait sortir de l'appli : on reprendra en revenant
     private long actionA = 0;
     private boolean sonEnPause = false;         // télé / Coran mis en pause pour parler
+    private long videoVueA = -60_000;           // une vidéo jouait encore quand on a ouvert Nour
     private String videoEnPause = null;         // TikTok / YouTube mis en pause pour parler
 
     /** Vérifie qu'aucune vidéo ne joue encore derrière ; sinon on envoie « pause » (2 essais). */
@@ -2445,6 +2454,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (debut != null && !debut.isEmpty() && !conv.demander(debut)) conv.commencerPar(debut);
             return;
         }
+        final boolean media = !aSavoir.isEmpty() || sonEnPause || videoEnPause != null || modeChaines || SystemClock.uptimeMillis() - videoVueA < 30_000;      // TikTok, YouTube, la télé, le Coran : pas de phrase
         AppuiWhatsApp.annoncer(null);
         CoranLecteur.avant = null;
         SofiaDit.arreter();
@@ -2526,6 +2536,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
         });
         if (repriseNom != null) { conv.appeleeParNom(repriseNom); repriseNom = null; } else { venueDeLoin = false; Veille.fermer(); }
+        if (BuildConfig.ESSAI && debut == null && !conv.parNom()) {
+            AppuiWhatsApp tel = AppuiWhatsApp.instance;
+            String bonjour = Accueil.pour(this, media || tel != null && tel.enAppelOuSonne());
+            if (bonjour != null && !SofiaDit.gardee(this, bonjour)) { phrasesPretes = false; ui.postDelayed(this::preparerPhrases, 40_000); }      // pas encore dans le téléphone : le son seul, cette fois
+            conv.accueillir(bonjour);
+        }
         conv.demarrer();
         EcouteService.demarrer(this);
     }
@@ -4347,7 +4363,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 67 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 68 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

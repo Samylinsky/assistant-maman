@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 67** = release `v164` = commit `7ae4f84` de `main`. Rien n'est en attente. (65 = `v160`, 66 = `v161`, jamais données à Samy ; `v162` et `v163` n'existent pas, essais automatiques en échec.)
-- Secours : 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 68** = release `v165` = commit `0643c19` de `main`. Rien n'est en attente. (`v162` et `v163` n'existent pas.)
+- Secours : 67 = `v164`, 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,13 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 68 (29 décembre 2026) : l'accueil ; pas essayée sur un téléphone
+Demande de Samy : vibration, « Salam alaykoum, Hajja » (premier appui du jour) ou « Naâm, Hajja ? », puis le son « parlez ». Son seul si moins de 2 minutes, ou pendant TikTok, YouTube, la télé, le Coran, un appel.
+- `Accueil.java` : le choix de la phrase, le réglage (`conversation/accueil`), l'état (`accueil/jour`, `accueil/vu`). Phrases envoyées à la voix en lettres arabes, gardées dans le téléphone comme les autres. « Hajja » toujours, pas le prénom réglé.
+- `Conversation.direAccueil` / `finirAccueil` : micro muet pendant la phrase, son après ; un appui pendant la phrase la coupe.
+- Appelée par la voix (« Nour », éteint par défaut) : toujours « Oui, [prénom], dites-moi », comme avant.
+- Phrase pas encore préparée : son seul, et elle est préparée ensuite.
 
 ## Versions 66 et 67 (28 décembre 2026) : le nom complet ; pas essayées sur un téléphone
 Samy : « Nour ne garde que le prénom », « elle doit tenir compte du nom comme il est dans le répertoire », et « je ne peux pas appeler [surnom] ».

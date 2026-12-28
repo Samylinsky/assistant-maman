@@ -941,6 +941,23 @@ public class NonRegressionTest {
         return c;
     }
 
+    /** Nour 68 : ce qu'elle dit quand on appuie. */
+    @Test public void accueil() {
+        long longtemps = 3_600_000, recent = 60_000;
+        assertEquals(Accueil.SALAM, Accueil.choisir(Accueil.AVEC_NOM, true, longtemps, false));
+        assertEquals(Accueil.NAAM_HAJJA, Accueil.choisir(Accueil.AVEC_NOM, false, longtemps, false));
+        assertEquals(Accueil.NAAM, Accueil.choisir(Accueil.SANS_NOM, false, longtemps, false));
+        assertNull("bip seulement", Accueil.choisir(Accueil.SON_SEUL, true, longtemps, false));
+        assertNull("moins de deux minutes", Accueil.choisir(Accueil.AVEC_NOM, false, recent, false));
+        assertNull("pendant une vidéo ou un appel", Accueil.choisir(Accueil.AVEC_NOM, true, longtemps, true));
+        assertEquals("deux minutes", Accueil.NAAM_HAJJA, Accueil.choisir(Accueil.AVEC_NOM, false, 120_000, false));
+        assertEquals("نعم، حاجّة؟", Accueil.enArabe(Accueil.NAAM_HAJJA));
+        assertTrue(SofiaDit.bonne(Accueil.NAAM_HAJJA, "نعم، حاجة؟", 1.1));
+        assertFalse("bavarde", SofiaDit.bonne(Accueil.NAAM_HAJJA, "Naâm, Hajja ? Que puis-je faire pour vous ?", 3));
+        assertFalse("vide", SofiaDit.bonne(Accueil.NAAM_HAJJA, "", 0.1));
+        assertNull(Accueil.enArabe(SofiaDit.oui()));
+    }
+
     /** Le dialogue demandé : « oui », « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
     @Test public void dialogueAvecPrenom() {
         assertEquals("Oui, Hajja, dites-moi.", SofiaDit.oui());

@@ -217,6 +217,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return videoLance && estVideo(pkgCourant);
     }
 
+    /** TikTok ou YouTube, ouvert par Nour, est l'application d'où l'on vient. */
+    boolean surVideo() { return dzPkg != null || videoLance && estVideo(pkgCourant); }
+
     /** Appli de test : la vitre invisible qui attrape les touchers quand le logo est devant une autre application. */
     private boolean doitMettreVitre() {
         if (SystemClock.uptimeMillis() < menuJusqua) return false;
