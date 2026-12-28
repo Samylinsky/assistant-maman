@@ -2722,7 +2722,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                     appelPrepare = null; videoPrepare = false;            // nom introuvable, puis « oui » : on n'appelle surtout pas la personne d'avant
                     Object r = chercherContact(norm(qui), "whatsapp".equals(moyen));
                     if (r == null && "whatsapp".equals(moyen)) r = chercherContact(norm(qui), false);
-                    if (r == null) { if (relireContacts(nom, a, rep)) return; r = contactProche(qui, false); }
+                    if (r == null && relireContacts(nom, a, rep)) return;
+                    r = mieux(r, qui, false);
                     if (r instanceof Contact) {
                         appelPrepare = (Contact) r;
                         moyenPrepare = ((Contact) r).waId < 0 ? "telephone" : moyen;
@@ -2741,10 +2742,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                 case "vocal_whatsapp": {
                     String qui = a.optString("nom", "");
                     Object r = chercherContact(norm(qui), true);
-                    if (r == null) {
-                        if (relireContacts(nom, a, rep)) return;
-                        r = contactProche(qui, true);
-                        if (r instanceof Contact) { rep.accept("Un contact s'écrit presque pareil : " + ((Contact) r).nom + ". Demande à Hajja si c'est bien lui. Si oui, refais vocal_whatsapp avec exactement ce nom."); return; }      // le message partirait sans autre question
+                    if (r == null && relireContacts(nom, a, rep)) return;
+                    {
+                        final Object avant = r;
+                        r = mieux(r, qui, true);
+                        if (r instanceof Contact && r != avant) { rep.accept("Un contact s'écrit presque pareil : " + ((Contact) r).nom + ". Demande à Hajja si c'est bien lui. Si oui, refais vocal_whatsapp avec exactement ce nom."); return; }      // le message partirait sans autre question
                     }
                     if (r instanceof String) { rep.accept("Plusieurs contacts possibles : " + r + " Demande à Hajja lequel."); return; }
                     if (r == null) { rep.accept(introuvable(qui, "avec WhatsApp")); return; }
@@ -2760,7 +2762,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                     smsPour = null;
                     if (!aPermission(Manifest.permission.SEND_SMS)) { rep.accept(DEMANDER_FILS); return; }
                     Object r = chercherContact(norm(qui), false);
-                    if (r == null) { if (relireContacts(nom, a, rep)) return; r = contactProche(qui, false); }
+                    if (r == null && relireContacts(nom, a, rep)) return;
+                    r = mieux(r, qui, false);
                     if (r instanceof String) { rep.accept("Plusieurs contacts possibles : " + r + " Demande à Hajja lequel."); return; }
                     if (r == null) { rep.accept(introuvable(qui, "dans le téléphone")); return; }
                     Contact c = (Contact) r;
@@ -3264,7 +3267,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ---------------------------------------------------------------- compréhension des commandes
 
     static String norm(String s) {
-        String n = Normalizer.normalize(s.toLowerCase(Locale.FRANCE), Normalizer.Form.NFD)
+        String n = Normalizer.normalize(s.toLowerCase(Locale.FRANCE).replace("œ", "oe").replace("æ", "ae"), Normalizer.Form.NFD)      // « œ » n'est pas une lettre avec un accent : elle disparaissait
+                
                 .replaceAll("\\p{M}", "")
                 .replaceAll("[^a-z0-9]", " ")
                 .replaceAll("\\s+", " ").trim();
@@ -3633,12 +3637,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
     /** Google écrit parfois un nom autrement (« Fréro », « Frérot », « Frérot2 »). Un Contact, une phrase s'il y en a plusieurs, ou null.
      *  Seulement quand on demande ensuite « oui » avec le vrai nom : jamais un appel direct. */
-    private Object contactProche(String qui, boolean whatsappSeulement) {
+    private Object contactProche(String qui, boolean whatsappSeulement, boolean entier) {
         double best = 0.8;
         List<Contact> l = new ArrayList<>();
         for (Contact c : contacts) {
             if (whatsappSeulement && c.waId < 0) continue;
-            double p = proximite(norm(qui), c.cle);
+            double p = proximite(norm(qui), c.cle, entier);
             if (p <= 0.8 || p < best - 0.001) continue;
             if (p > best + 0.001) { l.clear(); best = p; }
             l.add(c);
@@ -3648,23 +3652,41 @@ public class MainActivity extends Activity implements SensorEventListener {
         for (int i = 0; i < Math.min(3, l.size()); i++) b.append(i == 0 ? "" : ", ").append(l.get(i).nom);
         return b.append(".").toString();
     }
-    private static String sonDuNom(String mot) {
-        String t = phon(mot).replace("eau", "o").replace("au", "o");
-        return t.length() < 4 ? t : t.replaceAll("(?<=...)[tsxdpe]+$", "");      // les lettres qu'on n'entend pas à la fin
+    /** r : ce que la recherche exacte a trouvé (un Contact, plusieurs, ou rien). Si tout ce qui a été dit va avec une seule fiche, c'est elle :
+     *  « Prénom Surnom » ne doit pas donner « plusieurs Prénom ». Sinon, si rien n'a été trouvé, un seul mot suffit. */
+    private Object mieux(Object r, String qui, boolean whatsappSeulement) {
+        if (r instanceof Contact && norm(qui).contains(((Contact) r).cle)) return r;
+        if (r == null || norm(qui).trim().contains(" ")) {
+            Object p = contactProche(qui, whatsappSeulement, true);
+            if (p instanceof Contact || r == null && p != null) return p;
+        }
+        return r != null ? r : contactProche(qui, whatsappSeulement, false);
     }
-    /** De 0 à 1 : le nom dit (en entier, ou un de ses mots) et le nom de la fiche (en entier, ou le premier mot). */
-    static double proximite(String dit, String fiche) {
+    private static String sonDuNom(String mot) {
+        String t = phon(mot).replace("eau", "o").replace("au", "o").replace("oeu", "e").replace("oe", "e").replace("eu", "e");
+        if (t.length() < 4) return t;
+        return t.matches(".*es?") ? t.replaceAll("es?$", "") : t.replaceAll("(?<=...)[tsxdp]+$", "");      // les lettres qu'on n'entend pas à la fin ; « ette » garde son t
+    }
+    private static double son(String x, String y) {
+        String u = sonDuNom(x), v = sonDuNom(y);
+        if (u.length() < 4 || v.length() < 4) return 0;                        // trop court : trop de confusions
+        return 1 - lev(u, v) / (double) Math.max(u.length(), v.length());
+    }
+    /** De 0 à 1. entier : tous les mots dits (d'au moins 4 lettres) doivent se retrouver dans la fiche ; sinon, un seul suffit. */
+    static double proximite(String dit, String fiche, boolean entier) {
         dit = dit.trim(); fiche = fiche.trim();
         if (dit.isEmpty() || fiche.isEmpty()) return 0;
-        double best = 0;
-        List<String> dits = new ArrayList<>(java.util.Arrays.asList(dit.split(" ")));
-        dits.add(dit);
-        for (String x : dits) for (String y : new String[]{fiche, fiche.split(" ")[0]}) {
-            String u = sonDuNom(x), v = sonDuNom(y);
-            if (u.length() < 4 || v.length() < 4) continue;                    // trop court : trop de confusions
-            best = Math.max(best, 1 - lev(u, v) / (double) Math.max(u.length(), v.length()));
+        double somme = 0, best = 0;
+        int n = 0;
+        for (String x : dit.split(" ")) {
+            if (sonDuNom(x).length() < 4) continue;
+            double m = 0;
+            for (String y : fiche.split(" ")) m = Math.max(m, son(x, y));
+            somme += m;
+            n++;
+            best = Math.max(best, m);
         }
-        return best;
+        return Math.max(son(dit, fiche), entier ? n == 0 ? 0 : somme / n : best);
     }
 
     /** L'appli dont le nom ressemble le plus à ce qui a été dit (au moins 70 %). */
@@ -4254,7 +4276,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 63 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 64 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

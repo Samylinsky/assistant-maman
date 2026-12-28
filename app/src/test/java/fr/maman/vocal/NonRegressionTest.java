@@ -884,9 +884,15 @@ public class NonRegressionTest {
     /** Nour 63 : un contact dont Google écrit le nom un peu autrement. */
     @Test public void contactEcritAutrement() {
         String f = MainActivity.norm("Frérot");
-        for (String p : new String[]{"Fréro", "frérots", "Frero", "mon frérot", "Freraud"}) assertTrue(p, MainActivity.proximite(MainActivity.norm(p), f) > 0.8);
-        assertTrue("chiffre collé", MainActivity.proximite(MainActivity.norm("frérot"), MainActivity.norm("Frérot2")) > 0.8);
-        for (String p : new String[]{"", "docteur", "maman", "frère"}) assertFalse(p, MainActivity.proximite(MainActivity.norm(p), f) > 0.8);
+        for (String p : new String[]{"Fréro", "frérots", "Frero", "mon frérot", "Freraud"}) assertTrue(p, MainActivity.proximite(MainActivity.norm(p), f, true) > 0.8);
+        assertTrue("chiffre collé", MainActivity.proximite(MainActivity.norm("frérot"), MainActivity.norm("Frérot2"), true) > 0.8);
+        for (String p : new String[]{"", "docteur", "maman", "frère"}) assertFalse(p, MainActivity.proximite(MainActivity.norm(p), f, false) > 0.8);
+        // Nour 64 : « œ », et un prénom suivi d'un surnom
+        assertEquals(" soeurette ", MainActivity.norm("Sœurette"));
+        String s = MainActivity.norm("Camille Sœurette");
+        for (String p : new String[]{"Camille Serette", "Camille Soeurette", "sœurette"}) assertTrue(p, MainActivity.proximite(MainActivity.norm(p), s, true) > 0.8);
+        assertFalse("une autre Camille", MainActivity.proximite(MainActivity.norm("Camille Serette"), MainActivity.norm("Camille Voisine"), true) > 0.8);
+        assertTrue("la fiche n'a que le surnom", MainActivity.proximite(MainActivity.norm("Camille Serette"), MainActivity.norm("Sœurette"), false) > 0.8);
     }
 
     /** Le dialogue demandé : « oui », « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
