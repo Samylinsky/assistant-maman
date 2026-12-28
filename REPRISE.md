@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 62** = release `v155` = commit `2bd9476` de `main`. Rien n'est en attente, aucun changement non publié.
-- Secours : 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 63** = release `v157` = commit `e7057df` de `main`. Rien n'est en attente, aucun changement non publié.
+- Secours : 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,11 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 63 (28 décembre 2026) : contacts ; pas essayée sur un téléphone
+Samy : « je ne trouve pas le contact » pour un surnom, même renommé. Le nom devait être écrit exactement pareil par Google et dans la fiche (seuls les accents étaient ignorés), et les contacts n'étaient relus qu'au retour devant l'écran.
+- `contactProche` / `proximite` : écriture proche (plus de 0,8, lettres muettes de la fin et chiffres ignorés). Seulement par les outils de Google, qui demandent « oui » avec le vrai nom ; le vocal WhatsApp redemande d'abord. L'ordre sans internet reste exact : il appelle sans demander.
+- `relireContacts` : introuvable → contacts relus une fois, puis on recommence. Nom reçu en arabe : on le redemande en lettres françaises.
 
 ## Version 62 (28 décembre 2026) : haut-parleur pendant un appel normal ; pas essayée sur un téléphone
 Samy (Samsung S23 Ultra) : marche sur WhatsApp, pas sur un appel normal. Cause NON prouvée ; Android n'autorise pas une autre application à le régler directement pendant un appel normal, il faut presser le bouton de l'écran d'appel. Trois causes possibles trouvées dans le code, corrigées ensemble :
