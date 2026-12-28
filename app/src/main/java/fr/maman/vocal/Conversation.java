@@ -134,7 +134,8 @@ class Conversation {
           + "ou si on continue clairement la discussion avec toi. La PREMIÈRE phrase après un appui sur l'écran est toujours pour toi : fais-la ou réponds. "
           + "Si une télévision ou d'autres voix s'entendent derrière la personne qui te parle, concentre-toi sur la voix la plus proche et la plus forte, et continue avec elle. "
           + "Deux personnes qui se répondent, un prénom qui n'est pas le tien, une phrase sans rapport avec votre discussion : c'est entre eux, utilise se_taire. "
-          + "Pour les phrases suivantes, AU MOINDRE DOUTE : se_taire. Te taire à tort n'est pas grave, elle répétera ; parler au milieu d'une conversation de famille est très gênant. "
+          + "Quand TU viens de poser une question (« Laquelle ? », « Je l'appelle ? »), la réponse est TOUJOURS pour toi, même un seul mot, un prénom ou un surnom : jamais se_taire, fais tout de suite la suite. "
+          + "Sinon, pour les phrases suivantes, AU MOINDRE DOUTE : se_taire. Te taire à tort n'est pas grave, elle répétera ; parler au milieu d'une conversation de famille est très gênant. "
           + "Après avoir répondu ou fait ce qu'on t'a demandé, ne relance pas la discussion et ne pose pas de question pour la faire durer.";
 
     /** Ce que faisait l'ancienne « Assistant Maman » et qui manquait à Nour (version 50). */
@@ -368,6 +369,7 @@ class Conversation {
             if (tMarche || !pret || finit) { if (!finit) derniereVoix = now; return; }
             if (BuildConfig.ESSAI) {                   // elle ne demande plus « Vous êtes toujours là ? » : elle s'en va sans parler
                 if (yeux != null || limite == 0) return;
+                if (choix()) limite *= 2;              // elle vient de lui poser une question : on lui laisse le temps de choisir
                 long utile = Math.max(debutA, Math.max(bipA, Math.max(reponseA, Math.max(dernierSon, parleJusqua))));
                 if (!inutile(now - utile, now - derniereVoix, oreille.parle(), limite)) return;
                 Journal.note(ctx, "plus rien pour elle depuis " + (now - utile) / 1000 + " s : elle se ferme sans parler");
@@ -411,7 +413,8 @@ class Conversation {
         }
         bipPour = son;
         tuPeuxParler();
-        ecouteOrdre(question);                          // elle a posé une question : la réponse (« oui ») est pour elle
+        if (choix()) Journal.note(ctx, "question posée : c'est à elle de répondre");
+        ecouteOrdre(question || choix());                          // elle a posé une question : la réponse (« oui ») est pour elle
     }
 
     /** Dès que le micro prend vraiment le son, sans attendre Google. Tant qu'une vidéo ou une phrase finit de se taire, on attend. */
@@ -730,10 +733,19 @@ class Conversation {
         if (mots <= 4 && t.matches(" (oui|non|ok|d accord|si|voila) .*")) return true;
         return mots <= 10 && DEMANDE.matcher(t).find();
     }
+    /** L'outil vient de faire poser une question (quel contact ? oui ou non ?) : une réponse courte est pour elle, même un simple prénom. */
+    static boolean pourNour(String phrase, boolean choix) {
+        return pourNour(phrase) || choix && phrase != null && !phrase.trim().isEmpty() && phrase.trim().split("\\s+").length <= 8;
+    }
+    static boolean demandeReponse(String resultat) { return resultat != null && (resultat.contains("emande à Hajja") || resultat.contains("elle dit oui")); }
+    static final int CHOIX_MS = 45_000;
+    private volatile long choixA = 0;
+    private boolean choix() { return choixA > 0 && SystemClock.uptimeMillis() - choixA < CHOIX_MS; }
+
     private void relancer() {
         if (!actif || !pret || finit || tMarche || !pourElle || phrase.length() == 0) return;
         pourElle = false;
-        if (!(premier() && !longue()) && !pourNour(phrase.toString())) { Journal.note(ctx, "ce n'est pas un ordre : elle se tait"); return; }
+        if (!(premier() && !longue()) && !pourNour(phrase.toString(), choix())) { Journal.note(ctx, "ce n'est pas un ordre : elle se tait"); return; }
         Journal.note(ctx, "Google a entendu mais ne répond pas : je le relance");
         envoyerTexte("Elle vient de te dire : « " + phrase.toString().trim() + " ». C'est bien à toi qu'elle parle : réponds-lui, ou utilise tout de suite l'outil qu'il faut.");
     }
@@ -896,7 +908,7 @@ class Conversation {
             if (m.has("goAway")) { etat("Google va couper bientôt"); return; }
             JSONObject tc = m.optJSONObject("toolCall");
             if (tc != null) {
-                final boolean attendue = pourElle && SystemClock.uptimeMillis() - armeA < 12_000 && (premier() && !longue() || pourNour(phrase.toString()));      // elle vient de toucher l'écran, ou de recevoir une question
+                final boolean attendue = pourElle && SystemClock.uptimeMillis() - armeA < (choix() ? 30_000 : 12_000) && (premier() && !longue() || pourNour(phrase.toString(), choix()));      // elle vient de toucher l'écran, ou de recevoir une question
                 jette = false;
                 reaction(true);
                 appelsOutils(tc.optJSONArray("functionCalls"), attendue);
@@ -918,6 +930,7 @@ class Conversation {
                 main.post(() -> {
                     if (reponseA > phraseA) phrase.setLength(0);          // une nouvelle phrase
                     phraseA = SystemClock.uptimeMillis();
+                    if (phrase.length() == 0 && choix()) Journal.note(ctx, "sa réponse est entendue");
                     phrase.append(t);
                     main.removeCallbacks(relance);
                     if (pourElle) main.postDelayed(relance, RELANCE_MS);
@@ -955,7 +968,7 @@ class Conversation {
             final String id = a.optString("id"), nom = a.optString("name");
             final JSONObject args = a.optJSONObject("args") == null ? new JSONObject() : a.optJSONObject("args");
             if (SE_TAIRE.equals(nom)) { main.post(() -> seTaire(id, attendue && !parNom)); continue; }
-            main.post(() -> { entreEux = 0; ec.outil(nom, args, resultat -> repondre(id, nom, resultat)); });
+            main.post(() -> { entreEux = 0; choixA = 0; ec.outil(nom, args, resultat -> repondre(id, nom, resultat)); });
         }
     }
 
@@ -989,6 +1002,7 @@ class Conversation {
 
     private void repondre(String id, String nom, String resultat) {
         if (!actif || ws == null) return;
+        if (demandeReponse(resultat)) choixA = SystemClock.uptimeMillis();
         try {
             JSONObject r = new JSONObject().put("id", id).put("name", nom).put("response", new JSONObject().put("resultat", arabe(resultat)));
             ws.send(new JSONObject().put("toolResponse", new JSONObject().put("functionResponses", new JSONArray().put(r))).toString());
