@@ -231,6 +231,7 @@ class Conversation {
     // ------------------------------------------------------------------ « Nour, ouvre TikTok » : elle a été appelée par son nom, sans toucher
     private Veille.Reprise reprise = null;
     private volatile boolean parNom = false;
+    boolean parNom() { return parNom; }
     private volatile byte[] dejaDit = null;                    // ce qui a été dit entre le mot et maintenant
     private int dejaLu = 0;
     private long nomA = 0;
@@ -273,6 +274,7 @@ class Conversation {
 
     /** « Oui, … dites-moi. » : déjà gardée dans le téléphone, elle part tout de suite, et le micro ne l'entend pas. Faux : pas encore prête. */
     private boolean direOui() {
+        if (!parNom) return direAccueil();
         final byte[] oui = BuildConfig.ESSAI && dernierSon == 0 && bipA == 0 ? SofiaDit.son(ctx, SofiaDit.oui()) : null;
         if (oui == null) return false;
         long now = SystemClock.uptimeMillis(), ms = oui.length / 48;      // « Oui, … ? » : elle peut parler dès la fin, le micro est déjà ouvert
@@ -287,6 +289,43 @@ class Conversation {
             Journal.note(ctx, "« oui, dites-moi », " + (now - debutA) + " ms après l'appui");
             return true;
         } catch (Exception e) { ouiJusqua = 0; bipA = 0; return false; }
+    }
+    /** Ce qu'elle dit après l'appui (null : seulement le son). À donner avant demarrer. */
+    private String accueil = null;
+    void accueillir(String t) { accueil = t; }
+    private boolean accueilEnCours = false;
+    static final int SORTIE_MS = 200;                          // le haut-parleur a un peu de retard sur ce qu'on lui donne
+    /** « Naâm, Hajja ? », déjà gardée dans le téléphone, puis le son « parlez ». Le micro ne l'entend pas. Faux : seulement le son. */
+    private boolean direAccueil() {
+        final byte[] son = BuildConfig.ESSAI && accueil != null && dernierSon == 0 && bipA == 0 ? SofiaDit.son(ctx, accueil) : null;
+        if (son == null) return false;
+        long now = SystemClock.uptimeMillis(), fin = now + son.length / 48 + SORTIE_MS;
+        try {
+            synchronized (this) {
+                if (hp == null) { hpTaux = 24000; hp = new VoixSortie(hpTaux, gain(ctx)); }
+                hp.ecrire(son);
+            }
+        } catch (Exception e) { return false; }
+        ouiJusqua = fin;
+        bipA = fin;
+        derniereVoix = now;
+        accueilEnCours = true;
+        main.postDelayed(finAccueil, fin - now);
+        Accueil.dit(ctx, accueil);
+        Journal.note(ctx, "accueil dit, " + (now - debutA) + " ms après l'appui");
+        return true;
+    }
+    private final Runnable finAccueil = () -> finirAccueil(false);
+    /** La phrase est finie, ou un appui l'a coupée : le son « parlez » tout de suite, et le micro écoute. */
+    private void finirAccueil(boolean coupee) {
+        if (!actif || !accueilEnCours) return;
+        accueilEnCours = false;
+        main.removeCallbacks(finAccueil);
+        if (coupee) { viderHp(); Journal.note(ctx, "accueil coupé par un appui"); }
+        ouiJusqua = 0;
+        bipA = derniereVoix = SystemClock.uptimeMillis();
+        tuPeuxParler();
+        ecouteOrdre(true);
     }
     private void sonnerNom() {
         if (!actif || bipA != 0 || oreille.parle() || dernierSon != 0) return;
@@ -498,6 +537,7 @@ class Conversation {
     void toucher() {
         if (!actif) return;
         final long now = SystemClock.uptimeMillis();
+        if (accueilEnCours) { finirAccueil(true); return; }    // elle parlait : elle se tait, et c'est à elle
         if (pretA == 0) {                                      // elle s'ouvre encore : on ne la referme pas ; si ça traîne, ce toucher essaie une ligne de plus
             Sons.senti(ctx);
             Journal.note(ctx, "touché pendant l'ouverture, " + (now - debutA) + " ms");
@@ -1478,6 +1518,8 @@ class Conversation {
         ws = null;
         main.removeCallbacksAndMessages(null);
         if (BuildConfig.ESSAI && w != null) main.postDelayed(() -> { if (liens.contains(w)) w.cancel(); }, 1500);      // Google n'a pas raccroché : on coupe. Il n'accepte que quelques discussions ouvertes à la fois
+        accueilEnCours = false;
+        if (BuildConfig.ESSAI && dernierSon > 0) Accueil.vu(ctx);
         final String r = raison;
         main.post(() -> ec.fini(r));
     }
