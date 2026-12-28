@@ -916,6 +916,18 @@ public class NonRegressionTest {
         d.tel = "0300000003";
         assertEquals("sans la ligne fixe", 1, MainActivity.personnes(java.util.Arrays.asList(d, a)).size());
     }
+    /** Nour 67 : même prénom, deuxième mot différent, même court : jamais la même personne. */
+    @Test public void nomsBienSepares() {
+        String[] fiches = {"Camille Sœurettes", "Camille Okhtiii", "Camillefixe"};
+        String[][] dits = {{"Camille Serette", "Camille sœurette"}, {"Camille Orté", "Camille Okhti"}, {"Camille fixe", "Camille Pix"}};
+        for (int i = 0; i < dits.length; i++) for (String d : dits[i]) for (int k = 0; k < fiches.length; k++) {
+            double p = MainActivity.proximite(MainActivity.norm(d), MainActivity.norm(fiches[k]), true);
+            assertEquals(d + " / " + fiches[k] + " : " + p, i == k, p > MainActivity.NOM_ENTIER);
+        }
+        assertEquals("camille serette", MainActivity.nomComplet("Camille", "Appelle Camille Serette."));
+        assertEquals("Camille", MainActivity.nomComplet("Camille", "Appelle Camille."));
+        assertEquals("Camille Voisine", MainActivity.nomComplet("Camille Voisine", "Appelle Camille Voisine demain"));
+    }
     /** Nour 66 : un ancien échec ne doit pas empêcher d'essayer encore. */
     @Test public void anciensEchecsOublies() {
         java.util.List<String> l = MainActivity.sansEchecs(java.util.Arrays.asList("Hajja : appelle frérot", "La dame : Je ne peux pas appeler Frérot. Quelle personne voulez-vous appeler ?",
