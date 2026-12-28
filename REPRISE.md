@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 59** = release `v150` = commit `37814c7` de `main` (`v149` n'existe pas : construction arrêtée par Lint). Rien n'est en attente, aucun changement non publié.
-- Secours : 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 60** = release `v152` = commit `5345b8e` de `main` (`v151` = Nour 60 sans « Oui, dites-moi »). Rien n'est en attente, aucun changement non publié.
+- Secours : 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,17 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 60 (28 décembre 2026) : elle ne se déclenche plus pour rien ; pas essayée sur un téléphone
+Samy : « à chaque fois, elle se déclenche… je la touche à peine… elle entend des conversations, elle parle ». Causes trouvées dans le code et corrigées :
+- mot « Nour » allumé au départ : éteint (`veille/mode60`, NON), et sans voix apprise toujours le seuil strict ;
+- écoute automatique quand l'écran s'allume (`ouiAuReveilMaintenant`) : supprimée ;
+- tout toucher, même glissé, ouvrait la discussion : il faut un appui de 250 ms (ou deux petits touchers en 1,5 s), pas au bord, pas la main (`Doigt.expres`, `frole`). Arrêter Nour, un appel, un rappel : le moindre toucher compte, comme avant ;
+- retour après une action (`reprendreApres`) : elle recommençait seule ; supprimé ;
+- « Vous êtes toujours là ? » : supprimé. 15 s sans rien d'utile : fermée sans un mot (`inutile`, réglage 10/15/30/60 s/jamais), même si des gens parlent (30 s) ;
+- l'application forçait Google à répondre après un toucher ou une question : seulement si la phrase ressemble à un ordre (`pourNour`) ; après `se_taire`, fermeture en 6 s ;
+- consignes : ne jamais demander « besoin de quelque chose ? », qui parle, ni proposer le tasbih.
+Nouveau : appui → vibration → « Oui, <prénom>, dites-moi. » (phrase gardée, `direOui`) → ordre. Si la phrase n'est pas encore prête : le son « parlez ». Volume + : 1 seconde.
 
 ## Version 59 (28 décembre 2026) : « Nour » sans toucher, boutons, dialogue ; pas essayée sur un téléphone
 - Mot « Nour » reconnu dans le téléphone (rien ne part chez Google avant) : `MotNour` (openWakeWord mel + embedding, puis petit réseau à nous `assets/nour/nour.bin`), `Veille` (quand écouter, réglages, apprentissage de la voix), `VeilleService` (notification micro). Elle n'écoute pas pendant un appel, une vidéo, la télé, le Coran, ou si une autre appli prend le micro.

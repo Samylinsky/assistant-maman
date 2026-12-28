@@ -35,7 +35,7 @@ final class Veille {
 
     static final int NON = 0, OUI = 1, STRICTE = 2;
     /** Notes choisies en mesurant (voir REPRISE.md). */
-    static final float SEUIL = 0.97f, SEUIL_APPRIS = 0.995f, SEUIL_STRICT = 0.998f;
+    static final float SEUIL_APPRIS = 0.995f, SEUIL_STRICT = 0.998f;
     private static final int TOUR_MS = 700, GARDE_MS = 8000;
 
     private static final Handler main = new Handler(Looper.getMainLooper());
@@ -47,10 +47,10 @@ final class Veille {
     private static volatile long entenduA = 0, refusA = 0;
     private static boolean enRoute = false, dejaDit = false;
 
-    static int reglage(Context c) { return c.getSharedPreferences("veille", Context.MODE_PRIVATE).getInt("mode", OUI); }
+    static int reglage(Context c) { return c.getSharedPreferences("veille", Context.MODE_PRIVATE).getInt("mode60", NON); }      // éteinte au départ : elle se déclenchait sur les voix de la maison (28 décembre 2026)
     static String nomReglage(Context c) { int m = reglage(c); return m == NON ? "non" : m == STRICTE ? "oui, moins sensible" : "oui"; }
     static void changer(Context c) {
-        c.getSharedPreferences("veille", Context.MODE_PRIVATE).edit().putInt("mode", (reglage(c) + 1) % 3).apply();
+        c.getSharedPreferences("veille", Context.MODE_PRIVATE).edit().putInt("mode60", reglage(c) == NON ? STRICTE : reglage(c) == STRICTE ? OUI : NON).apply();
         if (reglage(c) == NON) { fermer(); VeilleService.arreter(c); } else demarrer(c);
     }
 
@@ -116,7 +116,7 @@ final class Veille {
         entendu = donner = false;
         suite = null;
         if (!dejaDit) { dejaDit = true; Journal.note(ctx, "elle attend son nom"); }
-        final float seuil = reglage(ctx) == STRICTE ? SEUIL_STRICT : voixApprise(ctx) ? SEUIL_APPRIS : SEUIL;
+        final float seuil = reglage(ctx) == STRICTE ? SEUIL_STRICT : voixApprise(ctx) ? SEUIL_APPRIS : SEUIL_STRICT;      // sans sa voix apprise, jamais le réglage facile
         Thread t = new Thread(() -> ecouter(m, seuil), "veille");
         fil = t;
         t.start();

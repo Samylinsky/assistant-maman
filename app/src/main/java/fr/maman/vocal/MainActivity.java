@@ -484,10 +484,14 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (a == android.view.MotionEvent.ACTION_DOWN) {
                 doigtY = e.getY(); doigtX = e.getX(); doigtA = e.getDownTime(); glisseFait = false; coranLongFait = false;
                 if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
+                vibreAppui = false;
+                ui.removeCallbacks(appuiSenti);
+                if (ouvrirait()) ui.postDelayed(appuiSenti, Doigt.EXPRES_MS);
                 return true;
             }
             if (a == android.view.MotionEvent.ACTION_MOVE) {
                 float dy = e.getY() - doigtY, dx = e.getX() - doigtX;
+                if (Math.max(Math.abs(dy), Math.abs(dx)) > seuil * 48 / 70) ui.removeCallbacks(appuiSenti);
                 if (Math.abs(dy) > seuil || Math.abs(dx) > seuil) ui.removeCallbacks(arretCoran);
                 if (!glisseFait && !coranLongFait && Math.abs(dy) > seuil && Math.abs(dy) > Math.abs(dx) * 1.3f) {
                     glisseFait = true;
@@ -497,10 +501,11 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             if (a == android.view.MotionEvent.ACTION_UP) {
                 ui.removeCallbacks(arretCoran);
-                if (!glisseFait && !coranLongFait) toucher();
+                ui.removeCallbacks(appuiSenti);
+                if (!glisseFait && !coranLongFait && !frole(v, e)) toucher();
                 return true;
             }
-            if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
+            if (a == android.view.MotionEvent.ACTION_CANCEL) { ui.removeCallbacks(arretCoran); ui.removeCallbacks(appuiSenti); }
             return true;
         });
         Chaines.charger(this);                         // catalogue Pack TV + chaînes ajoutées par le fils
@@ -575,7 +580,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         });
 
         demanderPermissions();
-        prendreCommande(getIntent());
+        if (b == null || !BuildConfig.ESSAI) prendreCommande(getIntent());      // recréée par Android : l'ouverture est déjà ancienne
     }
 
     /** Appli de test : les boutons du bas se cachent. Ils reviennent en glissant depuis le bord : ils ne sont jamais bloqués. */
@@ -669,7 +674,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (c != null && !c.isEmpty()) {
             commandeEnAttente = c;
             i.removeExtra(EXTRA_COMMANDE);
-        } else if (BuildConfig.ESSAI && Intent.ACTION_MAIN.equals(i.getAction()) && i.hasCategory(Intent.CATEGORY_LAUNCHER)) {
+        } else if (BuildConfig.ESSAI && Intent.ACTION_MAIN.equals(i.getAction()) && i.hasCategory(Intent.CATEGORY_LAUNCHER)
+                && (i.getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0) {      // pas quand Android la remet lui-même devant
             i.removeCategory(Intent.CATEGORY_LAUNCHER);                // une seule fois par ouverture
             ouverteExpres(0);
         }
@@ -753,7 +759,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onResume() {
         super.onResume();
-        if (BuildConfig.ESSAI && reprendreApres && conv == null && !RappelService.actif() && SystemClock.uptimeMillis() - actionA < 30 * 60_000L
+        if (!BuildConfig.ESSAI && reprendreApres && conv == null && !RappelService.actif() && SystemClock.uptimeMillis() - actionA < 30 * 60_000L
                 && SystemClock.uptimeMillis() - actionA > 3000 && !cleIA().isEmpty()) {
             reprendreApres = false;
             ui.postDelayed(() -> { if (conv == null && visible) demarrerConversation(
@@ -886,6 +892,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private final Runnable ouiAuReveil = this::ouiAuReveilMaintenant;
     private void ouiAuReveilMaintenant() {
+        if (BuildConfig.ESSAI) return;                                   // l'écran s'allume tout seul quand on prend le téléphone : elle attend un vrai appui
         if (RappelService.actif()) return;                               // un rappel sonne : le micro attend
         if (!visible || ecoute) return;                                  // seulement si la tête jaune est devant
         if (BuildConfig.ESSAI && conv != null && conv.actif()) return;   // on parle déjà avec Nour : pas de deuxième écoute
@@ -1853,7 +1860,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .setItems(avecAncienne(new String[]{"Tasbih : Allahu Akbar " + Tasbih.takbir(this) + " fois (changer)", "Heures de prière", "Qui est Hajja ?", "Ce que Nour a retenu", "Comment Nour parle (corrections)", "Rappels (médicaments, rendez-vous)", "Tester un rappel dans 1 minute", "Ajouter une chaîne", "DZ TV : " + (!Chaines.dzActivee(this) ? "désactivée" : dzPkg() == null ? "pas installée" : AppuiWhatsApp.instance == null ? "accessibilité à activer" : "activée") + " (changer)",
                         textesAffiches() ? "Cacher les textes à l'écran" : "Afficher les textes à l'écran (dépannage)", "À propos",
                         "Logo : " + (Avatar.fixe(this) ? "sans mouvement" : "animé") + " (changer)",
-                        "Silence avant de s'arrêter : " + (Conversation.silenceS(this) == 0 ? "jamais" : Conversation.silenceS(this) / 60 + " min") + " (changer)",
+                        "Silence avant de s'arrêter : " + (Conversation.silenceS(this) == 0 ? "jamais" : Conversation.silenceS(this) + " secondes") + " (changer)",
                         "Batterie faible : " + (Batterie.active(this) ? "elle prévient" : "elle ne dit rien") + " (changer)",
                         "Nour revient toute seule : " + (AppuiWhatsApp.retourAuto(this) ? "oui" : "non") + " (changer)",
                         "Journal des pannes (à copier pour Claude)", "Messages et appels manqués : autorisations",
@@ -1893,7 +1900,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
                         int s = Conversation.silenceS(this);
-                        getSharedPreferences("conversation", MODE_PRIVATE).edit().putInt("silence_s", s == 0 ? 60 : s < 120 ? 120 : s < 300 ? 300 : 0).apply();
+                        getSharedPreferences("conversation", MODE_PRIVATE).edit().putInt("silence60", s == 0 ? 10 : s < 15 ? 15 : s < 30 ? 30 : s < 60 ? 60 : 0).apply();
                         adminSofia();
                         return;
                     }
@@ -2159,11 +2166,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Pouce vers le haut = sourate suivante, vers le bas = précédente. */
     private void glisser(boolean versLeHaut) {
-        if (BuildConfig.ESSAI && !modeChaines && !coranYaqin && !CoranLecteur.existe() && !AppuiWhatsApp.videoLance) {      // rien à faire glisser : c'était un toucher, avec un doigt qui a bougé
-            AppuiWhatsApp tel = AppuiWhatsApp.instance;
-            if (vocalPour == null && (conv == null || !conv.actif()) && (tel == null || !tel.enAppelOuSonne())) toucher();
-            return;
-        }
+        if (BuildConfig.ESSAI && !modeChaines && !coranYaqin && !CoranLecteur.existe() && !AppuiWhatsApp.videoLance) return;      // rien à faire glisser : une main qui passe n'ouvre pas Nour
         if (ecoute) return;
         if (modeChaines) {
             sensChaine = versLeHaut ? 1 : -1;
@@ -2193,6 +2196,26 @@ public class MainActivity extends Activity implements SensorEventListener {
         getSharedPreferences("coran", MODE_PRIVATE).edit().putInt("sourate", n).apply();
         try { if (tts != null) tts.stop(); } catch (Exception ignored) { }
         CoranLecteur.jouer(this, n);
+    }
+
+    private long froleA = 0;
+    private boolean vibreAppui = false;
+    /** L'appui a assez duré : une vibration, elle peut lever le doigt, et Nour dit « Oui, dites-moi ». */
+    private final Runnable appuiSenti = () -> { vibreAppui = true; Sons.senti(this); };
+    private boolean ouvrirait() {
+        AppuiWhatsApp tel = AppuiWhatsApp.instance;
+        return BuildConfig.ESSAI && seule() && vocal == null && !vocalAttend && !lecture && !(live != null && live.actif()) && !(tel != null && tel.enAppelOuSonne());
+    }
+    /** Rien n'est en cours : ce toucher ouvrirait la discussion. Il faut un vrai appui, pas une main qui frôle l'écran. Un appel, un rappel, ou Nour qui parle : le moindre toucher compte, comme avant. */
+    private boolean frole(android.view.View v, android.view.MotionEvent e) {
+        if (!ouvrirait()) return false;
+        float d = getResources().getDisplayMetrics().density, loin = Math.max(Math.abs(e.getX() - doigtX), Math.abs(e.getY() - doigtY));
+        boolean main = e.getTouchMajor() > 30f / 25.4f * getResources().getDisplayMetrics().xdpi || loin > 48 * d || Doigt.auBord(doigtX, v.getWidth(), d);
+        long leve = e.getEventTime();
+        if (!main && Doigt.expres(leve - e.getDownTime(), froleA == 0 ? -1 : leve - froleA)) { froleA = 0; if (!vibreAppui) Sons.senti(this); return false; }
+        froleA = main ? 0 : leve;
+        Journal.note(this, "écran frôlé : rien");
+        return true;
     }
 
     private void toucher() {
@@ -2442,7 +2465,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if ("duree".equals(raison)) { demarrerConversation(""); return; }   // Google coupe à 15 min : on reprend sans rien dire
                 if ("personne".equals(raison)) {                      // un faux « Nour » : tout redevient comme avant
                     face.setEtat(FaceView.REPOS);
-                    face.setEntendu("Touchez l'écran, ou dites « Nour ».");
+                    face.setEntendu("Appuyez sur l'écran pour parler.");
                     verifierFermeture(null, 0);
                     if (venueDeLoin && visible) moveTaskToBack(true);
                     return;
@@ -4139,7 +4162,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 59 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 60 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

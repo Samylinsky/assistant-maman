@@ -19,6 +19,11 @@ final class Doigt {
         return dy < 0 ? HAUT : BAS;
     }
 
+    /** Ouvrir Nour demande un vrai appui : le doigt reste un quart de seconde, ou deux petits touchers de suite. Une main qui frôle l'écran ne compte pas.
+     *  avant : depuis combien de temps date le petit toucher d'avant (négatif : aucun). */
+    static final int EXPRES_MS = 250, DEUXIEME_MS = 1500;
+    static boolean expres(long ms, long avant) { return ms >= EXPRES_MS || avant >= 0 && avant < DEUXIEME_MS; }
+
     /** Un doigt posé tout au bord de l'écran et qui n'a pas bougé : c'est la main qui tient le téléphone. */
     static boolean auBord(float x, float largeur, float densite) { return x < 9 * densite || x > largeur - 9 * densite; }
 }
