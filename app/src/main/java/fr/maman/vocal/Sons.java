@@ -21,6 +21,24 @@ final class Sons {
 
     /** Tu peux parler : une seule sonnette, claire, qui monte. Le micro doit déjà marcher. */
     static void parle(Context c) { vibrer(c, 45); jouer("parle", sonnette(PARLE_MS), AudioAttributes.USAGE_VOICE_COMMUNICATION); }
+    /** Le même son, par le haut-parleur de la voix de Nour : celui qu'on entend toujours. Seul, il partait pendant que le téléphone changeait de haut-parleur, et on ne sentait que la vibration. */
+    static byte[] parlePourVoix(Context c) {
+        vibrer(c, 45);
+        byte[] s = sonnette(PARLE_MS), b = new byte[TAUX * REVEIL_MS / 1000 * 2 + s.length];      // un peu de silence d'abord : le haut-parleur se réveille
+        System.arraycopy(s, 0, b, b.length - s.length, s.length);
+        return b;
+    }
+    static final int REVEIL_MS = 80;
+    /** Pour le journal : ce qu'on peut entendre. */
+    static String volumes(Context c) {
+        try {
+            android.media.AudioManager am = (android.media.AudioManager) c.getSystemService(Context.AUDIO_SERVICE);
+            int v = android.media.AudioManager.STREAM_VOICE_CALL, m = android.media.AudioManager.STREAM_MUSIC;
+            android.media.AudioDeviceInfo d = android.os.Build.VERSION.SDK_INT >= 31 ? am.getCommunicationDevice() : null;
+            return "voix " + am.getStreamVolume(v) + "/" + am.getStreamMaxVolume(v) + ", média " + am.getStreamVolume(m) + "/" + am.getStreamMaxVolume(m)
+                    + (d == null ? "" : ", sortie " + (d.getType() == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER ? "haut-parleur" : "n° " + d.getType()));
+        } catch (Exception e) { return "inconnu"; }
+    }
     static final int VOCAL_MS = 420;
     /** Message vocal : la même sonnette, plus longue. Aucune discussion n'est ouverte à ce moment-là : comme son d'appel, il sortait tout petit ; il sort maintenant comme la voix du téléphone. */
     static void parleVocal(Context c) { vibrer(c, 60); jouer("vocal", sonnette(VOCAL_MS), AudioAttributes.USAGE_MEDIA); }

@@ -522,8 +522,18 @@ class Conversation {
     private long microA = 0;                               // depuis quand ce micro est ouvert
 
     private void tuPeuxParler() {
-        muetJusqua = SystemClock.uptimeMillis() + Sons.PARLE_MS + 300;  // le micro ne doit pas prendre ce petit son pour une voix
+        muetJusqua = SystemClock.uptimeMillis() + Sons.PARLE_MS + (BuildConfig.ESSAI ? 300 + Sons.REVEIL_MS + SORTIE_MS : 300);  // le micro ne doit pas prendre ce petit son pour une voix
         if (bipA == 0) bipA = SystemClock.uptimeMillis();
+        if (BuildConfig.ESSAI) try {
+            synchronized (this) {
+                if (hp == null) { hpTaux = 24000; hp = new VoixSortie(hpTaux, gain(ctx)); }
+                if (hp.taux == 24000) {
+                    hp.ecrire(Sons.parlePourVoix(ctx));
+                    Journal.note(ctx, "bip envoyé (" + Sons.volumes(ctx) + ")");
+                    return;
+                }
+            }
+        } catch (Exception e) { Journal.note(ctx, "bip : haut-parleur " + e.getClass().getSimpleName()); }
         Sons.parle(ctx);
     }
 
