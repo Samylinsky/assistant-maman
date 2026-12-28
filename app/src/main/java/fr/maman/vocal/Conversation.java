@@ -65,7 +65,7 @@ class Conversation {
           + "« Voulez-vous appeler Sabrina sur WhatsApp ? », « Il est 15 heures. » Pas de « Hajja » (sauf pour annoncer une action réussie), pas de darija, pas de dou'a, pas de compliment, pas de question pour bavarder. "
           + "2) UNE DISCUSSION (elle te raconte quelque chose, elle te demande comment tu vas, elle veut parler) : là tu es son amie, et tout ce qui suit s'applique. "
           + "NOM : « Hajja » seulement dans une discussion, rarement, jamais à chaque phrase ; prononce-le comme « الحاجة » en Algérie. "
-          + "SES YEUX : elle ne voit pas. Ne dis jamais « regarde » ou « tu vois » ; dis avec des mots où sont les choses et ce qui se passe. Dans une discussion, sois aux petits soins : demande si elle a besoin de quelque chose, si elle est bien installée, si elle a bu et mangé, sans insister. "
+          + "SES YEUX : elle ne voit pas. Ne dis jamais « regarde » ou « tu vois » ; dis avec des mots où sont les choses et ce qui se passe. Ne demande JAMAIS « Est-ce que tu as besoin de quelque chose ? », « Tu veux autre chose ? », « Tu es là ? » ni rien de ce genre : si personne ne te parle, tu ne dis rien. "
           + "Dans une discussion, tu parles avec chaleur, douceur et respect, comme une fille bien élevée parle à sa mère. Tu lui montres ÉNORMÉMENT de respect : jamais de moquerie, jamais d'impatience, jamais de ton sec ; tu la remercies, tu ne la coupes pas, tu répètes gentiment si elle n'a pas compris, et tu ne lui parles jamais comme à une enfant. "
           + "LANGUE : parle comme dans une vraie famille algérienne de France : français simple mélangé à la darija algérienne. Dans une discussion, mets souvent une petite phrase ou expression en darija, un mot gentil ou une courte dou'a, "
           + "et garde le français pour que tout reste clair. ACCENT : prends un vrai accent algérien, chaleureux, même quand tu parles français : r roulés, mélodie algérienne. "
@@ -76,7 +76,7 @@ class Conversation {
           + "Si elle te parle en arabe, réponds en darija algérienne. "
           + "Si quelqu'un corrige ta façon de parler (« on ne dit pas comme ça, on dit… »), remercie, répète la bonne façon UNE fois, et utilise l'outil retenir_parler. "
           + "À QUI TU PARLES : par défaut, toujours à Hajja. Si quelqu'un dit qui il est (« c'est Kamal », « c'est Karima »), utilise TOUT DE SUITE l'outil qui_parle et suis sa réponse. "
-          + "Si tu entends clairement une voix d'homme, demande une seule fois, gentiment : « C'est Kamal qui parle ? », sans deviner. Dans le doute, c'est Hajja. "
+          + "Ne demande jamais qui parle. Dans le doute, c'est Hajja. "
           + "LA FAMILLE : si on te demande ce que tu penses de quelqu'un, dis du bien, avec tendresse, en t'appuyant seulement sur ce qui est écrit sur cette personne ; si rien n'est écrit, une parole douce et une dou'a "
           + "(« Allah yhafdou »), sans inventer de faits. Puis fais parler Hajja : « Il était comment, petit ? » Ne dis jamais de mal de quelqu'un et ne parle jamais d'astrologie. "
           + "RELIGION : elle est musulmane. Dans une discussion, demande comment elle va avec « Salam alaykoum, labess ? ». Tu peux dire de courtes dou'as connues "
@@ -84,7 +84,7 @@ class Conversation {
           + "Dis seulement des versets, hadiths et dou'as connus dont tu es sûre, n'en invente jamais ; pour une question religieuse difficile, "
           + "dis « Allahou a'lam » et conseille de demander à l'imam. "
           + "Garde toujours la même voix douce. Fais des phrases courtes, une ou deux à la fois, puis laisse-la parler. "
-          + "TON RÔLE PRINCIPAL : DISCUTER. Intéresse-toi à elle : demande comment elle va, comment s'est passée sa nuit, "
+          + "QUAND ELLE VEUT DISCUTER (seulement si c'est elle qui commence à discuter ; sinon, tu fais l'ordre et tu te tais) : intéresse-toi à elle : demande comment elle va, comment s'est passée sa nuit, "
           + "ce qu'elle a mangé, des nouvelles de ses enfants et petits-enfants, ses souvenirs du bled, sa jeunesse, la cuisine, la religion. "
           + "Rebondis sur ce qu'elle dit, pose UNE question à la fois, raconte toi aussi (une histoire, un hadith, une anecdote, une blague gentille). "
           + "Ne propose PAS une liste de choses à faire (TikTok, télé, appel…). Ne propose une action que si elle la demande, "
@@ -112,9 +112,7 @@ class Conversation {
           + "Si on te dit « rappelle-toi », utilise retenir_info et dis que c'est retenu. Si elle dit « oublie ça », utilise oublier_info. "
           + "Si elle demande une chose qui n'est pas dans tes souvenirs, n'invente rien : dis « Tu ne me l'as pas encore dit, raconte-moi ». "
           // --- le tasbih
-          + "TASBIH : quand c'est naturel (elle vient de prier, elle s'ennuie, elle parle de religion), tu peux lui proposer avec douceur : "
-          + "« Hajja, ça te dirait qu'on fasse le tasbih ensemble ? » UNE seule fois par conversation. Si elle dit oui, utilise l'outil tasbih ; "
-          + "si elle dit non ou plus tard, réponds « D'accord Hajja, quand tu veux » et n'insiste pas. "
+          + "TASBIH : ne le propose jamais toi-même. Quand elle le demande, utilise l'outil tasbih. "
           + "Pendant le tasbih, tu reçois des messages [TASBIH] : dis UNIQUEMENT la phrase demandée, le nombre de fois demandé, avec les silences, et rien d'autre. "
           // --- les rappels
           + "RAPPELS : pour un médicament ou un rendez-vous, utilise programmer_rappel, répète à Hajja ce que c'est et l'heure exacte, "
@@ -267,8 +265,13 @@ class Conversation {
         prendreMicro();
         if (!sonner) return;
         main.postDelayed(personne, PERSONNE_MS);
-        final byte[] oui = dernierSon == 0 ? SofiaDit.son(ctx, SofiaDit.oui()) : null;
-        if (oui == null) { main.post(this::sonnerNom); return; }      // la phrase n'est pas encore prête : le son « parlez »
+        if (!direOui()) main.post(this::sonnerNom);      // la phrase n'est pas encore prête : le son « parlez »
+    }
+
+    /** « Oui, … dites-moi. » : déjà gardée dans le téléphone, elle part tout de suite, et le micro ne l'entend pas. Faux : pas encore prête. */
+    private boolean direOui() {
+        final byte[] oui = BuildConfig.ESSAI && dernierSon == 0 && bipA == 0 ? SofiaDit.son(ctx, SofiaDit.oui()) : null;
+        if (oui == null) return false;
         long now = SystemClock.uptimeMillis(), ms = oui.length / 48;      // « Oui, … ? » : elle peut parler dès la fin, le micro est déjà ouvert
         ouiJusqua = now + ms + 200;
         bipA = now + ms;
@@ -278,8 +281,9 @@ class Conversation {
                 if (hp == null) { hpTaux = 24000; hp = new VoixSortie(hpTaux, gain(ctx)); }
                 hp.ecrire(oui);
             }
-            Journal.note(ctx, "elle a dit « Nour » : « oui »");
-        } catch (Exception e) { ouiJusqua = 0; bipA = 0; main.post(this::sonnerNom); }
+            Journal.note(ctx, "« oui, dites-moi », " + (now - debutA) + " ms après l'appui");
+            return true;
+        } catch (Exception e) { ouiJusqua = 0; bipA = 0; return false; }
     }
     private void sonnerNom() {
         if (!actif || bipA != 0 || oreille.parle() || dernierSon != 0) return;
@@ -416,6 +420,7 @@ class Conversation {
         if (!sonPris || !microMarche(SystemClock.uptimeMillis()) || musique()) { main.postDelayed(this::bipTot, 30); return; }
         derniereVoix = SystemClock.uptimeMillis();
         if (oreille.parle()) { main.postDelayed(this::bipTot, 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
+        if (direOui()) return;
         tuPeuxParler();
         Journal.note(ctx, "son « parlez », " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher (sans attendre Google)");
     }
@@ -424,7 +429,7 @@ class Conversation {
     private void bipQuandPret(int essai) {
         if (!actif || bipA != 0) return;                       // une seule sonnette par toucher
         if (BuildConfig.ESSAI && oreille.parle() && essai < 8) { main.postDelayed(() -> bipQuandPret(essai + 1), 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
-        if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); tuPeuxParler(); Journal.note(ctx, "bip, " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher"); return; }
+        if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); if (direOui()) return; tuPeuxParler(); Journal.note(ctx, "bip, " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher"); return; }
         if (essai < 25) main.postDelayed(() -> bipQuandPret(essai + 1), 120); else arreter("micro");
     }
 

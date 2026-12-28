@@ -484,10 +484,14 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (a == android.view.MotionEvent.ACTION_DOWN) {
                 doigtY = e.getY(); doigtX = e.getX(); doigtA = e.getDownTime(); glisseFait = false; coranLongFait = false;
                 if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
+                vibreAppui = false;
+                ui.removeCallbacks(appuiSenti);
+                if (ouvrirait()) ui.postDelayed(appuiSenti, Doigt.EXPRES_MS);
                 return true;
             }
             if (a == android.view.MotionEvent.ACTION_MOVE) {
                 float dy = e.getY() - doigtY, dx = e.getX() - doigtX;
+                if (Math.max(Math.abs(dy), Math.abs(dx)) > seuil * 48 / 70) ui.removeCallbacks(appuiSenti);
                 if (Math.abs(dy) > seuil || Math.abs(dx) > seuil) ui.removeCallbacks(arretCoran);
                 if (!glisseFait && !coranLongFait && Math.abs(dy) > seuil && Math.abs(dy) > Math.abs(dx) * 1.3f) {
                     glisseFait = true;
@@ -497,10 +501,11 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             if (a == android.view.MotionEvent.ACTION_UP) {
                 ui.removeCallbacks(arretCoran);
+                ui.removeCallbacks(appuiSenti);
                 if (!glisseFait && !coranLongFait && !frole(v, e)) toucher();
                 return true;
             }
-            if (a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(arretCoran);
+            if (a == android.view.MotionEvent.ACTION_CANCEL) { ui.removeCallbacks(arretCoran); ui.removeCallbacks(appuiSenti); }
             return true;
         });
         Chaines.charger(this);                         // catalogue Pack TV + chaînes ajoutées par le fils
@@ -2194,14 +2199,20 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     private long froleA = 0;
+    private boolean vibreAppui = false;
+    /** L'appui a assez duré : une vibration, elle peut lever le doigt, et Nour dit « Oui, dites-moi ». */
+    private final Runnable appuiSenti = () -> { vibreAppui = true; Sons.senti(this); };
+    private boolean ouvrirait() {
+        AppuiWhatsApp tel = AppuiWhatsApp.instance;
+        return BuildConfig.ESSAI && seule() && vocal == null && !vocalAttend && !lecture && !(live != null && live.actif()) && !(tel != null && tel.enAppelOuSonne());
+    }
     /** Rien n'est en cours : ce toucher ouvrirait la discussion. Il faut un vrai appui, pas une main qui frôle l'écran. Un appel, un rappel, ou Nour qui parle : le moindre toucher compte, comme avant. */
     private boolean frole(android.view.View v, android.view.MotionEvent e) {
-        AppuiWhatsApp tel = AppuiWhatsApp.instance;
-        if (!BuildConfig.ESSAI || !seule() || vocal != null || vocalAttend || lecture || live != null && live.actif() || tel != null && tel.enAppelOuSonne()) return false;
+        if (!ouvrirait()) return false;
         float d = getResources().getDisplayMetrics().density, loin = Math.max(Math.abs(e.getX() - doigtX), Math.abs(e.getY() - doigtY));
         boolean main = e.getTouchMajor() > 30f / 25.4f * getResources().getDisplayMetrics().xdpi || loin > 48 * d || Doigt.auBord(doigtX, v.getWidth(), d);
         long leve = e.getEventTime();
-        if (!main && Doigt.expres(leve - e.getDownTime(), froleA == 0 ? -1 : leve - froleA)) { froleA = 0; return false; }
+        if (!main && Doigt.expres(leve - e.getDownTime(), froleA == 0 ? -1 : leve - froleA)) { froleA = 0; if (!vibreAppui) Sons.senti(this); return false; }
         froleA = main ? 0 : leve;
         Journal.note(this, "écran frôlé : rien");
         return true;

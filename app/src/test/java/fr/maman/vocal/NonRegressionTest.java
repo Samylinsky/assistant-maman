@@ -877,9 +877,9 @@ public class NonRegressionTest {
 
     /** Le dialogue demandé : « oui », « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
     @Test public void dialogueAvecPrenom() {
-        assertEquals("Oui, Hajja ?", SofiaDit.oui());
+        assertEquals("Oui, Hajja, dites-moi.", SofiaDit.oui());
         assertEquals("Oui, j'ouvre TikTok.", SofiaDit.jouvre("TikTok"));
-        assertTrue(SofiaDit.bonne(SofiaDit.oui(), "Oui الحاجّة ؟", 0.7));
+        assertTrue(SofiaDit.bonne(SofiaDit.oui(), "Oui, Hajja, dites-moi.", 1.3));
         try {
             SofiaDit.nom = "Prénom";
             assertEquals("Voilà, c'est ouvert, Prénom.", SofiaDit.ouvert());
