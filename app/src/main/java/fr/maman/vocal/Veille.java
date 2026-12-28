@@ -138,6 +138,7 @@ final class Veille {
     }
 
     /** Un bip, elle dit « Nour », cinq fois. Seuls des chiffres sont gardés, dans le téléphone. pas : le numéro à dire ; fin : combien ont été bien entendus. */
+    @android.annotation.SuppressLint("MissingPermission")      // vérifiée par permis()
     static void apprendre(final Context c, final java.util.function.IntConsumer pas, final java.util.function.IntConsumer fin) {
         ctx = c.getApplicationContext();
         if (apprend || !permis()) { fin.accept(0); return; }
