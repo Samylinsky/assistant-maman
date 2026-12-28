@@ -133,9 +133,11 @@ class Conversation {
             "\n\nQUAND DES GENS PARLENT ENTRE EUX (cette règle passe avant toutes les autres) : ton micro reste ouvert, tu entends donc aussi des personnes qui se parlent entre elles dans la pièce, "
           + "quelqu'un au téléphone, ou une télévision. Ce n'est PAS pour toi. Dans ce cas, utilise TOUT DE SUITE l'outil se_taire et ne dis RIEN : pas un mot, pas de question, pas « C'est Kamal qui parle ? », et n'enregistre rien de ce qu'ils se disent. "
           + "On te parle à toi si on dit « Nour » (ou « Sofia », ton ancien nom), si on répond à ce que tu viens de dire ou de demander, si on te demande une action que tu sais faire (« TikTok », « télévision », « appelle Sabrina »), "
-          + "ou si on continue clairement la discussion avec toi. La première phrase après un toucher sur l'écran est toujours pour toi. "
+          + "ou si on continue clairement la discussion avec toi. Un ordre ou une question dits juste après un toucher sont pour toi. "
           + "Si une télévision ou d'autres voix s'entendent derrière la personne qui te parle, concentre-toi sur la voix la plus proche et la plus forte, et continue avec elle. "
-          + "Deux personnes qui se répondent, un prénom qui n'est pas le tien, une phrase sans rapport avec votre discussion : c'est entre eux, utilise se_taire.";
+          + "Deux personnes qui se répondent, un prénom qui n'est pas le tien, une phrase sans rapport avec votre discussion : c'est entre eux, utilise se_taire. "
+          + "AU MOINDRE DOUTE : se_taire. Te taire à tort n'est pas grave, elle répétera ; parler au milieu d'une conversation de famille est très gênant. "
+          + "Après avoir répondu ou fait ce qu'on t'a demandé, ne relance pas la discussion et ne pose pas de question pour la faire durer.";
 
     /** Ce que faisait l'ancienne « Assistant Maman » et qui manquait à Nour (version 50). */
     static final String EN_PLUS =
@@ -330,8 +332,8 @@ class Conversation {
     private long demandeA = 0;
     private volatile boolean finit = false;            // elle dit au revoir : plus de son « tu peux parler »
 
-    /** Secondes de silence avant de demander si elle est là (réglage du fils, 0 = jamais). */
-    static int silenceS(Context c) { return c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getInt("silence_s", 60); }
+    /** Secondes sans que Nour serve à rien avant de fermer le micro, sans un mot (réglage du fils, 0 = jamais). */
+    static int silenceS(Context c) { return c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getInt("silence60", 15); }
 
     void bientotFini() { finit = true; }
 
@@ -348,12 +350,26 @@ class Conversation {
         return tourA > 0 && passe > 1500 || calme > 4000;         // rien à ajouter : elle avait annoncé avant
     }
 
+    /** utile : depuis sa dernière réponse ; voix : depuis la dernière voix comprise. Une voix en cours a droit à un peu plus, mais des gens qui parlent entre eux ne la gardent pas ouverte. */
+    static boolean inutile(long utile, long voix, boolean parle, long limite) {
+        if (utile < limite) return false;
+        return utile > limite * 2 || !parle && voix > 4000;
+    }
+
     private final Runnable surveilleRepos = new Runnable() {
         @Override public void run() {
             if (!actif) return;
             main.postDelayed(this, 2000);
             long now = SystemClock.uptimeMillis(), limite = silenceS(ctx) * 1000L;
             if (tMarche || !pret || finit) { if (!finit) derniereVoix = now; return; }
+            if (BuildConfig.ESSAI) {                   // elle ne demande plus « Vous êtes toujours là ? » : elle s'en va sans parler
+                if (yeux != null || limite == 0) return;
+                long utile = Math.max(debutA, Math.max(bipA, Math.max(reponseA, Math.max(dernierSon, parleJusqua))));
+                if (!inutile(now - utile, now - derniereVoix, oreille.parle(), limite)) return;
+                Journal.note(ctx, "plus rien pour elle depuis " + (now - utile) / 1000 + " s : elle se ferme sans parler");
+                arreter(parNom && dernierSon == 0 ? "personne" : "repos");
+                return;
+            }
             if (yeux != null) limite *= 3;             // la caméra est ouverte : on lui laisse le temps
             if (demandeA > 0 && derniereVoix > demandeA) demandeA = 0;
             if (demandeA == 0) {
@@ -654,6 +670,7 @@ class Conversation {
         if (!actif || finit || tMarche || reactionA > depuis || dernierSon > depuis) return;
         if (!pret) { if (aRejouer == null) main.postDelayed(() -> verifierEntendu(mot, depuis, essai), 500); return; }
         if (pretA > depuis && SystemClock.uptimeMillis() - pretA < SOURD_MS) { main.postDelayed(() -> verifierEntendu(mot, depuis, essai), 300); return; }      // elle a parlé avant : Google vient seulement de le recevoir
+        if (mot.length > ORDRE_MAX_MS * 32) return;            // trop long pour un ordre : des gens qui parlent, on ne force pas Google à répondre
         if (essai == 0) {
             Journal.note(ctx, "Google n'a pas entendu : je lui redonne le mot");
             final long t = SystemClock.uptimeMillis();
@@ -694,9 +711,22 @@ class Conversation {
     /** Google a bien écrit ce qu'elle a dit, mais il ne répond pas et ne fait rien (il croit parfois qu'on ne lui parle pas) : on le lui dit, une fois. */
     private final StringBuilder phrase = new StringBuilder();
     private final Runnable relance = this::relancer;
+    static final int ORDRE_MAX_MS = 4000;
+    private static final java.util.regex.Pattern DEMANDE = java.util.regex.Pattern.compile(" (nour|sofia|tiktok|tik tok|youtube|whatsapp|tele\\w*|tv|chaines?|coran|sourate|radio|mets|mettez|ouvre|ouvrez|lance|appelle|appeler|appelez|telephone|envoie|envoyer|message|messages|lis|heure|priere|prieres|tasbih|cherche|trouve|arrete|stop|rappelle|meteo) ");
+    /** Un mot qui s'adresse à Nour : un ordre, son nom, « oui », « non ». Sinon, si Google juge que ce n'est pas pour elle, on ne le force pas à répondre. */
+    static boolean pourNour(String phrase) {
+        if (phrase == null || phrase.trim().isEmpty()) return false;
+        if (OrdreSimple.appli(phrase) != null) return true;
+        String t = MainActivity.norm(phrase);
+        int mots = t.trim().split(" +").length;
+        if (t.trim().isEmpty()) return phrase.trim().split("\\s+").length <= 4;      // de l'arabe : court, c'est un ordre ou une réponse
+        if (mots <= 4 && t.matches(" (oui|non|ok|d accord|si|voila) .*")) return true;
+        return mots <= 10 && DEMANDE.matcher(t).find();
+    }
     private void relancer() {
         if (!actif || !pret || finit || tMarche || !pourElle || phrase.length() == 0) return;
         pourElle = false;
+        if (!pourNour(phrase.toString())) { Journal.note(ctx, "ce n'est pas un ordre : elle se tait"); return; }
         Journal.note(ctx, "Google a entendu mais ne répond pas : je le relance");
         envoyerTexte("Elle vient de te dire : « " + phrase.toString().trim() + " ». C'est bien à toi qu'elle parle : réponds-lui, ou utilise tout de suite l'outil qu'il faut.");
     }
@@ -917,14 +947,14 @@ class Conversation {
             if (a == null) continue;
             final String id = a.optString("id"), nom = a.optString("name");
             final JSONObject args = a.optJSONObject("args") == null ? new JSONObject() : a.optJSONObject("args");
-            if (SE_TAIRE.equals(nom)) { main.post(() -> seTaire(id, attendue && !parNom)); continue; }
+            if (SE_TAIRE.equals(nom)) { main.post(() -> seTaire(id, attendue && !parNom && pourNour(phrase.toString()))); continue; }
             main.post(() -> { entreEux = 0; ec.outil(nom, args, resultat -> repondre(id, nom, resultat)); });
         }
     }
 
     // ------------------------------------------------------------------ des gens parlent entre eux : elle se tait, puis elle ferme le micro si personne ne s'adresse à elle
     static final String SE_TAIRE = "se_taire";
-    static final int ENTRE_EUX_MAX = 3, ENTRE_EUX_MS = 20_000;
+    static final int ENTRE_EUX_MAX = 2, ENTRE_EUX_MS = 6_000;
     private volatile int entreEux = 0;                         // phrases de suite qui n'étaient pas pour elle
 
     private void seTaire(String id, boolean attendue) {

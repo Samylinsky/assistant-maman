@@ -861,6 +861,20 @@ public class NonRegressionTest {
         assertFalse(CatalogueTV.algeriennes(""));
     }
 
+    /** Nour 60 : une main qui frôle, ou des gens qui parlent entre eux, ne la font ni s'ouvrir ni parler. */
+    @Test public void neSeDeclenchePasPourRien() {
+        assertFalse("frôlé", Doigt.expres(80, -1));
+        assertTrue("un vrai appui", Doigt.expres(300, -1));
+        assertTrue("deux petits touchers", Doigt.expres(80, 600));
+        assertFalse("deux frôlements éloignés", Doigt.expres(80, 5000));
+        for (String p : new String[]{"TikTok", "Nour, tu es là ?", "Mets la télé", "appelle mon fils", "Oui"}) assertTrue(p, Conversation.pourNour(p));
+        for (String p : new String[]{"", "je suis passé hier chez ton frère", "tu veux du café papa", "il fait froid dehors aujourd'hui"}) assertFalse(p, Conversation.pourNour(p));
+        assertFalse(Conversation.inutile(10_000, 10_000, false, 15_000));
+        assertTrue("silence", Conversation.inutile(16_000, 16_000, false, 15_000));
+        assertFalse("elle parle encore", Conversation.inutile(16_000, 500, true, 15_000));
+        assertTrue("des voix sans fin", Conversation.inutile(31_000, 500, true, 15_000));
+    }
+
     /** Le dialogue demandé : « oui », « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
     @Test public void dialogueAvecPrenom() {
         assertEquals("Oui, Hajja ?", SofiaDit.oui());

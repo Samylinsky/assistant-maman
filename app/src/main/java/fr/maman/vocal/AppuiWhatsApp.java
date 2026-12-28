@@ -103,7 +103,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             if (e.getRepeatCount() == 0) {
                 appuiLongFait = false;
-                ui.postDelayed(appuiLong, BuildConfig.ESSAI && vraiAppel() ? 1000 : 700);
+                ui.postDelayed(appuiLong, BuildConfig.ESSAI ? 1000 : 700);
             }
             return true;
         }
@@ -775,6 +775,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                     if (!dernier) { ui.postDelayed(glisserVoulu, 120); return true; }
                 } else if (quoi == Doigt.TOUCHER && !auBord(e, i)) {
                     ui.removeCallbacks(tAppuiLong);
+                    final long leve = e.getEventTime();
+                    if (tropLarge(e) || !Doigt.expres(leve - e.getDownTime() - (long) p[4], frole == 0 ? -1 : leve - frole)) {      // frôlé : la vidéo continue
+                        frole = tropLarge(e) ? 0 : leve;
+                        Journal.note(this, "écran frôlé : rien");
+                        return true;
+                    }
+                    frole = 0;
                     teteToucher();
                     return true;
                 }
@@ -791,6 +798,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         return true;
     }
+    private long frole = 0;                                     // le dernier toucher trop court pour compter
     private boolean auBord(android.view.MotionEvent e, int i) { return Doigt.auBord(e.getX(i), tete == null ? getResources().getDisplayMetrics().widthPixels : tete.getWidth(), getResources().getDisplayMetrics().density); }
     private void plusLoin(android.view.MotionEvent e, int k, float d) {
         float[] p = doigts.get(e.getPointerId(k));
