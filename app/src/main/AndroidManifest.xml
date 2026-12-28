@@ -69,6 +69,10 @@
             android:exported="false"
             android:foregroundServiceType="microphone" />
         <service
+            android:name=".VeilleService"
+            android:exported="false"
+            android:foregroundServiceType="microphone" />
+        <service
             android:name=".LecteurService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
