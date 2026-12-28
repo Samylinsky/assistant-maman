@@ -3752,7 +3752,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 somme += m;
                 pire = Math.min(pire, m);
             }
-            double colle = sonCourt(dit, fiche);                              // « Prénom Surnom » écrit en un seul mot
+            double colle = motsDuNom(fiche).size() == 1 ? sonCourt(dit, fiche) : 0;                              // « Prénom Surnom » écrit en un seul mot
             return Math.max(colle > NOM_ENTIER ? colle : 0, pire < 0.5 ? 0 : somme / mots.size());
         }
         double best = son(dit, fiche);
