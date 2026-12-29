@@ -35,6 +35,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean appuiLongFait = false;
     private final Runnable appuiLong = () -> {
         appuiLongFait = true;
+        if (BuildConfig.ESSAI && boutonFerme(MainActivity.visible || MainActivity.devant, MainActivity.ecran != null && MainActivity.ecran.occupee(), sonne() || ecranSonnerie(), vraiAppel())) { fermerParBouton(); return; }
         if (enAppel()) {                           // pendant un appel : volume + long = raccrocher
             if (!BuildConfig.ESSAI) raccrocher();
             else hautParleur();                    // appli de test : volume + appuyé 1 seconde allume ou éteint le haut-parleur (appui court : le son monte)
@@ -46,6 +47,32 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         startActivity(i);
     };
+
+    /** Le même bouton ferme Nour : seulement si elle est devant et qu'elle écoute, parle ou enregistre. Un appel passe toujours avant. */
+    static boolean boutonFerme(boolean devant, boolean occupee, boolean sonne, boolean appel) { return devant && occupee && !sonne && !appel; }
+
+    /** Nour a été fermée exprès avec volume + : rien ne la ramène, sauf une vraie demande (bouton, icône) ou un rappel. Gardé même si Android relance le service. */
+    static volatile boolean ferme = false;
+    private void fermee(boolean oui) {
+        if (ferme == oui) return;
+        ferme = oui;
+        getSharedPreferences("voile", MODE_PRIVATE).edit().putBoolean("ferme", oui).apply();
+    }
+    private void fermerParBouton() {
+        Journal.note(this, "appui long sur volume + : Nour se ferme");
+        vibrer(this);
+        final MainActivity m = MainActivity.ecran;
+        pageEnlevee();
+        enleverPastille();
+        fermee(true);
+        m.toutFermer();
+        ui.postDelayed(() -> {                                       // Android l'a laissée devant : on montre l'écran normal du téléphone
+            if (!MainActivity.visible || MainActivity.ecran == null || MainActivity.ecran.occupee() || enAppelOuSonne()) return;
+            pageEnlevee();
+            fermee(true);
+            MainActivity.ecran.ouvrirEcranNormal();
+        }, 900);
+    }
 
     private boolean parBouton = false;
     /** Volume + gardé appuyé (demande de son fils, 28 décembre 2026) : comme un toucher sur le logo, et Nour écoute tout de suite, où que l'on soit. */
@@ -928,6 +955,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             vibrer(this);
             sansTeteJusqua = SystemClock.uptimeMillis() + 2500;
             cacherTete();
+            MainActivity.dessous = true;                               // une autre application est dessous : c'est elle qu'on retrouve en fermant
             Intent i = new Intent(this, MainActivity.class);
             i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
             if (nom != null) i.putExtra(MainActivity.EXTRA_PARLER, nom); else if (parBouton) i.putExtra(MainActivity.EXTRA_ECOUTE, true);
@@ -1286,9 +1314,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
                 secours = false;
                 if (BuildConfig.ESSAI) remettreSon();
                 cacherTete();
-                if (BuildConfig.ESSAI) { finVoile = SystemClock.uptimeMillis() + 6000; yeux = false; }
+                if (BuildConfig.ESSAI) { finVoile = ferme ? 0 : SystemClock.uptimeMillis() + 6000; yeux = ferme; }
                 ui.postDelayed(() -> {
-                    if (enAppel()) return;
+                    if (enAppel() || BuildConfig.ESSAI && ferme) return;      // fermée exprès : elle ne revient pas après l'appel
                     Intent i = new Intent(AppuiWhatsApp.this, MainActivity.class);
                     i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT);
                     startActivity(i);
@@ -1552,7 +1580,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private long finAppelA = 0;
     /** L'ancienne appli revient aussi à l'écran après un appel, si son accessibilité est encore activée : c'est Nour qui reste devant. */
     private void apresAppel() {
-        if (finAppelA == 0) return;
+        if (finAppelA == 0 || ferme) return;
         if (SystemClock.uptimeMillis() - finAppelA > 8000) { finAppelA = 0; return; }
         if (!ANCIENNE.equals(pkgCourant) || MainActivity.visible || prepFin != 0 || sonne() || vraiAppel()) return;
         finAppelA = 0;
@@ -1871,6 +1899,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     /** L'écran de Nour vient d'arriver devant : son image par-dessus s'en va dès qu'il est dessiné, et la vitre tout de suite. */
     void nourArrive() {
         if (prepFin != 0 && !prepQuoi.equals("vocal") && MainActivity.partieA > prepA) prepFin = 0;             // on est revenu avant que l'application s'ouvre
+        fermee(false);
         if (!sonne() && !vraiAppel()) yeux = false;
         lancee = null;
         videoQuittee = null;
@@ -2075,6 +2104,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private void veiller() {
         long now = SystemClock.uptimeMillis();
         if (sonActif()) sonVuA = now;
+        if (ferme && !nourLa()) {
+            dernierDoigt = now;
+            if (enAppelOuSonne() || enAppel()) return;                  // l'image sert à répondre et à raccrocher en touchant
+            enleverPastille();
+            if (!yeux && prepFin == 0 && now - appelVuA > 8000) { yeux = true; majTete(); }
+            return;
+        }
         boolean seul = allume && !nourLa() && voile == null && menuJusqua == 0;         // une autre application est visible, sans le logo
         if (!seul) {
             enleverPastille();
@@ -2118,6 +2154,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private android.content.BroadcastReceiver ecranRecepteur = null;
 
     private void demarrerVoile() {
+        ferme = !MainActivity.visible && getSharedPreferences("voile", MODE_PRIVATE).getBoolean("ferme", false);
         android.os.PowerManager pm = (android.os.PowerManager) getSystemService(POWER_SERVICE);
         allume = pm == null || pm.isInteractive();
         dernierDoigt = SystemClock.uptimeMillis();
@@ -2138,7 +2175,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     private void ecranEteint() {
         if (MainActivity.devant) { yeux = false; return; }           // Nour est déjà là : rien ne change (elle écoute encore, le Coran continue…)
-        if (!retourAuto(this)) return;
+        if (ferme || !retourAuto(this)) return;
         if (sonne() || vraiAppel() || autreAppel() || RappelService.actif()) return;
         Journal.note(this, "écran éteint : Nour revient");
         yeux = false;

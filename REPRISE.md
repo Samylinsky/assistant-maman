@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 71** = release `v168` = commit `7f55e1b` de `main`. Rien n'est en attente.
-- Secours : 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 72** = release `v169` = commit `f3ce31f` de `main`. Rien n'est en attente.
+- Secours : 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,12 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 72 (29 décembre 2026) : volume + ouvre et ferme ; pas essayée sur un téléphone
+- Volume + tenu 1 s : au repos ou ailleurs, Nour s'ouvre et écoute ; si elle est occupée (`MainActivity.occupee`), `fermerParBouton` → `toutFermer` (micro, caméra, Google), puis l'application d'avant (`dessous`) ou l'écran normal. Appel ou sonnerie : inchangé (haut-parleur).
+- `AppuiWhatsApp.ferme` (gardé dans les réglages « voile ») bloque tous les retours automatiques : écran éteint, 2 minutes, fin d'appel, pastille. Remis à faux dès que Nour revient à l'écran (`nourArrive`).
+- Corrigé au passage : pendant une discussion, `enAppel()` est vrai (mode communication), donc volume + long touchait au haut-parleur au lieu d'agir sur Nour.
+- Du long message « un seul bouton », seul ce point a été accepté.
 
 ## Version 71 (29 décembre 2026) : les anciens ordres ; pas essayée sur un téléphone
 Samy : Nour remettait TikTok ou refaisait un appel demandés dix minutes avant.

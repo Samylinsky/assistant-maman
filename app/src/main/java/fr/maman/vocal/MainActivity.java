@@ -191,6 +191,31 @@ public class MainActivity extends Activity implements SensorEventListener {
         return true;
     }
 
+    /** Nour a été appelée pendant qu'une autre application était à l'écran (TikTok…) : en la fermant, on la retrouve. */
+    static volatile boolean dessous = false;
+
+    /** Elle écoute, elle parle, elle lit ou elle enregistre. */
+    boolean occupee() { return conv != null || ecoute || vocalPour != null || lecture || live != null && live.actif(); }
+
+    /** Volume + gardé appuyé pendant qu'elle écoute : tout se ferme (micro, caméra, Google), sans phrase, et l'écran d'avant revient. */
+    void toutFermer() {
+        if (lecture) { finLecture(); apresParole.clear(); arreterVoix(); }      // sans son : il n'y en a qu'un, à la fin
+        annulerVocal();
+        reprendreApres = false;
+        sonEnPause = false;
+        videoEnPause = null;
+        if (live != null && live.actif()) live.arreter("cache");
+        arreterEcoute();
+        SofiaDit.arreter();
+        if (conv != null) conv.arreter("action");
+        verifierFermeture(null, 0);
+        final boolean avant = dessous || verrouille(this);
+        dessous = false;
+        if (avant && moveTaskToBack(true)) { devant = false; return; }
+        ouvrirEcranNormal();
+        devant = false;
+    }
+
     static final String RETOUR = "Retour à l'accueil.";
 
     /** Discussion finie : on vérifie que le micro, la caméra et Google sont vraiment fermés, et seulement après on le dit. */
@@ -819,6 +844,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         super.onPause();
         if (live != null && live.actif() && isFinishing()) live.arreter("cache");
         visible = false;
+        dessous = false;
         vueA = 0;
         partieA = SystemClock.uptimeMillis();
         if (capteurs != null) capteurs.unregisterListener(this);
