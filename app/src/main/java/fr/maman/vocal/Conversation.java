@@ -1393,8 +1393,13 @@ class Conversation {
         } catch (Exception ignored) { }
     }
 
-    /** Volume de la voix de Sofia (20 à 100 %), réglé par les boutons ou à la voix, et gardé pour les fois suivantes. */
+    /** Volume de la voix de Sofia (20 à 100 %), réglé à la voix (« plus fort »), et gardé pour les fois suivantes. */
     static int volumeVoix(Context c) { return c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getInt("volume_voix", 100); }
+    /** Avant, les boutons du son baissaient sa voix à elle. Ils ne font plus que le son du téléphone : une seule fois, on remet sa voix au maximum, sinon elle resterait basse. */
+    static void voixAuMaximum(Context c) {
+        android.content.SharedPreferences p = c.getSharedPreferences("conversation", Context.MODE_PRIVATE);
+        if (!p.getBoolean("boutons_libres", false)) p.edit().putBoolean("boutons_libres", true).putInt("volume_voix", 100).apply();
+    }
     static float gain(Context c) { return (float) Math.pow(volumeVoix(c) / 100.0, 1.7); }
     static int reglerVoix(Context c, int pourcent, Conversation conv) {
         int p = Math.max(20, Math.min(100, pourcent));

@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 75** = release `v174` = commit `c5805f3` de `main`. Rien n'est en attente.
-- Secours : 74 = `v173`, 73 = `v171` (pas `v170`), 72 = `v169`, 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 76** = release `v176` = commit `1d2be9d` de `main`. Rien n'est en attente.
+- Secours : 75 = `v174`, 74 = `v173`, 73 = `v171` (pas `v170`), 72 = `v169`, 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,11 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 76 (29 décembre 2026) : volume + et − seulement pour le son ; pas essayée sur un téléphone
+- Nour ne reçoit plus les touches : `app/src/essai/res/xml/appui_whatsapp.xml` n'a plus le filtre des touches (celui de `main` le garde pour l'autre appli). Ne pas le remettre.
+- Partis avec : volume + tenu (ouvrir, fermer, haut-parleur), volume − tenu (tout arrêter, micro), volume − deux fois, les deux ensemble. Remplacés par le bouton du côté, et l'écran pendant un appel.
+- La voix de Nour a son propre réglage (`volume_voix`), que les boutons baissaient : remis à 100 une seule fois (`Conversation.voixAuMaximum`). « Plus fort » à la voix marche toujours.
 
 ## Version 75 (29 décembre 2026) : « Chemsou » = ses vidéos drôles ; pas essayée sur un téléphone
 - Le compte TikTok de la 74 est abandonné (trop sérieux). « Chemsou » : TikTok repart de l'accueil, recherche `Cheikh.DROLE`, première vidéo de l'onglet Vidéos (`AppuiWhatsApp.chercherCheikh`).

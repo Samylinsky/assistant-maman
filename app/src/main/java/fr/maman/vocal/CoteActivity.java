@@ -17,7 +17,7 @@ public class CoteActivity extends Activity {
         if (s != null) { s.boutonCote(); return; }
         MainActivity m = MainActivity.ecran;                          // sans l'accessibilité : elle s'ouvre et se ferme quand même
         if (m != null && MainActivity.devant && m.occupeeAvant()) {
-            if (!m.redemander()) { AppuiWhatsApp.vibrer(this); m.toutFermer(true); }
+            if (!m.redemander()) { AppuiWhatsApp.vibrer(this); m.toutFermer(); }
             return;
         }
         startActivity(new Intent(this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT)

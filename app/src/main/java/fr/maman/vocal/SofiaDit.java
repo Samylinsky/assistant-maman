@@ -44,6 +44,7 @@ final class SofiaDit {
         String n = c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getString("prenom", "").trim();
         nom = n.isEmpty() ? "Hajja" : n;
         Darja.charger(c);
+        if (BuildConfig.ESSAI) Conversation.voixAuMaximum(c);
         Accueil.charger(c);
     }
     /** Le dialogue demandé par son fils (28 décembre 2026) : « Nour » → oui ; « TikTok » → j'ouvre ; ouvert pour de vrai → voilà. */
