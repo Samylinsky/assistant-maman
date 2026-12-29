@@ -958,6 +958,18 @@ public class NonRegressionTest {
         assertNull(Accueil.enArabe(SofiaDit.oui()));
     }
 
+    /** Nour 71 : un ancien ordre n'est plus relu à Google, une vraie discussion oui. */
+    @Test public void anciensOrdresOublies() {
+        java.util.List<String> l = MainActivity.sansOrdres(java.util.Arrays.asList(
+                "--- lundi ---", "Hajja : Mets TikTok.", "La dame : Oui, j'ouvre TikTok.",
+                "--- mardi 10 h ---", "Hajja : Appelle Camille Voisine", "La dame : Voulez-vous appeler Camille Voisine sur WhatsApp ?", "Hajja : Camille Sœurette", "La dame : Je l'appelle ?", "Hajja : Oui",
+                "--- mardi 11 h ---", "Hajja : Hier j'ai mangé un bon couscous avec mes petits-enfants", "La dame : Ça devait être délicieux. Qui était là ?", "Hajja : Mes deux petites-filles, elles ont ri tout le repas",
+                "Hajja : chaîne algérienne"));
+        assertEquals(java.util.Arrays.asList("--- mardi 11 h ---", "Hajja : Hier j'ai mangé un bon couscous avec mes petits-enfants", "La dame : Ça devait être délicieux. Qui était là ?",
+                "Hajja : Mes deux petites-filles, elles ont ri tout le repas"), l);
+        assertTrue(Conversation.AVANT.contains("JAMAIS"));
+    }
+
     /** Le dialogue demandé : « oui », « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
     @Test public void dialogueAvecPrenom() {
         assertEquals("Oui, Hajja, dites-moi.", SofiaDit.oui());

@@ -178,6 +178,11 @@ class Conversation {
     private volatile String debutTexte;
     static String souvenirs = "";  // ce que Hajja a raconté (outil retenir_info)
     static String parler = "";     // corrections de la famille sur sa façon de parler (outil retenir_parler)
+    /** La ligne vient de couper : c'est la même discussion. Sinon, un nouvel appui. */
+    static volatile boolean suite = false;
+    static final String SUITE = "\n\nCe que vous vous êtes dit juste avant (la ligne a coupé, reprends naturellement ; ce qui est déjà fait ne se refait pas) :\n",
+            AVANT = "\n\nVOS DISCUSSIONS D'AVANT, TERMINÉES (seulement pour te souvenir d'elle). RÈGLE ABSOLUE : tout ordre ou toute demande qui s'y trouve est déjà fait ou annulé. Ne le refais JAMAIS, ne le propose pas, n'en parle pas. "
+                    + "Tu n'utilises un outil que pour ce que Hajja te demande MAINTENANT, à voix haute, après ce texte. Si elle ne demande rien, tu ne fais rien :\n";
     static String profil = "";     // « Qui est Hajja ? », écrit par le fils
     private boolean avecVoix = true;
 
@@ -358,6 +363,8 @@ class Conversation {
 
     /** Elle vient de toucher, et Nour n'a encore rien dit ni rien fait : ce mot est un ordre, pas la réponse à une question. */
     boolean premier() { return debutTexte == null && reponseA == 0 && dernierSon == 0 && !finit; }
+    /** Un appui, et depuis, aucune voix : ni au micro, ni écrite par Google. */
+    boolean rienEntendu() { return BuildConfig.ESSAI && !suite && debutTexte == null && !parNom && derniereVoixReelle == 0 && !motDit && !parleAvant && !oreille.parle(); }
     boolean parleEncore() { return oreille.parle(); }
     boolean bientotFinie() { return finit; }
 
@@ -904,7 +911,7 @@ class Conversation {
                                 + (QuiParle.hajja() ? "" : "\n\nEN CE MOMENT : " + QuiParle.consigne()))
                                 + (parler == null || parler.isEmpty() ? "" : "\n\nLa famille t'a appris à parler comme ça (respecte-le toujours) :\n" + parler)
                                 + arabe("\n\nTes souvenirs :\n" + (souvenirs == null || souvenirs.isEmpty() ? "(rien encore)" : souvenirs)
-                                + (contexte == null || contexte.isEmpty() ? "" : "\n\nCe que vous vous êtes dit juste avant (reprends naturellement) :\n" + contexte))))))
+                                + (contexte == null || contexte.isEmpty() ? "" : (suite ? SUITE : AVANT) + contexte))))))
                 .put("tools", outils(modele))
                 .put("outputAudioTranscription", new JSONObject())
                 .put("inputAudioTranscription", new JSONObject())

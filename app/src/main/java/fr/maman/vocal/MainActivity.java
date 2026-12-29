@@ -655,6 +655,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             i.removeExtra(EXTRA_PARLER);
             reprendreApres = false;
             videoEnPause = parler;
+            pauseA = SystemClock.uptimeMillis();
             verifierVideoArretee(0);
             ui.postDelayed(() -> demarrerConversation("Hajja a mis " + parler + " en pause pour te parler (si elle veut revoir la vidéo, "
                     + "utilise reprendre_son). " + Conversation.APRES_ARRET), 300);
@@ -2318,6 +2319,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             else if (coranYaqin) Lecteur.pause(this);
             else CoranLecteur.pause();
             sonEnPause = true;
+            pauseA = SystemClock.uptimeMillis();
             demarrerConversation("Hajja a mis " + quoi + " en pause pour te parler (si elle veut le réécouter, utilise reprendre_son). "
                     + Conversation.APRES_ARRET);
             return;
@@ -2352,6 +2354,9 @@ public class MainActivity extends Activity implements SensorEventListener {
     private boolean reprendreApres = false;     // une action a fait sortir de l'appli : on reprendra en revenant
     private long actionA = 0;
     private boolean sonEnPause = false;         // télé / Coran mis en pause pour parler
+    private static final String LIGNE_COUPEE = "La ligne a coupé";
+    private static final long PAUSE_MS = 2 * 60_000L;
+    private long pauseA = -PAUSE_MS;            // quand la télé, le Coran ou la vidéo a été mis en pause
     private long videoVueA = -60_000;           // une vidéo jouait encore quand on a ouvert Nour
     private String videoEnPause = null;         // TikTok / YouTube mis en pause pour parler
 
@@ -2388,6 +2393,26 @@ public class MainActivity extends Activity implements SensorEventListener {
         List<String> l = new ArrayList<>();
         for (String x : lignes)
             if (!x.startsWith("La dame :") || !norm(x).matches(".* (trouve|trouver|peux|arrive|existe|connais|plusieurs|quelle personne|quel contact) .*") || !norm(x).matches(".* (contacts?|appel|appeler|appelle|personnes?|trouve|trouver|plusieurs) .*")) l.add(x);
+        return l;
+    }
+    /** Les anciens ordres, et les réponses qui vont avec, ne sont plus relus à Google : il les prenait pour des ordres à faire (TikTok d'il y a dix minutes, un appel déjà passé).
+     *  Les vraies discussions restent. */
+    static List<String> sansOrdres(java.util.Collection<String> lignes) {
+        List<String> l = new ArrayList<>();
+        String date = null;
+        boolean dansOrdre = false, question = false;                  // question : Nour venait de demander « lequel ? », « je l'appelle ? »
+        for (String x : lignes) {
+            if (x.startsWith("---")) { date = x; dansOrdre = question = false; continue; }
+            boolean elle = x.startsWith("Hajja :");
+            String t = x.substring(x.indexOf(':') + 1).trim();
+            if (elle) {
+                dansOrdre = Conversation.pourNour(t) || OrdreSimple.admin(t) || question && t.split("\\s+").length <= 8;
+                question = false;
+            } else if (x.startsWith("La dame :") && norm(t).matches(".* (j ouvre|je mets|j appelle|je lance|voila|c est ouvert|voulez vous (l )?(appeler|envoyer|que j)|quelle personne|vous voulez (l )?appeler) .*")) dansOrdre = true;
+            if (dansOrdre) { question = !elle && (t.contains("?") || t.contains("؟")); continue; }
+            if (date != null) { l.add(date); date = null; }
+            l.add(x);
+        }
         return l;
     }
     private void chargerMemoire() {
@@ -2463,6 +2488,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (debut != null && !debut.isEmpty() && !conv.demander(debut)) conv.commencerPar(debut);
             return;
         }
+        final boolean suite = "".equals(debut) || aSavoir.startsWith(LIGNE_COUPEE);      // Google a coupé au milieu : c'est la même discussion
+        if (!suite) {                                                 // un nouvel appui : rien de ce qui attendait avant ne doit partir maintenant
+            appelPrepare = null; videoPrepare = false; smsPour = null; rappelPrepare = null;
+            ordre = ""; entenduTampon.setLength(0);
+            if (aSavoir.isEmpty() && SystemClock.uptimeMillis() - pauseA > PAUSE_MS) { videoEnPause = null; sonEnPause = false; }      // une vidéo mise en pause il y a longtemps revenait quand on refermait Nour
+        }
         final boolean media = !aSavoir.isEmpty() || sonEnPause || videoEnPause != null || modeChaines || SystemClock.uptimeMillis() - videoVueA < 30_000;      // TikTok, YouTube, la télé, le Coran : pas de phrase
         AppuiWhatsApp.annoncer(null);
         CoranLecteur.avant = null;
@@ -2473,9 +2504,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         Conversation.profil = getSharedPreferences("conversation", MODE_PRIVATE).getString("profil", "");
         Conversation.souvenirs = String.join("\n", souvenirs());
         Conversation.parler = String.join("\n", corrections());
-        String contexte = String.join("\n", sansEchecs(memoire)) + (aSavoir.isEmpty() ? "" : "\n(À savoir, n'en parle pas de toi-même : " + aSavoir + ")");
+        String contexte = String.join("\n", suite ? sansEchecs(memoire) : sansOrdres(sansEchecs(memoire))) + (aSavoir.isEmpty() ? "" : "\n(À savoir, n'en parle pas de toi-même : " + aSavoir + ")");
         final Conversation[] moi = new Conversation[1];
         if (!"".equals(debut)) dateDiscussion = "--- " + java.time.LocalDateTime.now().format(java.time.format.DateTimeFormatter.ofPattern("EEEE d MMMM, HH 'h' mm", Locale.FRANCE)) + " ---";
+        Conversation.suite = suite;
         moi[0] = conv = new Conversation(this, cleIA(), contexte, debut, new Conversation.Ecouteur() {
             final StringBuilder dit = new StringBuilder();
             String etat = "";
@@ -2509,6 +2541,15 @@ public class MainActivity extends Activity implements SensorEventListener {
             @Override public void pasPourElle() { entenduTampon.setLength(0); }
             @Override public void outil(String nom, org.json.JSONObject args, java.util.function.Consumer<String> rep) {
                 if (dejaFait == moi[0]) { rep.accept("C'est déjà fait. Ne dis rien."); return; }      // l'ordre simple est parti sans l'attendre
+                if (moi[0].rienEntendu() && AGIT.contains(nom)) {      // personne n'a parlé depuis l'appui : ce ne peut être qu'un ancien ordre
+                    ui.postDelayed(() -> {                            // l'écriture de ce qu'elle a dit arrive parfois juste après
+                        if (conv != moi[0] || !moi[0].actif()) return;
+                        if (!moi[0].rienEntendu()) { outil(nom, args, rep); return; }
+                        Journal.note(MainActivity.this, "ancien ordre refusé (" + nom + ") : personne n'a parlé depuis l'appui");
+                        rep.accept("Refusé : Hajja n'a encore rien demandé depuis qu'elle a appuyé. C'est un ancien ordre, déjà fait. Ne dis rien et attends qu'elle parle.");
+                    }, 1200);
+                    return;
+                }
                 outilA = SystemClock.uptimeMillis();
                 Journal.note(MainActivity.this, "Google utilise l'outil " + nom);
                 executerOutil(nom, args, r -> { if (BuildConfig.ESSAI) noterResultat(r); rep.accept(r); });
@@ -2571,7 +2612,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (conv != null || ecoute || !visible || RappelService.actif() || tel != null && tel.enAppelOuSonne()) return;      // elle a déjà touché, ou un appel passe avant
             if (Chaines.internet(this)) {
                 Journal.note(this, "la ligne a coupé : je me reconnecte");
-                demarrerConversation("La ligne a coupé un instant pendant que vous parliez. " + Conversation.APRES_ARRET);
+                demarrerConversation(LIGNE_COUPEE + " un instant pendant que vous parliez. " + Conversation.APRES_ARRET);
                 return;
             }
             if (SystemClock.uptimeMillis() > limite) { face.setEtat(FaceView.REPOS); direPanne(raison); return; }
@@ -2740,6 +2781,9 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!cleIA().isEmpty()) SofiaDit.preparer(this, cleIA(), phrase);
     }
 
+    /** Les outils qui font vraiment quelque chose. */
+    private static final java.util.Set<String> AGIT = new java.util.HashSet<>(java.util.Arrays.asList("appeler", "confirmer_appel", "vocal_whatsapp", "preparer_sms", "confirmer_sms", "lire_messages", "appels_manques",
+            "ouvrir_application", "chercher_youtube", "chercher_tiktok", "coran", "mettre_chaine", "lire_sourate", "reprendre_son", "regarder", "programmer_rappel", "confirmer_rappel", "supprimer_rappel", "tasbih"));
     private void executerOutil(String nom, org.json.JSONObject a, java.util.function.Consumer<String> rep) {
         face.setEntendu("Outil → " + nom + " " + a);
         try {
@@ -4372,7 +4416,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 70 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 71 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
