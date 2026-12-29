@@ -903,7 +903,7 @@ class Conversation {
                     new String[][]{{"action", "STRING", "derniere, suivante, precedente, arreter ou telecharger"}}, new String[]{"action"}));
             f.put(outil("chercher_tiktok", "Cherche des vidéos dans TikTok sur un sujet.",
                     new String[][]{{"recherche", "STRING", "Ce qu'il faut chercher"}}, new String[]{"recherche"}));
-            f.put(outil(Cheikh.OUTIL, "Met les vidéos du cheikh Chemseddine El Djazairi (« Chemsou », « Shamsou », « الشيخ شمس الدين ») dans TikTok.", new String[0][], new String[0]));
+            f.put(outil(Cheikh.OUTIL, "Met les vidéos drôles du cheikh Chemseddine El Djazairi (« Chemsou », « Shamsou », « الشيخ شمس الدين ») dans TikTok.", new String[0][], new String[0]));
             f.put(outil("vocal_whatsapp", "Enregistre et envoie un message vocal WhatsApp. L'application dit quand parler : ne dis rien.",
                     new String[][]{{"nom", "STRING", "Le nom du contact, COMPLET : tous les mots que Hajja a dits (prénom ET surnom ou nom, jamais le prénom seul si elle a dit plus), toujours en lettres françaises"}}, new String[]{"nom"}));
             f.put(outil("preparer_sms", "Prépare un SMS. Il n'est pas envoyé : il faut le relire à Hajja, puis confirmer_sms après son oui.",

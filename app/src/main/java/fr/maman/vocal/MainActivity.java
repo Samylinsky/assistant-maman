@@ -4252,22 +4252,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         for (String p : new String[]{"com.zhiliaoapp.musically", "com.ss.android.ugc.trill"}) if (getPackageManager().getLaunchIntentForPackage(p) != null) return p;
         return null;
     }
-    /** « Chemsou » : son compte TikTok, puis la première vidéo. Elle dit « je mets Cheikh Chemsou » pendant que ça s'ouvre. */
+    /** « Chemsou » : ses vidéos drôles dans TikTok, la première démarre. Elle dit « je mets Cheikh Chemsou » pendant que ça s'ouvre. */
     private void mettreCheikh(final String pkg) {
         pauseCoran();
         AppuiWhatsApp.videoLance = true;
         SofiaDit.siGardee(this, cleIA(), SofiaDit.jeMets(Cheikh.NOM));
-        final Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/@" + Cheikh.COMPTE));
-        i.setPackage(pkg);
-        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         AppuiWhatsApp.derriere("appli", pkg, () -> {
             AppuiWhatsApp sv = AppuiWhatsApp.instance;
             if (sv == null) { AppuiWhatsApp.pasOuvert(); return; }
-            try { startActivity(i); sv.compteTiktok(pkg); }
-            catch (Exception e) {                                      // ce TikTok n'accepte pas l'adresse : la recherche
-                Journal.note(this, "Chemsou : le compte ne s'ouvre pas, je cherche");
-                sv.chercherCheikh(pkg);
-            }
+            try { sv.chercherCheikh(pkg); } catch (Exception e) { AppuiWhatsApp.pasOuvert(); rater(Cheikh.RATE); }
         });
     }
 
