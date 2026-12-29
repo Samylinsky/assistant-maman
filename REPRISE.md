@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 70** = release `v167` = commit `cfb4940` de `main` (69 = `v166`, jamais donnée à Samy). Rien n'est en attente.
-- Secours : 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 71** = release `v168` = commit `7f55e1b` de `main`. Rien n'est en attente.
+- Secours : 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,12 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 71 (29 décembre 2026) : les anciens ordres ; pas essayée sur un téléphone
+Samy : Nour remettait TikTok ou refaisait un appel demandés dix minutes avant.
+- `sansOrdres` : les ordres et leurs réponses sont retirés de la mémoire envoyée à Google (elle reste entière dans le téléphone). Consigne `AVANT` : tout ce qui précède est terminé. Après une coupure de ligne (`suite`), la mémoire est gardée entière avec la consigne `SUITE`.
+- `rienEntendu` + `AGIT` : un outil qui agit est refusé si aucune voix n'a été entendue depuis l'appui (vérifié encore 1,2 s après). Journal : « ancien ordre refusé ».
+- Nouvel appui : appel, SMS et rappel préparés sont oubliés ; `videoEnPause` et `sonEnPause` de plus de 2 minutes aussi (sinon la vidéo repartait en refermant Nour).
 
 ## Versions 69 et 70 (29 décembre 2026) : l'accueil muet de la 68 ; pas essayées sur un téléphone
 Journal de Samy (68) : jamais « accueil dit », toujours le bip seul. Les phrases se préparaient 8 s après l'ouverture et seulement si rien n'était en cours ; or Nour écoute dès son ouverture. Et chaque appui, même muet, relançait les 2 minutes.
