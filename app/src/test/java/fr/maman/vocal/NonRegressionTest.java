@@ -1064,4 +1064,13 @@ public class NonRegressionTest {
         QuiParle.changer(Arabe.nom("الحاجّة"));
         assertTrue(QuiParle.hajja());
     }
+
+    /** Volume + gardé : ferme Nour quand elle écoute, jamais pendant un appel ou une sonnerie ; sinon il l'ouvre. */
+    @Test public void volumePlusOuvreEtFerme() {
+        assertTrue(AppuiWhatsApp.boutonFerme(true, true, false, false));
+        assertFalse(AppuiWhatsApp.boutonFerme(true, false, false, false));       // devant mais au repos : elle écoute
+        assertFalse(AppuiWhatsApp.boutonFerme(false, false, false, false));
+        assertFalse(AppuiWhatsApp.boutonFerme(true, true, true, false));
+        assertFalse(AppuiWhatsApp.boutonFerme(true, true, false, true));
+    }
 }
