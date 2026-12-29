@@ -1067,13 +1067,12 @@ public class NonRegressionTest {
         assertTrue(QuiParle.hajja());
     }
 
-    /** Volume + gardé : ferme Nour quand elle écoute, jamais pendant un appel ou une sonnerie ; sinon il l'ouvre. */
-    @Test public void volumePlusOuvreEtFerme() {
-        assertTrue(AppuiWhatsApp.boutonFerme(true, true, false, false));
-        assertFalse(AppuiWhatsApp.boutonFerme(true, false, false, false));       // devant mais au repos : elle écoute
-        assertFalse(AppuiWhatsApp.boutonFerme(false, false, false, false));
-        assertFalse(AppuiWhatsApp.boutonFerme(true, true, true, false));
-        assertFalse(AppuiWhatsApp.boutonFerme(true, true, false, true));
+    /** Nour 76 : volume + et − ne servent qu'au son ; Nour ne demande même plus à les recevoir. */
+    @Test public void boutonsDuSonLibres() throws Exception {
+        String x = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("src/essai/res/xml/appui_whatsapp.xml")), "UTF-8");
+        assertFalse(x.contains("FilterKeyEvents"));
+        assertTrue(x.contains("canPerformGestures=\"true\""));
+        assertTrue(x.contains("canRetrieveWindowContent=\"true\""));
     }
 
     /** Nour 73 : ses petites phrases en arabe algérien, et en français si on le demande. */

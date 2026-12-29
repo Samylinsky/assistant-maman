@@ -35,23 +35,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean appuiLongFait = false;
     private final Runnable appuiLong = () -> {
         appuiLongFait = true;
-        if (BuildConfig.ESSAI && boutonFerme(MainActivity.visible || MainActivity.devant, MainActivity.ecran != null && MainActivity.ecran.occupee(), sonne() || ecranSonnerie(), vraiAppel())) { if (!MainActivity.ecran.redemander()) fermerParBouton(false); return; }
-        if (enAppel()) {                           // pendant un appel : volume + long = raccrocher
-            if (!BuildConfig.ESSAI) raccrocher();
-            else hautParleur();                    // appli de test : volume + appuyé 1 seconde allume ou éteint le haut-parleur (appui court : le son monte)
-            return;
-        }
-        if (BuildConfig.ESSAI && (sonne() || ecranSonnerie())) return;
-        if (BuildConfig.ESSAI && Chaines.internet(this) && MainActivity.cle(this)) { nourParBouton(); return; }      // sans internet : l'écoute simple d'avant
+        if (enAppel()) { raccrocher(); return; }   // pendant un appel : volume + long = raccrocher
         Intent i = new Intent(this, EcouteActivity.class);
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_NO_ANIMATION);
         startActivity(i);
     };
 
-    /** Le même bouton ferme Nour : seulement si elle est devant et qu'elle écoute, parle ou enregistre. Un appel passe toujours avant. */
-    static boolean boutonFerme(boolean devant, boolean occupee, boolean sonne, boolean appel) { return devant && occupee && !sonne && !appel; }
-
-    /** Nour a été fermée exprès avec volume + : rien ne la ramène, sauf une vraie demande (bouton, icône) ou un rappel. Gardé même si Android relance le service. */
+    /** Nour a été fermée exprès avec le bouton du côté : rien ne la ramène, sauf une vraie demande (bouton, icône) ou un rappel. Gardé même si Android relance le service. */
     static volatile boolean ferme = false;
     private long fermeA = 0;
     private void fermee(boolean oui) {
@@ -67,7 +57,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (enAppelOuSonne() || ecranSonnerie()) { vibrer(this, 60); Journal.note(this, "bouton du côté pendant un appel : rien"); return; }
         final boolean la = MainActivity.visible || MainActivity.devant;
         if (la && m != null && m.occupeeAvant()) {
-            if (!m.redemander()) fermerParBouton(true);
+            if (!m.redemander()) fermerParBouton();
             return;
         }
         if (!la && prepFin != 0 && !prepQuoi.equals("appli") && !prepQuoi.equals("tele")) { annulerPrep(); return; }      // un appel ou un vocal qui part : annulé comme avec un toucher
@@ -102,15 +92,15 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         Sons.fin(this);
     }
 
-    /** accueil : l'écran normal du téléphone, et tout ce que Nour avait mis s'arrête (bouton du côté). Sinon, l'application d'avant revient (volume +). */
-    private void fermerParBouton(final boolean accueil) {
-        Journal.note(this, (accueil ? "bouton du côté" : "appui long sur volume +") + " : Nour se ferme");
+    /** L'écran normal du téléphone revient, et tout ce que Nour avait mis s'arrête. */
+    private void fermerParBouton() {
+        Journal.note(this, "bouton du côté : Nour se ferme");
         vibrer(this);
         final MainActivity m = MainActivity.ecran;
         pageEnlevee();
         enleverPastille();
         fermee(true);
-        m.toutFermer(accueil);
+        m.toutFermer();
         ui.postDelayed(() -> {                                       // Android l'a laissée devant : on montre l'écran normal du téléphone
             if (!MainActivity.visible || MainActivity.ecran == null || MainActivity.ecran.occupee() || enAppelOuSonne()) return;
             pageEnlevee();
@@ -120,22 +110,12 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private boolean parBouton = false;
-    /** Volume + gardé appuyé (demande de son fils, 28 décembre 2026) : comme un toucher sur le logo, et Nour écoute tout de suite, où que l'on soit. */
-    private void nourParBouton() {
-        Journal.note(this, "appui long sur volume + : Nour écoute");
-        if (MainActivity.visible && MainActivity.ecran != null) { vibrer(this, 60); MainActivity.ecran.ouverteExpres(0); return; }
-        parBouton = true;
-        teteToucher();
-        parBouton = false;
-    }
-
     /** Appui long sur volume + = écouter, où que l'on soit. Appui court = monter le son, comme d'habitude. */
     // Volume − appuyé 1 seconde = tout arrêter (sortie de secours). Appui court = baisser le son.
     private boolean appuiLongBasFait = false;
     private final Runnable appuiLongBas = () -> {
         appuiLongBasFait = true;
         if (MainActivity.quitterSiDiscute()) return;     // pendant une discussion : elle se ferme
-        if (BuildConfig.ESSAI && vraiAppel()) { micro(); return; }      // appli de test, pendant un appel : coupe ou remet le micro
         if (enAppel() || sonne()) return;          // pendant un appel : rien de spécial
         tkEtape = 0; jouerJusqua = 0; actifJusqua = 0;   // on annule les actions automatiques en cours
         arreterTout();
@@ -143,15 +123,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     @Override
     protected boolean onKeyEvent(KeyEvent e) {
-        final boolean volume = e.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN || e.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP;
-        if (!BuildConfig.ESSAI || !volume) return touche(e);
-        if (e.getAction() == KeyEvent.ACTION_UP) deuxVolumes(e);
-        boolean r = touche(e);
-        if (e.getAction() == KeyEvent.ACTION_DOWN) deuxVolumes(e);
-        return r;
-    }
-
-    private boolean touche(KeyEvent e) {
+        if (BuildConfig.ESSAI) return false;       // Nour (demande de son fils, 29 décembre 2026) : volume + et − restent au téléphone, seulement pour le son. Elle ne les reçoit même plus (voir res/xml de « essai »).
         if (e.getKeyCode() == KeyEvent.KEYCODE_VOLUME_DOWN) {
             if (e.getAction() == KeyEvent.ACTION_DOWN) {
                 if (e.getRepeatCount() == 0) {
@@ -162,7 +134,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             }
             if (e.getAction() == KeyEvent.ACTION_UP) {
                 ui.removeCallbacks(appuiLongBas);
-                if (!appuiLongBasFait && !MainActivity.doubleBas(e.getEventTime()) && !MainActivity.volumeSofia(false)) {
+                if (!appuiLongBasFait) {
                     AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
                     if (am != null) am.adjustSuggestedStreamVolume(AudioManager.ADJUST_LOWER,
                             AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
@@ -175,13 +147,13 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (e.getAction() == KeyEvent.ACTION_DOWN) {
             if (e.getRepeatCount() == 0) {
                 appuiLongFait = false;
-                ui.postDelayed(appuiLong, BuildConfig.ESSAI ? 1000 : 700);
+                ui.postDelayed(appuiLong, 700);
             }
             return true;
         }
         if (e.getAction() == KeyEvent.ACTION_UP) {
             ui.removeCallbacks(appuiLong);
-            if (!appuiLongFait && !MainActivity.volumeSofia(true)) {
+            if (!appuiLongFait) {
                 AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
                 if (am != null) am.adjustSuggestedStreamVolume(AudioManager.ADJUST_RAISE,
                         AudioManager.USE_DEFAULT_STREAM_TYPE, AudioManager.FLAG_SHOW_UI);
@@ -749,27 +721,6 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean joueHautParleur(android.view.MotionEvent e) { return vraiAppel() && (tropLarge(e) || proche && SystemClock.uptimeMillis() - procheDepuis > 3000 && aLOreille()); }
     private long procheDepuis = 0;
     private boolean tropLarge(android.view.MotionEvent e) { return e.getTouchMajor() > 30f / 25.4f * getResources().getDisplayMetrics().xdpi; }       // une surface de plus de 3 cm n'est pas un doigt
-
-    // ------------------------------------------------------------------ la sortie de secours : volume + et volume − ensemble
-    private long hautTenu = 0, basTenu = 0;                      // depuis quand ; 0 : levé
-    private final Runnable sortieSecours = () -> {
-        Journal.note(this, "volume + et − ensemble : " + (yeux ? "image remise" : "image enlevée"));
-        if (yeux && enAppelOuSonne()) { vibrer(this); remettreLogo(); return; }
-        boolean nour = MainActivity.visible && !enAppelOuSonne();
-        enleverLogo();
-        if (nour && MainActivity.ecran != null) MainActivity.ecran.ouvrirEcranNormal();
-    };
-    /** Les deux boutons du son sont tenus ensemble : ni le son, ni le haut-parleur, ni le micro ne bougent. */
-    private void deuxVolumes(KeyEvent e) {
-        long quand = e.getAction() == KeyEvent.ACTION_DOWN ? e.getDownTime() : 0;
-        if (e.getKeyCode() == KeyEvent.KEYCODE_VOLUME_UP) hautTenu = quand; else basTenu = quand;
-        if (hautTenu == 0 || basTenu == 0 || Math.abs(hautTenu - basTenu) > 5000) { ui.removeCallbacks(sortieSecours); return; }
-        if (e.getRepeatCount() != 0) return;
-        ui.removeCallbacks(appuiLong);
-        ui.removeCallbacks(appuiLongBas);
-        appuiLongFait = appuiLongBasFait = true;
-        ui.postDelayed(sortieSecours, 600);
-    }
 
     @android.annotation.SuppressLint("MissingPermission")   // vérifiée juste dessous (permis)
     private void montrerEcranAppel() {
@@ -1499,7 +1450,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     // ================================================================== LE VOILE (appli de test)
     // On ne voit jamais une autre application s'ouvrir : l'image de Nour est posée devant elle, et ne bouge pas.
     // Le voile laisse passer tous les touchers ; ce sont les vitres invisibles (« vitre », « vitre tele ») qui les prennent.
-    // Quelqu'un qui voit peut l'enlever : un toucher sur la croix (2 secondes quand ça sonne), ou volume + et − ensemble. Il revient toujours tout seul.
+    // Quelqu'un qui voit peut l'enlever : un toucher sur la croix (2 secondes quand ça sonne). Il revient toujours tout seul.
 
     /** Quelqu'un qui voit a enlevé le logo : l'application se voit et s'utilise normalement. */
     static volatile boolean yeux = false;

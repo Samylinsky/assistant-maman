@@ -47,7 +47,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     static final String EXTRA_COMMANDE = "commande";
     static final String EXTRA_ARRET = "arret";
-    static final String EXTRA_ECOUTE = "ecoute";    // volume + gardé appuyé
+    static final String EXTRA_ECOUTE = "ecoute";    // le bouton du côté gardé appuyé
     static final String EXTRA_NOM = "nom";          // elle a dit « Nour » sans toucher
     static final String EXTRA_PARLER = "parler";   // appli de test : la dame a été touchée par-dessus TikTok / YouTube
     static final String EXTRA_QUOI = "quoi";
@@ -150,36 +150,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
     };
 
-    /** Boutons volume : pendant qu'on parle avec Sofia (ou devant son écran), ils règlent SA voix. false = comportement normal. */
-    static boolean volumeSofia(boolean plus) {
-        MainActivity m = ecran;
-        if (!BuildConfig.ESSAI || m == null) return false;
-        android.media.AudioManager am = (android.media.AudioManager) m.getSystemService(AUDIO_SERVICE);
-        boolean parle = m.conv != null && m.conv.actif();
-        if (!parle && (!visible || am == null || am.isMusicActive() || am.getMode() != android.media.AudioManager.MODE_NORMAL || RappelService.actif())) return false;
-        m.changerVoix(plus ? 10 : -10, am);
-        if (!parle) am.adjustStreamVolume(android.media.AudioManager.STREAM_MUSIC,
-                plus ? android.media.AudioManager.ADJUST_RAISE : android.media.AudioManager.ADJUST_LOWER, 0);
-        return true;
-    }
-
-    private long basA = 0;
-    private int voixAvantBas = 100;
-
-    /** Volume bas appuyé deux fois vite pendant une discussion : tout s'arrête. Un seul appui baisse la voix, comme avant. */
-    static boolean doubleBas(long quand) {
-        MainActivity m = ecran;
-        if (!BuildConfig.ESSAI || m == null || m.conv == null || !m.conv.actif()) return false;
-        if (quand - m.basA < 600) {
-            m.basA = 0;
-            Conversation.reglerVoix(m, m.voixAvantBas, m.conv);     // le premier appui avait baissé la voix : on la remet
-            return quitterSiDiscute();
-        }
-        m.basA = quand;
-        m.voixAvantBas = Conversation.volumeVoix(m);
-        return false;
-    }
-
     static boolean quitterSiDiscute() {
         MainActivity m = ecran;
         if (m != null && (m.arreterLecture() || m.annulerVocal())) return true;
@@ -205,9 +175,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     boolean media() { return !sonEnPause && (modeChaines || coranYaqin || CoranLecteur.existe() && CoranLecteur.enLecture()); }
     void arreterMedia() { if (modeChaines) arreterChaines(); pauseCoran(); }
 
-    /** Volume + gardé appuyé pendant qu'elle écoute : tout se ferme (micro, caméra, Google), sans phrase, et l'écran d'avant revient. */
-    void toutFermer(boolean accueil) {
-        if (accueil) { dessous = false; arreterMedia(); }
+    /** Le bouton du côté pendant qu'elle écoute : tout se ferme (micro, caméra, Google), sans phrase, et l'écran normal revient. */
+    void toutFermer() {
+        dessous = false;
+        arreterMedia();
         if (lecture) { finLecture(); apresParole.clear(); arreterVoix(); }      // sans son : il n'y en a qu'un, à la fin
         annulerVocal();
         reprendreApres = false;
@@ -427,20 +398,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         int p = Conversation.reglerVoix(this, avant + pas, conv);
         face.messageFils("Voix de Nour : " + p + " %", 3000);
         return p;
-    }
-
-    /** Sans le service d'accessibilité, les boutons volume arrivent ici. */
-    @Override
-    public boolean dispatchKeyEvent(android.view.KeyEvent e) {
-        int k = e.getKeyCode();
-        if (BuildConfig.ESSAI && (k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN || k == android.view.KeyEvent.KEYCODE_VOLUME_UP)
-                && conv != null && conv.actif()) {
-            if (e.getAction() == android.view.KeyEvent.ACTION_DOWN
-                    && !(k == android.view.KeyEvent.KEYCODE_VOLUME_DOWN && e.getRepeatCount() == 0 && doubleBas(e.getEventTime())))
-                volumeSofia(k == android.view.KeyEvent.KEYCODE_VOLUME_UP);
-            return true;
-        }
-        return super.dispatchKeyEvent(e);
     }
 
     private void retenirEcran(boolean oui) {
@@ -3522,7 +3479,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             dire("Dites : appel, puis le prénom. Ou : WhatsApp, puis le prénom. "
                     + "Ou le nom d'une application, comme TikTok ou YouTube. "
                     + "Pour chercher, dites : TikTok, puis ce que vous voulez voir. "
-                    + "Pendant une vidéo, gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. "
+                    + (BuildConfig.ESSAI ? "Pour appeler Nour ou la fermer, gardez le bouton du côté appuyé. " : "Pendant une vidéo, gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. ")
                     + "Pour le Coran, dites : Coran, ou Coran puis le nom de la sourate. Pendant le Coran, touchez l'écran pour pause, touchez encore pour reprendre. Dites stop pour arrêter. "
                     + "Pour que la caméra vous dise ce qu'il y a autour, dites : regarde. "
                     + "Vous pouvez aussi demander l'heure.", null);
