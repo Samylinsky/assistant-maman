@@ -35,7 +35,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean appuiLongFait = false;
     private final Runnable appuiLong = () -> {
         appuiLongFait = true;
-        if (BuildConfig.ESSAI && boutonFerme(MainActivity.visible || MainActivity.devant, MainActivity.ecran != null && MainActivity.ecran.occupee(), sonne() || ecranSonnerie(), vraiAppel())) { fermerParBouton(); return; }
+        if (BuildConfig.ESSAI && boutonFerme(MainActivity.visible || MainActivity.devant, MainActivity.ecran != null && MainActivity.ecran.occupee(), sonne() || ecranSonnerie(), vraiAppel())) { if (!MainActivity.ecran.redemander()) fermerParBouton(false); return; }
         if (enAppel()) {                           // pendant un appel : volume + long = raccrocher
             if (!BuildConfig.ESSAI) raccrocher();
             else hautParleur();                    // appli de test : volume + appuyé 1 seconde allume ou éteint le haut-parleur (appui court : le son monte)
@@ -53,19 +53,64 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** Nour a été fermée exprès avec volume + : rien ne la ramène, sauf une vraie demande (bouton, icône) ou un rappel. Gardé même si Android relance le service. */
     static volatile boolean ferme = false;
+    private long fermeA = 0;
     private void fermee(boolean oui) {
+        if (oui) fermeA = SystemClock.uptimeMillis();
         if (ferme == oui) return;
         ferme = oui;
         getSharedPreferences("voile", MODE_PRIVATE).edit().putBoolean("ferme", oui).apply();
     }
-    private void fermerParBouton() {
-        Journal.note(this, "appui long sur volume + : Nour se ferme");
+    // ------------------------------------------------------------------ le bouton du côté gardé appuyé (Nour est l'assistant du téléphone)
+    /** Un appui : Nour s'ouvre et demande. Encore : elle se ferme, ce qu'elle avait mis s'arrête, et l'écran normal revient. Pendant un appel : rien. */
+    void boutonCote() {
+        final MainActivity m = MainActivity.ecran;
+        if (enAppelOuSonne() || ecranSonnerie()) { vibrer(this, 60); Journal.note(this, "bouton du côté pendant un appel : rien"); return; }
+        final boolean la = MainActivity.visible || MainActivity.devant;
+        if (la && m != null && m.occupeeAvant()) {
+            if (!m.redemander()) fermerParBouton(true);
+            return;
+        }
+        if (!la && prepFin != 0 && !prepQuoi.equals("appli") && !prepQuoi.equals("tele")) { annulerPrep(); return; }      // un appel ou un vocal qui part : annulé comme avec un toucher
+        if (!la && (dzPkg != null || prepFin != 0 || videoLance && estVideo(pkgCourant) || derriereNous()) || m != null && m.media()) { toutArreterParBouton(m); return; }
+        Journal.note(this, "bouton du côté : Nour écoute");
+        if (!la && estVideo(pkgCourant)) { parBouton = true; teteToucher(); parBouton = false; return; }      // une vidéo ouverte à la main : pause, puis elle écoute
+        vibrer(this, 60);
+        MainActivity.dessous = !la;
+        Intent i = new Intent(this, MainActivity.class);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+        i.putExtra(MainActivity.EXTRA_ECOUTE, true);
+        try { startActivity(i); } catch (Exception ignored) { }
+    }
+    private void toutArreterParBouton(MainActivity m) {
+        Journal.note(this, "bouton du côté : tout s'arrête");
+        vibrer(this);
+        annulerSansBruit();
+        final boolean tele = dzPkg != null;
+        if (tele) {
+            dzGen++;
+            dzEtapeN = 0;
+            dzPkg = null;
+            enleverDzCouche();
+            if (dzParti != null) dzParti.run();
+        }
+        if (tele || videoLance) faireTaire();
+        pageEnlevee();
+        enleverPastille();
+        fermee(true);
+        SofiaDit.arreter();
+        if (m != null) { m.arreterMedia(); m.ouvrirEcranNormal(); } else performGlobalAction(GLOBAL_ACTION_HOME);
+        Sons.fin(this);
+    }
+
+    /** accueil : l'écran normal du téléphone, et tout ce que Nour avait mis s'arrête (bouton du côté). Sinon, l'application d'avant revient (volume +). */
+    private void fermerParBouton(final boolean accueil) {
+        Journal.note(this, (accueil ? "bouton du côté" : "appui long sur volume +") + " : Nour se ferme");
         vibrer(this);
         final MainActivity m = MainActivity.ecran;
         pageEnlevee();
         enleverPastille();
         fermee(true);
-        m.toutFermer();
+        m.toutFermer(accueil);
         ui.postDelayed(() -> {                                       // Android l'a laissée devant : on montre l'écran normal du téléphone
             if (!MainActivity.visible || MainActivity.ecran == null || MainActivity.ecran.occupee() || enAppelOuSonne()) return;
             pageEnlevee();
@@ -1636,6 +1681,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private static boolean dejaDit = false;
 
     private void preparer(String quoi, String pkg) {
+        fermee(false);
         yeux = false;
         videoQuittee = null;
         enleverPastille();
@@ -1899,6 +1945,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     /** L'écran de Nour vient d'arriver devant : son image par-dessus s'en va dès qu'il est dessiné, et la vitre tout de suite. */
     void nourArrive() {
         if (prepFin != 0 && !prepQuoi.equals("vocal") && MainActivity.partieA > prepA) prepFin = 0;             // on est revenu avant que l'application s'ouvre
+        if (SystemClock.uptimeMillis() - fermeA < 1200) return;         // elle ne fait que passer pendant qu'on la ferme
         fermee(false);
         if (!sonne() && !vraiAppel()) yeux = false;
         lancee = null;

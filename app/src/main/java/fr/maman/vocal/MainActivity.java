@@ -195,10 +195,19 @@ public class MainActivity extends Activity implements SensorEventListener {
     static volatile boolean dessous = false;
 
     /** Elle écoute, elle parle, elle lit ou elle enregistre. */
+    private long occupeeA = 0;
+    /** Le bouton du côté passe une seconde devant elle : elle était en train d'enregistrer ou de lire juste avant. */
+    boolean occupeeAvant() { return occupee() || SystemClock.uptimeMillis() - occupeeA < 1500; }
     boolean occupee() { return conv != null || ecoute || vocalPour != null || lecture || live != null && live.actif(); }
 
+    boolean redemander() { return conv != null && conv.redemander(); }
+    /** La télé, la radio ou le Coran que Nour a mis. */
+    boolean media() { return !sonEnPause && (modeChaines || coranYaqin || CoranLecteur.existe() && CoranLecteur.enLecture()); }
+    void arreterMedia() { if (modeChaines) arreterChaines(); pauseCoran(); }
+
     /** Volume + gardé appuyé pendant qu'elle écoute : tout se ferme (micro, caméra, Google), sans phrase, et l'écran d'avant revient. */
-    void toutFermer() {
+    void toutFermer(boolean accueil) {
+        if (accueil) { dessous = false; arreterMedia(); }
         if (lecture) { finLecture(); apresParole.clear(); arreterVoix(); }      // sans son : il n'y en a qu'un, à la fin
         annulerVocal();
         reprendreApres = false;
@@ -209,7 +218,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         SofiaDit.arreter();
         if (conv != null) conv.arreter("action");
         verifierFermeture(null, 0);
-        final boolean avant = dessous || verrouille(this);
+        final boolean avant = dessous || verrouille(this);                 // accueil : l'écran normal du téléphone, jamais l'application d'avant
         dessous = false;
         if (avant && moveTaskToBack(true)) { devant = false; return; }
         ouvrirEcranNormal();
@@ -230,7 +239,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (essai == 5) Conversation.couperLiens();
             if (essai < 16) { verifierFermeture(phrase, essai + 1); return; }
             android.util.Log.w("SonsNour", "pas ferme : " + Conversation.ouvert());
-            Sons.erreur(this);
+            AppuiWhatsApp.vibrer(this);
             ui.postDelayed(() -> direVite("Attention, tout n'a pas pu être fermé. Le micro est peut-être encore ouvert."), 700);
         }, 250);
     }
@@ -286,14 +295,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         Journal.note(this, "réussi : elle le dit");
         parlerSeule(t, attente, this::seule, null);
     }
-    /** L'action a raté : le double son, puis une phrase simple. Jamais « voilà ». */
+    /** L'action a raté : une phrase simple, sans bip d'échec (Samy, 29 décembre 2026). Jamais « voilà ». */
     void rater(final String pourquoi) {
         AppuiWhatsApp.annoncer(null);
         if (!BuildConfig.ESSAI) { dire(pourquoi, null); return; }
         Journal.note(this, "raté : elle le dit");
         SofiaDit.arreter();
-        Sons.erreur(this);
-        ui.postDelayed(() -> { if (seule()) parlerSeule(pourquoi, 1500, this::seule, null); }, 600);
+        AppuiWhatsApp.vibrer(this);
+        final String dite = !pourquoi.contains("autorisation") && !pourquoi.contains("installé") && !Chaines.internet(this) ? Darja.SANS_INTERNET : pourquoi;      // la vraie raison, quand on la connaît
+        ui.postDelayed(() -> { if (seule()) parlerSeule(dite, 2500, this::seule, null); }, 300);
     }
     // ------------------------------------------------------------------ une autorisation manque : elle le dit, jamais un silence
     /** Ce qui manque pour que Nour marche vraiment ; vide si tout va bien. */
@@ -387,7 +397,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** « Naâm, Hajja ? » d'abord, même si une discussion s'ouvre déjà : Nour écoute dès son ouverture, et la phrase n'était jamais préparée. */
     private void preparerAccueil() {
         if (!BuildConfig.ESSAI || cleIA().isEmpty() || Accueil.pretes(this) || !Chaines.internet(this)) return;
-        SofiaDit.preparer(this, cleIA(), Accueil.SALAM, Accueil.NAAM_HAJJA, Accueil.NAAM);
+        SofiaDit.preparer(this, cleIA(), Accueil.toutes());
         ui.removeCallbacks(encoreAccueil);
         ui.postDelayed(encoreAccueil, 10_000);
     }
@@ -396,10 +406,19 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Les phrases de tous les jours sont préparées d'avance, quand rien ne se passe : elles partent sans attendre. */
     private void preparerPhrases() {
         if (!BuildConfig.ESSAI || phrasesPretes || !visible || !seule() || cleIA().isEmpty() || !Chaines.internet(this)) return;
-        phrasesPretes = true;
-        SofiaDit.preparer(this, cleIA(), Accueil.NAAM_HAJJA, Accueil.SALAM, Accueil.NAAM, SofiaDit.oui(), SofiaDit.ouvert(), SofiaDit.jouvre("TikTok"), SofiaDit.jouvre("YouTube"), SofiaDit.jouvre("WhatsApp"), SofiaDit.jeMets("les chaînes algériennes"), SofiaDit.voila("TikTok"), SofiaDit.voila("YouTube"), SofiaDit.voila("WhatsApp"), SofiaDit.voila("le Coran"), AppuiWhatsApp.rechercheTiktok(),
-                algeriennes(), SofiaDit.voila("Canal Algérie"), SofiaDit.voila("Ennahar TV"), SofiaDit.voila("Echorouk TV"), SofiaDit.voila("El Bilad TV"));
+        java.util.List<String> l = new ArrayList<>(java.util.Arrays.asList(Accueil.toutes()));
+        l.addAll(java.util.Arrays.asList(SofiaDit.ouvert(), SofiaDit.jouvre("TikTok"), SofiaDit.voila("TikTok"), SofiaDit.jeMets("les chaînes algériennes"), algeriennes(), SofiaDit.jouvre("YouTube"), SofiaDit.voila("YouTube"), SofiaDit.jouvre("WhatsApp")));
+        l.addAll(java.util.Arrays.asList(Darja.COURANTES));
+        l.addAll(java.util.Arrays.asList(SofiaDit.oui(), SofiaDit.voila("le Coran"), SofiaDit.voila("Canal Algérie"), SofiaDit.voila("Ennahar TV"), SofiaDit.voila("Echorouk TV"), SofiaDit.voila("El Bilad TV"), AppuiWhatsApp.rechercheTiktok()));
+        l.removeIf(t -> SofiaDit.gardee(this, t));
+        if (l.isEmpty()) { phrasesPretes = true; return; }
+        if (++phrasesEssais > 12) { phrasesPretes = true; Journal.note(this, "voix : " + l.size() + " phrases pas encore préparées"); return; }
+        SofiaDit.preparer(this, cleIA(), l.subList(0, Math.min(6, l.size())).toArray(new String[0]));      // six à la fois : la ligne ne reste ouverte que 30 secondes
+        ui.removeCallbacks(encorePhrases);
+        ui.postDelayed(encorePhrases, 32_000);
     }
+    private static int phrasesEssais = 0;
+    private final Runnable encorePhrases = this::preparerPhrases;
 
     private int changerVoix(int pas, android.media.AudioManager am) {
         int avant = Conversation.volumeVoix(this);
@@ -843,6 +862,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onPause() {
         super.onPause();
         if (live != null && live.actif() && isFinishing()) live.arreter("cache");
+        if (occupee()) occupeeA = SystemClock.uptimeMillis();
         visible = false;
         dessous = false;
         vueA = 0;
@@ -1108,7 +1128,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Le double son « ça n'a pas marché », puis pourquoi. */
     private void refuser(final String pourquoi) {
-        Sons.erreur(this);
+        AppuiWhatsApp.vibrer(this);
         ui.postDelayed(() -> { if (conv == null) voixTelephone(pourquoi, false, null); }, 600);
     }
 
@@ -1242,6 +1262,15 @@ public class MainActivity extends Activity implements SensorEventListener {
         String id = "u" + (++compteur);
         if (ensuite != null) apresParole.put(id, ensuite);
         arreterVoix();
+        if (BuildConfig.ESSAI && Darja.active && !SofiaDit.dits(texte).equals(texte)) {
+            if (SofiaDit.gardee(this, texte)) {
+                SofiaDit.arreter();
+                SofiaDit.dire(this, texte, 1000, () -> conv == null);
+                ui.postDelayed(() -> finParole(id), SofiaDit.dureeMs(this, texte) + 150);
+                return;
+            }
+            if (!cleIA().isEmpty()) SofiaDit.preparer(this, cleIA(), texte);
+        }
         java.util.List<Object> etapes = voixEnregistree(texte);
         if (etapes != null) { jouerEtapes(etapes, id, generationVoix); return; }
         if (!ttsPret) {
@@ -1457,7 +1486,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void telePasPrete(String raison, String pourLeFils) {
         pannesDeSuite = 0;
         arreterChaines();
-        Sons.erreur(this);
+        AppuiWhatsApp.vibrer(this);
         if (pourLeFils != null) face.messageFils(pourLeFils, 15000);
         sofiaRevient("La télévision n'a pas marché (" + raison + "). Dis-le-lui en une phrase simple et polie, sans détail technique, sans dire « Hajja », "
                 + "et propose-lui autre chose, par exemple du Coran, ou de réessayer plus tard.");
@@ -1946,7 +1975,13 @@ public class MainActivity extends Activity implements SensorEventListener {
                         "Répondre quand on dit « Nour » : " + Veille.nomReglage(this) + " (changer)",
                         "Le prénom que Nour dit : " + SofiaDit.nom + " (changer)",
                         "Apprendre sa voix à Nour" + (Veille.voixApprise(this) ? " (déjà fait ✓, recommencer)" : " (elle dit cinq fois « Nour »)"),
-                        "Quand on appuie sur Nour : " + Accueil.nomReglage(this) + " (changer)"}), (d, i0) -> {
+                        "Quand on appuie sur Nour : " + Accueil.nomReglage(this) + " (changer)",
+                        "Bouton du côté : " + (assistante() ? "ouvre et ferme Nour ✓" : "à régler (choisir Nour)"),
+                        "Le matin, elle demande en plus" + (Accueil.enPlus.isEmpty() ? " (rien pour l'instant)" : " ✓") + " (écrire)",
+                        "Langue de Nour : " + (Darja.active ? "arabe algérien" : "français") + " (changer)"}), (d, i0) -> {
+                    if (i0 == 27) { reglerCote(); return; }
+                    if (i0 == 28) { adminMatin(); return; }
+                    if (i0 == 29) { Darja.regler(this, !Darja.active); phrasesPretes = false; phrasesEssais = 0; ui.postDelayed(this::preparerPhrases, 1500); adminSofia(); return; }
                     if (i0 == 15) { montrerJournal(); return; }
                     if (i0 == 16) { adminMessages(); return; }
                     if (i0 == 17) {
@@ -1975,7 +2010,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                                 .setNegativeButton("Fermer", null).show();
                         return;
                     }
-                    if (i0 == 27) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
+                    if (i0 == 30) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
                     if (i0 == 14) { AppuiWhatsApp.retourAuto(this, !AppuiWhatsApp.retourAuto(this)); adminSofia(); return; }
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
@@ -2149,11 +2184,45 @@ public class MainActivity extends Activity implements SensorEventListener {
                 .setPositiveButton("Enregistrer", (d, w) -> {
                     getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("prenom", t.getText().toString().replaceAll("[\\r\\n.!?,]", " ").trim()).apply();
                     SofiaDit.chargerNom(this);
-                    phrasesPretes = false;
+                    phrasesPretes = false; phrasesEssais = 0;
                     ui.postDelayed(this::preparerPhrases, 1500);
                     face.messageFils("Enregistré. Nour prépare ses phrases, laissez-la ouverte une minute.");
                 })
                 .setNegativeButton("Annuler", null).show();
+    }
+
+    /** Nour est-elle l'assistant du téléphone ? C'est ce qui lui donne le bouton du côté gardé appuyé. */
+    private boolean assistante() {
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 29) return ((android.app.role.RoleManager) getSystemService(ROLE_SERVICE)).isRoleHeld(android.app.role.RoleManager.ROLE_ASSISTANT);
+            String a = android.provider.Settings.Secure.getString(getContentResolver(), "assistant");
+            return a != null && a.startsWith(getPackageName() + "/");
+        } catch (Exception e) { return false; }
+    }
+    private void reglerCote() {
+        new android.app.AlertDialog.Builder(this).setTitle("Bouton du côté")
+                .setMessage("1. Touchez « Ouvrir », puis « Application d'assistant numérique », et choisissez Nour.\n\n"
+                        + "2. Ensuite, dans Paramètres > Fonctions avancées > Bouton latéral > Appui long, choisissez l'assistant numérique.\n\n"
+                        + "Pour éteindre le téléphone après ça : bouton du côté et volume − ensemble.")
+                .setPositiveButton("Ouvrir", (d, w) -> {
+                    for (String x : new String[]{android.provider.Settings.ACTION_VOICE_INPUT_SETTINGS, android.provider.Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS, android.provider.Settings.ACTION_SETTINGS})
+                        try { startActivity(new Intent(x)); return; } catch (Exception ignored) { }
+                }).setNegativeButton("Fermer", null).show();
+    }
+    private void adminMatin() {
+        final android.widget.EditText t = new android.widget.EditText(this);
+        t.setText(Accueil.enPlus);
+        t.setHint("En lettres arabes de préférence");
+        new android.app.AlertDialog.Builder(this).setTitle("Le matin, elle demande en plus")
+                .setMessage("Une phrase courte, dite après « comment vas-tu aujourd'hui ? », au premier appui du jour. Elle reste dans le téléphone et est envoyée à Gemini pour la voix. Vide : rien en plus.")
+                .setView(t)
+                .setPositiveButton("Enregistrer", (d, w) -> {
+                    String x = t.getText().toString().replaceAll("\\s+", " ").trim();
+                    getSharedPreferences("conversation", MODE_PRIVATE).edit().putString("matin", x.length() > 120 ? x.substring(0, 120) : x).apply();
+                    Accueil.charger(this);
+                    preparerAccueil();
+                    face.messageFils("Enregistré. Laissez Nour ouverte une minute, elle prépare sa phrase.");
+                }).setNegativeButton("Annuler", null).show();
     }
 
     private void adminProfil() {
@@ -2418,7 +2487,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     static List<String> sansEchecs(java.util.Collection<String> lignes) {
         List<String> l = new ArrayList<>();
         for (String x : lignes)
-            if (!x.startsWith("La dame :") || !norm(x).matches(".* (trouve|trouver|peux|arrive|existe|connais|plusieurs|quelle personne|quel contact) .*") || !norm(x).matches(".* (contacts?|appel|appeler|appelle|personnes?|trouve|trouver|plusieurs) .*")) l.add(x);
+            if (x.startsWith("La dame :") && Darja.echec(x)) continue;
+            else if (!x.startsWith("La dame :") || !norm(x).matches(".* (trouve|trouver|peux|arrive|existe|connais|plusieurs|quelle personne|quel contact) .*") || !norm(x).matches(".* (contacts?|appel|appeler|appelle|personnes?|trouve|trouver|plusieurs) .*")) l.add(x);
         return l;
     }
     /** Les anciens ordres, et les réponses qui vont avec, ne sont plus relus à Google : il les prenait pour des ordres à faire (TikTok d'il y a dix minutes, un appel déjà passé).
@@ -2432,9 +2502,9 @@ public class MainActivity extends Activity implements SensorEventListener {
             boolean elle = x.startsWith("Hajja :");
             String t = x.substring(x.indexOf(':') + 1).trim();
             if (elle) {
-                dansOrdre = Conversation.pourNour(t) || OrdreSimple.admin(t) || question && t.split("\\s+").length <= 8;
+                dansOrdre = Conversation.pourNour(t) || Darja.ordre(t) || OrdreSimple.admin(t) || question && t.split("\\s+").length <= 8;
                 question = false;
-            } else if (x.startsWith("La dame :") && norm(t).matches(".* (j ouvre|je mets|j appelle|je lance|voila|c est ouvert|voulez vous (l )?(appeler|envoyer|que j)|quelle personne|vous voulez (l )?appeler) .*")) dansOrdre = true;
+            } else if (x.startsWith("La dame :") && (Darja.annonce(t) || norm(t).matches(".* (j ouvre|je mets|j appelle|je lance|voila|c est ouvert|voulez vous (l )?(appeler|envoyer|que j)|quelle personne|vous voulez (l )?appeler) .*"))) dansOrdre = true;
             if (dansOrdre) { question = !elle && (t.contains("?") || t.contains("؟")); continue; }
             if (date != null) { l.add(date); date = null; }
             l.add(x);
@@ -2489,7 +2559,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (RappelService.actif()) RappelService.entendu();
         if (!aPermission(Manifest.permission.RECORD_AUDIO)) {
             demanderPermissions();
-            if (BuildConfig.ESSAI) { Sons.erreur(this); ui.postDelayed(() -> direVite("Je ne peux pas vous entendre. Il manque l'autorisation du micro. Demandez à votre fils."), 600); }
+            if (BuildConfig.ESSAI) { AppuiWhatsApp.vibrer(this); ui.postDelayed(() -> direVite("Je ne peux pas vous entendre. Il manque l'autorisation du micro. Demandez à votre fils."), 600); }
             return;
         }
         if (cleIA().isEmpty()) {
@@ -2502,7 +2572,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             dire("Il faut la clé Gemini. Copiez-la sur le site de Google, puis revenez ici et touchez l'écran.", null);
             return;
         }
-        if (!Chaines.internet(this)) { if (BuildConfig.ESSAI) Sons.erreur(this); dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
+        if (!Chaines.internet(this)) { if (BuildConfig.ESSAI) AppuiWhatsApp.vibrer(this); dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
         Journal.note(this, "on parle à Nour" + (verrouille(this) ? " (téléphone verrouillé)" : ""));
         String aSavoir = "";
         if (BuildConfig.ESSAI && debut != null && debut.contains(Conversation.APRES_ARRET)) {      // pas de phrase : elle le sait, un bip, et elle écoute
@@ -2650,7 +2720,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** La discussion s'est arrêtée sans qu'on le veuille : le double son, puis une phrase. */
     private void direPanne(final String raison) {
         face.setEntendu("Conversation arrêtée : " + raison);
-        if (BuildConfig.ESSAI) Sons.erreur(MainActivity.this);
+        if (BuildConfig.ESSAI) AppuiWhatsApp.vibrer(this);
         final Runnable suite = () -> {
             if (conv != null || ecoute) return;                      // elle a déjà touché de nouveau
             if (!"duree".equals(raison)) panneGeminiJusqua = SystemClock.uptimeMillis() + 60_000;   // panne : l'ancienne voix peut prévenir
@@ -2814,6 +2884,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         face.setEntendu("Outil → " + nom + " " + a);
         try {
             if (BuildConfig.ESSAI && a.has("nom")) a.put("nom", Arabe.nom(a.optString("nom", "")));      // « الحاجّة » : le reste de l'application connaît « Hajja »
+            if (BuildConfig.ESSAI && Darja.arabe(a.optString("nom", ""))) {      // un nom d'application ou de chaîne écrit en arabe
+                String n = a.optString("nom", ""), x = nom.equals("ouvrir_application") ? OrdreSimple.appli(n) : nom.equals("mettre_chaine") ? OrdreSimple.tele(n, nomsChaines()) : null;
+                if (x != null) a.put("nom", x);
+            }
             switch (nom) {
                 case "appeler": {
                     String qui = a.optString("nom", "");
@@ -3114,6 +3188,15 @@ public class MainActivity extends Activity implements SensorEventListener {
                         }
                         reprendreSon();
                     }, false);
+                    return;
+                }
+                case "changer_langue": {
+                    final boolean fr = norm(a.optString("langue", "")).contains("fr");
+                    Darja.regler(this, !fr);
+                    phrasesPretes = false; phrasesEssais = 0;        // ses petites phrases se préparent dans l'autre langue, plus tard
+                    Journal.note(this, "elle parle maintenant en " + (fr ? "français" : "arabe algérien"));
+                    rep.accept(fr ? "C'est fait. À partir de maintenant, parle UNIQUEMENT en français simple, en disant « vous », même si tes consignes disent darija. Dis seulement : « D'accord, je parle français. »"
+                            : "C'est fait. À partir de maintenant, parle UNIQUEMENT en darija algérienne, même si tes consignes disent français. Dis seulement : « صحّ، نهدر معاك بالعربية. »");
                     return;
                 }
                 case "retenir_info": {

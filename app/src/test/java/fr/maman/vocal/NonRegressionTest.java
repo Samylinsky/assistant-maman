@@ -944,17 +944,19 @@ public class NonRegressionTest {
     /** Nour 68 : ce qu'elle dit quand on appuie. */
     @Test public void accueil() {
         long longtemps = 3_600_000, recent = 60_000;
-        assertEquals(Accueil.SALAM, Accueil.choisir(Accueil.AVEC_NOM, true, longtemps, false));
-        assertEquals(Accueil.NAAM_HAJJA, Accueil.choisir(Accueil.AVEC_NOM, false, longtemps, false));
-        assertEquals(Accueil.NAAM, Accueil.choisir(Accueil.SANS_NOM, false, longtemps, false));
+        assertEquals(Accueil.SALAM, Accueil.choisir(Accueil.COMPLETE, true, longtemps, false));
+        assertEquals(Accueil.QUESTION, Accueil.choisir(Accueil.COMPLETE, false, longtemps, false));
+        assertEquals(Accueil.COURTE, Accueil.choisir(Accueil.SIMPLE, false, longtemps, false));
+        assertEquals(Accueil.NAAM_HAJJA, Accueil.choisir(Accueil.NAAM, false, longtemps, false));
         assertNull("bip seulement", Accueil.choisir(Accueil.SON_SEUL, true, longtemps, false));
-        assertNull("moins de deux minutes", Accueil.choisir(Accueil.AVEC_NOM, false, recent, false));
-        assertNull("pendant une vidéo ou un appel", Accueil.choisir(Accueil.AVEC_NOM, true, longtemps, true));
-        assertEquals("deux minutes", Accueil.NAAM_HAJJA, Accueil.choisir(Accueil.AVEC_NOM, false, 120_000, false));
+        assertEquals("moins de deux minutes", Accueil.COURTE, Accueil.choisir(Accueil.COMPLETE, false, recent, false));
+        assertNull("pendant une vidéo ou un appel", Accueil.choisir(Accueil.COMPLETE, true, longtemps, true));
         assertEquals("نعم، حاجّة؟", Accueil.enArabe(Accueil.NAAM_HAJJA));
-        assertTrue(SofiaDit.bonne(Accueil.NAAM_HAJJA, "نعم، حاجة؟", 1.1));
-        assertFalse("bavarde", SofiaDit.bonne(Accueil.NAAM_HAJJA, "Naâm, Hajja ? Que puis-je faire pour vous ?", 3));
-        assertFalse("vide", SofiaDit.bonne(Accueil.NAAM_HAJJA, "", 0.1));
+        assertTrue(Darja.bonne("واش تحبّي يا الحاجّة؟", "واش تحبي يا الحاجة؟", 1.8));
+        assertFalse("bavarde", Darja.bonne("واش تحبّي يا الحاجّة؟", "واش تحبي يا الحاجة؟ راني هنا باش نعاونك في كل حاجة تحبيها اليوم وغدوة", 3));
+        assertFalse("vide", Darja.bonne("واش تحبّي يا الحاجّة؟", "", 0.1));
+        Accueil.enPlus = "ومليح؟";
+        try { assertTrue(Accueil.matin(Accueil.salam())); assertTrue(Accueil.enArabe(Accueil.salam()).endsWith("اليوم؟ ومليح؟")); } finally { Accueil.enPlus = ""; }
         assertNull(Accueil.enArabe(SofiaDit.oui()));
     }
 
@@ -1072,5 +1074,39 @@ public class NonRegressionTest {
         assertFalse(AppuiWhatsApp.boutonFerme(false, false, false, false));
         assertFalse(AppuiWhatsApp.boutonFerme(true, true, true, false));
         assertFalse(AppuiWhatsApp.boutonFerme(true, true, false, true));
+    }
+
+    /** Nour 73 : ses petites phrases en arabe algérien, et en français si on le demande. */
+    @Test public void phrasesEnDarja() {
+        assertEquals("إيه، دروك نفتحلك تيك توك.", Darja.dire(SofiaDit.jouvre("TikTok"), "Hajja"));
+        assertEquals("هاني نعيّط لـ Camille Voisine.", Darja.dire("Voilà, j'appelle Camille Voisine, Hajja.", "Hajja"));
+        assertEquals("هاهو تيك توك يا الحاجّة.", Darja.dire(SofiaDit.voila("TikTok"), "Hajja"));
+        assertNull(Darja.dire("Une phrase inconnue.", "Hajja"));
+        for (String t : Darja.COURANTES) { String d = Darja.dire(t, "Hajja"); assertNotNull(t, d); assertFalse(t, d.contains("{")); }
+        for (String t : new String[]{AppuiWhatsApp.rechercheTiktok(), AppuiWhatsApp.messageEnvoye("Camille"), SofiaDit.ouvert(), SofiaDit.oui()}) assertNotNull(t, Darja.dire(t, SofiaDit.nom));
+        assertEquals("en français", SofiaDit.jouvre("TikTok"), SofiaDit.dits(SofiaDit.jouvre("TikTok")));
+        try {
+            Darja.active = true;
+            assertEquals("إيه، دروك نفتحلك تيك توك.", SofiaDit.dits(SofiaDit.jouvre("TikTok")));
+            assertTrue(SofiaDit.dits(Accueil.QUESTION).startsWith("واش"));
+        } finally { Darja.active = false; }
+        String c = Darja.consigne(Conversation.CONSIGNE + Conversation.EN_PLUS + Arabe.CONSIGNE);
+        for (String x : new String[]{Conversation.ORDRE_FR, Conversation.LANGUE_FR, Conversation.VOILA_FR, Arabe.FIN_FR}) assertFalse(x, c.contains(x));
+        assertTrue(c.contains(Darja.ORDRE) && c.contains(Darja.LANGUE));
+        assertTrue(Darja.ouverture("x", true).contains("JOUR"));
+        assertEquals("", Darja.ouverture(null, false));
+    }
+    @Test public void ordresEnArabe() {
+        java.util.List<String> n = java.util.Arrays.asList("Ennahar TV");
+        assertEquals(OrdreSimple.ALGERIENNES, OrdreSimple.tele("لاشان الجزائرية", n));
+        assertEquals(OrdreSimple.ALGERIENNES, OrdreSimple.tele("حطيلي التلفزيون.", n));
+        assertNull(OrdreSimple.tele("واش راكي اليوم", n));
+        assertNull(OrdreSimple.tele("ما نحبش التلفزيون", n));
+        assertEquals("tiktok", OrdreSimple.appli("تيك توك"));
+    }
+    @Test public void anciensOrdresEnArabe() {
+        java.util.List<String> l = MainActivity.sansOrdres(MainActivity.sansEchecs(java.util.Arrays.asList("--- lundi ---", "Hajja : عيّطي لـ Camille Voisine بالواتساب من فضلك دروك", "La dame : نعيّط لـ Camille Voisine؟", "Hajja : إيه",
+                "La dame : ما لقيتش Camille في التيليفون.", "--- mardi ---", "Hajja : اليوم كليت كسكسي مليح بزاف مع وليداتي في الدار", "La dame : بصحتك")));
+        assertEquals(java.util.Arrays.asList("--- mardi ---", "Hajja : اليوم كليت كسكسي مليح بزاف مع وليداتي في الدار", "La dame : بصحتك"), l);
     }
 }
