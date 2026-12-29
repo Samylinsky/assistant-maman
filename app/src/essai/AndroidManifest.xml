@@ -22,6 +22,19 @@
         </intent>
     </queries>
     <application>
+        <!-- Nour peut être l'assistant du téléphone : le bouton du côté gardé appuyé l'ouvre et la ferme. Pas de service vocal : il remplacerait la dictée du téléphone. -->
+        <activity
+            android:name=".CoteActivity"
+            android:exported="true"
+            android:theme="@android:style/Theme.NoDisplay"
+            android:taskAffinity=""
+            android:excludeFromRecents="true"
+            android:showWhenLocked="true">
+            <intent-filter>
+                <action android:name="android.intent.action.ASSIST" />
+                <category android:name="android.intent.category.DEFAULT" />
+            </intent-filter>
+        </activity>
         <provider
             android:name=".VocalProvider"
             android:authorities="${applicationId}.vocal"

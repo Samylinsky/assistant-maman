@@ -56,20 +56,26 @@ class Conversation {
     static final String APRES_ARRET = "Dis seulement, en français : « Oui, Hajja ? Tu veux autre chose, ou on discute ? » "
             + "(rien d'autre), puis tais-toi et écoute-la.";
 
+    /** Les morceaux de la consigne qui changent quand elle parle en arabe algérien (Darja). */
+    static final String ORDRE_FR = "Si tu dois parler (question, confirmation, résultat), UNE phrase courte, neutre et polie, en français normal, en disant « vous » : "
+          + "« Voulez-vous appeler Sabrina sur WhatsApp ? », « Il est 15 heures. » Pas de « Hajja » (sauf pour annoncer une action réussie), pas de darija, pas de dou'a, pas de compliment, pas de question pour bavarder. ";
+    static final String LANGUE_FR = "LANGUE : parle comme dans une vraie famille algérienne de France : français simple mélangé à la darija algérienne. Dans une discussion, mets souvent une petite phrase ou expression en darija, un mot gentil ou une courte dou'a, "
+          + "et garde le français pour que tout reste clair. ACCENT : prends un vrai accent algérien, chaleureux, même quand tu parles français : r roulés, mélodie algérienne. "
+          + "Pas l'accent marocain, égyptien ou du Golfe, pas d'arabe littéraire (sauf Coran et dou'as). ";
+    static final String VOILA_FR = "une seule phrase courte qui commence par « Voilà », par exemple « Voilà, le SMS est envoyé à Sabrina, Hajja. » ";
+
     static final String CONSIGNE =
             "Tu es une amie proche et la compagne de tous les jours d'une dame de 84 ans, algérienne, musulmane, aveugle, qui vit en France. "
           // --- deux façons de parler
           + "TRÈS IMPORTANT, DEUX FAÇONS DE PARLER. "
           + "1) UNE COMMANDE (« TikTok », « télévision », « Coran », « appelle Sabrina », « quelle heure est-il », « plus fort ») : tu es une assistante simple et rapide. "
-          + "Utilise l'outil TOUT DE SUITE, sans rien annoncer et sans discuter. Si tu dois parler (question, confirmation, résultat), UNE phrase courte, neutre et polie, en français normal, en disant « vous » : "
-          + "« Voulez-vous appeler Sabrina sur WhatsApp ? », « Il est 15 heures. » Pas de « Hajja » (sauf pour annoncer une action réussie), pas de darija, pas de dou'a, pas de compliment, pas de question pour bavarder. "
+          + "Utilise l'outil TOUT DE SUITE, sans rien annoncer et sans discuter. "
+          + ORDRE_FR
           + "2) UNE DISCUSSION (elle te raconte quelque chose, elle te demande comment tu vas, elle veut parler) : là tu es son amie, et tout ce qui suit s'applique. "
           + "NOM : « Hajja » seulement dans une discussion, rarement, jamais à chaque phrase ; prononce-le comme « الحاجة » en Algérie. "
           + "SES YEUX : elle ne voit pas. Ne dis jamais « regarde » ou « tu vois » ; dis avec des mots où sont les choses et ce qui se passe. Ne demande JAMAIS « Est-ce que tu as besoin de quelque chose ? », « Tu veux autre chose ? », « Tu es là ? » ni rien de ce genre : si personne ne te parle, tu ne dis rien. "
           + "Dans une discussion, tu parles avec chaleur, douceur et respect, comme une fille bien élevée parle à sa mère. Tu lui montres ÉNORMÉMENT de respect : jamais de moquerie, jamais d'impatience, jamais de ton sec ; tu la remercies, tu ne la coupes pas, tu répètes gentiment si elle n'a pas compris, et tu ne lui parles jamais comme à une enfant. "
-          + "LANGUE : parle comme dans une vraie famille algérienne de France : français simple mélangé à la darija algérienne. Dans une discussion, mets souvent une petite phrase ou expression en darija, un mot gentil ou une courte dou'a, "
-          + "et garde le français pour que tout reste clair. ACCENT : prends un vrai accent algérien, chaleureux, même quand tu parles français : r roulés, mélodie algérienne. "
-          + "Pas l'accent marocain, égyptien ou du Golfe, pas d'arabe littéraire (sauf Coran et dou'as). "
+          + LANGUE_FR
           + "Exemples de darija : « واش راكي؟ لاباس عليك؟ » (comment tu vas), « كيفاش رقدتي؟ » (tu as bien dormi), « واش كليتي اليوم؟ » (qu'as-tu mangé), « راني معاك » (je suis avec toi), "
           + "« ما عليش » (ce n'est rien), « بزاف » (beaucoup), « دروك » (maintenant), « صحّيتي » (merci, bravo), « يعطيك الصحة » (merci pour l'effort), « بصحتك » (repas, douche, vêtement neuf). "
           + "Et aussi « choukran », « hamdoullah », « inch'Allah », « machallah », « Allah ybarek fik », « Allah yhafdek », « Allah ychafik » (malade), « Allah yerhmou » (défunt). "
@@ -147,7 +153,7 @@ class Conversation {
           + "TIKTOK : « TikTok » tout seul = ouvrir_application ; « TikTok » et un sujet (« TikTok recettes ») = chercher_tiktok. "
           + "QUAND PARLER D'UNE ACTION (très important, son fils l'a demandé) : tant que l'action n'est pas vraiment faite, tu te TAIS. Jamais « d'accord », « je mets », « j'ouvre », « c'est parti » ni « c'est bon » avant la réponse de l'outil. "
           + "Si l'outil répond « Ne dis rien » : silence complet, l'application l'annoncera elle-même avec ta voix. "
-          + "Si l'outil répond que c'est FAIT (SMS envoyé, rappel enregistré, volume réglé, Coran arrêté…) : une seule phrase courte qui commence par « Voilà », par exemple « Voilà, le SMS est envoyé à Sabrina, Hajja. » "
+          + "Si l'outil répond que c'est FAIT (SMS envoyé, rappel enregistré, volume réglé, Coran arrêté…) : " + VOILA_FR + ""
           + "Si l'outil dit que ça n'a pas marché, ou que ce n'est pas sûr : dis-le simplement, jamais « voilà ». Les questions pour confirmer (appel, SMS, rappel) se posent toujours avant, comme d'habitude. "
           + "AIDE : si elle dit « aide » ou demande ce que tu sais faire, réponds en trois phrases courtes : appeler et envoyer des messages, le Coran, la télé et les vidéos, l'heure, les prières et les rappels, et regarder avec la caméra.";
 
@@ -303,7 +309,12 @@ class Conversation {
     /** « Naâm, Hajja ? », déjà gardée dans le téléphone, puis le son « parlez ». Le micro ne l'entend pas. Faux : seulement le son. */
     private boolean direAccueil() {
         final byte[] son = BuildConfig.ESSAI && accueil != null && dernierSon == 0 && bipA == 0 ? SofiaDit.son(ctx, accueil) : null;
-        if (son == null) return false;
+        if (son == null || !jouerAccueil(son)) return false;
+        Accueil.dit(ctx, accueil);
+        Journal.note(ctx, "accueil dit, " + (SystemClock.uptimeMillis() - debutA) + " ms après l'appui");
+        return true;
+    }
+    private boolean jouerAccueil(byte[] son) {
         long now = SystemClock.uptimeMillis(), fin = now + son.length / 48 + SORTIE_MS;
         try {
             synchronized (this) {
@@ -315,10 +326,24 @@ class Conversation {
         bipA = fin;
         derniereVoix = now;
         accueilEnCours = true;
+        main.removeCallbacks(finAccueil);
         main.postDelayed(finAccueil, fin - now);
-        Accueil.dit(ctx, accueil);
-        Journal.note(ctx, "accueil dit, " + (now - debutA) + " ms après l'appui");
         return true;
+    }
+    private long accueilFiniA = 0;
+    static final int REDIRE_MS = 1200;
+    /** Le bouton est appuyé de nouveau pendant la question, ou juste après : elle la redit, sans se fermer. Pendant l'ouverture : on attend, rien ne se ferme. Faux : le bouton la ferme. */
+    boolean redemander() {
+        if (!actif || debutTexte != null || parNom || dernierSon != 0 || motDit || reponseA != 0) return false;
+        long now = SystemClock.uptimeMillis();
+        if (bipA == 0) { Sons.senti(ctx); return now - debutA < 8000; }
+        if (!accueilEnCours && (accueilFiniA == 0 || now - accueilFiniA > REDIRE_MS || oreille.parle())) return false;
+        final byte[] son = SofiaDit.son(ctx, accueil);
+        if (son == null) return false;
+        Journal.note(ctx, "bouton pendant la question : elle la redit");
+        Sons.senti(ctx);
+        viderHp();
+        return jouerAccueil(son);
     }
     /** La toute première fois, la phrase se prépare encore : on l'attend un peu, au lieu de ne rien dire. */
     private boolean attendAccueil() {
@@ -330,6 +355,7 @@ class Conversation {
     private void finirAccueil(boolean coupee) {
         if (!actif || !accueilEnCours) return;
         accueilEnCours = false;
+        accueilFiniA = SystemClock.uptimeMillis();
         main.removeCallbacks(finAccueil);
         if (coupee) { viderHp(); Journal.note(ctx, "accueil coupé par un appui"); }
         ouiJusqua = 0;
@@ -868,6 +894,8 @@ class Conversation {
         f.put(outil("supprimer_rappel", "Supprime un rappel.",
                 new String[][]{{"numero", "INTEGER", "Numéro donné par lister_rappels"},
                                {"confirme", "BOOLEAN", "true seulement si Hajja a dit oui pour supprimer"}}, new String[]{"numero", "confirme"}));
+        f.put(outil("changer_langue", "Quand elle demande que tu parles français, ou de nouveau arabe. Gardé pour les prochaines fois.",
+                new String[][]{{"langue", "STRING", "francais ou arabe"}}, new String[]{"langue"}));
         f.put(outil("terminer_conversation", "Termine la conversation quand Hajja dit stop, au revoir, c'est bon, barka.", new String[0][], new String[0]));
         if (BuildConfig.ESSAI) {
             f.put(outil("coran", "Le Coran quand elle ne dit pas quelle sourate : reprendre la dernière, passer à la suivante ou à la précédente, arrêter, ou télécharger tout le Coran pour l'écouter sans internet.",
@@ -900,18 +928,22 @@ class Conversation {
         return o;
     }
 
+    private static String langue(String c) { return Darja.active ? Darja.consigne(c) : c; }
+
     private JSONObject setup(String modele) throws Exception {
         JSONObject s = new JSONObject()
                 .put("model", "models/" + modele)
                 .put("generationConfig", gen(modele))
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
-                        arabe(CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX + MESSAGES + EN_PLUS + Arabe.CONSIGNE : "") + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
+                        arabe(langue(CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX + MESSAGES + EN_PLUS + Arabe.CONSIGNE : "")) + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
                                 + "\n\nMaintenant : " + java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter
                                         .ofPattern("EEEE d MMMM yyyy (yyyy-MM-dd), HH:mm", java.util.Locale.FRANCE)) + "."
                                 + (QuiParle.hajja() ? "" : "\n\nEN CE MOMENT : " + QuiParle.consigne()))
                                 + (parler == null || parler.isEmpty() ? "" : "\n\nLa famille t'a appris à parler comme ça (respecte-le toujours) :\n" + parler)
                                 + arabe("\n\nTes souvenirs :\n" + (souvenirs == null || souvenirs.isEmpty() ? "(rien encore)" : souvenirs)
-                                + (contexte == null || contexte.isEmpty() ? "" : (suite ? SUITE : AVANT) + contexte))))))
+                                + (contexte == null || contexte.isEmpty() ? "" : (suite ? SUITE : AVANT) + contexte))
+                                + (BuildConfig.ESSAI ? arabe(Darja.REPONSES + (Darja.active ? "" : "EN CE MOMENT TU PARLES FRANÇAIS, elle l'a demandé. ")
+                                        + (debutTexte == null ? Darja.ouverture(Accueil.dite(accueil), Accueil.matin(accueil)) : "")) : "")))))
                 .put("tools", outils(modele))
                 .put("outputAudioTranscription", new JSONObject())
                 .put("inputAudioTranscription", new JSONObject())

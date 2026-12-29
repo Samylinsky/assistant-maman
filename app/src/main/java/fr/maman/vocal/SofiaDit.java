@@ -43,6 +43,8 @@ final class SofiaDit {
     static void chargerNom(Context c) {
         String n = c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getString("prenom", "").trim();
         nom = n.isEmpty() ? "Hajja" : n;
+        Darja.charger(c);
+        Accueil.charger(c);
     }
     /** Le dialogue demandé par son fils (28 décembre 2026) : « Nour » → oui ; « TikTok » → j'ouvre ; ouvert pour de vrai → voilà. */
     static String oui() { return "Oui, " + nom + ", dites-moi."; }
@@ -75,10 +77,17 @@ final class SofiaDit {
     /** Vrai pendant (et juste après) une phrase : ce son n'est pas celui de la chaîne. */
     static boolean parle() { return SystemClock.uptimeMillis() < parleJusqua + 700; }
 
+    /** Ce qui est vraiment dit : en arabe algérien, sauf si elle a demandé le français. */
+    static String dits(String t) {
+        if (Accueil.est(t)) return Accueil.dite(t);
+        String d = Darja.active ? Darja.dire(t, nom) : null;
+        return d == null ? t : d;
+    }
+
     private static File fichier(Context c, String t) {
         File d = new File(c.getFilesDir(), "sofia_dit");
         d.mkdirs();
-        return new File(d, Conversation.VOIX + "_" + Integer.toHexString(t.hashCode()) + ".pcm");
+        return new File(d, Conversation.VOIX + "_" + Integer.toHexString(dits(t).hashCode()) + ".pcm");
     }
 
     static boolean gardee(Context c, String t) { return fichier(c, t).exists(); }
@@ -109,7 +118,7 @@ final class SofiaDit {
                             .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
                                     "Tu es l'assistante vocale d'un téléphone. Voix claire, calme et polie, français normal, sans accent. "
                                             + "« " + Arabe.HAJJA + " » se dit à l'algérienne : le ح soufflé du fond de la gorge, le « dj » appuyé. "
-                                            + "Une phrase entièrement en lettres arabes (« نعم، حاجّة؟ », « سلام عليكم، حاجّة ») se dit avec une voix douce, calme et respectueuse et un vrai accent algérien : le ع de « نعم » s'entend, le « jj » de « حاجّة » est appuyé. "
+                                            + "Une phrase en lettres arabes est de la darija algérienne : dis-la comme une fille d'Alger qui parle à une dame âgée de sa famille, voix douce, claire et pas trop vite, vrai accent algérien, jamais marocain, égyptien ni littéraire : le ع et le ح s'entendent, le ر est roulé, le « jj » de « حاجّة » est appuyé. Un nom écrit en lettres françaises dedans se dit normalement. "
                                             + "Quand tu reçois [DIS] suivi d'une phrase, dis cette phrase exactement, une seule fois, et rien d'autre."))))
                             .put("outputAudioTranscription", new JSONObject())).toString());
                 } catch (Exception e) { main.post(() -> panne(c, cle, s)); }
@@ -141,7 +150,7 @@ final class SofiaDit {
     private static void suivante() {
         son.reset(); dit.setLength(0);
         if (file.isEmpty() || ws == null) { fermer(); return; }
-        try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", "[DIS] " + (Accueil.est(file.peek()) ? Accueil.enArabe(file.peek()) : Arabe.ecrire(file.peek())))).toString()); }
+        try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", "[DIS] " + (Darja.arabe(dits(file.peek())) ? dits(file.peek()) : Arabe.ecrire(dits(file.peek()))))).toString()); }
         catch (Exception e) { fermer(); }
     }
 
@@ -179,7 +188,8 @@ final class SofiaDit {
 
     /** A-t-elle dit la phrase, et rien de plus ? (la transcription peut écrire les noms autrement) */
     static boolean bonne(String voulu, String entendu, double secondes) {
-        if (Accueil.est(voulu)) return Accueil.bonne(voulu, entendu, secondes);
+        final String vrai = dits(voulu);
+        if (Darja.arabe(vrai)) return Darja.bonne(vrai, entendu, secondes);
         String v = CatalogueTV.norm(voulu).trim(), e = CatalogueTV.norm(entendu).trim(), n = " " + CatalogueTV.norm(nom).trim();
         if (secondes < (v.startsWith("oui") && v.length() < 24 ? 0.4 : 0.8) || secondes > 12) return false;
         if (e.isEmpty()) return true;                  // pas de transcription : la durée suffit
