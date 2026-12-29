@@ -1067,6 +1067,19 @@ public class NonRegressionTest {
         assertTrue(QuiParle.hajja());
     }
 
+    /** Nour 77 : loin de l'oreille, haut-parleur ; à l'oreille, l'écouteur ; une main qui passe ne change rien. */
+    @Test public void hautParleurSelonOreille() {
+        assertEquals(SonAppel.HAUT_PARLEUR, SonAppel.voulu(false, 0, 1500));
+        assertEquals(SonAppel.OREILLE, SonAppel.voulu(true, 900, 0));
+        assertEquals("une main qui passe", SonAppel.ATTENDRE, SonAppel.voulu(true, 200, 0));
+        assertEquals("elle le change de main", SonAppel.ATTENDRE, SonAppel.voulu(false, 0, 200));
+        assertTrue(SonAppel.accessoire(android.media.AudioDeviceInfo.TYPE_WIRED_HEADSET));
+        assertTrue(SonAppel.accessoire(android.media.AudioDeviceInfo.TYPE_BLUETOOTH_SCO));
+        assertTrue(SonAppel.accessoire(android.media.AudioDeviceInfo.TYPE_HEARING_AID));
+        assertFalse(SonAppel.accessoire(android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER));
+        assertFalse(SonAppel.accessoire(android.media.AudioDeviceInfo.TYPE_BUILTIN_EARPIECE));
+    }
+
     /** Nour 76 : volume + et − ne servent qu'au son ; Nour ne demande même plus à les recevoir. */
     @Test public void boutonsDuSonLibres() throws Exception {
         String x = new String(java.nio.file.Files.readAllBytes(java.nio.file.Paths.get("src/essai/res/xml/appui_whatsapp.xml")), "UTF-8");

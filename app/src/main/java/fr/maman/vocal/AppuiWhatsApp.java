@@ -405,7 +405,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (voileLogo != null && voileLogo.getAlpha() != a) voileLogo.setAlpha(a);        // on voit Nour, un peu transparente
         }
         Avatar.appel(e != AppelVue.RIEN);
-        ecouterJoue(e == AppelVue.APPEL);
+        final boolean enLigne = e != AppelVue.SONNE && !sonne() && vraiAppel();      // dès qu'elle décroche, sans attendre l'image d'appel
+        ecouterJoue(enLigne);
+        if (enLigne && autoDebut == 0) { autoDebut = SystemClock.uptimeMillis(); autoFait = SonAppel.ATTENDRE; autoEssais = 0; autoManuel = false; sonSuivi = null; ui.postDelayed(autoSon, 500); }
         if (ouiNon == null) ouiNon = new OuiNon(this, oui -> {
             info(oui ? "« oui » : on décroche" : "« non » : on refuse");
             vibrer(this);
@@ -498,12 +500,48 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     /** Allume ou éteint le haut-parleur : on appuie sur le vrai bouton de l'écran d'appel (téléphone ou WhatsApp), qui est derrière Nour, et on vérifie que ça a marché. */
     void hautParleur() {
         if (!commenceReglage()) return;
-        reglage(true, !hautParleurAllume(), 0);
+        reglageAuto = false;
+        autoManuel = true;                                       // quelqu'un a choisi : on ne le contredit pas tant que le téléphone ne bouge pas vers l'oreille, ou de l'oreille
+        reglage(true, !hautParleurSuivi(), 0);
+    }
+
+    // ------------------------------------------------------------------ le haut-parleur tout seul (demande de son fils, 29 décembre 2026) : loin de l'oreille, haut-parleur ; à l'oreille, l'écouteur
+    private long autoDebut = 0, autoA = 0;                       // autoDebut 0 : pas d'appel
+    private int autoFait = SonAppel.ATTENDRE, autoEssais = 0;
+    private boolean autoManuel = false, reglageAuto = false;
+    private Boolean sonSuivi = null;                             // le bouton a bien changé, mais Android dit le contraire : on croit le bouton, jusqu'à la fin de l'appel
+    private boolean hautParleurSuivi() { return sonSuivi != null ? sonSuivi : hautParleurAllume(); }
+    private final Runnable autoSon = this::suivreOreille;
+    private void suivreOreille() {
+        if (!vraiAppel()) { autoDebut = 0; sonSuivi = null; return; }
+        ui.postDelayed(autoSon, 250);
+        final long now = SystemClock.uptimeMillis();
+        if (reglageEnCours && now - reglageA < 13_000 || now - autoDebut < 1200 || !ecouteJoue || accessoire()) return;      // le son de l'appel s'installe ; un casque ou un appareil auditif : on ne touche à rien
+        final int v = SonAppel.voulu(proche, now - procheDepuis, now - Math.max(procheA, autoDebut));
+        if (v == SonAppel.ATTENDRE) return;
+        if (v != autoFait) { autoFait = v; autoEssais = 0; autoManuel = false; }
+        else if (autoManuel || autoEssais >= 2 || autoEssais > 0 && now - autoA < 4000) return;
+        final boolean voulu = v == SonAppel.HAUT_PARLEUR;
+        if (hautParleurSuivi() == voulu || !commenceReglage()) return;
+        autoEssais++;
+        autoA = now;
+        reglageAuto = true;
+        reglage(true, voulu, 0);
+    }
+    /** Un casque, des écouteurs, une voiture ou un appareil auditif sont branchés. */
+    private boolean accessoire() {
+        try {
+            AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+            if (am == null) return true;
+            for (android.media.AudioDeviceInfo d : am.getDevices(AudioManager.GET_DEVICES_OUTPUTS)) if (SonAppel.accessoire(d.getType())) return true;
+        } catch (Exception ignored) { }
+        return false;
     }
 
     /** Coupe ou remet le micro : l'autre personne n'entend plus, l'appel continue. */
     void micro() {
         if (!commenceReglage()) return;
+        reglageAuto = false;
         reglage(false, !microCoupe(), 0);
     }
 
@@ -524,6 +562,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         else reglageToucher(son, voulu);
     }
     private void reglageToucher(final boolean son, final boolean voulu) {
+        if (reglageAuto && !voulu) { reglageAndroid(true, false); return; }      // il arrive à l'oreille : on ne ramène aucun écran, la joue est déjà là
         montrerEcranAppel();
         reglageToucher(son, voulu, boutonsAppel(son).isEmpty(), 0);
     }
@@ -605,7 +644,11 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     /** Elle ne voit pas : 1 vibration = haut-parleur allumé ou micro coupé, 2 = retour à la normale, 1 très longue = ça n'a pas marché. */
     private void finReglage(boolean son, boolean voulu, boolean marche, String comment) {
         reglageEnCours = false;
-        Journal.note(this, (son ? "haut-parleur " + (voulu ? "allumé" : "éteint") : "micro " + (voulu ? "coupé" : "remis")) + (marche ? "" : " : RATÉ") + " (" + comment + ")");
+        final boolean seul = son && reglageAuto;
+        reglageAuto = false;
+        if (son && marche) sonSuivi = hautParleurAllume() == voulu ? null : (Boolean) voulu;
+        Journal.note(this, (seul ? "tout seul : " : "") + (son ? "haut-parleur " + (voulu ? "allumé" : "éteint") : "micro " + (voulu ? "coupé" : "remis")) + (marche ? "" : " : RATÉ") + " (" + comment + ")");
+        if (seul) { majTete(); return; }                         // rien à sentir : elle n'a rien touché
         if (marche) { vibrer(this); if (!voulu) ui.postDelayed(() -> vibrer(this), 550); } else vibrer(this, 1200);
         majTete();
     }
@@ -715,7 +758,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     boolean joueBouton(android.view.MotionEvent e) {
         if (!vraiAppel()) return false;
         if (tropLarge(e)) return true;
-        return proche && SystemClock.uptimeMillis() - procheDepuis > 1200 && aLOreille();
+        return proche && SystemClock.uptimeMillis() - procheDepuis > 1200 && (aLOreille() || !accessoire());
     }
     /** Pour le haut-parleur : son bouton du haut est tout près du capteur. Il faut 3 secondes couvert pour croire que c'est l'oreille. */
     private boolean joueHautParleur(android.view.MotionEvent e) { return vraiAppel() && (tropLarge(e) || proche && SystemClock.uptimeMillis() - procheDepuis > 3000 && aLOreille()); }
@@ -2337,7 +2380,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     boolean joue(android.view.MotionEvent e) {
         if (!BuildConfig.ESSAI || !vraiAppel()) return false;
         if (e != null && tropLarge(e)) return true;
-        boolean oui = (proche || procheA != 0 && SystemClock.uptimeMillis() - procheA < 900) && aLOreille();
+        boolean oui = (proche || procheA != 0 && SystemClock.uptimeMillis() - procheA < 900) && (aLOreille() || !accessoire());       // le haut-parleur est encore allumé quand la joue arrive : elle ne doit pas raccrocher
         if (oui) android.util.Log.i("VoileNour", "la joue : toucher ignoré");
         return oui;
     }
