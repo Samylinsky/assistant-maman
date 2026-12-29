@@ -1109,10 +1109,6 @@ public class NonRegressionTest {
             assertFalse(p, Cheikh.demande(p));
         assertEquals(Cheikh.RECHERCHE + " ramadan", Cheikh.recherche("Cheikh Chemsou ramadan"));
         assertEquals("recette couscous", Cheikh.recherche("recette couscous"));
-        assertTrue("une case de la grille", Cheikh.estCase(0, 1500, 358, 1977, 1080));
-        assertFalse("la photo du compte", Cheikh.estCase(390, 300, 690, 600, 1080));
-        assertFalse("le nombre d'abonnés", Cheikh.estCase(0, 800, 360, 950, 1080));
-        assertFalse("une vidéo en plein écran", Cheikh.estCase(0, 0, 1080, 2300, 1080));
         assertTrue(Darja.dire(SofiaDit.jeMets(Cheikh.NOM), "Hajja").contains("الشيخ شمسو"));
         assertTrue(Darja.dire(Cheikh.RATE, "Hajja").contains("شمسو"));
     }

@@ -3388,6 +3388,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         tkPkg = pkg;
         tkTexte = texte;
         tkEtape = 1;
+        cheikhGen++;
         tkJusqua = SystemClock.uptimeMillis() + 20000;
         final String phrase = aDire;
         ui.postDelayed(() -> { if (phrase != null && aDire == phrase && tkEtape > 0) { tkEtape = 0; rate("La recherche n'a pas marché sur TikTok."); } }, 21_000);
@@ -3402,77 +3403,29 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }, 4000);
     }
 
-    // --- « Chemsou » : son compte TikTok, puis sa première vidéo ; si ça ne marche pas, la recherche avec son nom complet ---
-    private static final int COMPTE = 5;       // tkEtape pendant tout ce temps : tout ce qui annule une recherche annule aussi ceci
+    // --- « Chemsou » : ses vidéos drôles. TikTok repart de son écran d'accueil (la loupe y est), puis la recherche habituelle ---
     private int cheikhGen = 0;
-    void compteTiktok(String pkg) {
-        tkPkg = pkg;
-        tkJusqua = 0;
-        tkEtape = COMPTE;
-        final int g = ++cheikhGen;
-        ui.postDelayed(() -> chercherVideoDuCompte(pkg, g, 0, 0, 0), 700);
-    }
-    /** vuA : depuis quand TikTok est devant (0 : pas encore) ; ailleurs : combien de fois de suite elle est ailleurs. */
-    private void chercherVideoDuCompte(final String pkg, final int g, final long vuA, final int ailleurs, final int pareil) {
-        if (g != cheikhGen || tkEtape != COMPTE) return;
-        final long now = SystemClock.uptimeMillis();
-        if (!pkg.equals(pkgCourant)) {
-            if (vuA != 0 && ailleurs > 8) { tkEtape = 0; aDire = null; return; }                   // elle est partie : on ne la ramène pas
-            ui.postDelayed(() -> chercherVideoDuCompte(pkg, g, vuA, ailleurs + 1, 0), 300);       // pas encore ouvert : la surveillance de l'ouverture s'en occupe
-            return;
-        }
-        final long vu = vuA == 0 ? now : vuA;
-        AccessibilityNodeInfo r = racineActive();
-        AccessibilityNodeInfo video = r != null && (afficheMot(r, Cheikh.COMPTE) || now - vu > 4000) ? caseDeGrille(r) : null;
-        final int n = video == null ? 0 : pareil + 1;
-        if (n >= 2 && SofiaDit.resteMs() == 0) {                          // la grille est là, et elle a fini sa phrase
-            toucherNoeud(video);
-            Journal.note(this, "Chemsou : première vidéo touchée, " + (now - vu) + " ms après l'ouverture");
-            ui.postDelayed(() -> videoDuCompteJoue(pkg, g, SystemClock.uptimeMillis() + 6000, 0, 0), 600);
-            return;
-        }
-        if (now - vu > 10_000) {
-            Journal.note(this, "Chemsou : pas de vidéo trouvée sur le compte, je cherche");
-            chercherCheikh(pkg);
-            return;
-        }
-        ui.postDelayed(() -> chercherVideoDuCompte(pkg, g, vu, 0, n), 350);
-    }
-    private void videoDuCompteJoue(final String pkg, final int g, final long limite, final int deSuite, final int ailleurs) {
-        if (g != cheikhGen || tkEtape != COMPTE) return;
-        final boolean la = pkg.equals(pkgCourant);
-        if (!la && ailleurs > 8) { tkEtape = 0; aDire = null; return; }
-        final int n = la && sonActif() ? deSuite + 1 : 0;
-        if (n >= 3) { tkEtape = 0; aDire = null; Journal.note(this, "Chemsou : la vidéo joue"); return; }      // le cheikh parle : elle se tait
-        if (la && SystemClock.uptimeMillis() > limite) { Journal.note(this, "Chemsou : la vidéo ne joue pas, je cherche"); chercherCheikh(pkg); return; }
-        ui.postDelayed(() -> videoDuCompteJoue(pkg, g, limite, n, la ? 0 : ailleurs + 1), 300);
-    }
-    /** TikTok repart de son écran d'accueil (la loupe y est), puis la recherche habituelle. */
     void chercherCheikh(String pkg) {
-        cheikhGen++;
         Intent i = getPackageManager().getLaunchIntentForPackage(pkg);
-        if (i == null) { tkEtape = 0; rate(Cheikh.RATE); return; }
+        if (i == null) { rate(Cheikh.RATE); return; }
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        try { startActivity(i); rechercheTiktok(pkg, Cheikh.RECHERCHE); } catch (Exception e) { tkEtape = 0; rate(Cheikh.RATE); }
+        startActivity(i);
+        rechercheTiktok(pkg, Cheikh.DROLE);
     }
-    private boolean afficheMot(AccessibilityNodeInfo n, String mot) {
+    /** Elle ne voit pas : si la première est une suite de photos, on passe à la suivante. Dès qu'une vraie vidéo joue, on ne touche plus à rien. */
+    private void passerPhotos(final String pkg, final int g, final int essais) {
+        if (g != cheikhGen || essais <= 0 || !pkg.equals(pkgCourant)) return;
+        AccessibilityNodeInfo r = racineActive();
+        boolean resultats = r == null || texteExact(r, "videos") != null;
+        if (!resultats && !photo(r) && sonActif()) { Journal.note(this, "Chemsou : la vidéo joue"); return; }
+        if (!resultats && photo(r)) { Journal.note(this, "Chemsou : des photos, je passe à la suivante"); glisser(true); }
+        ui.postDelayed(() -> passerPhotos(pkg, g, essais - 1), 1500);
+    }
+    private boolean photo(AccessibilityNodeInfo n) {
         if (n == null) return false;
-        if (n.getText() != null && n.getText().toString().toLowerCase(java.util.Locale.ROOT).contains(mot)) return true;
-        for (int i = 0; i < n.getChildCount(); i++) if (afficheMot(n.getChild(i), mot)) return true;
+        if (n.getText() != null && n.isVisibleToUser() && MainActivity.norm(n.getText().toString()).trim().matches("photos?")) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (photo(n.getChild(i))) return true;
         return false;
-    }
-    /** La première case de la grille des vidéos d'un compte : à gauche, un tiers de la largeur, plus haute que large. */
-    private AccessibilityNodeInfo caseDeGrille(AccessibilityNodeInfo r) {
-        DisplayMetrics m = getResources().getDisplayMetrics();
-        AccessibilityNodeInfo[] mieux = {null};
-        caseDeGrille(r, m.widthPixels, new android.graphics.Rect(), new int[]{Integer.MAX_VALUE}, mieux);
-        return mieux[0];
-    }
-    private void caseDeGrille(AccessibilityNodeInfo n, int large, android.graphics.Rect b, int[] haut, AccessibilityNodeInfo[] mieux) {
-        if (n == null) return;
-        n.getBoundsInScreen(b);
-        if (n.isVisibleToUser() && Cheikh.estCase(b.left, b.top, b.right, b.bottom, large) && b.top < haut[0]) { haut[0] = b.top; mieux[0] = n; }
-        for (int i = 0; i < n.getChildCount(); i++) caseDeGrille(n.getChild(i), large, b, haut, mieux);
     }
 
     private static final String[] MOTS_LOUPE = {"rechercher", "recherche", "search"};
@@ -3520,6 +3473,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         ui.postDelayed(() -> rechercheFinie(phrase, app, SystemClock.uptimeMillis() + 12_000, 0), 3000);
         tkEtape = 0;
         final String pkg = tkPkg;
+        final int g = cheikhGen;
+        if (Cheikh.DROLE.equals(tkTexte)) ui.postDelayed(() -> passerPhotos(pkg, g, 7), 6500);
         AccessibilityNodeInfo r = racineActive();
         // 1) Toucher la suggestion qui est exactement le mot cherché (ex. « islam »)
         AccessibilityNodeInfo sugg = r == null || MainActivity.norm(tkTexte).trim().isEmpty() ? null : texteExact(r, MainActivity.norm(tkTexte).trim());      // un texte en arabe : rien à comparer, le bouton Rechercher
@@ -3542,7 +3497,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         // Encore un essai 1,5 s plus tard avec le bouton, si on est toujours sur la page de saisie
         ui.postDelayed(() -> {
             AccessibilityNodeInfo r2 = racineActive();
-            if (r2 != null && champTexte(r2) != null && (MainActivity.norm(tkTexte).trim().isEmpty() || texteExact(r2, MainActivity.norm(tkTexte).trim()) != null)) {
+            if (r2 != null && champTexte(r2) != null && (MainActivity.norm(tkTexte).trim().isEmpty() ? texteExact(r2, "videos") == null : texteExact(r2, MainActivity.norm(tkTexte).trim()) != null)) {
                 AccessibilityNodeInfo b2 = boutonRechercherDroite(r2);
                 if (b2 != null) { toucherNoeud(b2); info("bouton Rechercher (2e essai)"); }
             }

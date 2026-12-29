@@ -14,8 +14,8 @@ final class Cheikh {
     private Cheikh() { }
 
     static final String OUTIL = "cheikh_chemsou", NOM = "Cheikh Chemsou";
-    /** Son compte TikTok ; si on n'y arrive pas, une recherche avec son nom complet. */
-    static final String COMPTE = "chemseddine_aljazairi", RECHERCHE = "الشيخ شمس الدين الجزائري";
+    /** Son surnom tout seul : ses réponses drôles, pas ses leçons (son nom et « rire »). Avec un sujet en plus : son nom complet. */
+    static final String DROLE = "شمس الدين ضحك", RECHERCHE = "الشيخ شمس الدين الجزائري";
     static final String RATE = "Je ne trouve pas les vidéos de Cheikh Chemsou.";
 
     private static final String UN = "(?:ch|sh|sch)[aeiou]{1,2}m+[sz]+(?:(?:oux|ous|ou|oo|ow|o|u)|(?:ou|[aeiou])?(?:l|d)?[ae]?d*[iey]+n+e?)";
@@ -49,12 +49,6 @@ final class Cheikh {
             if (!AUTOUR.contains(m) && !OrdreSimple.poli(m)) reste.append(m);
         }
         return reste.length() == 0 ? lui : LUI.matcher(reste).matches();
-    }
-
-    /** Une case de la grille d'un compte TikTok (trois par ligne) ; la dernière ligne visible peut être coupée en bas. */
-    static boolean estCase(int gauche, int haut, int droite, int bas, int ecran) {
-        int l = droite - gauche, h = bas - haut;
-        return ecran > 0 && gauche <= ecran * 0.04 && l >= ecran * 0.28 && l <= ecran * 0.36 && h >= l * 0.75 && h <= l * 2.2;
     }
 
     /** Une recherche avec un sujet en plus (« Chemsou ramadan ») : son vrai nom à la place du surnom, sinon on ne trouve que des vidéos d'autres pays. */
