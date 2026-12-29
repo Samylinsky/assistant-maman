@@ -45,6 +45,8 @@ final class Darja {
             {"L'application ne s'ouvre pas\\.", "ما حبّش يتحلّ. عاودي قوليلي."},
             {"(.+) ne s'ouvre pas\\.|Je n'arrive pas à ouvrir (.+)\\.", "{1} ما حبّش يتحلّ. عاودي قوليلي."},
             {"(.+) ne peut pas reprendre\\.", "{1} ما قدرش يكمّل. عاودي قوليلي."},
+            {"La recherche n'a pas marché sur TikTok\\.", "ما لقيتش في تيك توك. عاودي قوليلي."},
+            {"Je ne trouve pas les vidéos de Cheikh Chemsou\\.", "ما لقيتش الفيديوهات تاع الشيخ شمسو. عاودي قوليلي."},
             {"(.+) n'est pas installé\\.", "{1} ما كانش في التيليفون." + FILS},
             {"Le message vocal n'est pas parti\\.", "الميساج ما راحش. عاودي قوليلي."},
             {"Je ne suis pas sûre que le message soit parti\\.", "ماشي متأكّدة بلّي الميساج راح."},
@@ -65,7 +67,7 @@ final class Darja {
     };
     private static final Pattern[] LUES = new Pattern[PHRASES.length];
     static { for (int i = 0; i < PHRASES.length; i++) LUES[i] = Pattern.compile(PHRASES[i][0]); }
-    private static final String[][] NOMS = {{"TikTok", "تيك توك"}, {"YouTube", "يوتوب"}, {"WhatsApp", "الواتساب"}, {"Canal Algérie", "كانال ألجيري"}, {"Ennahar TV", "النهار"}, {"Echorouk TV", "الشروق"}, {"El Bilad TV", "البلاد"}};
+    private static final String[][] NOMS = {{"TikTok", "تيك توك"}, {"YouTube", "يوتوب"}, {"WhatsApp", "الواتساب"}, {"Canal Algérie", "كانال ألجيري"}, {"Ennahar TV", "النهار"}, {"Echorouk TV", "الشروق"}, {"El Bilad TV", "البلاد"}, {Cheikh.NOM, "الشيخ شمسو"}};
 
     /** Les pannes les plus courantes : préparées d'avance, car sans internet on ne peut plus les préparer. */
     static final String SANS_INTERNET = "Il n'y a pas internet. Réessayez dans un petit moment.";
@@ -91,7 +93,7 @@ final class Darja {
     }
     // ------------------------------------------------------------------ relire d'anciennes discussions : un ordre reste un ordre, en arabe aussi
     private static String nu(String t) { return " " + t.replaceAll("\\p{Mn}", "").replaceAll("[^\\p{L}\\p{N}]+", " ").trim() + " "; }
-    private static final Pattern ORDRES = Pattern.compile(" (عيطي|عيطيلي|كلمي|كلميلي|حطي|حطيلي|افتحي|افتحيلي|حلي|حليلي|ديري|ديريلي|ابعثي|ابعثيلي|تيك توك|يوتوب|يوتيوب|لاشان|الشان|التلفزيون|الواتساب|واتساب) "),
+    private static final Pattern ORDRES = Pattern.compile(" (عيطي|عيطيلي|كلمي|كلميلي|حطي|حطيلي|افتحي|افتحيلي|حلي|حليلي|ديري|ديريلي|ابعثي|ابعثيلي|تيك توك|يوتوب|يوتيوب|لاشان|الشان|التلفزيون|الواتساب|واتساب|شمسو|شمس الدين) "),
             ANNONCES = Pattern.compile(" (نعيط|نعيطلك|نفتحلك|نحطلك|هاهو|هاهي|هاني|نبعث|نبعثلك|نبعثو|صايي) "),
             ECHECS = Pattern.compile(" (ما لقيتش|مالقيتش|ما لقيتهاش|ما لقيتوش|ما كانش|ما قدرتش|ما نقدرش|ما حبش|شكون فيهم|انا وحدة|انا واحد) ");
     static boolean ordre(String t) { return ORDRES.matcher(nu(t)).find() && t.trim().split("\\s+").length <= 10; }

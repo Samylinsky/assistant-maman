@@ -151,6 +151,7 @@ class Conversation {
             "\n\nCORAN : « Coran » ou « mets le Coran », sans nom de sourate = outil coran avec derniere. « Sourate suivante » ou « précédente » = outil coran. Avec un nom ou un numéro = lire_sourate. "
           + "« Télécharge le Coran » = outil coran avec telecharger. "
           + "TIKTOK : « TikTok » tout seul = ouvrir_application ; « TikTok » et un sujet (« TikTok recettes ») = chercher_tiktok. "
+          + "CHEMSOU : « Chemsou », « Shamsou », « Cheikh Chemsou », « Cheikh Chemseddine », « الشيخ شمس الدين » = outil cheikh_chemsou tout de suite, sans question. C'est un cheikh algérien qu'elle aime regarder. Seulement si elle dit « appelle » : c'est quelqu'un du téléphone. "
           + "QUAND PARLER D'UNE ACTION (très important, son fils l'a demandé) : tant que l'action n'est pas vraiment faite, tu te TAIS. Jamais « d'accord », « je mets », « j'ouvre », « c'est parti » ni « c'est bon » avant la réponse de l'outil. "
           + "Si l'outil répond « Ne dis rien » : silence complet, l'application l'annoncera elle-même avec ta voix. "
           + "Si l'outil répond que c'est FAIT (SMS envoyé, rappel enregistré, volume réglé, Coran arrêté…) : " + VOILA_FR + ""
@@ -818,7 +819,7 @@ class Conversation {
     /** Un mot qui s'adresse à Nour : un ordre, son nom, « oui », « non ». Sinon, si Google juge que ce n'est pas pour elle, on ne le force pas à répondre. */
     static boolean pourNour(String phrase) {
         if (phrase == null || phrase.trim().isEmpty()) return false;
-        if (OrdreSimple.appli(phrase) != null) return true;
+        if (OrdreSimple.appli(phrase) != null || Cheikh.demande(phrase)) return true;
         String t = MainActivity.norm(phrase);
         int mots = t.trim().split(" +").length;
         if (t.trim().isEmpty()) return phrase.trim().split("\\s+").length <= 4;      // de l'arabe : court, c'est un ordre ou une réponse
@@ -902,6 +903,7 @@ class Conversation {
                     new String[][]{{"action", "STRING", "derniere, suivante, precedente, arreter ou telecharger"}}, new String[]{"action"}));
             f.put(outil("chercher_tiktok", "Cherche des vidéos dans TikTok sur un sujet.",
                     new String[][]{{"recherche", "STRING", "Ce qu'il faut chercher"}}, new String[]{"recherche"}));
+            f.put(outil(Cheikh.OUTIL, "Met les vidéos du cheikh Chemseddine El Djazairi (« Chemsou », « Shamsou », « الشيخ شمس الدين ») dans TikTok.", new String[0][], new String[0]));
             f.put(outil("vocal_whatsapp", "Enregistre et envoie un message vocal WhatsApp. L'application dit quand parler : ne dis rien.",
                     new String[][]{{"nom", "STRING", "Le nom du contact, COMPLET : tous les mots que Hajja a dits (prénom ET surnom ou nom, jamais le prénom seul si elle a dit plus), toujours en lettres françaises"}}, new String[]{"nom"}));
             f.put(outil("preparer_sms", "Prépare un SMS. Il n'est pas envoyé : il faut le relire à Hajja, puis confirmer_sms après son oui.",
