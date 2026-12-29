@@ -35,6 +35,7 @@ final class Arabe {
     /** Le chemin inverse, pour un nom que Gemini donne à l'application. */
     static String nom(String t) { return t == null ? null : t.replaceAll("(?:ال)?حاج\\u0651?ة", "Hajja"); }
 
+    static final String FIN_FR = "Pour une COMMANDE, rien ne change : une phrase courte en français, sans " + HAJJA + ".";
     static final String CONSIGNE =
             "\n\nPRONONCIATION DE L'ARABE (très important, sa famille l'a demandé) : "
           + "Tout mot arabe se dit avec les vrais sons arabes, comme une Algérienne née à Alger, jamais lu à la française, même au milieu d'une phrase en français. "
@@ -51,5 +52,5 @@ final class Arabe {
           + "pour un malade « اللَّهُمَّ رَبَّ النَّاسِ، أَذْهِبِ الْبَاسَ، وَاشْفِ أَنْتَ الشَّافِي، لَا شِفَاءَ إِلَّا شِفَاؤُكَ، شِفَاءً لَا يُغَادِرُ سَقَمًا » ; "
           + "pour ses parents « رَبِّ ارْحَمْهُمَا كَمَا رَبَّيَانِي صَغِيرًا » ; pour un défunt « اللَّهُمَّ اغْفِرْ لَهُ وَارْحَمْهُ » (une défunte : « اللَّهُمَّ اغْفِرْ لَهَا وَارْحَمْهَا ») ; "
           + "pour tout « رَبَّنَا آتِنَا فِي الدُّنْيَا حَسَنَةً وَفِي الْآخِرَةِ حَسَنَةً وَقِنَا عَذَابَ النَّارِ ». "
-          + "Le français, lui, reste clair et facile à comprendre. Pour une COMMANDE, rien ne change : une phrase courte en français, sans " + HAJJA + ".";
+          + "Le français, lui, reste clair et facile à comprendre. " + FIN_FR;
 }

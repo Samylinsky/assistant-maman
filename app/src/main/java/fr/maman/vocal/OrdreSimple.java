@@ -43,10 +43,21 @@ final class OrdreSimple {
     private static final java.util.Set<String> TELE = new java.util.HashSet<>(java.util.Arrays.asList("chaine chaines chene chenes tele teles television televisions tv de du d en".split(" ")));
     /** Aussi un prénom ou un mot de tous les jours : seulement avec « chaîne » ou « télé » devant. */
     private static final java.util.Set<String> AMBIGU = new java.util.HashSet<>(java.util.Arrays.asList("samira bahia maher hayat jeunesse qatar one bilad medine medina recitants".split(" ")));
+    private static final java.util.Set<String> TELE_ARABE = new java.util.HashSet<>(java.util.Arrays.asList(
+            "لاشان الشان ليشان التلفزيون تلفزيون التلفزة التليفزيون تليفزيون الجزائرية جزائرية الجزائر دزاير الدزيرية القنوات قنوات القناة قناة".split(" ")));
     static final String ALGERIENNES = "chaîne algérienne";
 
     /** « chaîne algérienne », « Nahar », « mets la télé » : le nom à donner à l'outil de la télé ("" = la dernière chaîne), ou null. noms : ceux des chaînes. */
     static String tele(String phrase, Iterable<String> noms) {
+        if (phrase != null && phrase.length() <= 60 && !phrase.contains("?") && !phrase.contains("؟")) {      // « حطيلي لاشان الجزائرية » : rien d'autre dans la phrase
+            boolean ecran = false, autre = MainActivity.norm(phrase).trim().length() > 0;
+            for (String mot : phrase.split("[^\\p{InArabic}]+")) {
+                mot = mot.replaceAll("[\\p{Mn}\\p{Punct}\u060C\u061B]", "");
+                if (mot.isEmpty()) continue;
+                if (TELE_ARABE.contains(mot)) ecran = true; else if (!POLIS_ARABES.contains(mot)) autre = true;
+            }
+            if (ecran && !autre) return ALGERIENNES;
+        }
         if (phrase == null || phrase.length() > 80 || phrase.contains("?") || arabeEnTrop(phrase, null)) return null;
         String t = MainActivity.norm(phrase);
         boolean tele = false, ecran = false;

@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 72** = release `v169` = commit `f3ce31f` de `main`. Rien n'est en attente.
-- Secours : 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 73** = release `v171` = commit `57296cf` de `main` (`v170` : la même, construite depuis une branche, à ne pas utiliser). Rien n'est en attente.
+- Secours : 72 = `v169`, 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,16 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 73 (29 décembre 2026) : bouton du côté, darja, réponses courtes ; pas essayée sur un téléphone
+- Bouton du côté gardé appuyé : `CoteActivity` (manifeste `essai`, action ASSIST), donc Nour est proposée comme assistant numérique. Volontairement PAS de VoiceInteractionService : Android exigerait un service de reconnaissance qui remplacerait celui du téléphone. À régler à la main (menu « Bouton du côté »).
+- `AppuiWhatsApp.boutonCote` : ouvre ; pendant la question, la redit (`Conversation.redemander`, aussi avec volume +) ; sinon ferme, arrête ce que Nour avait mis et montre l'écran normal. Pendant un appel : rien. Volume + : comme en 72.
+- `Darja.java` : chaque phrase de l'application garde son texte français comme clé ; `SofiaDit.dits` donne ce qui est vraiment dit. Une nouvelle phrase a donc besoin d'une ligne dans `Darja.PHRASES`, sinon elle reste en français. Phrases préparées six par six.
+- Langue : outil `changer_langue` et menu ; gardée. La consigne remplace ses morceaux français par `Darja.consigne`.
+- `Accueil` : question complète, courte moins de 2 minutes après, salut le matin plus une phrase que le fils écrit dans le menu (jamais dans le dépôt).
+- Plus de bip d'échec : une vibration et une phrase ; « pas d'internet » seulement si c'est vrai.
+- `sansOrdres` et `sansEchecs` reconnaissent aussi l'arabe, sinon les anciens ordres reviendraient.
+- Pousser une branche autre que `audit` (`[skip ci]`) crée aussi une version publique : ne pas le faire.
 
 ## Version 72 (29 décembre 2026) : volume + ouvre et ferme ; pas essayée sur un téléphone
 - Volume + tenu 1 s : au repos ou ailleurs, Nour s'ouvre et écoute ; si elle est occupée (`MainActivity.occupee`), `fermerParBouton` → `toutFermer` (micro, caméra, Google), puis l'application d'avant (`dessous`) ou l'écran normal. Appel ou sonnerie : inchangé (haut-parleur).
