@@ -3423,7 +3423,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         final long vu = vuA == 0 ? now : vuA;
         AccessibilityNodeInfo r = racineActive();
-        AccessibilityNodeInfo video = r != null && (contientTexte(r, Cheikh.COMPTE) || now - vu > 4000) ? caseDeGrille(r) : null;
+        AccessibilityNodeInfo video = r != null && (afficheMot(r, Cheikh.COMPTE) || now - vu > 4000) ? caseDeGrille(r) : null;
         final int n = video == null ? 0 : pareil + 1;
         if (n >= 2 && SofiaDit.resteMs() == 0) {                          // la grille est là, et elle a fini sa phrase
             toucherNoeud(video);
@@ -3455,10 +3455,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         try { startActivity(i); rechercheTiktok(pkg, Cheikh.RECHERCHE); } catch (Exception e) { tkEtape = 0; rate(Cheikh.RATE); }
     }
-    private boolean contientTexte(AccessibilityNodeInfo n, String mot) {
+    private boolean afficheMot(AccessibilityNodeInfo n, String mot) {
         if (n == null) return false;
         if (n.getText() != null && n.getText().toString().toLowerCase(java.util.Locale.ROOT).contains(mot)) return true;
-        for (int i = 0; i < n.getChildCount(); i++) if (contientTexte(n.getChild(i), mot)) return true;
+        for (int i = 0; i < n.getChildCount(); i++) if (afficheMot(n.getChild(i), mot)) return true;
         return false;
     }
     /** La première case de la grille des vidéos d'un compte : à gauche, un tiers de la largeur, plus haute que large. */
