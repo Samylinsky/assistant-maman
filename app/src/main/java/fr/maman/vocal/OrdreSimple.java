@@ -25,6 +25,8 @@ final class OrdreSimple {
     private static final java.util.Set<String> POLIS_ARABES = new java.util.HashSet<>(java.util.Arrays.asList(
             "افتحي افتح حلي حليلي حل حطي حطيلي حط ديري ديريلي دير لي ليا من فضلك نحب بغيت نشوف شغلي شغل".split(" ")));
 
+    static boolean poli(String mot) { return POLIS.contains(mot) || POLIS_ARABES.contains(mot); }
+
     /** « tiktok », « youtube », ou null si ce n'est pas un ordre tout simple. */
     static String appli(String phrase) {
         if (phrase == null || phrase.length() > 80 || phrase.contains("?") || phrase.contains("؟")) return null;
@@ -90,6 +92,7 @@ final class OrdreSimple {
 
     /** Un ordre tout simple : {outil, nom du réglage, valeur}, ou null. */
     static String[] commande(String phrase, Iterable<String> chaines) {
+        if (Cheikh.demande(phrase)) return new String[]{Cheikh.OUTIL, "nom", Cheikh.NOM};
         String a = appli(phrase);
         if (a != null) return new String[]{"ouvrir_application", "nom", a};
         String c = tele(phrase, chaines);

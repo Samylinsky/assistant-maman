@@ -407,7 +407,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void preparerPhrases() {
         if (!BuildConfig.ESSAI || phrasesPretes || !visible || !seule() || cleIA().isEmpty() || !Chaines.internet(this)) return;
         java.util.List<String> l = new ArrayList<>(java.util.Arrays.asList(Accueil.toutes()));
-        l.addAll(java.util.Arrays.asList(SofiaDit.ouvert(), SofiaDit.jouvre("TikTok"), SofiaDit.voila("TikTok"), SofiaDit.jeMets("les chaînes algériennes"), algeriennes(), SofiaDit.jouvre("YouTube"), SofiaDit.voila("YouTube"), SofiaDit.jouvre("WhatsApp")));
+        l.addAll(java.util.Arrays.asList(SofiaDit.ouvert(), SofiaDit.jouvre("TikTok"), SofiaDit.voila("TikTok"), SofiaDit.jeMets("les chaînes algériennes"), algeriennes(), SofiaDit.jouvre("YouTube"), SofiaDit.voila("YouTube"), SofiaDit.jouvre("WhatsApp"), SofiaDit.jeMets(Cheikh.NOM), AppuiWhatsApp.trouveCheikh(), Cheikh.RATE));
         l.addAll(java.util.Arrays.asList(Darja.COURANTES));
         l.addAll(java.util.Arrays.asList(SofiaDit.oui(), SofiaDit.voila("le Coran"), SofiaDit.voila("Canal Algérie"), SofiaDit.voila("Ennahar TV"), SofiaDit.voila("Echorouk TV"), SofiaDit.voila("El Bilad TV"), AppuiWhatsApp.rechercheTiktok()));
         l.removeIf(t -> SofiaDit.gardee(this, t));
@@ -2630,7 +2630,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 }
             }
             @Override public ArrayList<String> motsAttendus() {
-                ArrayList<String> l = new ArrayList<>(java.util.Arrays.asList("TikTok", "YouTube", "WhatsApp", "Coran", "administrateur", "télévision", "chaîne algérienne", "chaînes algériennes"));
+                ArrayList<String> l = new ArrayList<>(java.util.Arrays.asList("TikTok", "YouTube", "WhatsApp", "Chemsou", "Coran", "administrateur", "télévision", "chaîne algérienne", "chaînes algériennes"));
                 for (int i = 0; i < Chaines.LISTE.length; i++) if (Chaines.permise(MainActivity.this, i)) l.add(Chaines.LISTE[i].nom);
                 return l;
             }
@@ -2783,13 +2783,14 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (OrdreSimple.admin(ordre)) { ordre = ""; ouvrirReglages(); return; }      // le mot est arrivé en plusieurs morceaux
         final String[] direct = c.premier() ? OrdreSimple.commande(ordre, nomsChaines()) : null;
         if (direct != null) { directQuandFini(c, direct); return; }
-        final String appli = OrdreSimple.appli(ordre);
+        final boolean cheikh = Cheikh.demande(ordre);
+        final String appli = cheikh ? Cheikh.NOM : OrdreSimple.appli(ordre);
         if (appli == null) return;
         filet = () -> {
             if (conv != c || !c.actif() || outilA >= ordreA) return;
             Journal.note(this, "Google a compris « " + appli + " » mais ne l'ouvre pas : je l'ouvre");
             outilA = SystemClock.uptimeMillis();
-            try { executerOutil("ouvrir_application", new org.json.JSONObject().put("nom", appli), x -> { }); } catch (Exception ignored) { }
+            try { executerOutil(cheikh ? Cheikh.OUTIL : "ouvrir_application", new org.json.JSONObject().put("nom", appli), x -> { }); } catch (Exception ignored) { }
         };
         ui.postDelayed(filet, 1500);
     }
@@ -2879,7 +2880,7 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     /** Les outils qui font vraiment quelque chose. */
     private static final java.util.Set<String> AGIT = new java.util.HashSet<>(java.util.Arrays.asList("appeler", "confirmer_appel", "vocal_whatsapp", "preparer_sms", "confirmer_sms", "lire_messages", "appels_manques",
-            "ouvrir_application", "chercher_youtube", "chercher_tiktok", "coran", "mettre_chaine", "lire_sourate", "reprendre_son", "regarder", "programmer_rappel", "confirmer_rappel", "supprimer_rappel", "tasbih"));
+            "ouvrir_application", "chercher_youtube", "chercher_tiktok", Cheikh.OUTIL, "coran", "mettre_chaine", "lire_sourate", "reprendre_son", "regarder", "programmer_rappel", "confirmer_rappel", "supprimer_rappel", "tasbih"));
     private void executerOutil(String nom, org.json.JSONObject a, java.util.function.Consumer<String> rep) {
         face.setEntendu("Outil → " + nom + " " + a);
         try {
@@ -2888,7 +2889,21 @@ public class MainActivity extends Activity implements SensorEventListener {
                 String n = a.optString("nom", ""), x = nom.equals("ouvrir_application") ? OrdreSimple.appli(n) : nom.equals("mettre_chaine") ? OrdreSimple.tele(n, nomsChaines()) : null;
                 if (x != null) a.put("nom", x);
             }
+            if (BuildConfig.ESSAI && (nom.equals("ouvrir_application") || nom.equals("mettre_chaine") || nom.startsWith("chercher_"))) {      // « Chemsou », par un autre chemin
+                String cle = nom.startsWith("chercher_") ? "recherche" : "nom";
+                if (Cheikh.demande(a.optString(cle, ""))) { executerOutil(Cheikh.OUTIL, new org.json.JSONObject(), rep); return; }
+                else if (cle.equals("recherche")) a.put(cle, Cheikh.recherche(a.optString(cle, "")));
+            }
             switch (nom) {
+                case Cheikh.OUTIL: {
+                    if (AppuiWhatsApp.instance == null) { rep.accept(DEMANDER_FILS); return; }
+                    final String pkg = tiktokInstalle();
+                    if (pkg == null) { rep.accept("TikTok n'est pas installé sur ce téléphone."); return; }
+                    rep.accept("Ses vidéos arrivent. Ne dis rien.");
+                    bientot(AppuiWhatsApp.trouveCheikh());
+                    sansPhrase(() -> mettreCheikh(pkg), false);
+                    return;
+                }
                 case "appeler": {
                     String qui = a.optString("nom", "");
                     String dem = norm(a.optString("moyen", "whatsapp"));
@@ -3659,6 +3674,14 @@ public class MainActivity extends Activity implements SensorEventListener {
             return regarder();
         }
 
+        if (BuildConfig.ESSAI && Cheikh.demande(phrase)) {
+            String p = tiktokInstalle();
+            if (AppuiWhatsApp.instance == null) dire("Pour chercher dans TikTok, il faut activer l'accessibilité de " + NOM + ".", null);
+            else if (p == null) dire("TikTok n'est pas installé.", null);
+            else { bientot(AppuiWhatsApp.trouveCheikh()); mettreCheikh(p); }
+            return true;
+        }
+
         boolean whatsapp = false;
         for (String m : MOTS_WHATSAPP) if (t.contains(" " + m + " ")) { whatsapp = true; break; }
         if (!whatsapp) {
@@ -4223,6 +4246,29 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (am == null) return;
         am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_DOWN, code));
         am.dispatchMediaKeyEvent(new android.view.KeyEvent(android.view.KeyEvent.ACTION_UP, code));
+    }
+
+    private String tiktokInstalle() {
+        for (String p : new String[]{"com.zhiliaoapp.musically", "com.ss.android.ugc.trill"}) if (getPackageManager().getLaunchIntentForPackage(p) != null) return p;
+        return null;
+    }
+    /** « Chemsou » : son compte TikTok, puis la première vidéo. Elle dit « je mets Cheikh Chemsou » pendant que ça s'ouvre. */
+    private void mettreCheikh(final String pkg) {
+        pauseCoran();
+        AppuiWhatsApp.videoLance = true;
+        SofiaDit.siGardee(this, cleIA(), SofiaDit.jeMets(Cheikh.NOM));
+        final Intent i = new Intent(Intent.ACTION_VIEW, Uri.parse("https://www.tiktok.com/@" + Cheikh.COMPTE));
+        i.setPackage(pkg);
+        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        AppuiWhatsApp.derriere("appli", pkg, () -> {
+            AppuiWhatsApp sv = AppuiWhatsApp.instance;
+            if (sv == null) { AppuiWhatsApp.pasOuvert(); return; }
+            try { startActivity(i); sv.compteTiktok(pkg); }
+            catch (Exception e) {                                      // ce TikTok n'accepte pas l'adresse : la recherche
+                Journal.note(this, "Chemsou : le compte ne s'ouvre pas, je cherche");
+                sv.chercherCheikh(pkg);
+            }
+        });
     }
 
     private void rechercher(String app, String q) {

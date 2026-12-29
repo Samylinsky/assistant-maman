@@ -1096,6 +1096,27 @@ public class NonRegressionTest {
         assertTrue(Darja.ouverture("x", true).contains("JOUR"));
         assertEquals("", Darja.ouverture(null, false));
     }
+    @Test public void chemsou() {
+        for (String p : new String[]{"Chemsou", "chemsou.", "Shamsou", "Shemsou", "Shamsu", "Chamsou", "Cheikh Chemsou", "Mets-moi Chemsou s'il te plaît", "je veux voir Cheikh Chemsou", "TikTok Chemsou", "Chemsou ?", "Chemsou Chemsou",
+                "Cheikh Chemseddine", "Cheikh Chems Eddine", "Sheikh Chemsdine", "Shaykh Shams al-Din al-Jazairi", "Shaykh Shams al-Din al-Jazairi et Sheikh Chemsdine", "Cheikh Chemseddine El Djazairi", "check Shamsin",
+                "شمسو", "الشيخ شمسو", "الشيخ شمس الدين", "الشيخ شمس الدين الجزائري", "حطيلي الشيخ شمسو", "شَمْسو"}) {
+            assertTrue(p, Cheikh.demande(p));
+            assertEquals(p, Cheikh.OUTIL, OrdreSimple.commande(p, new java.util.ArrayList<>())[0]);
+            assertTrue(p, Conversation.pourNour(p));
+        }
+        for (String p : new String[]{null, "", "appelle Chemsou", "WhatsApp Chemsou", "envoie un message à Chemsou", "arrête Chemsou", "j'aime pas Chemsou", "TikTok", "Cheikh", "chemise", "Samsung", "chanson", "la chaîne algérienne", "Coran", "oui",
+                "عيطي لشمسو", "عيطي شمسو", "الشيخ", "الشمس", "الدين", "تيك توك"})
+            assertFalse(p, Cheikh.demande(p));
+        assertEquals(Cheikh.RECHERCHE + " ramadan", Cheikh.recherche("Cheikh Chemsou ramadan"));
+        assertEquals("recette couscous", Cheikh.recherche("recette couscous"));
+        assertTrue("une case de la grille", Cheikh.estCase(0, 1500, 358, 1977, 1080));
+        assertFalse("la photo du compte", Cheikh.estCase(390, 300, 690, 600, 1080));
+        assertFalse("le nombre d'abonnés", Cheikh.estCase(0, 800, 360, 950, 1080));
+        assertFalse("une vidéo en plein écran", Cheikh.estCase(0, 0, 1080, 2300, 1080));
+        assertTrue(Darja.dire(SofiaDit.jeMets(Cheikh.NOM), "Hajja").contains("الشيخ شمسو"));
+        assertTrue(Darja.dire(Cheikh.RATE, "Hajja").contains("شمسو"));
+    }
+
     @Test public void ordresEnArabe() {
         java.util.List<String> n = java.util.Arrays.asList("Ennahar TV");
         assertEquals(OrdreSimple.ALGERIENNES, OrdreSimple.tele("لاشان الجزائرية", n));
