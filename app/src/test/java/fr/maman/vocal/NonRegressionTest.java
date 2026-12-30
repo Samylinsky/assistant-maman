@@ -969,6 +969,36 @@ public class NonRegressionTest {
         assertNull(Accueil.enArabe(SofiaDit.ouvert()));
     }
 
+    /** Nour 86 : « Naâm ? » tout seul, cinquième choix du menu. */
+    @Test public void naamToutSeul() {
+        long longtemps = 3_600_000, recent = 60_000;
+        assertEquals(5, Accueil.CHOIX.length);
+        assertArrayEquals("les numéros déjà enregistrés ne bougent pas", new int[]{0, 1, 2, 3, 4}, new int[]{Accueil.COMPLETE, Accueil.SIMPLE, Accueil.SON_SEUL, Accueil.NAAM, Accueil.NAAM_SEUL});
+        assertTrue(Accueil.CHOIX[3].contains("Hajja"));
+        assertFalse(Accueil.CHOIX[4].contains("Hajja"));
+        assertEquals(Accueil.NAAM_COURT, Accueil.choisir(Accueil.NAAM_SEUL, false, longtemps, false));
+        assertEquals(Accueil.NAAM_COURT, Accueil.choisir(Accueil.NAAM_SEUL, false, recent, false));
+        assertEquals("le salam du matin", Accueil.salam(), Accueil.choisir(Accueil.NAAM_SEUL, true, longtemps, false));
+        assertNull("vidéo, télé, Coran, appel : le bip", Accueil.choisir(Accueil.NAAM_SEUL, false, longtemps, true));
+        assertTrue("préparée d'avance", java.util.Arrays.asList(Accueil.toutes()).contains(Accueil.NAAM_COURT));
+        boolean avant = Darja.active;
+        try {
+            for (boolean d : new boolean[]{true, false}) {
+                Darja.active = d;
+                assertEquals("نْعَمْ؟", SofiaDit.envoyee(Accueil.NAAM_COURT));
+                assertTrue("très court", SofiaDit.bonne(Accueil.NAAM_COURT, "نعم؟", 0.35));
+                assertTrue(SofiaDit.bonne(Accueil.NAAM_COURT, "Naâm ?", 0.9));
+                assertFalse("vide", SofiaDit.bonne(Accueil.NAAM_COURT, "", 0.1));
+                assertFalse("bavarde", SofiaDit.bonne(Accueil.NAAM_COURT, "نعم، كيفاش نقدر نعاونك اليوم؟", 2.2));
+            }
+        } finally { Darja.active = avant; }
+        assertTrue("jamais d'attente", Accueil.sansAttendre(Accueil.NAAM_COURT));
+        assertFalse(Accueil.sansAttendre(Accueil.NAAM_HAJJA));
+        for (int i = 0; i < Accueil.ESSAIS; i++) assertTrue(Accueil.peutPreparer(1, 1000 + i));
+        assertFalse("pas en boucle", Accueil.peutPreparer(1, 2000));
+        assertTrue("une heure après", Accueil.peutPreparer(1, 2000 + Accueil.PAUSE_MS));
+    }
+
     /** Nour 84 : le bouton du haut-parleur de Samsung, relevé dans le Journal du téléphone. */
     @Test public void boutonHp() {
         String eteint = MainActivity.norm("Désactivé, HP, Touche"), allume = MainActivity.norm("Activé, HP, Touche");

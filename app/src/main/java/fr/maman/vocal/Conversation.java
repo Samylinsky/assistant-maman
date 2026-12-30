@@ -273,7 +273,7 @@ class Conversation {
     }
     /** La toute première fois, la phrase se prépare encore : on l'attend un peu, au lieu de ne rien dire. */
     private boolean attendAccueil() {
-        return BuildConfig.ESSAI && accueil != null && dernierSon == 0 && !SofiaDit.gardee(ctx, accueil) && SystemClock.uptimeMillis() - debutA < ATTENTE_MS;
+        return BuildConfig.ESSAI && accueil != null && !Accueil.sansAttendre(accueil) && dernierSon == 0 && !SofiaDit.gardee(ctx, accueil) && SystemClock.uptimeMillis() - debutA < ATTENTE_MS;
     }
     static final int ATTENTE_MS = 4000;
     private final Runnable finAccueil = () -> finirAccueil(false);

@@ -374,6 +374,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** « Naâm, Hajja ? » d'abord, même si une discussion s'ouvre déjà : Nour écoute dès son ouverture, et la phrase n'était jamais préparée. */
     private void preparerAccueil() {
         if (!BuildConfig.ESSAI || cleIA().isEmpty() || Accueil.pretes(this) || !Chaines.internet(this)) return;
+        if (!Accueil.peutPreparer(Accueil.manquent(this), SystemClock.elapsedRealtime())) return;
         SofiaDit.preparer(this, cleIA(), Accueil.toutes());
         ui.removeCallbacks(encoreAccueil);
         ui.postDelayed(encoreAccueil, 10_000);
@@ -2628,6 +2629,17 @@ public class MainActivity extends Activity implements SensorEventListener {
             dire("Il faut la clé Gemini. Copiez-la sur le site de Google, puis revenez ici et gardez le doigt sur l'écran.", null);
             return;
         }
+        if (BuildConfig.ESSAI && debut == null && !Chaines.internet(this) && !ecoute && Accueil.reglage(this) == Accueil.NAAM_SEUL && !Accueil.premierDuJour(this) && SpeechRecognizer.isRecognitionAvailable(this)) {
+            Journal.note(this, "accueil : bip seul (pas d'internet)");      // « Naâm ? » tout seul : sans internet, seulement le son, puis le téléphone écoute
+            if (coranYaqin) Lecteur.pause(this);
+            if (CoranLecteur.enLecture()) CoranLecteur.pause();
+            apresParole.clear();
+            arreterVoix();
+            essaisMicro = 0;
+            Sons.parleVocal(this);
+            ui.postDelayed(() -> { if (visible && !ecoute && conv == null) ecouter(); }, 450);
+            return;
+        }
         if (!Chaines.internet(this)) { if (BuildConfig.ESSAI) AppuiWhatsApp.vibrer(this); dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
         Journal.note(this, "on parle à Nour" + (verrouille(this) ? " (téléphone verrouillé)" : ""));
         String aSavoir = "";
@@ -4598,7 +4610,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 85 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 86 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
