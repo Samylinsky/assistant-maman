@@ -1273,19 +1273,29 @@ public class NonRegressionTest {
         assertFalse(new String(Files.readAllBytes(Paths.get("build.gradle")), StandardCharsets.UTF_8).contains("onnxruntime"));
     }
 
+    /** Nour 88 : les phrases inutiles sont parties, en français et en arabe ; les alertes utiles restent. */
+    @Test public void moinsDePhrases() throws Exception {
+        String m = new String(Files.readAllBytes(Paths.get("src/main/java/fr/maman/vocal/MainActivity.java")), StandardCharsets.UTF_8);
+        for (String x : new String[]{"Il n'y a pas internet", "Pas de connexion internet", "La conversation ne marche pas", "et recommencez", "pour réessayer", "dire(\"C'est arrêté", "dire(\"Coran arrêté", "dire(\"D'accord", "Je regarde encore"}) assertFalse(x, m.contains(x));
+        assertEquals("Pas d'internet.", Darja.SANS_INTERNET);
+        String micro = "Je n'arrive pas à vous entendre, le micro ne marche pas.";
+        assertTrue(m.contains(micro));
+        for (String x : new String[]{micro, Darja.SANS_INTERNET, "Je n'ai pas compris.", "Je n'ai pas entendu.", "La conversation s'est arrêtée."}) {
+            assertTrue("préparée d'avance : " + x, java.util.Arrays.asList(Darja.COURANTES).contains(x));
+            assertFalse(x, Darja.dire(x, "Hajja").contains("خلّي صبعك"));
+        }
+        assertEquals("ما فهمتش.", Darja.dire("Je n'ai pas compris. Dites aide pour la liste.", "Hajja"));
+        assertTrue("très court, mais gardé", Darja.bonne("ما فهمتش.", "ما فهمتش.", 0.8));
+        assertTrue("appel raté", m.contains("L'appel n'a pas marché.") && java.util.Arrays.asList(Darja.COURANTES).contains("L'appel n'est pas parti."));
+    }
+
     /** Nour 78 : un petit toucher ne l'ouvre plus, donc aucune phrase ne dit encore « touchez l'écran et recommencez ». */
     @Test public void phrasesDisentDeGarderLeDoigt() throws Exception {
         String m = new String(Files.readAllBytes(Paths.get("src/main/java/fr/maman/vocal/MainActivity.java")), StandardCharsets.UTF_8);
         for (String x : new String[]{"Touchez l'écran et ", "Touchez l'écran pour réessayer", "Touchez l'écran pour parler avec moi"}) assertFalse(x, m.contains(x));
-        String micro = "Je n'arrive pas à vous entendre, le micro ne marche pas. Gardez le doigt sur l'écran pour réessayer.";
-        assertTrue(m.contains(micro));
-        assertNotNull("elle la dit aussi en arabe algérien", Darja.dire(micro, "Hajja"));
-        assertTrue("préparée d'avance", java.util.Arrays.asList(Darja.COURANTES).contains(micro));
-        for (String x : new String[]{"Bonjour. Gardez le doigt sur l'écran pour parler.", "Je n'ai pas entendu. Gardez le doigt sur l'écran et recommencez.",
-                "Je n'ai pas compris. Gardez le doigt sur l'écran et recommencez.", "Je n'ai pas compris. Gardez le doigt sur l'écran et recommencez. Dites aide pour la liste."}) {
-            assertTrue(x, m.contains(x));
-            assertTrue(x, Darja.dire(x, "Hajja").contains("خلّي صبعك"));
-        }
+        String bonjour = "Bonjour. Gardez le doigt sur l'écran pour parler.";
+        assertTrue(m.contains(bonjour));
+        assertTrue(Darja.dire(bonjour, "Hajja").contains("خلّي صبعك"));
         for (String x : Darja.COURANTES) assertFalse("elle n'attend plus qu'on l'appelle", Darja.dire(x, "Hajja").contains("عيّطيلي"));
     }
 
