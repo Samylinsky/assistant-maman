@@ -115,7 +115,7 @@ final class SofiaDit {
 
     private static void connecter(final Context c, final String cle) {
         pret = false;
-        final boolean naam = file.contains(Accueil.NAAM_COURT);
+        final boolean oui = file.contains(Accueil.OUI_COURT);
         if (http == null) http = new OkHttpClient.Builder().connectTimeout(10, TimeUnit.SECONDS).readTimeout(0, TimeUnit.MILLISECONDS).build();
         final WebSocket[] moi = new WebSocket[1];
         moi[0] = ws = http.newWebSocket(new Request.Builder()
@@ -132,7 +132,7 @@ final class SofiaDit {
                                     "Tu es l'assistante vocale d'un téléphone. Voix claire, calme et polie, français normal, sans accent. "
                                             + "« " + Arabe.HAJJA + " » se dit à l'algérienne : le ح soufflé du fond de la gorge, le « dj » appuyé, jamais « g », et aucun « r » dans ce mot. "
                                             + "Une phrase en lettres arabes est de la darija algérienne : dis-la comme une fille d'Alger qui parle à une dame âgée de sa famille, voix douce, claire et pas trop vite, vrai accent algérien, jamais marocain, égyptien ni littéraire : le ع et le ح s'entendent, le ر est roulé, le « jj » de « الحَاجَّة » est appuyé. Un nom écrit en lettres françaises dedans se dit normalement. "
-                                            + (naam ? "« " + Accueil.enArabe(Accueil.NAAM_COURT) + " » tout seul : un seul mot, comme une fille d'Alger qui répond « oui, je t'écoute » à sa mère, doux et respectueux, le ton qui monte à peine à la fin. " : "")
+                                            + (oui ? "« " + Accueil.enArabe(Accueil.OUI_COURT) + " » tout seul : un seul mot, en français, comme « oui, je t'écoute », doux et respectueux, le ton qui monte à peine à la fin. " : "")
                                             + "Quand tu reçois [DIS] suivi d'une phrase, dis cette phrase exactement, une seule fois, et rien d'autre."))))
                             .put("outputAudioTranscription", new JSONObject())).toString());
                 } catch (Exception e) { main.post(() -> panne(c, cle, s)); }
@@ -204,7 +204,7 @@ final class SofiaDit {
     static boolean bonne(String voulu, String entendu, double secondes) {
         final String vrai = dits(voulu);
         if (nomsSeuls.contains(voulu)) return secondes >= 0.35 && secondes <= 5 && entendu.replaceAll("\\p{Mn}", "").trim().length() <= vrai.length() * 2 + 12;      // un nom très court, que Google écrit de mille façons (« Algérie trois »)
-        if (Accueil.NAAM_COURT.equals(voulu)) return Accueil.naamBon(entendu, secondes);
+        if (Accueil.OUI_COURT.equals(voulu)) return Accueil.ouiBon(entendu, secondes);
         if (Darja.arabe(vrai)) return Darja.bonne(vrai, entendu, secondes);
         String v = CatalogueTV.norm(voulu).trim(), e = CatalogueTV.norm(entendu).trim(), n = " " + CatalogueTV.norm(nom).trim();
         if (secondes < (v.startsWith("oui") && v.length() < 24 ? 0.4 : 0.8) || secondes > 12) return false;

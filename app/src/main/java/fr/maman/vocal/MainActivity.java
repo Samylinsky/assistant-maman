@@ -2629,8 +2629,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             dire("Il faut la clé Gemini. Copiez-la sur le site de Google, puis revenez ici et gardez le doigt sur l'écran.", null);
             return;
         }
-        if (BuildConfig.ESSAI && debut == null && !Chaines.internet(this) && !ecoute && Accueil.reglage(this) == Accueil.NAAM_SEUL && !Accueil.premierDuJour(this) && SpeechRecognizer.isRecognitionAvailable(this)) {
-            Journal.note(this, "accueil : bip seul (pas d'internet)");      // « Naâm ? » tout seul : sans internet, seulement le son, puis le téléphone écoute
+        if (BuildConfig.ESSAI && debut == null && !Chaines.internet(this) && !ecoute && Accueil.reglage(this) == Accueil.OUI_SEUL && !Accueil.premierDuJour(this) && SpeechRecognizer.isRecognitionAvailable(this)) {
+            Journal.note(this, "accueil : bip seul (pas d'internet)");      // « Oui ? » tout seul : sans internet, seulement le son, puis le téléphone écoute
             if (coranYaqin) Lecteur.pause(this);
             if (CoranLecteur.enLecture()) CoranLecteur.pause();
             apresParole.clear();
@@ -4610,7 +4610,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 86 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 87 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
