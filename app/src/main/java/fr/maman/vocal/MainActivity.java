@@ -166,10 +166,14 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Elle écoute, elle parle, elle lit ou elle enregistre. */
     private long occupeeA = 0;
     /** Le bouton du côté passe une seconde devant elle : elle était en train d'enregistrer ou de lire juste avant. */
-    boolean occupeeAvant() { return occupee() || SystemClock.uptimeMillis() - occupeeA < 1500; }
+    boolean occupeeAvant() { return occupee() || parleEnCours() || SystemClock.uptimeMillis() - occupeeA < 1500; }
     boolean occupee() { return conv != null || ecoute || vocalPour != null || lecture || live != null && live.actif(); }
 
-    boolean redemander() { return conv != null && conv.redemander(); }
+    /** Une phrase est en train d'être dite, avec n'importe laquelle de ses voix. */
+    private boolean parleEnCours() {
+        try { return SofiaDit.resteMs() > 0 || voixMp != null || tts != null && tts.isSpeaking(); } catch (Exception e) { return false; }
+    }
+    private void couperVoix() { apresParole.clear(); arreterVoix(); SofiaDit.arreter(); }
     /** La télé, la radio ou le Coran que Nour a mis. */
     boolean media() { return !sonEnPause && (modeChaines || coranYaqin || CoranLecteur.existe() && CoranLecteur.enLecture()); }
     void arreterMedia() { if (modeChaines) arreterChaines(); pauseCoran(); }
@@ -178,7 +182,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     void toutFermer() {
         dessous = false;
         arreterMedia();
-        if (lecture) { finLecture(); apresParole.clear(); arreterVoix(); }      // sans son : il n'y en a qu'un, à la fin
+        ouverture++;                                             // elle était peut-être en train de s'ouvrir
+        occupeeA = 0;                                            // l'appui suivant la rouvre
+        if (lecture) finLecture();                               // sans son : il n'y en a qu'un, à la fin
+        couperVoix();
         annulerVocal();
         reprendreApres = false;
         sonEnPause = false;
@@ -701,8 +708,11 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     /** Deux appuis sur le bouton du côté (réglage Samsung), ou l'icône de Nour : elle écoute tout de suite, sans qu'il faille encore toucher l'écran. */
+    private int ouverture = 0;
     void ouverteExpres(final int essai) {
+        final int o = ouverture;
         ui.postDelayed(() -> {
+            if (o != ouverture) return;                          // refermée entre-temps avec le bouton du côté
             if (!visible) { if (essai < 15) ouverteExpres(essai + 1); return; }
             AppuiWhatsApp tel = AppuiWhatsApp.instance;
             if (conv != null || ecoute || vocalPour != null || lecture || fenetreCle || RappelService.actif() || live != null && live.actif()
@@ -826,7 +836,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onPause() {
         super.onPause();
         if (live != null && live.actif() && isFinishing()) live.arreter("cache");
-        if (occupee()) occupeeA = SystemClock.uptimeMillis();
+        if (occupee() || parleEnCours()) occupeeA = SystemClock.uptimeMillis();
         visible = false;
         dessous = false;
         vueA = 0;
@@ -4507,7 +4517,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 78 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 79 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

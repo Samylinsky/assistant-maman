@@ -271,21 +271,6 @@ class Conversation {
         main.postDelayed(finAccueil, fin - now);
         return true;
     }
-    private long accueilFiniA = 0;
-    static final int REDIRE_MS = 1200;
-    /** Le bouton est appuyé de nouveau pendant la question, ou juste après : elle la redit, sans se fermer. Pendant l'ouverture : on attend, rien ne se ferme. Faux : le bouton la ferme. */
-    boolean redemander() {
-        if (!actif || debutTexte != null || dernierSon != 0 || motDit || reponseA != 0) return false;
-        long now = SystemClock.uptimeMillis();
-        if (bipA == 0) { Sons.senti(ctx); return now - debutA < 8000; }
-        if (!accueilEnCours && (accueilFiniA == 0 || now - accueilFiniA > REDIRE_MS || oreille.parle())) return false;
-        final byte[] son = SofiaDit.son(ctx, accueil);
-        if (son == null) return false;
-        Journal.note(ctx, "bouton pendant la question : elle la redit");
-        Sons.senti(ctx);
-        viderHp();
-        return jouerAccueil(son);
-    }
     /** La toute première fois, la phrase se prépare encore : on l'attend un peu, au lieu de ne rien dire. */
     private boolean attendAccueil() {
         return BuildConfig.ESSAI && accueil != null && dernierSon == 0 && !SofiaDit.gardee(ctx, accueil) && SystemClock.uptimeMillis() - debutA < ATTENTE_MS;
@@ -296,7 +281,6 @@ class Conversation {
     private void finirAccueil(boolean coupee) {
         if (!actif || !accueilEnCours) return;
         accueilEnCours = false;
-        accueilFiniA = SystemClock.uptimeMillis();
         main.removeCallbacks(finAccueil);
         if (coupee) { viderHp(); Journal.note(ctx, "accueil coupé par un appui"); }
         ouiJusqua = 0;
