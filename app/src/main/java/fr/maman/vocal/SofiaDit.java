@@ -47,8 +47,7 @@ final class SofiaDit {
         if (BuildConfig.ESSAI) Conversation.voixAuMaximum(c);
         Accueil.charger(c);
     }
-    /** Le dialogue demandé par son fils (28 décembre 2026) : « Nour » → oui ; « TikTok » → j'ouvre ; ouvert pour de vrai → voilà. */
-    static String oui() { return "Oui, " + nom + ", dites-moi."; }
+    /** Le dialogue demandé par son fils (28 décembre 2026) : « TikTok » → j'ouvre ; ouvert pour de vrai → voilà. */
     static String jouvre(String quoi) { return "Oui, j'ouvre " + quoi + "."; }
     static String jeMets(String quoi) { return "Oui, je mets " + quoi + "."; }
     static String ouvert() { return "Voilà, c'est ouvert, " + nom + "."; }

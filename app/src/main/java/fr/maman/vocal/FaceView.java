@@ -24,7 +24,7 @@ public class FaceView extends View {
         trait.setColor(Color.BLACK);
         trait.setStyle(Paint.Style.STROKE);
         trait.setStrokeCap(Paint.Cap.ROUND);
-        setContentDescription("Touchez l'écran pour parler");
+        setContentDescription("Gardez le doigt sur l'écran pour parler");
     }
 
     private String info = "", entendu = "";

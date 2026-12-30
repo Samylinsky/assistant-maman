@@ -48,7 +48,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     static final String EXTRA_COMMANDE = "commande";
     static final String EXTRA_ARRET = "arret";
     static final String EXTRA_ECOUTE = "ecoute";    // le bouton du côté gardé appuyé
-    static final String EXTRA_NOM = "nom";          // elle a dit « Nour » sans toucher
     static final String EXTRA_PARLER = "parler";   // appli de test : la dame a été touchée par-dessus TikTok / YouTube
     static final String EXTRA_QUOI = "quoi";
     static final String EXTRA_RETOUR = "retour";   // appli de test : Nour revient toute seule devant, sans se mettre à parler
@@ -380,7 +379,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         java.util.List<String> l = new ArrayList<>(java.util.Arrays.asList(Accueil.toutes()));
         l.addAll(java.util.Arrays.asList(SofiaDit.ouvert(), SofiaDit.jouvre("TikTok"), SofiaDit.voila("TikTok"), SofiaDit.jeMets("les chaînes algériennes"), algeriennes(), SofiaDit.jouvre("YouTube"), SofiaDit.voila("YouTube"), SofiaDit.jouvre("WhatsApp"), SofiaDit.jeMets(Cheikh.NOM), AppuiWhatsApp.trouveCheikh(), Cheikh.RATE));
         l.addAll(java.util.Arrays.asList(Darja.COURANTES));
-        l.addAll(java.util.Arrays.asList(SofiaDit.oui(), SofiaDit.voila("le Coran"), SofiaDit.voila("Canal Algérie"), SofiaDit.voila("Ennahar TV"), SofiaDit.voila("Echorouk TV"), SofiaDit.voila("El Bilad TV"), AppuiWhatsApp.rechercheTiktok()));
+        l.addAll(java.util.Arrays.asList(SofiaDit.voila("le Coran"), SofiaDit.voila("Canal Algérie"), SofiaDit.voila("Ennahar TV"), SofiaDit.voila("Echorouk TV"), SofiaDit.voila("El Bilad TV"), AppuiWhatsApp.rechercheTiktok()));
         l.removeIf(t -> SofiaDit.gardee(this, t));
         if (l.isEmpty()) { phrasesPretes = true; return; }
         if (++phrasesEssais > 12) { phrasesPretes = true; Journal.note(this, "voix : " + l.size() + " phrases pas encore préparées"); return; }
@@ -426,6 +425,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         ecran = this;
         SofiaDit.chargerNom(this);
         if (BuildConfig.ESSAI) Rappels.programmerTout(this);
+        if (BuildConfig.ESSAI) try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).deleteNotificationChannel("veille"); } catch (Exception ignored) { }      // reste de « Nour attend son nom », enlevé en version 78
         // La tête jaune s'affiche directement quand on rallume l'écran avec le bouton du côté
         if (android.os.Build.VERSION.SDK_INT >= 27) {
             setShowWhenLocked(true);
@@ -477,7 +477,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (BuildConfig.ESSAI && AppuiWhatsApp.instance != null) {        // le doigt descend depuis le haut : les notifications, du premier coup
                 int quoi = volet.doigt(a, e.getRawX(), e.getRawY(), getResources().getDisplayMetrics().density);
                 if (quoi == Volet.OUVRIR) AppuiWhatsApp.instance.ouvrirNotifs();
-                if (quoi != Volet.RIEN) { ui.removeCallbacks(arretCoran); return true; }
+                if (quoi != Volet.RIEN) { ui.removeCallbacks(arretCoran); appui.annule(); return true; }
             }
             if (a == android.view.MotionEvent.ACTION_DOWN) boutonAppel = false;
             if (a == android.view.MotionEvent.ACTION_DOWN && appelVue != null && AppuiWhatsApp.instance != null) {      // un appel : les boutons du haut et du bas ne raccrochent pas
@@ -496,10 +496,19 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
                 vibreAppui = false;
                 ui.removeCallbacks(appuiSenti);
-                if (ouvrirait()) ui.postDelayed(appuiSenti, Doigt.EXPRES_MS);
+                final float d = getResources().getDisplayMetrics().density;
+                if (!appui.premier(e.getPointerId(0), e.getX(), e.getY(), enMm(e.getTouchMajor()), v.getWidth(), d, secondesAppui() * 1000L) && ouvrirait()) ui.postDelayed(appuiSenti, Doigt.EXPRES_MS);
                 return true;
             }
+            if (a == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+                final int i = e.getActionIndex();
+                appui.pose(e.getPointerId(i), e.getX(i), e.getY(i), enMm(e.getTouchMajor(i)), v.getWidth(), getResources().getDisplayMetrics().density, secondesAppui() * 1000L);
+                return true;
+            }
+            if (a == android.view.MotionEvent.ACTION_POINTER_UP) { appui.leve(e.getPointerId(e.getActionIndex())); return true; }
             if (a == android.view.MotionEvent.ACTION_MOVE) {
+                if (appui.ouverte()) return true;                         // elle vient de s'ouvrir, et le doigt n'est pas encore levé
+                for (int k = 0; k < e.getPointerCount(); k++) appui.bouge(e.getPointerId(k), e.getX(k), e.getY(k), enMm(e.getTouchMajor(k)), getResources().getDisplayMetrics().density);
                 float dy = e.getY() - doigtY, dx = e.getX() - doigtX;
                 if (Math.max(Math.abs(dy), Math.abs(dx)) > seuil * 48 / 70) ui.removeCallbacks(appuiSenti);
                 if (Math.abs(dy) > seuil || Math.abs(dx) > seuil) ui.removeCallbacks(arretCoran);
@@ -512,10 +521,15 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (a == android.view.MotionEvent.ACTION_UP) {
                 ui.removeCallbacks(arretCoran);
                 ui.removeCallbacks(appuiSenti);
-                if (!glisseFait && !coranLongFait && !frole(v, e)) toucher();
+                final int quoi = appui.fini();
+                if (quoi == Appui.COURT) {
+                    face.setEntendu("Gardez le doigt posé, jusqu'à la vibration.");
+                    Journal.note(this, "écran touché " + (e.getEventTime() - doigtA) + " ms : trop court, rien");
+                }
+                if (quoi == Appui.AVANT && !glisseFait && !coranLongFait && !frole(v, e)) toucher();
                 return true;
             }
-            if (a == android.view.MotionEvent.ACTION_CANCEL) { ui.removeCallbacks(arretCoran); ui.removeCallbacks(appuiSenti); }
+            if (a == android.view.MotionEvent.ACTION_CANCEL) { ui.removeCallbacks(arretCoran); ui.removeCallbacks(appuiSenti); appui.annule(); }
             return true;
         });
         Chaines.charger(this);                         // catalogue Pack TV + chaînes ajoutées par le fils
@@ -637,12 +651,6 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (conv != null) return;
                 if (phrase.startsWith("Voilà")) voila(phrase, 3000); else if (phrase.equals("C'est annulé.")) direVite(phrase); else rater(phrase);
             }, 700);
-            return;
-        }
-        if (BuildConfig.ESSAI && i.getBooleanExtra(EXTRA_NOM, false)) {
-            i.removeExtra(EXTRA_NOM);
-            reprendreApres = false;
-            parNom(true);
             return;
         }
         if (BuildConfig.ESSAI && i.getBooleanExtra(EXTRA_ECOUTE, false)) {
@@ -795,7 +803,6 @@ public class MainActivity extends Activity implements SensorEventListener {
         chargerEnArriereFond();
         ui.postDelayed(this::preparerAccueil, 100);
         ui.postDelayed(this::preparerPhrases, 8000);
-        ui.postDelayed(() -> { if (visible) Veille.demarrer(this); }, 1200);
         if (BuildConfig.ESSAI) {
             ui.removeCallbacks(controle);
             ui.postDelayed(controle, 6000);
@@ -973,7 +980,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (!aPermission(Manifest.permission.RECORD_AUDIO)) {
             dire("Bonjour. Il faut autoriser le micro.", null);
         } else {
-            dire("Bonjour. Touchez l'écran pour parler.", null);
+            dire(BuildConfig.ESSAI ? "Bonjour. Gardez le doigt sur l'écran pour parler." : "Bonjour. Touchez l'écran pour parler.", null);
         }
     }
 
@@ -1929,16 +1936,15 @@ public class MainActivity extends Activity implements SensorEventListener {
                         "Autorisations : " + (manque.isEmpty() ? "tout est là ✓" : "⚠ il manque " + String.join(", ", manque)),
                         "Sauvegarder les réglages" + (Sauvegarde.existe(this) ? " (déjà fait, mis à jour chaque jour)" : ""),
                         "Remettre les réglages sauvegardés",
-                        "Répondre quand on dit « Nour » : " + Veille.nomReglage(this) + " (changer)",
+                        "Garder le doigt posé pour ouvrir Nour : " + (secondesAppui() == 1 ? "1 seconde" : "2 secondes") + " (changer)",
                         "Le prénom que Nour dit : " + SofiaDit.nom + " (changer)",
-                        "Apprendre sa voix à Nour" + (Veille.voixApprise(this) ? " (déjà fait ✓, recommencer)" : " (elle dit cinq fois « Nour »)"),
                         "Quand on appuie sur Nour : " + Accueil.nomReglage(this) + " (changer)",
                         "Bouton du côté : " + (assistante() ? "ouvre et ferme Nour ✓" : "à régler (choisir Nour)"),
                         "Le matin, elle demande en plus" + (Accueil.enPlus.isEmpty() ? " (rien pour l'instant)" : " ✓") + " (écrire)",
                         "Langue de Nour : " + (Darja.active ? "arabe algérien" : "français") + " (changer)"}), (d, i0) -> {
-                    if (i0 == 27) { reglerCote(); return; }
-                    if (i0 == 28) { adminMatin(); return; }
-                    if (i0 == 29) { Darja.regler(this, !Darja.active); phrasesPretes = false; phrasesEssais = 0; ui.postDelayed(this::preparerPhrases, 1500); adminSofia(); return; }
+                    if (i0 == 26) { reglerCote(); return; }
+                    if (i0 == 27) { adminMatin(); return; }
+                    if (i0 == 28) { Darja.regler(this, !Darja.active); phrasesPretes = false; phrasesEssais = 0; ui.postDelayed(this::preparerPhrases, 1500); adminSofia(); return; }
                     if (i0 == 15) { montrerJournal(); return; }
                     if (i0 == 16) { adminMessages(); return; }
                     if (i0 == 17) {
@@ -1958,16 +1964,15 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (i0 == 20) { reparerAutorisations(); return; }
                     if (i0 == 21) { sauver(); return; }
                     if (i0 == 22) { remettre(); return; }
-                    if (i0 == 23) { Veille.changer(this); adminSofia(); return; }
+                    if (i0 == 23) { getSharedPreferences("conversation", MODE_PRIVATE).edit().putInt("appui", secondesAppui() == 1 ? 2 : 1).apply(); adminSofia(); return; }
                     if (i0 == 24) { adminPrenom(); return; }
-                    if (i0 == 25) { apprendreVoix(); return; }
-                    if (i0 == 26) {
+                    if (i0 == 25) {
                         new android.app.AlertDialog.Builder(this).setTitle("Quand on appuie sur Nour")
                                 .setSingleChoiceItems(Accueil.CHOIX, Accueil.reglage(this), (q, k) -> { Accueil.regler(this, k); q.dismiss(); face.messageFils("Enregistré : " + Accueil.CHOIX[k]); })
                                 .setNegativeButton("Fermer", null).show();
                         return;
                     }
-                    if (i0 == 30) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
+                    if (i0 == 29) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
                     if (i0 == 14) { AppuiWhatsApp.retourAuto(this, !AppuiWhatsApp.retourAuto(this)); adminSofia(); return; }
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
@@ -2115,21 +2120,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     /** Appli de test : le fils écrit qui est Hajja, sa famille, ses habitudes — Gemini s'en sert pour discuter. */
-    /** Comme Siri ou Bixby : Nour apprend comment ELLE dit son nom. */
-    private void apprendreVoix() {
-        new android.app.AlertDialog.Builder(this).setTitle("Apprendre sa voix à Nour")
-                .setMessage("C'est votre maman qui parle, à l'endroit où elle sera d'habitude, sans télé.\n\nAprès chaque son, elle dit : « Nour ». Cinq fois.\n\nSa voix n'est pas enregistrée : seuls des chiffres restent dans le téléphone.")
-                .setPositiveButton("Commencer", (d, w) -> Veille.apprendre(this,
-                        n -> face.messageFils("« Nour », " + n + " sur " + Veille.FOIS, 4000),
-                        n -> {
-                            if (n >= 3) { face.messageFils("C'est appris (" + n + " sur " + Veille.FOIS + ").", 8000); direVite("Merci. Je connais votre voix."); }
-                            else { Sons.erreur(this); face.messageFils("Le mot n'a pas été assez bien entendu. Rapprochez le téléphone et recommencez.", 12000); }
-                        }))
-                .setNeutralButton(Veille.voixApprise(this) ? "Oublier sa voix" : null, (d, w) -> { Veille.oublierVoix(this); face.messageFils("Sa voix est oubliée."); })
-                .setNegativeButton("Annuler", null).show();
-    }
-
-    /** « Oui, … ? », « Voilà, c'est ouvert, … » : le prénom reste dans le téléphone, et part seulement chez Google pour fabriquer la voix. */
+    /** « Voilà, c'est ouvert, … » : le prénom reste dans le téléphone, et part seulement chez Google pour fabriquer la voix. */
     private void adminPrenom() {
         final android.widget.EditText t = new android.widget.EditText(this);
         t.setSingleLine();
@@ -2304,9 +2295,25 @@ public class MainActivity extends Activity implements SensorEventListener {
         CoranLecteur.jouer(this, n);
     }
 
+    // ------------------------------------------------------------------ le doigt gardé posé une ou deux secondes ouvre Nour (demande de son fils, 30 décembre 2026)
+    private final Appui appui = new Appui(new Appui.Ecran() {
+        @Override public boolean rienEnCours() { return ouvrirait() && !modeChaines && !coranYaqin && !CoranLecteur.existe(); }
+        @Override public void dans(Runnable r, long ms) { ui.postDelayed(r, ms); }
+        @Override public void annuler(Runnable r) { ui.removeCallbacks(r); }
+        /** Le doigt est resté posé assez longtemps : une vibration nette, et elle s'ouvre tout de suite, sans attendre qu'il se lève. */
+        @Override public void ouvrir() {
+            Sons.ouvre(MainActivity.this);
+            Journal.note(MainActivity.this, "doigt gardé posé " + secondesAppui() + " s : Nour s'ouvre");
+            toucher();
+        }
+    });
+    /** Une seconde, ou deux si le fils l'a choisi dans le menu. */
+    private int secondesAppui() { return getSharedPreferences("conversation", MODE_PRIVATE).getInt("appui", 1) == 2 ? 2 : 1; }
+    private float enMm(float px) { return px * 25.4f / Math.max(1, getResources().getDisplayMetrics().xdpi); }
+
     private long froleA = 0;
     private boolean vibreAppui = false;
-    /** L'appui a assez duré : une vibration, elle peut lever le doigt, et Nour dit « Oui, dites-moi ». */
+    /** Pendant la télé ou le Coran : l'appui a assez duré, une vibration, elle peut lever le doigt. */
     private final Runnable appuiSenti = () -> { vibreAppui = true; Sons.senti(this); };
     private boolean ouvrirait() {
         AppuiWhatsApp tel = AppuiWhatsApp.instance;
@@ -2504,7 +2511,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (focus && sv != null) sv.nourVue();
         }
         if (!BuildConfig.ESSAI || !focus || !cleIA().isEmpty() || fenetreCle) return;
-        if (cleDepuisPressePapier()) { dire("J'ai trouvé la clé, c'est enregistré. Touchez l'écran pour parler avec moi.", null); return; }
+        if (cleDepuisPressePapier()) { dire("J'ai trouvé la clé, c'est enregistré. Gardez le doigt sur l'écran pour parler avec moi.", null); return; }
         if (SystemClock.uptimeMillis() - fenetreCleFermeeA < 4000) return;
         ui.postDelayed(() -> { if (cleIA().isEmpty() && !fenetreCle && hasWindowFocus()) demanderCleIA(); }, 500);
     }
@@ -2521,12 +2528,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         if (cleIA().isEmpty()) {
             if (cleDepuisPressePapier()) {
-                dire("J'ai trouvé la clé, c'est enregistré. Touchez l'écran pour parler avec moi.", null);
+                dire("J'ai trouvé la clé, c'est enregistré. Gardez le doigt sur l'écran pour parler avec moi.", null);
                 return;
             }
-            face.setEntendu("Pas de clé : copiez-la sur aistudio.google.com/apikey (deux carrés), puis revenez ici et touchez l'écran.");
+            face.setEntendu("Pas de clé : copiez-la sur aistudio.google.com/apikey (deux carrés), puis revenez ici et gardez le doigt sur l'écran.");
             demanderCleIA();
-            dire("Il faut la clé Gemini. Copiez-la sur le site de Google, puis revenez ici et touchez l'écran.", null);
+            dire("Il faut la clé Gemini. Copiez-la sur le site de Google, puis revenez ici et gardez le doigt sur l'écran.", null);
             return;
         }
         if (!Chaines.internet(this)) { if (BuildConfig.ESSAI) AppuiWhatsApp.vibrer(this); dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
@@ -2616,14 +2623,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (raison != null && !"action".equals(raison)) Journal.note(MainActivity.this, "discussion finie : " + raison);
                 EcouteService.arreter(MainActivity.this);
                 if ("duree".equals(raison)) { demarrerConversation(""); return; }   // Google coupe à 15 min : on reprend sans rien dire
-                if ("personne".equals(raison)) {                      // un faux « Nour » : tout redevient comme avant
-                    face.setEtat(FaceView.REPOS);
-                    face.setEntendu("Appuyez sur l'écran pour parler.");
-                    verifierFermeture(null, 0);
-                    if (venueDeLoin && visible) moveTaskToBack(true);
-                    return;
-                }
-                if ("repos".equals(raison)) { face.setEntendu("La dame se repose. Touchez l'écran pour parler."); if (BuildConfig.ESSAI) verifierFermeture(null, 0); return; }
+                if ("repos".equals(raison)) { face.setEntendu("Nour se repose. Gardez le doigt sur l'écran pour parler."); if (BuildConfig.ESSAI) verifierFermeture(null, 0); return; }
                 if (BuildConfig.ESSAI && raison != null && raison.startsWith("coupure") && visible && reconnexionPermise()) {
                     face.setEntendu("La ligne a coupé, je reviens…");
                     reconnecter(raison, SystemClock.uptimeMillis() + 10_000);
@@ -2638,8 +2638,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 direPanne(raison);
             }
         });
-        if (repriseNom != null) { conv.appeleeParNom(repriseNom); repriseNom = null; } else { venueDeLoin = false; Veille.fermer(); }
-        if (BuildConfig.ESSAI && debut == null && !conv.parNom()) {
+        if (BuildConfig.ESSAI && debut == null) {
             AppuiWhatsApp tel = AppuiWhatsApp.instance;
             String bonjour = Accueil.pour(this, media || tel != null && tel.enAppelOuSonne());
             preparerAccueil();
@@ -2682,8 +2681,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (conv != null || ecoute) return;                      // elle a déjà touché de nouveau
             if (!"duree".equals(raison)) panneGeminiJusqua = SystemClock.uptimeMillis() + 60_000;   // panne : l'ancienne voix peut prévenir
             if ("cle".equals(raison)) dire("La clé Gemini ne marche pas. Demandez à votre fils.", null);
-            else if (raison.startsWith("micro")) dire("Je n'arrive pas à vous entendre, le micro ne marche pas. Touchez l'écran pour réessayer.", null);
-            else if ("duree".equals(raison)) dire("On a bien parlé. Touchez l'écran pour reparler.", null);
+            else if (raison.startsWith("micro")) dire("Je n'arrive pas à vous entendre, le micro ne marche pas. Gardez le doigt sur l'écran pour réessayer.", null);
+            else if ("duree".equals(raison)) dire("On a bien parlé. Gardez le doigt sur l'écran pour reparler.", null);
             else if (raison.startsWith("connexion") || raison.startsWith("coupure"))
                 dire("La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.", MainActivity.this::ecouterMaintenant);
             else dire("La conversation s'est arrêtée.", null);
@@ -2695,19 +2694,6 @@ public class MainActivity extends Activity implements SensorEventListener {
     private long outilA = 0, ordreA = 0;
     private String ordre = "";
     private Runnable filet = null;
-    private Veille.Reprise repriseNom = null;
-    private boolean venueDeLoin = false;                       // Nour n'était pas à l'écran quand on l'a appelée
-    /** Rien en cours : elle peut attendre son nom. */
-    boolean auCalme() { return seule() && !cleIA().isEmpty() && !lecture && !fenetreCle && vocal == null && !(live != null && live.actif()); }
-    /** « Nour… » : comme un toucher, avec ce qu'elle a déjà dit après son nom. */
-    void parNom(boolean deLoin) {
-        repriseNom = Veille.prendre();
-        if (repriseNom == null) return;
-        venueDeLoin = deLoin;
-        if (seule()) demarrerConversation("Elle vient de t'appeler par ton nom, sans toucher l'écran. Si elle a seulement dit « Nour », ne dis rien et attends. "
-                + "Si ce que tu entends n'est clairement pas pour toi (la télé, des gens qui parlent entre eux) : outil se_taire. " + Conversation.APRES_ARRET);
-        if (repriseNom != null) { repriseNom.fermer(); repriseNom = null; }       // pas de discussion possible (internet, clé…) : c'est déjà dit
-    }
     private Conversation dejaFait = null;
     private List<String> nomsChaines() {
         List<String> l = new ArrayList<>();
@@ -3390,7 +3376,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 return;
             }
             if (err == SpeechRecognizer.ERROR_NO_MATCH || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT) {
-                dire("Je n'ai pas entendu. Touchez l'écran et recommencez.", null);
+                dire("Je n'ai pas entendu. Gardez le doigt sur l'écran et recommencez.", null);
             } else if (err == SpeechRecognizer.ERROR_NETWORK || err == SpeechRecognizer.ERROR_NETWORK_TIMEOUT
                     || err == SpeechRecognizer.ERROR_SERVER) {
                 dire("Pas de connexion internet. Réessayez.", null);
@@ -3405,7 +3391,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 ui.postDelayed(MainActivity.this::ecouter, 800);
             } else {
                 face.setEntendu("micro : erreur " + err);
-                dire("Petit problème. Touchez l'écran et recommencez.", null);
+                dire("Petit problème. Gardez le doigt sur l'écran et recommencez.", null);
             }
         }
 
@@ -3420,7 +3406,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 res.add(dernierPartiel);
             }
             if (res == null || res.isEmpty()) {
-                dire("Je n'ai pas compris. Touchez l'écran et recommencez.", null);
+                dire("Je n'ai pas compris. Gardez le doigt sur l'écran et recommencez.", null);
                 return;
             }
             traiterListe(res);
@@ -3479,7 +3465,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             dire("Dites : appel, puis le prénom. Ou : WhatsApp, puis le prénom. "
                     + "Ou le nom d'une application, comme TikTok ou YouTube. "
                     + "Pour chercher, dites : TikTok, puis ce que vous voulez voir. "
-                    + (BuildConfig.ESSAI ? "Pour appeler Nour ou la fermer, gardez le bouton du côté appuyé. " : "Pendant une vidéo, gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. ")
+                    + (BuildConfig.ESSAI ? "Pour parler avec Nour, gardez le doigt sur l'écran, ou le bouton du côté appuyé. Pour la fermer, gardez le bouton du côté appuyé. " : "Pendant une vidéo, gardez le bouton volume plus appuyé, puis dites : suivant, pause ou retour. ")
                     + "Pour le Coran, dites : Coran, ou Coran puis le nom de la sourate. Pendant le Coran, touchez l'écran pour pause, touchez encore pour reprendre. Dites stop pour arrêter. "
                     + "Pour que la caméra vous dise ce qu'il y a autour, dites : regarde. "
                     + "Vous pouvez aussi demander l'heure.", null);
@@ -3672,7 +3658,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (r instanceof String) { dire((String) r, null); return true; }
             if (!dernierEssai) return false;
             dire("Je ne trouve pas " + phrase.replaceAll("(?i)whats ?app", "").trim()
-                    + " dans les contacts. Touchez l'écran et recommencez.", null);
+                    + " dans les contacts. Gardez le doigt sur l'écran et recommencez.", null);
             return true;
         }
 
@@ -3728,9 +3714,9 @@ public class MainActivity extends Activity implements SensorEventListener {
 
         if (!dernierEssai) return false;
         if (appel) {
-            dire("Je ne trouve pas ce contact. Touchez l'écran et dites le prénom.", null);
+            dire("Je ne trouve pas ce contact. Gardez le doigt sur l'écran et dites le prénom.", null);
         } else {
-            dire("Je n'ai pas compris. Touchez l'écran et recommencez. Dites aide pour la liste.", null);
+            dire("Je n'ai pas compris. Gardez le doigt sur l'écran et recommencez. Dites aide pour la liste.", null);
         }
         return true;
     }
@@ -3784,7 +3770,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (i > 0) sb.append(", ");
                 sb.append(trouves.get(i).nom);
             }
-            sb.append(". Touchez l'écran et dites le nom complet.");
+            sb.append(". Gardez le doigt sur l'écran et dites le nom complet.");
             return sb.toString();
         }
         return null;
@@ -3798,7 +3784,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         else if (r.equals(DEMANDER_FILS)) Journal.note(this, "il manque une autorisation pour le faire");
     }
     private static String plusieurs(String r) {
-        return "Plusieurs contacts possibles : " + r.replace("J'ai trouvé plusieurs personnes : ", "").replace(" Touchez l'écran et dites le nom complet.", "")
+        return "Plusieurs contacts possibles : " + r.replace("J'ai trouvé plusieurs personnes : ", "").replace(" Gardez le doigt sur l'écran et dites le nom complet.", "")
                 + " Demande à Hajja lequel, en UNE question courte qui dit ces noms complets, tels quels. Si aucun n'est celui qu'elle a dit, dis d'abord que tu ne le trouves pas. Sa réponse est pour toi, même un seul mot (« le premier », un prénom, un surnom) : refais alors le même outil avec le nom complet, écrit comme dans cette liste.";
     }
     /** Deux fiches avec le même numéro : une seule personne. Et s'il reste plusieurs personnes, les lignes fixes sans WhatsApp ne comptent pas (Samy : « c'est qu'avec les portables »). */
@@ -4410,7 +4396,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 } else if (erreur != null && erreur.startsWith("camera:permission")) {
                     dire("Il faut autoriser la caméra.", null);
                 } else {
-                    dire("Je n'arrive pas à voir. Touchez l'écran et redites : regarde.", null);
+                    dire("Je n'arrive pas à voir. Gardez le doigt sur l'écran et redites : regarde.", null);
                 }
             });
         });
@@ -4464,12 +4450,12 @@ public class MainActivity extends Activity implements SensorEventListener {
                     String c = champ.getText().toString().trim();
                     if (!c.isEmpty()) {
                         getSharedPreferences("ia", MODE_PRIVATE).edit().putString("cle", c).apply();
-                        dire(BuildConfig.ESSAI ? "C'est enregistré. Touchez l'écran pour parler avec moi." : "C'est enregistré. Dites : regarde.", null);
+                        dire(BuildConfig.ESSAI ? "C'est enregistré. Gardez le doigt sur l'écran pour parler avec moi." : "C'est enregistré. Dites : regarde.", null);
                     }
                 })
                 .setNegativeButton(BuildConfig.ESSAI ? "Remettre une sauvegarde" : "Annuler", BuildConfig.ESSAI ? (d, w) -> remettre() : null)
                 .setNeutralButton("Coller", (d, w) -> {
-                    if (cleDepuisPressePapier()) dire(BuildConfig.ESSAI ? "C'est enregistré. Touchez l'écran pour parler avec moi." : "C'est enregistré. Dites : regarde.", null);
+                    if (cleDepuisPressePapier()) dire(BuildConfig.ESSAI ? "C'est enregistré. Gardez le doigt sur l'écran pour parler avec moi." : "C'est enregistré. Dites : regarde.", null);
                     else dire("Je ne trouve pas de clé copiée. Copiez-la d'abord sur le site de Google.", null);
                 })
                 .setOnDismissListener(d -> { fenetreCle = false; fenetreCleFermeeA = SystemClock.uptimeMillis(); })
@@ -4521,7 +4507,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 71 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 78 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

@@ -3706,7 +3706,6 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     protected void onServiceConnected() {
         enMarche = true;
         instance = this;
-        Veille.demarrer(this);
         SofiaDit.chargerNom(this);
         if (BuildConfig.ESSAI) { if (batterie != null) batterie.arreter(); batterie = new Batterie(this); batterie.demarrer(); demarrerVoile(); }
         ui.removeCallbacks(surveilleAppel);

@@ -54,6 +54,8 @@ final class Sons {
     }
     /** Le doigt a bien été senti : une toute petite vibration, sans aucun son. */
     static void senti(Context c) { vibrer(c, 30); }
+    /** Le doigt est resté posé assez longtemps : une vibration plus nette, Nour s'ouvre. */
+    static void ouvre(Context c) { vibrer(c, 70); }
 
     /** La sonnette : une note courte, puis une plus haute qui s'éteint doucement, collées l'une à l'autre. */
     static byte[] sonnette(int ms) {

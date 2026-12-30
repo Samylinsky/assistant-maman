@@ -957,7 +957,7 @@ public class NonRegressionTest {
         assertFalse("vide", Darja.bonne("واش تحبّي يا الحاجّة؟", "", 0.1));
         Accueil.enPlus = "ومليح؟";
         try { assertTrue(Accueil.matin(Accueil.salam())); assertTrue(Accueil.enArabe(Accueil.salam()).endsWith("اليوم؟ ومليح؟")); } finally { Accueil.enPlus = ""; }
-        assertNull(Accueil.enArabe(SofiaDit.oui()));
+        assertNull(Accueil.enArabe(SofiaDit.ouvert()));
     }
 
     /** Nour 71 : un ancien ordre n'est plus relu à Google, une vraie discussion oui. */
@@ -972,19 +972,15 @@ public class NonRegressionTest {
         assertTrue(Conversation.AVANT.contains("JAMAIS"));
     }
 
-    /** Le dialogue demandé : « oui », « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
+    /** Le dialogue demandé : « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
     @Test public void dialogueAvecPrenom() {
-        assertEquals("Oui, Hajja, dites-moi.", SofiaDit.oui());
         assertEquals("Oui, j'ouvre TikTok.", SofiaDit.jouvre("TikTok"));
-        assertTrue(SofiaDit.bonne(SofiaDit.oui(), "Oui, Hajja, dites-moi.", 1.3));
         try {
             SofiaDit.nom = "Prénom";
             assertEquals("Voilà, c'est ouvert, Prénom.", SofiaDit.ouvert());
             assertTrue("le prénom écrit autrement", SofiaDit.bonne(SofiaDit.ouvert(), "Voilà, c'est ouvert, Prenon.", 1.6));
             assertFalse("coupée", SofiaDit.bonne(SofiaDit.ouvert(), "Voilà", 1.6));
         } finally { SofiaDit.nom = "Hajja"; }
-        assertEquals(1f, MotNour.cosinus(new float[]{1, 2}, new float[]{2, 4}), 0.001f);
-        assertEquals(0f, MotNour.cosinus(new float[]{1, 0}, new float[]{0, 3}), 0.001f);
     }
 
     /** Messages reçus et appels manqués : ce que la voix dit, et rien de plus. */
@@ -1095,7 +1091,7 @@ public class NonRegressionTest {
         assertEquals("هاهو تيك توك يا الحاجّة.", Darja.dire(SofiaDit.voila("TikTok"), "Hajja"));
         assertNull(Darja.dire("Une phrase inconnue.", "Hajja"));
         for (String t : Darja.COURANTES) { String d = Darja.dire(t, "Hajja"); assertNotNull(t, d); assertFalse(t, d.contains("{")); }
-        for (String t : new String[]{AppuiWhatsApp.rechercheTiktok(), AppuiWhatsApp.messageEnvoye("Camille"), SofiaDit.ouvert(), SofiaDit.oui()}) assertNotNull(t, Darja.dire(t, SofiaDit.nom));
+        for (String t : new String[]{AppuiWhatsApp.rechercheTiktok(), AppuiWhatsApp.messageEnvoye("Camille"), SofiaDit.ouvert()}) assertNotNull(t, Darja.dire(t, SofiaDit.nom));
         assertEquals("en français", SofiaDit.jouvre("TikTok"), SofiaDit.dits(SofiaDit.jouvre("TikTok")));
         try {
             Darja.active = true;
@@ -1137,5 +1133,95 @@ public class NonRegressionTest {
         java.util.List<String> l = MainActivity.sansOrdres(MainActivity.sansEchecs(java.util.Arrays.asList("--- lundi ---", "Hajja : عيّطي لـ Camille Voisine بالواتساب من فضلك دروك", "La dame : نعيّط لـ Camille Voisine؟", "Hajja : إيه",
                 "La dame : ما لقيتش Camille في التيليفون.", "--- mardi ---", "Hajja : اليوم كليت كسكسي مليح بزاف مع وليداتي في الدار", "La dame : بصحتك")));
         assertEquals(java.util.Arrays.asList("--- mardi ---", "Hajja : اليوم كليت كسكسي مليح بزاف مع وليداتي في الدار", "La dame : بصحتك"), l);
+    }
+
+    /** Nour 78 : plus rien n'attend le mot « Nour ». Le micro ne s'ouvre que si on la touche, avec le bouton du côté, ou avec son icône. */
+    @Test public void nAttendPlusSonNom() throws Exception {
+        for (String f : new String[]{"src/main/java/fr/maman/vocal/Veille.java", "src/main/java/fr/maman/vocal/VeilleService.java", "src/main/java/fr/maman/vocal/MotNour.java", "src/main/assets/nour"}) assertFalse(f, Files.exists(Paths.get(f)));
+        assertFalse(new String(Files.readAllBytes(Paths.get("src/main/AndroidManifest.xml")), StandardCharsets.UTF_8).contains("VeilleService"));
+        assertFalse(new String(Files.readAllBytes(Paths.get("build.gradle")), StandardCharsets.UTF_8).contains("onnxruntime"));
+    }
+
+    /** Nour 78 : un petit toucher ne l'ouvre plus, donc aucune phrase ne dit encore « touchez l'écran et recommencez ». */
+    @Test public void phrasesDisentDeGarderLeDoigt() throws Exception {
+        String m = new String(Files.readAllBytes(Paths.get("src/main/java/fr/maman/vocal/MainActivity.java")), StandardCharsets.UTF_8);
+        for (String x : new String[]{"Touchez l'écran et ", "Touchez l'écran pour réessayer", "Touchez l'écran pour parler avec moi"}) assertFalse(x, m.contains(x));
+        String micro = "Je n'arrive pas à vous entendre, le micro ne marche pas. Gardez le doigt sur l'écran pour réessayer.";
+        assertTrue(m.contains(micro));
+        assertNotNull("elle la dit aussi en arabe algérien", Darja.dire(micro, "Hajja"));
+        assertTrue("préparée d'avance", java.util.Arrays.asList(Darja.COURANTES).contains(micro));
+        for (String x : new String[]{"Bonjour. Gardez le doigt sur l'écran pour parler.", "Je n'ai pas entendu. Gardez le doigt sur l'écran et recommencez.",
+                "Je n'ai pas compris. Gardez le doigt sur l'écran et recommencez.", "Je n'ai pas compris. Gardez le doigt sur l'écran et recommencez. Dites aide pour la liste."}) {
+            assertTrue(x, m.contains(x));
+            assertTrue(x, Darja.dire(x, "Hajja").contains("خلّي صبعك"));
+        }
+        for (String x : Darja.COURANTES) assertFalse("elle n'attend plus qu'on l'appelle", Darja.dire(x, "Hajja").contains("عيّطيلي"));
+    }
+
+    /** Une fausse horloge, et une page de Nour où il ne se passe rien. */
+    private static final class FauxEcran implements Appui.Ecran {
+        boolean calme = true;
+        int ouvertures = 0;
+        long maintenant = 0, quand = 0;
+        Runnable attend = null;
+        final Appui appui = new Appui(this);
+        @Override public boolean rienEnCours() { return calme; }
+        @Override public void dans(Runnable r, long ms) { attend = r; quand = maintenant + ms; }
+        @Override public void annuler(Runnable r) { attend = null; }
+        @Override public void ouvrir() { ouvertures++; calme = false; }      // une discussion commence
+        void passe(long ms) {
+            maintenant += ms;
+            if (attend != null && maintenant >= quand) { Runnable r = attend; attend = null; r.run(); }
+        }
+        boolean pose(float x, float mm, long ms) { return appui.premier(0, x, 1200, mm, 1080, D, ms); }
+        static final float D = 2.8125f;
+    }
+
+    /** Nour 78 : un doigt gardé posé une ou deux secondes l'ouvre. Rien d'autre ne l'ouvre par erreur. */
+    @Test public void doigtGardePose() {
+        final float d = FauxEcran.D;
+        FauxEcran e = new FauxEcran();
+        assertTrue(e.pose(540, 8, 1000)); e.passe(990);
+        assertEquals("0,99 seconde : pas encore", 0, e.ouvertures);
+        e.passe(20);
+        assertEquals("une seconde : elle s'ouvre, le doigt encore posé", 1, e.ouvertures);
+        assertTrue(e.appui.ouverte());
+        e.passe(3000);
+        assertEquals("on lève le doigt : elle ne se referme pas", Appui.RIEN, e.appui.fini());
+        assertEquals("une seule fois", 1, e.ouvertures);
+
+        assertFalse("elle parle : un petit toucher fait comme avant", e.pose(540, 8, 1000)); e.passe(100);
+        assertEquals(Appui.AVANT, e.appui.fini());
+
+        e = new FauxEcran();                                        // réglé sur deux secondes
+        e.pose(540, 8, 2000); e.passe(1900); assertEquals(Appui.COURT, e.appui.fini());
+        e.pose(540, 8, 2000); e.passe(2000); assertEquals(1, e.ouvertures);
+
+        e = new FauxEcran();                                        // deux petits touchers, comme dans le journal du 30 décembre 2026
+        for (int k = 0; k < 6; k++) { e.pose(540, 8, 1000); e.passe(90); assertEquals(Appui.COURT, e.appui.fini()); e.passe(150); }
+        e.passe(5000); assertEquals(0, e.ouvertures);
+
+        e.pose(540, 8, 1000); e.appui.bouge(0, 560, 1230, 9, d); e.passe(1000); assertEquals("un doigt qui tremble", 1, e.ouvertures);
+
+        e = new FauxEcran();
+        e.pose(540, 8, 1000); e.appui.bouge(0, 540, 1200 + 60 * d, 8, d); e.passe(3000); assertEquals("il glisse", 0, e.ouvertures); assertEquals(Appui.RIEN, e.appui.fini());
+        e.pose(540, 40, 1000); e.passe(3000); assertEquals("une paume", 0, e.ouvertures); e.appui.fini();
+        e.pose(540, 9, 1000); e.appui.bouge(0, 540, 1200, 40, d); e.passe(3000); assertEquals("la main se pose", 0, e.ouvertures); e.appui.fini();
+        e.pose(30, 8, 1000); e.passe(3000); assertEquals("la main qui tient le téléphone", 0, e.ouvertures);
+        e.appui.pose(1, 500, 900, 8, 1080, d, 1000); e.passe(500); e.appui.leve(0); e.passe(500);
+        assertEquals("l'autre main appuie, une seconde à elle", 1, e.ouvertures);
+
+        e = new FauxEcran();
+        e.pose(540, 8, 1000); e.passe(500); e.calme = false; e.passe(600);
+        assertEquals("un appel arrive sous le doigt : il passe avant", 0, e.ouvertures);
+        assertEquals("et ce doigt ne le décroche pas", Appui.RIEN, e.appui.fini());
+
+        e = new FauxEcran(); e.calme = false;
+        e.pose(540, 8, 1000); e.passe(200); e.calme = true;
+        assertEquals("la discussion s'est finie toute seule sous le doigt : elle ne se rouvre pas", Appui.RIEN, e.appui.fini());
+
+        e = new FauxEcran();
+        e.pose(540, 8, 1000); e.passe(500); e.appui.annule(); e.passe(3000);
+        assertEquals("le geste ouvre les notifications", 0, e.ouvertures);
     }
 }
