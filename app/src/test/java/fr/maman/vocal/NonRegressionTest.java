@@ -960,6 +960,19 @@ public class NonRegressionTest {
         assertNull(Accueil.enArabe(SofiaDit.ouvert()));
     }
 
+    /** Nour 81 : un appel WhatsApp qui sonne, un appel en cours et un simple message ne se confondent jamais. */
+    @Test public void appelWhatsAppReconnu() {
+        assertEquals(Notifs.SONNE, Notifs.etat(java.util.Arrays.<CharSequence>asList("Refuser", "Répondre")));
+        assertEquals(Notifs.SONNE, Notifs.etat(java.util.Arrays.<CharSequence>asList("Decline", "Answer")));
+        assertEquals("un message", Notifs.RIEN, Notifs.etat(java.util.Arrays.<CharSequence>asList("Répondre", "Marquer comme lu")));
+        assertEquals(Notifs.EN_COURS, Notifs.etat(java.util.Arrays.<CharSequence>asList("Raccrocher")));
+        assertEquals(Notifs.RIEN, Notifs.etat(new java.util.ArrayList<>()));
+        assertTrue(AppuiWhatsApp.motRepondre("Accepter"));
+        assertFalse(AppuiWhatsApp.motRepondre("Répondre par message"));
+        assertFalse(AppuiWhatsApp.motRepondre(null));
+        assertFalse(AppuiWhatsApp.motRepondre("Refuser"));
+    }
+
     /** Nour 80 : « Hajja » part toujours avec ses voyelles, quelle que soit la façon dont son fils l'a écrit. */
     @Test public void hajjaBienEcrit() {
         assertEquals("الحَاجَّة", Arabe.HAJJA);

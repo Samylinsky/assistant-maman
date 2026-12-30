@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 80** = release `v180` = commit `2a03108` de `main`. Rien n'est en attente.
-- Secours : 79 = `v179`, 78 = `v178`, 77 = `v177` (dernière avec le mot « Nour »), 76 = `v176`, 75 = `v174`, 74 = `v173`, 73 = `v171` (pas `v170`), 72 = `v169`, 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 81** = release `v181` = commit `c1af24e` de `main`. Rien n'est en attente.
+- Secours : 80 = `v180`, 79 = `v179`, 78 = `v178`, 77 = `v177` (dernière avec le mot « Nour »), 76 = `v176`, 75 = `v174`, 74 = `v173`, 73 = `v171` (pas `v170`), 72 = `v169`, 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,13 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 81 (30 décembre 2026) : décrocher WhatsApp ; pas essayée sur un téléphone
+- Samy : l'image « Décroche Maman » apparaît, on touche, WhatsApp ne décroche pas (téléphone déverrouillé). Le code n'avait pas changé depuis le 24/12 ; cause exacte pas prouvée. L'ancien code croyait l'appui réussi sans vérifier.
+- `decrocherWhatsApp(pas)` : bouton de la notification (`Notifs.repondreWhatsApp`), bouton à l'écran, vrai toucher, grand écran ouvert, son bouton, glissement. Entre chaque : `whatsappSonneEncore`. Si tout rate : longue vibration, l'image s'en va, Journal « décrocher WhatsApp : RATÉ » avec ce qui a été vu.
+- `Notifs.whatsapp()` : SONNE / EN_COURS d'après la notification (« Répondre » ET « Refuser », jamais un message).
+- `boutonCote` : ça sonne = décrocher (normal aussi) ; pendant l'appel : rien.
+- `appelPourSon` : le haut-parleur tout seul marche aussi sur un appel WhatsApp pris ou lancé sans Nour. Son image ne vient toujours que sur ses appels à elle.
 
 ## Version 80 (30 décembre 2026) : « Hajja » écrit « الحَاجَّة » partout ; ni écoutée, ni essayée sur un téléphone
 - La voix disait « harga ». L'écriture avec voyelles (`Arabe.HAJJA`), choisie à l'oreille pour l'essai 52, n'était pas dans `main`. Ne plus jamais l'écrire sans voyelles.

@@ -52,10 +52,17 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
     // ------------------------------------------------------------------ le bouton du côté gardé appuyé (Nour est l'assistant du téléphone)
     private long coteA = 0, ouvreCoteA = 0;                      // le dernier appui ; le dernier appui qui l'a ouverte
-    /** Un appui : Nour s'ouvre et demande. Encore : elle se ferme toujours tout de suite, qu'elle parle, écoute ou agisse ; ce qu'elle avait mis s'arrête, et l'écran normal revient. Pendant un appel : rien. */
+    /** Un appui : Nour s'ouvre et demande. Encore : elle se ferme toujours tout de suite, qu'elle parle, écoute ou agisse ; ce qu'elle avait mis s'arrête, et l'écran normal revient. Ça sonne : il décroche. Pendant un appel : rien. */
     void boutonCote() {
         final MainActivity m = MainActivity.ecran;
-        if (enAppelOuSonne() || ecranSonnerie()) { vibrer(this, 60); Journal.note(this, "bouton du côté pendant un appel : rien"); return; }
+        if (sonne() || ecranSonnerie() && !vraiAppel()) {
+            Journal.note(this, "bouton du côté : on décroche");
+            vibrer(this);
+            if (m != null) m.couperPourAppel();                      // le micro est rendu à l'appel
+            decrocher();
+            return;
+        }
+        if (enAppelOuSonne() || whatsappEnCours() || decrocheEnCours()) { vibrer(this, 60); Journal.note(this, "bouton du côté pendant un appel : rien"); return; }
         final long now = SystemClock.uptimeMillis(), avant = coteA;
         coteA = now;
         if (now - avant < 500) return;                               // le même appui, reçu deux fois
@@ -380,6 +387,15 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return appelLance && !sofia && enAppel();
     }
 
+    /** Un appel WhatsApp est en cours, même si quelqu'un a décroché ou appelé dans WhatsApp, sans Nour. */
+    private boolean whatsappEnCours() {
+        if (!BuildConfig.ESSAI) return false;
+        AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
+        return am != null && am.getMode() == AudioManager.MODE_IN_COMMUNICATION && Notifs.whatsapp() == Notifs.EN_COURS;
+    }
+    /** Pour le haut-parleur tout seul. L'image de Nour, elle, ne vient que sur ses appels à elle (vraiAppel). */
+    private boolean appelPourSon() { return vraiAppel() || whatsappEnCours(); }
+
     /** Le téléphone lui-même dit qu'un appel normal est en cours, dès la numérotation. */
     @SuppressWarnings("deprecation")
     @android.annotation.SuppressLint("MissingPermission")   // vérifiée juste dessous (permis)
@@ -418,7 +434,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (voileLogo != null && voileLogo.getAlpha() != a) voileLogo.setAlpha(a);        // on voit Nour, un peu transparente
         }
         Avatar.appel(e != AppelVue.RIEN);
-        final boolean enLigne = e != AppelVue.SONNE && !sonne() && vraiAppel();      // dès qu'elle décroche, sans attendre l'image d'appel
+        final boolean enLigne = e != AppelVue.SONNE && !sonne() && appelPourSon();      // dès qu'elle décroche, sans attendre l'image d'appel
         ecouterJoue(enLigne);
         if (enLigne && autoDebut == 0) { autoDebut = SystemClock.uptimeMillis(); autoFait = SonAppel.ATTENDRE; autoEssais = 0; autoManuel = false; sonSuivi = null; ui.postDelayed(autoSon, 500); }
         if (ouiNon == null) ouiNon = new OuiNon(this, oui -> {
@@ -526,7 +542,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private boolean hautParleurSuivi() { return sonSuivi != null ? sonSuivi : hautParleurAllume(); }
     private final Runnable autoSon = this::suivreOreille;
     private void suivreOreille() {
-        if (!vraiAppel()) { autoDebut = 0; sonSuivi = null; return; }
+        if (!appelPourSon()) { autoDebut = 0; sonSuivi = null; if (sonNous && !appelLance) remettreSon(); return; }
         ui.postDelayed(autoSon, 250);
         final long now = SystemClock.uptimeMillis();
         if (reglageEnCours && now - reglageA < 13_000 || now - autoDebut < 1200 || !ecouteJoue || accessoire()) return;      // le son de l'appel s'installe ; un casque ou un appareil auditif : on ne touche à rien
@@ -562,7 +578,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
 
     /** Quatre moyens, l'un après l'autre, tant que rien n'a changé : le bouton de l'écran d'appel, celui de la notification, un vrai toucher sur l'écran d'appel, Android. */
     private void reglage(final boolean son, final boolean voulu, final int rang) {
-        if (!vraiAppel()) { reglageEnCours = false; return; }
+        if (!appelPourSon()) { reglageEnCours = false; return; }
         final java.util.List<AccessibilityNodeInfo> l = boutonsAppel(son);
         if (rang < Math.min(2, l.size())) {
             final AccessibilityNodeInfo b = l.get(rang);
@@ -575,7 +591,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         else reglageToucher(son, voulu);
     }
     private void reglageToucher(final boolean son, final boolean voulu) {
-        if (reglageAuto && !voulu) { reglageAndroid(true, false); return; }      // il arrive à l'oreille : on ne ramène aucun écran, la joue est déjà là
+        if (reglageAuto && (!voulu || !vraiAppel())) { reglageAndroid(true, voulu); return; }      // il arrive à l'oreille : on ne ramène aucun écran, la joue est déjà là ; ni quand quelqu'un se sert de WhatsApp lui-même
         montrerEcranAppel();
         reglageToucher(son, voulu, boutonsAppel(son).isEmpty(), 0);
     }
@@ -995,9 +1011,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         // On regarde l'écran : bouton « Répondre » = décrocher, bouton rouge « Terminer » = raccrocher
         boolean repondre = ecranSonnerie();
         if (BuildConfig.ESSAI && (repondre || sonne()) && MainActivity.ecran != null) MainActivity.ecran.couperPourAppel();      // le micro est rendu à l'appel
-        if (repondre) { decrocher(); return; }
+        if (repondre || sonne()) { decrocher(); return; }
         if (enAppel()) { raccrocher(); return; }
-        if (sonne()) { decrocher(); return; }
         if (BuildConfig.ESSAI && dzPkg != null) { dzSecours(); return; }
         if (BuildConfig.ESSAI && videoLance && ouvreEncore()) { vibrerDoux(); Journal.note(this, "touché pendant que la vidéo s'ouvre : on continue"); return; }
         if (BuildConfig.ESSAI && prepFin != 0) { annulerPrep(); return; }
@@ -1055,6 +1070,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     }
 
     private boolean chercheSonnerie() {
+        if (BuildConfig.ESSAI && Notifs.whatsapp() == Notifs.SONNE && !vraiAppel()) return true;      // même si Nour était en train de parler ou d'écouter
         if (enAppel()) return false;
         try {
             if (permis(android.Manifest.permission.READ_PHONE_STATE)) {
@@ -1104,12 +1120,116 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return null;
     }
 
+    /** Le bouton qui décroche. « Répondre par message » n'en est pas un. */
+    static boolean motRepondre(CharSequence d) { return motAppel(d, MOTS_DECROCHER) && !MainActivity.norm(d.toString()).contains("message"); }
+    static boolean motRefuser(CharSequence d) { return motAppel(d, MOTS_REFUSER); }
+    private static boolean motAppel(CharSequence d, String[] mots) {
+        if (d == null) return false;
+        String t = MainActivity.norm(d.toString()).trim();
+        if (t.length() < 40) for (String m : mots) if (t.contains(m)) return true;
+        return false;
+    }
+
+    // ------------------------------------------------------------------ décrocher WhatsApp : plusieurs moyens, l'un après l'autre, tant que ça sonne encore
+    private long decrocheA = 0;
+    private boolean decrocheEnCours() { return decrocheA != 0 && SystemClock.uptimeMillis() - decrocheA < 12_000; }
+    private boolean telephoneSonne() {
+        try {
+            if (!permis(android.Manifest.permission.READ_PHONE_STATE)) return false;
+            android.telephony.TelephonyManager tm = (android.telephony.TelephonyManager) getSystemService(TELEPHONY_SERVICE);
+            return tm != null && tm.getCallState() == android.telephony.TelephonyManager.CALL_STATE_RINGING;
+        } catch (Exception e) { return false; }
+    }
+    /** Ça sonne encore, pour de vrai : on ne croit pas qu'un appui a marché, on regarde. */
+    private boolean whatsappSonneEncore() { return Notifs.whatsappMaintenant() == Notifs.SONNE || !enAppel() && ecranSonnerie(); }
+
+    private void decrocherWhatsApp(final int pas) {
+        final long now = SystemClock.uptimeMillis();
+        if (pas > 0 && !whatsappSonneEncore()) {
+            decrocheA = 0;
+            sansTeteJusqua = now + 300;
+            Journal.note(this, "WhatsApp ne sonne plus (" + DECROCHE_PAR[pas - 1] + ")" + (enAppel() ? " : en ligne" : ""));
+            ui.postDelayed(this::majTete, 400);
+            return;
+        }
+        sansTeteJusqua = now + 2500;                                 // la vitre s'écarte : l'appui doit arriver sur WhatsApp
+        finVoile = now + 4000;
+        bloqueJusqua = now + 3000;
+        boolean fait = false;
+        final AccessibilityNodeInfo b = pas == 0 || pas == 3 ? null : boutonRepondre();
+        final boolean chezWhatsApp = b != null && String.valueOf(b.getPackageName()).startsWith("com.whatsapp");
+        switch (pas) {
+            case 0: fait = Notifs.repondreWhatsApp(this); break;
+            case 1: case 4: fait = cliquerVraiment(b); break;
+            case 2: cacherTete(); if (b != null) { toucherNoeud(b); fait = true; } break;
+            case 3: { AccessibilityNodeInfo x = boutonRepondre(); fait = (x == null || !String.valueOf(x.getPackageName()).startsWith("com.whatsapp")) && Notifs.ouvrirWhatsAppQuiSonne(this); break; }      // le petit bandeau n'a pas marché : le grand écran
+            case 5: cacherTete(); if (chezWhatsApp) { glisserDepuis(b); fait = true; } break;      // jamais sur le bandeau : ça le chasserait
+            default:
+                decrocheA = 0;
+                noterSonnerie();
+                vibrer(this, 1200);                                   // ça n'a pas marché : l'image s'en va, WhatsApp se voit et se touche
+                appelLance = false;
+                secours = true;
+                cacherTete();
+                majTete();
+                return;
+        }
+        if (fait) Journal.note(this, "décrocher WhatsApp : " + DECROCHE_PAR[pas]);
+        if (fait) ui.postDelayed(() -> decrocherWhatsApp(pas + 1), pas == 3 ? 1500 : 1200); else decrocherWhatsApp(pas + 1);
+    }
+    private static final String[] DECROCHE_PAR = {"notification", "bouton", "vrai toucher", "grand écran ouvert", "bouton du grand écran", "glissement"};
+
+    private boolean cliquerVraiment(AccessibilityNodeInfo b) {
+        AccessibilityNodeInfo c = b;
+        while (c != null && !c.isClickable()) c = c.getParent();
+        return c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK);
+    }
+    /** « Répondre » d'une fenêtre où il y a aussi « Refuser ». Le mot exact d'abord : « Répondre » plutôt que « Glissez pour répondre ». */
+    private AccessibilityNodeInfo boutonRepondre() {
+        AccessibilityNodeInfo mieux = null;
+        int note = 0;
+        try {
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo r = racine(w);
+                if (r == null || chercherMots(r, MOTS_REFUSER) == null) continue;
+                java.util.List<AccessibilityNodeInfo> l = new java.util.ArrayList<>();
+                tousRepondre(r, l);
+                for (AccessibilityNodeInfo n : l) {
+                    int k = 1 + (n.isClickable() ? 1 : 0) + (exact(n) ? 2 : 0) + (String.valueOf(n.getPackageName()).startsWith("com.whatsapp") ? 4 : 0);
+                    if (k > note) { note = k; mieux = n; }
+                }
+            }
+        } catch (Exception ignored) { }
+        return mieux;
+    }
+    private static CharSequence motDe(AccessibilityNodeInfo n) { return n.getContentDescription() != null ? n.getContentDescription() : n.getText(); }
+    private static boolean exact(AccessibilityNodeInfo n) {
+        String t = MainActivity.norm(String.valueOf(motDe(n))).trim();
+        for (String m : MOTS_DECROCHER) if (t.equals(m)) return true;
+        return false;
+    }
+    private static void tousRepondre(AccessibilityNodeInfo n, java.util.List<AccessibilityNodeInfo> l) {
+        if (n == null || l.size() > 12) return;
+        if (n.isVisibleToUser() && motRepondre(motDe(n))) l.add(n);
+        for (int i = 0; i < n.getChildCount(); i++) tousRepondre(n.getChild(i), l);
+    }
+    /** Rien n'a décroché : le Journal garde seulement le nom des applications affichées et si le bouton a été vu. Jamais un nom ni un numéro. */
+    private void noterSonnerie() {
+        StringBuilder f = new StringBuilder();
+        try { for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) { AccessibilityNodeInfo r = racine(w); if (r != null) f.append(r.getPackageName()).append(' '); } } catch (Exception ignored) { }
+        AccessibilityNodeInfo b = boutonRepondre();
+        Journal.note(this, "décrocher WhatsApp : RATÉ ; bouton Répondre " + (b == null ? "pas vu" : "vu dans " + b.getPackageName()) + " ; notification " + (Notifs.whatsappMaintenant() == Notifs.SONNE ? "vue" : "pas vue")
+                + (Notifs.permis(this) ? "" : " (accès aux notifications NON)") + " ; fenêtres : " + f);
+    }
+
     void decrocher() {
+        if (BuildConfig.ESSAI && decrocheEnCours()) return;          // déjà en train de décrocher
         if (ouiNon != null) ouiNon.arreter();      // le micro est rendu à l'appel
         sansTeteJusqua = SystemClock.uptimeMillis() + 2500;
         appelLance = true;                         // pendant l'appel : la tête reste, toucher = raccrocher
         if (BuildConfig.ESSAI) finVoile = SystemClock.uptimeMillis() + 4000;
         bloqueJusqua = SystemClock.uptimeMillis() + 3000;
+        if (BuildConfig.ESSAI && !telephoneSonne() && (Notifs.whatsapp() == Notifs.SONNE || permis(android.Manifest.permission.READ_PHONE_STATE))) { decrocheA = SystemClock.uptimeMillis(); decrocherWhatsApp(0); return; }
         // 1) bouton « Répondre » (notification WhatsApp, ou écran d'appel) : marche pour WhatsApp et souvent pour la SIM
         if (cliquerRepondre()) {
             info("décroché (bouton Répondre)");
