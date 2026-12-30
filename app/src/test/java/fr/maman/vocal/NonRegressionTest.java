@@ -960,6 +960,18 @@ public class NonRegressionTest {
         assertNull(Accueil.enArabe(SofiaDit.ouvert()));
     }
 
+    /** Nour 84 : le bouton du haut-parleur de Samsung, relevé dans le Journal du téléphone. */
+    @Test public void boutonHp() {
+        String eteint = MainActivity.norm("Désactivé, HP, Touche"), allume = MainActivity.norm("Activé, HP, Touche");
+        assertTrue(SonAppel.hp(eteint));
+        assertTrue(SonAppel.hp(allume));
+        assertEquals(Boolean.FALSE, SonAppel.etatBouton(eteint));
+        assertEquals(Boolean.TRUE, SonAppel.etatBouton(allume));
+        assertNull(SonAppel.etatBouton(MainActivity.norm("Haut-parleur")));
+        for (String s : new String[]{"Désactivé, Muet, Touche", "Désactivé, Bluetooth, Touche", "Ajouter un appel, Touche", "Ouvrir le clavier, Touche", "Fin", "Plus, Touche"})
+            assertFalse(s, SonAppel.hp(MainActivity.norm(s)));
+    }
+
     /** Nour 83 : devant la télé, un scroll lent compte, et la main qui tient le téléphone ne gêne pas. */
     @Test public void pouceDevantLaTele() {
         Pouce p = new Pouce();

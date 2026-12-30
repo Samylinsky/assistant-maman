@@ -491,6 +491,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         try {
             AudioManager am = (AudioManager) getSystemService(AUDIO_SERVICE);
             if (am == null) return false;
+            if (BuildConfig.ESSAI && appelNormal()) {                   // un appel normal : seulement la vraie sortie du son, pas ce qu'une application a demandé
+                final int s = sortie();
+                if (s != 0) return s == android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER;
+            }
             if (am.isSpeakerphoneOn()) return true;
             if (android.os.Build.VERSION.SDK_INT < 31) return false;
             android.media.AudioDeviceInfo a = am.getCommunicationDevice();
@@ -532,7 +536,18 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (!commenceReglage()) return;
         reglageAuto = false;
         autoManuel = true;                                       // quelqu'un a choisi : on ne le contredit pas tant que le téléphone ne bouge pas vers l'oreille, ou de l'oreille
-        reglage(true, !hautParleurSuivi(), 0);
+        final Boolean b = appelNormal() ? etatBoutonHp() : null;
+        reglage(true, !(b != null ? b : hautParleurSuivi()), 0);
+    }
+    /** « Activé » ou « Désactivé », lu sur le bouton haut-parleur de l'écran d'appel. null : pas de bouton, ou il ne le dit pas. */
+    private Boolean etatBoutonHp() {
+        for (AccessibilityNodeInfo b : boutonsAppel(true)) { final Boolean e = etatBoutonHp(b); if (e != null) return e; }
+        return null;
+    }
+    private static Boolean etatBoutonHp(AccessibilityNodeInfo b) {
+        if (!String.valueOf(b.getPackageName()).contains("incallui")) return null;      // ailleurs, les mots veulent parfois dire « ce que le bouton va faire »
+        final CharSequence d = b.getContentDescription() != null ? b.getContentDescription() : b.getText();
+        return d == null ? null : SonAppel.etatBouton(MainActivity.norm(d.toString()));
     }
 
     // ------------------------------------------------------------------ le haut-parleur tout seul (demande de son fils, 29 décembre 2026) : loin de l'oreille, haut-parleur ; à l'oreille, l'écouteur
@@ -584,6 +599,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (rang < Math.min(2, l.size())) {
             final AccessibilityNodeInfo b = l.get(rang);
             final String avant = decrit(b);
+            final Boolean dit = son ? etatBoutonHp(b) : null;
+            if (dit != null && dit == voulu) { finReglage(true, voulu, true, "déjà"); return; }      // le presser ferait le contraire
             if (b.performAction(AccessibilityNodeInfo.ACTION_CLICK)) attendre(son, voulu, b, avant, 8, "bouton", () -> reglage(son, voulu, rang + 1));
             else reglage(son, voulu, rang + 1);
             return;
@@ -611,6 +628,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             final String avant = decrit(b);
             final Runnable doigt = () -> {
                 if (etatReglage(son) == voulu) { finReglage(son, voulu, true, "en retard"); return; }
+                final Boolean dit = son ? etatBoutonHp(b) : null;
+                if (dit != null && dit == voulu) { finReglage(true, voulu, true, "déjà"); return; }
                 toucherNoeud(b);
                 attendre(son, voulu, b, avant, 8, "vrai toucher", () -> reglageAndroid(son, voulu));
             };
@@ -742,7 +761,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (d == null) continue;
             String t = MainActivity.norm(d.toString()).trim();
             boolean oui = false;
-            if (t.length() < auPlus) for (String m : mots) if (t.contains(m)) { oui = true; break; }       // certains téléphones décrivent le bouton avec toute une phrase
+            if (mots == MOTS_HAUT_PARLEUR && String.valueOf(n.getPackageName()).matches(".*(incallui|dialer|telecom).*") && SonAppel.hp(t)) oui = true;      // Samsung : « Désactivé, HP, Touche »
+            else if (t.length() < auPlus) for (String m : mots) if (t.contains(m)) { oui = true; break; }       // certains téléphones décrivent le bouton avec toute une phrase
             if (!oui) continue;
             AccessibilityNodeInfo c = n;
             for (int k = 0; k < 4 && c != null && !c.isClickable(); k++) c = c.getParent();

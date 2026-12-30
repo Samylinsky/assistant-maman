@@ -14,6 +14,16 @@ final class SonAppel {
         return loinMs >= LOIN_MS ? HAUT_PARLEUR : ATTENDRE;
     }
 
+    /** Sur l'écran d'appel de Samsung, le bouton du haut-parleur s'appelle « HP » : « Désactivé, HP, Touche ». t : sans accents ni majuscules. */
+    static boolean hp(String t) { return t.length() < 60 && java.util.Arrays.asList(t.split("[^a-z0-9]+")).contains("hp"); }
+    /** Ce que le bouton dit de lui-même : allumé, éteint, ou null s'il ne dit rien. */
+    static Boolean etatBouton(String t) {
+        final java.util.List<String> m = java.util.Arrays.asList(t.split("[^a-z0-9]+"));
+        if (m.contains("desactive") || m.contains("off")) return false;
+        if (m.contains("active") || m.contains("on")) return true;
+        return null;
+    }
+
     /** Casque, écouteurs, voiture, appareil auditif (types d'AudioDeviceInfo). L'enceinte Bluetooth de musique (8) ne prend pas les appels. */
     static boolean accessoire(int type) {
         switch (type) {
