@@ -24,7 +24,7 @@ final class Avatar {
     private Avatar() { }
 
     static final int VIVANT = 0, FIXE = 1;              // pour les essais : 2 = même sans carte graphique, 100 et plus = finesse imposée
-    private static final int PLANTAGES_MAX = 2;
+    static final int PLANTAGES_MAX = 2;
 
     private static int mode(Context c) { return c.getSharedPreferences("logo", Context.MODE_PRIVATE).getInt("mode", VIVANT); }
     /** Sans mouvement : choisi dans le menu, ou parce que le préparer a déjà fait planter l'appli. */
@@ -36,6 +36,13 @@ final class Avatar {
         c.getSharedPreferences("logo", Context.MODE_PRIVATE).edit().putInt("mode", rallume ? VIVANT : FIXE).putInt("departs", 0).apply();
         if (rallume) LogoVue.rythme.recommencer();
         if (logo instanceof Cadre) ((Cadre) logo).appliquer();
+    }
+
+    /** Le décor autour du logo (DecorModele) : 0 selon l'heure, 1 à 5 toujours le même, 9 l'ancien. */
+    static int decor(Context c) { return c.getSharedPreferences("ecran", Context.MODE_PRIVATE).getInt("decor", DecorModele.SELON_HEURE); }
+    static void decor(Context c, int choix) {
+        c.getSharedPreferences("ecran", Context.MODE_PRIVATE).edit().putInt("decor", choix).apply();
+        LogoVue.decorChoisi(c);
     }
 
     /** Le logo en plein écran. calme : par-dessus une vidéo ou un appel, il travaille moins. */
@@ -59,6 +66,8 @@ final class Avatar {
 
     /** Un appel est en cours ou sonne : pas de message caché dans le ciel. */
     static void appel(boolean oui) { LogoScene.appel = oui; }
+    /** Les deux mots du haut de la page sont visibles : aucun Nom ne passe dessous. */
+    static void mots(boolean oui) { LogoScene.mots = oui; }
 
     /** Le logo sans mouvement est devant au début : pas d'écran vide, et il reste là si l'animation ne peut pas marcher. */
     private static final class Cadre extends FrameLayout implements LogoVue.Suite {

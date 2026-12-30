@@ -11,6 +11,7 @@ final class LogoEtat {
     static final float TOUR_ANGLE = (float) (2 * Math.PI), TOUR_PHASE = (float) (20 * Math.PI), TOUR_COURANT = (float) (16 * Math.PI);
 
     float t, angle, phase, courant;                    // temps, anneau, onde, particules
+    float halo;                                        // comme l'anneau, mais sans repartir de zéro à chaque tour : les rubans du halo ne font pas des tours entiers
     float voix, moyenne, ecoute, parole, fusion;       // de 0 à 1 ; moyenne : la voix de la phrase, sans les à-coups des syllabes
     final float[] syllabes = {9f, 9f, 9f, 9f};         // âge des 4 dernières, en secondes
     final byte[] histoire = new byte[64];              // la voix des 1,3 dernières secondes
@@ -47,13 +48,16 @@ final class LogoEtat {
         if (ecoute < 0.0005f) ecoute = 0f;
         parole = vers(parole, parle, dt / 0.55f, dt / 1.1f);
         fusion = vers(fusion, parle, dt / 0.9f, dt / 1.2f);
-        angle += dt * (0.1f + 0.08f * ecoute + 0.22f * parole + 0.35f * voix);
+        float tourne = dt * (0.1f + 0.08f * ecoute + 0.22f * parole + 0.35f * voix);
+        angle += tourne;
+        halo += tourne;
         phase += dt * (1.1f + 1.2f * ecoute + 3f * voix);
         courant += dt * (0.05f + 0.08f * ecoute + 0.22f * parole + 0.4f * voix);
         if (phase > TOUR_PHASE) phase -= TOUR_PHASE;
         if (courant > TOUR_COURANT) courant -= TOUR_COURANT;
         if (parole == 0f && fusion == 0f) {            // au repos seulement : là, un tour entier de l'anneau ne change rien au dessin
             if (angle > TOUR_ANGLE) angle -= TOUR_ANGLE;
+            if (halo > 100 * TOUR_ANGLE) halo = 0f;    // une fois toutes les deux heures
             if (t > 3600f && repos > 5f) t = 0f;
         }
         reste += dt;

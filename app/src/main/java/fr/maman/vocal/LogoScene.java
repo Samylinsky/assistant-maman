@@ -13,7 +13,7 @@ final class LogoScene {
     static final float CENTRE = 0.45f, RAYON = 0.475f;
     /** En secondes : le lever, le message entier, l'attente avant le premier message, et entre deux messages. */
     static final float LEVER_S = 2.7f, MESSAGE_S = 17f, PREMIER_S = 13f, ENTRE_S = 100f;
-    static final int COMETES_MAX = 4, PAS = 44, POUSSIERES = 90, CHAMPS = 5;
+    static final int COMETES_MAX = 8, PAS = 44, POUSSIERES = 90, CHAMPS = 5;
     static final int RUBAN_MAX = COMETES_MAX * (2 * PAS + 4), POUDRE_MAX = COMETES_MAX * (POUSSIERES + 1);
 
     float t = 3f, jour = 1f, inclX = 0f, inclY = 0f;
@@ -21,12 +21,14 @@ final class LogoScene {
     float message = -1f;
     /** Un appel : pas de message caché par-dessus. */
     static volatile boolean appel = false;
+    /** Les deux mots du haut de la page (« Réglages », « Écran normal ») sont visibles. */
+    static volatile boolean mots = false;
 
     private final Random hasard;
     private final Comete[] cometes = new Comete[COMETES_MAX];
     private final float[] grains = new float[POUSSIERES * 4], p = new float[2], points = new float[(PAS + 1) * 2];
     private boolean leve = false;
-    private float lever = 0f, attenteMessage = PREMIER_S, attenteComete = 1.2f;
+    private float lever = 0f, attenteMessage = PREMIER_S, attenteComete = 1.2f, pluieEtoiles = 0f, filante = 0f;
 
     LogoScene(long graine) {
         hasard = new Random(graine);
@@ -100,6 +102,14 @@ final class LogoScene {
     /** Sans le lever (l'écran avait déjà son décor). */
     void toutDeSuite() { leve = true; lever = LEVER_S; }
 
+    /** La lumière se retire dans le logo (avant un autre décor), dt secondes de plus. Vrai quand tout est éteint. */
+    boolean coucher(float dt) { leve = false; lever = Math.max(0f, lever - Math.max(0f, dt) * 2.4f); return lever == 0f; }
+
+    /** Le message caché attend encore au moins s secondes : les ardoises sont en train d'écrire un Nom. */
+    void patienter(float s) { attenteMessage = Math.max(attenteMessage, s); }
+    /** Une pluie d'étoiles filantes, pendant s secondes : fines, toutes dans le même sens, derrière Nour. */
+    void pluieEtoiles(float s) { pluieEtoiles = s; }
+
     /** Où en est la lumière, de 0 (noir) à 1 (tout est allumé). */
     float aube() {
         float x = Math.min(1f, lever / LEVER_S);
@@ -111,6 +121,7 @@ final class LogoScene {
         if (dormi < 2f) return;
         jour = 0.12f;
         message = -1f;
+        pluieEtoiles = 0f;
         for (int i = 0; i < cometes.length; i++) cometes[i] = null;
         attenteComete = 1.5f;
         if (dormi > 20f) attenteMessage = Math.min(attenteMessage, PREMIER_S);
@@ -147,6 +158,15 @@ final class LogoScene {
         }
         if (repos > 1f) attenteMessage -= dt;
         if (attenteMessage <= 0f && repos > 3f && !appel) { message = 0f; return; }
+        if (pluieEtoiles > 0f) {
+            pluieEtoiles -= dt;
+            if ((filante -= dt) <= 0f) {
+                filante = 0.30f + 0.55f * hasard.nextFloat();
+                float x = 0.20f + 1.05f * hasard.nextFloat(), y = -0.02f + 0.11f * hasard.nextFloat(), l = 0.45f + 0.35f * hasard.nextFloat();
+                lancer(traversee(1.1f + 0.5f * hasard.nextFloat(), x, y, x - l * 0.5f, y + l * 0.10f, x - l, y + l * 0.23f, hasard.nextFloat() < 0.7f ? 0f : 1f, 0.34f + 0.22f * hasard.nextFloat()));
+            }
+            return;
+        }
         attenteComete -= dt;
         if (attenteComete > 0f || attenteMessage < 2.5f && repos > 1f) return;
         attenteComete = (calme ? 9f : 4f) + hasard.nextFloat() * (calme ? 8f : 5f);

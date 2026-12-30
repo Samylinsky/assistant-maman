@@ -374,6 +374,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** « Naâm, Hajja ? » d'abord, même si une discussion s'ouvre déjà : Nour écoute dès son ouverture, et la phrase n'était jamais préparée. */
     private void preparerAccueil() {
         if (!BuildConfig.ESSAI || cleIA().isEmpty() || Accueil.pretes(this) || !Chaines.internet(this)) return;
+        if (!Accueil.peutPreparer(Accueil.manquent(this), SystemClock.elapsedRealtime())) return;
         SofiaDit.preparer(this, cleIA(), Accueil.toutes());
         ui.removeCallbacks(encoreAccueil);
         ui.postDelayed(encoreAccueil, 10_000);
@@ -482,6 +483,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         face.setOnTouchListener((v, e) -> {
             int a = e.getActionMasked();
             float seuil = getResources().getDisplayMetrics().density * 70;   // ~ 1,5 à 2 cm
+            if (a == android.view.MotionEvent.ACTION_DOWN) montrerMots();
             if (BuildConfig.ESSAI && AppuiWhatsApp.instance != null) {        // le doigt descend depuis le haut : les notifications, du premier coup
                 int quoi = volet.doigt(a, e.getRawX(), e.getRawY(), getResources().getDisplayMetrics().density);
                 if (quoi == Volet.OUVRIR) AppuiWhatsApp.instance.ouvrirNotifs();
@@ -801,6 +803,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (BuildConfig.ESSAI && !visible && AppuiWhatsApp.instance != null && AppuiWhatsApp.instance.surVideo()) videoVueA = SystemClock.uptimeMillis();
         visible = devant = true;
         arriveeA = SystemClock.uptimeMillis();
+        montrerMots();
         if (BuildConfig.ESSAI && hasWindowFocus()) vueA = arriveeA;
         micropNeuf();
         libererGemini();
@@ -860,6 +863,23 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     private final Volet volet = new Volet();
 
+    /**
+     * Les deux mots du haut (« Réglages », « Écran normal ») s'effacent après quelques secondes : rien ne doit rester écrit sur un Nom d'Allah.
+     * Un toucher n'importe où les ramène, et ils marchent même quand on ne les voit pas.
+     */
+    private static final long MOTS_MS = 8000;
+    private final Runnable effacerMots = () -> mots(false);
+    private void montrerMots() {
+        if (!BuildConfig.ESSAI) return;
+        ui.removeCallbacks(effacerMots);
+        mots(true);
+        if (Avatar.decor(this) != DecorModele.ANCIEN && !Avatar.fixe(this)) ui.postDelayed(effacerMots, MOTS_MS);
+    }
+    private void mots(boolean oui) {
+        Avatar.mots(oui);
+        for (android.view.View v : new android.view.View[]{boutonNormal, boutonReglages}) if (v != null) v.animate().alpha(oui ? 1f : 0.01f).setDuration(oui ? 150 : 900).start();      // jamais tout à fait 0 : TalkBack les trouve encore
+    }
+
     /** Petit bouton en haut à droite : rester appuyé 3 secondes = écran Samsung normal (pour les voyants). Appli de test : un simple toucher suffit. */
     private android.view.View boutonEcranNormal() {
         android.widget.TextView b = new android.widget.TextView(this);
@@ -875,10 +895,11 @@ public class MainActivity extends Activity implements SensorEventListener {
                 android.view.Gravity.TOP | android.view.Gravity.END);
         b.setLayoutParams(lp);
         final Runnable ouvrir = this::ouvrirEcranNormal;
+        final boolean[] lu = {true};                   // le mot était effacé : le premier toucher le montre seulement, il n'enlève pas la page
         b.setOnTouchListener((v, e) -> {
             int a = e.getActionMasked();
-            if (a == android.view.MotionEvent.ACTION_DOWN) { b.setTextColor(0xFFFFFFFF); if (!BuildConfig.ESSAI) ui.postDelayed(ouvrir, 3000); }
-            if (BuildConfig.ESSAI && a == android.view.MotionEvent.ACTION_UP && e.getX() >= 0 && e.getY() >= 0 && e.getX() <= v.getWidth() && e.getY() <= v.getHeight()) {
+            if (a == android.view.MotionEvent.ACTION_DOWN) { lu[0] = b.getAlpha() > 0.4f; montrerMots(); b.setTextColor(0xFFFFFFFF); if (!BuildConfig.ESSAI) ui.postDelayed(ouvrir, 3000); }
+            if (BuildConfig.ESSAI && a == android.view.MotionEvent.ACTION_UP && lu[0] && e.getX() >= 0 && e.getY() >= 0 && e.getX() <= v.getWidth() && e.getY() <= v.getHeight()) {
                 AppuiWhatsApp.vibrer(this);
                 Journal.note(this, "page enlevée : écran normal");
                 if (AppuiWhatsApp.instance != null) AppuiWhatsApp.instance.pageEnlevee();
@@ -918,7 +939,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         final Runnable ouvrir = () -> { AppuiWhatsApp.vibrer(this); ouvrirReglages(); };
         b.setOnTouchListener((v, e) -> {
             int a = e.getActionMasked();
-            if (a == android.view.MotionEvent.ACTION_DOWN) { b.setTextColor(0xFFFFFFFF); ui.postDelayed(ouvrir, 3000); }
+            if (a == android.view.MotionEvent.ACTION_DOWN) { montrerMots(); b.setTextColor(0xFFFFFFFF); ui.postDelayed(ouvrir, 3000); }
             if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) { b.setTextColor(0xFFC4C9CC); ui.removeCallbacks(ouvrir); }
             return true;
         });
@@ -1979,7 +2000,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                         "Quand on appuie sur Nour : " + Accueil.nomReglage(this) + " (changer)",
                         "Bouton du côté : " + (assistante() ? "ouvre et ferme Nour ✓" : "à régler (choisir Nour)"),
                         "Le matin, elle demande en plus" + (Accueil.enPlus.isEmpty() ? " (rien pour l'instant)" : " ✓") + " (écrire)",
-                        "Langue de Nour : " + (Darja.active ? "arabe algérien" : "français") + " (changer)"}), (d, i0) -> {
+                        "Langue de Nour : " + (Darja.active ? "arabe algérien" : "français") + " (changer)",
+                        "Décor autour de Nour : " + nomDecor(Avatar.decor(this)) + " (changer)"}), (d, i0) -> {
                     if (i0 == 26) { reglerCote(); return; }
                     if (i0 == 27) { adminMatin(); return; }
                     if (i0 == 28) { Darja.regler(this, !Darja.active); phrasesPretes = false; phrasesEssais = 0; ui.postDelayed(this::preparerPhrases, 1500); adminSofia(); return; }
@@ -2010,7 +2032,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                                 .setNegativeButton("Fermer", null).show();
                         return;
                     }
-                    if (i0 == 29) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
+                    if (i0 == 29) { adminDecor(); return; }
+                    if (i0 == 30) { try { startActivity(new Intent(android.provider.Settings.ACTION_ACCESSIBILITY_SETTINGS)); } catch (Exception ignored) { } return; }
                     if (i0 == 14) { AppuiWhatsApp.retourAuto(this, !AppuiWhatsApp.retourAuto(this)); adminSofia(); return; }
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
@@ -2041,6 +2064,23 @@ public class MainActivity extends Activity implements SensorEventListener {
                         getSharedPreferences("ecran", MODE_PRIVATE).edit().putBoolean("textes", v).apply();
                         face.setTextes(v);
                     } else adminAPropos();
+                }).setNegativeButton("Fermer", null).show();
+    }
+
+    /** Le décor autour du logo : il suit l'heure, ou toujours le même, ou l'ancien. */
+    private static String nomDecor(int choix) { return choix >= 1 && choix <= DecorModele.TOUS.length ? DecorModele.TOUS[choix - 1].nom : choix == DecorModele.ANCIEN ? "l'ancien" : "selon l'heure"; }
+    private void adminDecor() {
+        final int n = DecorModele.TOUS.length;
+        final String[] l = new String[n + 2];
+        l[0] = "Selon l'heure (aube, jardin, or, lune)";
+        for (int i = 0; i < n; i++) l[i + 1] = "Toujours « " + DecorModele.TOUS[i].nom + " » : " + DecorModele.TOUS[i].sous;
+        l[n + 1] = "L'ancien décor (la mosquée sur la mer)";
+        final int a = Avatar.decor(this);
+        new android.app.AlertDialog.Builder(this).setTitle("Décor autour de Nour")
+                .setSingleChoiceItems(l, a == DecorModele.ANCIEN ? n + 1 : a >= 1 && a <= n ? a : 0, (d, k) -> {
+                    Avatar.decor(this, k == n + 1 ? DecorModele.ANCIEN : k);
+                    d.dismiss();
+                    face.messageFils("Enregistré : " + nomDecor(Avatar.decor(this)) + (Avatar.fixe(this) ? ". Allumez aussi « Logo : animé »." : ""));
                 }).setNegativeButton("Fermer", null).show();
     }
 
@@ -2557,7 +2597,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     /** Appli de test sans clé : dès qu'elle est à l'écran, on prend la clé copiée, sinon on ouvre la fenêtre. */
     @Override public void onWindowFocusChanged(boolean focus) {
         super.onWindowFocusChanged(focus);
-        if (focus) pleinEcran();
+        if (focus) { pleinEcran(); montrerMots(); }
         if (BuildConfig.ESSAI) {
             vueA = focus ? SystemClock.uptimeMillis() : 0;
             AppuiWhatsApp sv = AppuiWhatsApp.instance;
@@ -2587,6 +2627,17 @@ public class MainActivity extends Activity implements SensorEventListener {
             face.setEntendu("Pas de clé : copiez-la sur aistudio.google.com/apikey (deux carrés), puis revenez ici et gardez le doigt sur l'écran.");
             demanderCleIA();
             dire("Il faut la clé Gemini. Copiez-la sur le site de Google, puis revenez ici et gardez le doigt sur l'écran.", null);
+            return;
+        }
+        if (BuildConfig.ESSAI && debut == null && !Chaines.internet(this) && !ecoute && Accueil.reglage(this) == Accueil.NAAM_SEUL && !Accueil.premierDuJour(this) && SpeechRecognizer.isRecognitionAvailable(this)) {
+            Journal.note(this, "accueil : bip seul (pas d'internet)");      // « Naâm ? » tout seul : sans internet, seulement le son, puis le téléphone écoute
+            if (coranYaqin) Lecteur.pause(this);
+            if (CoranLecteur.enLecture()) CoranLecteur.pause();
+            apresParole.clear();
+            arreterVoix();
+            essaisMicro = 0;
+            Sons.parleVocal(this);
+            ui.postDelayed(() -> { if (visible && !ecoute && conv == null) ecouter(); }, 450);
             return;
         }
         if (!Chaines.internet(this)) { if (BuildConfig.ESSAI) AppuiWhatsApp.vibrer(this); dire("Il n'y a pas internet. Je vous écoute pour les ordres simples.", this::ecouterMaintenant); return; }
@@ -4559,7 +4610,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 84 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 86 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

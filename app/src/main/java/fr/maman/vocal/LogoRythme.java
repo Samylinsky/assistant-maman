@@ -20,7 +20,7 @@ final class LogoRythme {
     private int niveau = DERNIER, passer = PREPARATION, images = 0, bons = 0, montees = 0, trop = 0, arrets = 0;
     private float somme = 0f, moyenne = 0f;
     private boolean chauffe = true, lent = false, arrete = false;
-    private long arreteA = 0;
+    private long arreteA = 0, monteeA = 0;
 
     synchronized int finesse() { return FINESSES[niveau]; }
     /** Il a trouvé sa finesse : on peut le montrer. */
@@ -28,6 +28,9 @@ final class LogoRythme {
     synchronized boolean lent() { return lent; }
     synchronized boolean arrete() { return arrete; }
     synchronized float moyenne() { return moyenne; }
+    /** La carte graphique est à l'aise : l'image va bientôt devenir plus fine. */
+    synchronized boolean aise() { return !lent && plusFin(moyenne); }
+    private boolean plusFin(float m) { return niveau > premier && m * carre(FINESSES[niveau - 1] / (float) FINESSES[niveau]) < PERMIS * 0.7f; }
 
     /** Petit côté de l'écran : inutile de dessiner plus fin que lui. */
     synchronized void ecran(int cote) {
@@ -98,11 +101,13 @@ final class LogoRythme {
             return;
         }
         trop = 0;
-        boolean large = lent ? m < PERMIS * 0.6f : niveau > premier && m * carre(FINESSES[niveau - 1] / (float) FINESSES[niveau]) < PERMIS * 0.7f;
+        boolean large = lent ? m < PERMIS * 0.6f : plusFin(m);
         bons = large ? bons + 1 : 0;
+        if (maintenantMs - monteeA > 10 * 60_000L) montees = 0;        // un mauvais moment est vite oublié : l'image redevient fine
         if (bons >= 15 && montees < 4) {               // au moins 5 secondes très à l'aise : on remonte d'un cran
             bons = 0;
             montees++;
+            monteeA = maintenantMs;
             if (lent) lent = false; else niveau--;
         }
     }
