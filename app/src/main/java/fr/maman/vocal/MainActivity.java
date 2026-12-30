@@ -501,6 +501,8 @@ public class MainActivity extends Activity implements SensorEventListener {
             }
             if (a == android.view.MotionEvent.ACTION_DOWN) {
                 doigtY = e.getY(); doigtX = e.getX(); doigtA = e.getDownTime(); glisseFait = false; coranLongFait = false;
+                teleDoigt = BuildConfig.ESSAI && modeChaines && conv == null && !ecoute && (AppuiWhatsApp.instance == null || AppuiWhatsApp.instance.etatAppel() == AppelVue.RIEN);
+                if (teleDoigt) { ui.removeCallbacks(appuiSenti); appui.annule(); pouce.debut(); pouce.pose(e.getPointerId(0), e.getX(), e.getY(), e.getEventTime()); return true; }
                 if (CoranLecteur.existe()) ui.postDelayed(arretCoran, 1500);
                 vibreAppui = false;
                 ui.removeCallbacks(appuiSenti);
@@ -508,6 +510,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (!appui.premier(e.getPointerId(0), e.getX(), e.getY(), enMm(e.getTouchMajor()), v.getWidth(), d, secondesAppui() * 1000L) && ouvrirait()) ui.postDelayed(appuiSenti, Doigt.EXPRES_MS);
                 return true;
             }
+            if (teleDoigt) { pouceTele(e, v.getWidth()); return true; }
             if (a == android.view.MotionEvent.ACTION_POINTER_DOWN) {
                 final int i = e.getActionIndex();
                 appui.pose(e.getPointerId(i), e.getX(i), e.getY(i), enMm(e.getTouchMajor(i)), v.getWidth(), getResources().getDisplayMetrics().density, secondesAppui() * 1000L);
@@ -2296,6 +2299,21 @@ public class MainActivity extends Activity implements SensorEventListener {
         CoranLecteur.telecharger(this, etat -> face.setEntendu("Téléchargement du Coran : " + etat));
     }
 
+    // ------------------------------------------------------------------ la télé sur l'écran de Nour : le même scroll que sur TikTok, lent ou rapide, même avec un autre doigt posé
+    private final Pouce pouce = new Pouce();
+    private boolean teleDoigt = false;
+    private void pouceTele(android.view.MotionEvent e, int largeur) {
+        final int a = e.getActionMasked(), i = e.getActionIndex();
+        final float d = getResources().getDisplayMetrics().density;
+        if (a == android.view.MotionEvent.ACTION_POINTER_DOWN) pouce.pose(e.getPointerId(i), e.getX(i), e.getY(i), e.getEventTime());
+        else if (a == android.view.MotionEvent.ACTION_MOVE) for (int k = 0; k < e.getPointerCount(); k++) pouce.bouge(e.getPointerId(k), e.getX(k), e.getY(k), d);
+        else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_POINTER_UP) {
+            final int quoi = pouce.leve(e.getPointerId(i), e.getX(i), e.getY(i), e.getEventTime(), d, 0, largeur);
+            if (quoi == Doigt.TOUCHER) toucher();
+            else if (quoi != Doigt.RIEN && modeChaines) glisser(quoi == Doigt.HAUT);
+        } else if (a == android.view.MotionEvent.ACTION_CANCEL) pouce.debut();
+    }
+
     /** Pouce vers le haut = sourate suivante, vers le bas = précédente. */
     private void glisser(boolean versLeHaut) {
         if (BuildConfig.ESSAI && !modeChaines && !coranYaqin && !CoranLecteur.existe() && !AppuiWhatsApp.videoLance) return;      // rien à faire glisser : une main qui passe n'ouvre pas Nour
@@ -2315,7 +2333,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         if (!CoranLecteur.existe()) {
             // TikTok / YouTube en cours : on y retourne et on passe à la vidéo suivante
-            if (retourVideo(s -> s.glisser(versLeHaut))) return;
+            if (retourVideo(s -> s.glisserDoigt(versLeHaut))) return;
             dire("Dites d'abord : TikTok, ou Coran.", null);
             return;
         }
@@ -4541,7 +4559,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 82 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 83 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

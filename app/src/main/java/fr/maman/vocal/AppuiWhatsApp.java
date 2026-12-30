@@ -137,6 +137,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         appuiLongBasFait = true;
         if (MainActivity.quitterSiDiscute()) return;     // pendant une discussion : elle se ferme
         if (enAppel() || sonne()) return;          // pendant un appel : rien de spécial
+        rechA = 0;
         tkEtape = 0; jouerJusqua = 0; actifJusqua = 0;   // on annule les actions automatiques en cours
         arreterTout();
     };
@@ -1042,7 +1043,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     private void teteGlisser(boolean versLeHaut) {
         if (enAppel()) return;
         if (BuildConfig.ESSAI) {
-            if (estVideo(pkgCourant)) glisser(versLeHaut);       // sinon rien à faire glisser (l'application s'ouvre encore)
+            if (estVideo(pkgCourant)) glisserDoigt(versLeHaut);  // sinon rien à faire glisser (l'application s'ouvre encore)
             return;
         }
         cacherTete();
@@ -1511,14 +1512,123 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         Path p = new Path();
         p.moveTo(x, versLeHaut ? bas : haut);
         p.lineTo(x, versLeHaut ? haut : bas);
-        if (BuildConfig.ESSAI) { sensRate = 0; glisserDerriere(p, versLeHaut, 1, ++glisseNum); return; }
+        if (BuildConfig.ESSAI) {
+            sensRate = 0;
+            final int num = ++glisseNum;
+            if (tiktok(pkgCourant)) demanderSuivante(versLeHaut, num, () -> glisserDerriere(p, versLeHaut, 1, num));
+            else glisserDerriere(p, versLeHaut, 1, num);
+            return;
+        }
         geste(p, 250);
+    }
+
+    // ------------------------------------------------------------------ demander à TikTok lui-même la vidéo suivante (demande de son fils, 30 décembre 2026)
+    // Le geste refait derrière la vitre se perd quand un doigt touche encore l'écran. Une demande directe à la liste des vidéos ne craint pas les doigts.
+    private static boolean tiktok(String p) { return p != null && (p.equals("com.zhiliaoapp.musically") || p.equals("com.ss.android.ugc.trill")); }
+    private final java.util.concurrent.ExecutorService lecteurTiktok = java.util.concurrent.Executors.newSingleThreadExecutor();      // TikTok met parfois des secondes à répondre : l'écran ne l'attend pas
+    private volatile AccessibilityNodeInfo listeVideos = null;   // la liste qui a bougé la dernière fois qu'un geste a marché
+    private volatile long defileA = 0, apprendJusqua = 0;
+
+    /** sinon : TikTok n'a pas de liste sûre, ou elle n'a pas bougé ; on refait le geste, comme avant. */
+    private void demanderSuivante(final boolean versLeHaut, final int num, final Runnable sinon) {
+        final java.util.concurrent.atomic.AtomicInteger etat = new java.util.concurrent.atomic.AtomicInteger(0);      // 0 : on cherche, 1 : demandé, 2 : trop tard
+        final long debut = SystemClock.uptimeMillis();
+        ui.postDelayed(() -> { if (etat.compareAndSet(0, 2) && num == glisseNum) { Journal.note(this, "TikTok ne répond pas : je refais le geste"); sinon.run(); } }, 600);
+        lecteurTiktok.execute(() -> {
+            boolean ok = false;
+            try {
+                final AccessibilityNodeInfo l = trouverListe();
+                if (l == null) { if (etat.compareAndSet(0, 2)) ui.post(() -> { if (num == glisseNum) sinon.run(); }); return; }
+                if (!etat.compareAndSet(0, 1)) return;
+                ok = l.performAction(versLeHaut ? AccessibilityNodeInfo.ACTION_SCROLL_FORWARD : AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD);
+            } catch (Exception ignored) { if (!etat.compareAndSet(0, 2) && etat.get() == 2) return; }
+            final boolean accepte = ok;
+            ui.postDelayed(() -> {
+                if (num != glisseNum) return;                                 // un autre scroll a pris la suite
+                if (accepte && defileA >= debut) { Journal.note(this, "vidéo " + (versLeHaut ? "suivante" : "précédente") + " : demandée à TikTok"); return; }
+                Journal.note(this, "TikTok n'a pas bougé" + (accepte ? "" : " (refusé)") + " : je refais le geste");
+                sinon.run();
+            }, accepte ? 700 : 0);
+        });
+    }
+    /** La grande liste qui défile de haut en bas. Celle qui va de côté mène aux profils : jamais elle, donc au moindre doute, aucune. */
+    private AccessibilityNodeInfo trouverListe() {
+        final AccessibilityNodeInfo r = racineActive();
+        if (r == null || r.getPackageName() == null || !tiktok(r.getPackageName().toString())) return null;
+        final AccessibilityNodeInfo l = listeVideos;
+        try { if (l != null && l.refresh() && l.getWindowId() == r.getWindowId() && l.isScrollable() && grande(l)) return l; } catch (Exception ignored) { }
+        listeVideos = null;
+        return listeHautBas(r);
+    }
+    private AccessibilityNodeInfo listeHautBas(AccessibilityNodeInfo n) {
+        if (n == null || !n.isVisibleToUser()) return null;
+        if (n.isScrollable() && grande(n) && hautBas(n)) return n;
+        for (int i = 0; i < n.getChildCount(); i++) { AccessibilityNodeInfo l = listeHautBas(n.getChild(i)); if (l != null) return l; }
+        return null;
+    }
+    private static boolean hautBas(AccessibilityNodeInfo n) {
+        final AccessibilityNodeInfo.CollectionInfo c = n.getCollectionInfo();
+        if (c != null && c.getRowCount() > 1 && c.getColumnCount() <= 1) return true;
+        final java.util.List<AccessibilityNodeInfo.AccessibilityAction> a = n.getActionList();
+        return a.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_DOWN) || a.contains(AccessibilityNodeInfo.AccessibilityAction.ACTION_SCROLL_UP);
+    }
+    private boolean grande(AccessibilityNodeInfo n) {
+        final android.graphics.Rect b = new android.graphics.Rect();
+        n.getBoundsInScreen(b);
+        final DisplayMetrics m = getResources().getDisplayMetrics();
+        return n.isVisibleToUser() && b.height() > 0.6f * m.heightPixels && b.width() > 0.8f * m.widthPixels;
+    }
+    /** Quelque chose a défilé dans TikTok. Si c'est notre geste, la liste qui a bougé est la bonne : on la retient pour la prochaine fois. */
+    private void aDefile(AccessibilityEvent e) {
+        if (!BuildConfig.ESSAI || e.getPackageName() == null || !tiktok(e.getPackageName().toString())) return;
+        final long now = SystemClock.uptimeMillis();
+        if (android.os.Build.VERSION.SDK_INT < 28) { defileA = now; return; }
+        if (Math.abs(e.getScrollDeltaX()) > Math.abs(e.getScrollDeltaY())) return;                 // de côté : des photos, des onglets
+        defileA = now;
+        if (now > apprendJusqua || e.getScrollDeltaY() == 0) return;
+        final AccessibilityEvent x = AccessibilityEvent.obtain(e);
+        lecteurTiktok.execute(() -> { try { AccessibilityNodeInfo n = x.getSource(); if (n != null && n.isScrollable() && grande(n)) { listeVideos = n; apprendJusqua = 0; } } catch (Exception ignored) { } });
+    }
+
+    // --- le doigt qui scrolle pendant ou après une recherche TikTok (« Chemsou ») ---
+    private volatile long rechA = 0, rechTouche = 0;             // la recherche a commencé ; sa première vidéo a été touchée
+    static final long RECHERCHE_MS = 25_000, OUVRE_MS = 1500;
+    void glisserDoigt(final boolean versLeHaut) {
+        if (!BuildConfig.ESSAI || rechA == 0 || !tiktok(pkgCourant)) { glisser(versLeHaut); return; }
+        final long now = SystemClock.uptimeMillis(), de = rechA;
+        if (rechTouche == 0 && now - rechA < RECHERCHE_MS) { vibrerDoux(); Journal.note(this, "scroll pendant la recherche : la première vidéo arrive"); return; }
+        cheikhGen++;                                                  // le doigt commande : Nour ne touche plus l'écran toute seule
+        jouerJusqua = 0;
+        final int num = ++glisseNum;
+        final boolean[] dit = {false};
+        final java.util.function.Consumer<Boolean> suite = liste -> {
+            if (dit[0]) return;
+            dit[0] = true;
+            if (num != glisseNum || rechA != de || !tiktok(pkgCourant) || enAppel() || sonne()) return;
+            if (!liste) { rechA = 0; glisser(versLeHaut); return; }
+            Journal.note(this, "la vidéo n'était pas ouverte : je l'ouvre");
+            rechTouche = SystemClock.uptimeMillis();
+            final DisplayMetrics m = getResources().getDisplayMetrics();
+            final Path p = new Path();
+            p.moveTo(m.widthPixels * 0.25f, m.heightPixels * 0.35f);      // la première case, sous les onglets
+            geste(p, 60);
+        };
+        ui.postDelayed(() -> {
+            lecteurTiktok.execute(() -> {
+                boolean l = false;
+                try { AccessibilityNodeInfo r = racineActive(), o = r == null ? null : texteExact(r, "videos"); l = o != null && o.isVisibleToUser(); } catch (Exception ignored) { }
+                final boolean liste = l;
+                ui.post(() -> suite.accept(liste));
+            });
+            ui.postDelayed(() -> suite.accept(false), 900);
+        }, Math.max(0, rechTouche + OUVRE_MS - now));                 // la vidéo est peut-être en train de s'ouvrir
     }
 
     /** Si le geste est annulé (un doigt a touché l'écran au même moment), il est refait, trois fois au plus. Un nouveau glissement remplace celui d'avant. */
     private int glisseNum = 0, sensRate = 0;
     private long rateA = 0;
     private void glisserDerriere(final Path p, final boolean versLeHaut, final int essai, final int num) {
+        apprendJusqua = SystemClock.uptimeMillis() + 2500;
         geste(p, 220, fait -> {
             if (num != glisseNum) return;
             if (fait) { Journal.note(this, "glissé vers le " + (versLeHaut ? "haut" : "bas") + (essai > 1 ? " (essai " + essai + ")" : "")); return; }
@@ -1815,6 +1925,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         prepQuoi = quoi;
         prepPkg = pkg;
         prepA = SystemClock.uptimeMillis();
+        rechA = 0;
         ouvreA = quoi.equals("appli") && pkg != null && estVideo(pkg) ? prepA : 0;
         ouvreSonA = 0;
         finVoile = 0;                                                // l'image reste de toute façon jusqu'à ce que ça s'ouvre ; après, la croix se montre tout de suite
@@ -1866,7 +1977,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (MainActivity.ecran != null) MainActivity.ecran.rater(pourquoi);
     }
 
-    private void annulerSansBruit() { aDire = null; prepFin = 0; actifJusqua = 0; boutonAppui = false; tkEtape = 0; jouerJusqua = 0; }
+    private void annulerSansBruit() { aDire = null; prepFin = 0; actifJusqua = 0; boutonAppui = false; tkEtape = 0; jouerJusqua = 0; rechA = 0; }
 
     // ------------------------------------------------------------------ un message vocal : dans WhatsApp, choisir la personne s'il le demande, puis « Envoyer »
     private static final String[] BOUTON_ENVOYER = {"envoyer", "send", "envoyer le message", "envoyer maintenant"}, BOUTON_CHERCHER = {"rechercher", "recherche", "search", "chercher"};
@@ -2902,7 +3013,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         boolean dejaDedans = dzPkg != null && pkgDevant(pkg);
         AccessibilityNodeInfo r0 = dejaDedans ? racineActive() : null;
         boolean surListe = r0 != null && (dzNbChaines(r0) >= 2 || dzTexte(r0, "PLAY TV") != null);
-        enleverDzCouche();
+        if (!BuildConfig.ESSAI || !dejaDedans) enleverDzCouche();      // déjà dans la télé : la vitre reste, un scroll fait pendant le changement n'est pas perdu
         if (BuildConfig.ESSAI && MainActivity.visible) preparer("tele", pkg);      // une nouvelle demande (changer de chaîne avec le pouce ne passe pas ici : le logo enlevé reste enlevé)
         dzPkg = pkg;
         dzCible = bouton;
@@ -3058,7 +3169,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         while (c != null && !c.isClickable()) c = c.getParent();
         if (!geste && c != null && c.performAction(AccessibilityNodeInfo.ACTION_CLICK)) return;
         enleverDzCouche();
-        dzCoucheApres = SystemClock.uptimeMillis() + 900;
+        dzCoucheApres = SystemClock.uptimeMillis() + (BuildConfig.ESSAI ? 500 : 900);
         final int g = dzGen;
         ui.postDelayed(() -> { if (g == dzGen && dzPkg != null && pkgDevant(dzPkg)) toucherNoeud(b); }, 200);
     }
@@ -3242,7 +3353,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         final Runnable secours3s = this::dzSecours;
         v.setOnTouchListener((x, e) -> {
             int a = e.getActionMasked();
-            if (BuildConfig.ESSAI && (volet(e) || toucheCroix(e))) return true;
+            if (BuildConfig.ESSAI && (volet(e) || toucheCroix(e))) { ui.removeCallbacks(secours3s); return true; }
+            if (BuildConfig.ESSAI) { pouceTele(e, x, secours3s); return true; }
             if (a == android.view.MotionEvent.ACTION_DOWN) ui.postDelayed(secours3s, 3000);
             if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_CANCEL) ui.removeCallbacks(secours3s);
             return gd.onTouchEvent(e);
@@ -3251,6 +3363,31 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         try { wm.addView(v, lp); dzCouche = v; } catch (Exception ignored) { }
         if (tete != null) cacherTete();
         if (pastille != null) { enleverPastille(); mettrePastille(yeux); }   // elle doit rester au-dessus de la vitre
+    }
+
+    /** Devant la télé, le même scroll que sur TikTok : lent ou rapide, même avec un autre doigt posé. Toucher, ou garder le doigt posé 3 secondes : la télé s'arrête, comme avant. */
+    private final Pouce pouce = new Pouce();
+    private void pouceTele(android.view.MotionEvent e, android.view.View v, Runnable tenu) {
+        final int a = e.getActionMasked(), i = e.getActionIndex();
+        final float d = getResources().getDisplayMetrics().density;
+        if (a == android.view.MotionEvent.ACTION_DOWN || a == android.view.MotionEvent.ACTION_POINTER_DOWN) {
+            if (a == android.view.MotionEvent.ACTION_DOWN) pouce.debut();
+            pouce.pose(e.getPointerId(i), e.getX(i), e.getY(i), e.getEventTime());
+            ui.removeCallbacks(tenu);
+            if (!pouce.aGlisse()) ui.postDelayed(tenu, 3000);
+        } else if (a == android.view.MotionEvent.ACTION_MOVE) {
+            for (int k = 0; k < e.getPointerCount(); k++) if (pouce.bouge(e.getPointerId(k), e.getX(k), e.getY(k), d)) ui.removeCallbacks(tenu);
+        } else if (a == android.view.MotionEvent.ACTION_UP || a == android.view.MotionEvent.ACTION_POINTER_UP) {
+            ui.removeCallbacks(tenu);
+            int quart = 0;
+            try { quart = ((android.view.WindowManager) getSystemService(WINDOW_SERVICE)).getDefaultDisplay().getRotation(); } catch (Exception ignored) { }
+            final int quoi = pouce.leve(e.getPointerId(i), e.getX(i), e.getY(i), e.getEventTime(), d, quart, v.getWidth());
+            if (quoi == Doigt.TOUCHER) dzSecours();
+            else if (quoi != Doigt.RIEN) {
+                info(quoi > 0 ? "DZ TV : chaîne suivante" : "DZ TV : chaîne précédente");
+                if (dzGlisse != null) ui.post(() -> dzGlisse.accept(quoi));
+            }
+        } else if (a == android.view.MotionEvent.ACTION_CANCEL) { ui.removeCallbacks(tenu); pouce.debut(); }
     }
 
     private void enleverDzCouche() {
@@ -3330,6 +3467,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (SystemClock.uptimeMillis() > jouerJusqua || jouerPkg == null) return;
             if (!jouerPkg.equals(pkgCourant)) return;
             jouerJusqua = 0;
+            rechTouche = SystemClock.uptimeMillis();
             DisplayMetrics m = getResources().getDisplayMetrics();
             Path p = new Path();
             boolean tiktok = !"com.google.android.youtube".equals(jouerPkg);
@@ -3516,6 +3654,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         tkTexte = texte;
         tkEtape = 1;
         cheikhGen++;
+        rechA = SystemClock.uptimeMillis();
+        rechTouche = 0;
         tkJusqua = SystemClock.uptimeMillis() + 20000;
         final String phrase = aDire;
         ui.postDelayed(() -> { if (phrase != null && aDire == phrase && tkEtape > 0) { tkEtape = 0; rate("La recherche n'a pas marché sur TikTok."); } }, 21_000);
@@ -3632,13 +3772,15 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         // Puis : onglet « Vidéos » des résultats (sinon TikTok peut mettre des comptes en premier),
         // et toucher la première vidéo
         ui.postDelayed(() -> {
+            if (g != cheikhGen) return;
             AccessibilityNodeInfo r3 = racineActive();
             AccessibilityNodeInfo onglet = r3 == null ? null : texteExact(r3, "videos");
             if (onglet != null) {
                 toucherNoeud(onglet);
                 info("onglet Vidéos");
                 ui.postDelayed(() -> {
-                    if (!pkg.equals(pkgCourant)) return;
+                    if (!pkg.equals(pkgCourant) || g != cheikhGen) return;
+                    rechTouche = SystemClock.uptimeMillis();
                     DisplayMetrics m = getResources().getDisplayMetrics();
                     android.graphics.Rect b = new android.graphics.Rect();
                     onglet.getBoundsInScreen(b);
@@ -3867,6 +4009,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     @Override
     public void onAccessibilityEvent(AccessibilityEvent e) {
         if (BuildConfig.ESSAI) noterAncienne(e);
+        if (e.getEventType() == AccessibilityEvent.TYPE_VIEW_SCROLLED) { aDefile(e); return; }
         if (e.getPackageName() != null && e.getEventType() == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED) {
             String p = e.getPackageName().toString();
             if (!p.equals("com.android.systemui") && !p.equals(getPackageName()) && !(BuildConfig.ESSAI && voile != null && assistant(p))) pkgCourant = p;
@@ -3888,7 +4031,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         if (jouerPkg != null && SystemClock.uptimeMillis() < jouerJusqua
                 && e.getPackageName() != null && jouerPkg.contentEquals(e.getPackageName())) {
-            if (cliquerPremiereVideo(racineActive())) { jouerJusqua = 0; info("vidéo lancée"); }
+            if (cliquerPremiereVideo(racineActive())) { jouerJusqua = 0; rechTouche = SystemClock.uptimeMillis(); info("vidéo lancée"); }
             return;
         }
         if (SystemClock.uptimeMillis() > actifJusqua) return;

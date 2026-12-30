@@ -960,6 +960,29 @@ public class NonRegressionTest {
         assertNull(Accueil.enArabe(SofiaDit.ouvert()));
     }
 
+    /** Nour 83 : devant la télé, un scroll lent compte, et la main qui tient le téléphone ne gêne pas. */
+    @Test public void pouceDevantLaTele() {
+        Pouce p = new Pouce();
+        p.debut();
+        p.pose(0, 500, 1500, 0);
+        assertTrue(p.bouge(0, 505, 1200, 3));
+        assertEquals("lent", Doigt.HAUT, p.leve(0, 505, 1100, 1500, 3, 0, 1080));
+        p.debut();
+        p.pose(0, 900, 1900, 0);                                                 // la main qui tient
+        p.pose(1, 400, 1000, 500);
+        assertEquals(Doigt.BAS, p.leve(1, 410, 1300, 700, 3, 0, 1080));
+        assertEquals("la main se lève après", Doigt.RIEN, p.leve(0, 902, 1903, 2500, 3, 0, 1080));
+        p.debut();
+        p.pose(0, 500, 900, 0);
+        assertEquals(Doigt.TOUCHER, p.leve(0, 503, 902, 90, 3, 0, 1080));
+        p.debut();
+        p.pose(0, 5, 900, 0);
+        assertEquals("au bord", Doigt.RIEN, p.leve(0, 5, 902, 90, 3, 0, 1080));
+        assertEquals("écran couché", Doigt.HAUT, Pouce.tourne(-150, 5, 300, 1));
+        assertEquals("écran couché, autre sens", Doigt.HAUT, Pouce.tourne(150, 5, 300, 3));
+        assertEquals("à l'envers", Doigt.HAUT, Pouce.tourne(5, 150, 300, 2));
+    }
+
     /** Nour 82 : à chaque changement de chaîne, seulement son nom. */
     @Test public void nomDesChaines() {
         assertEquals("Algérie 3", CatalogueTV.nomDit("Algérie 3 / information"));
