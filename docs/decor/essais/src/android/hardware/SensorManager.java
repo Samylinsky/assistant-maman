@@ -1,0 +1,1 @@
+package android.hardware; public class SensorManager { public static final int SENSOR_DELAY_UI = 2; public Sensor getDefaultSensor(int t) { return null; } public void unregisterListener(SensorEventListener l) { } public boolean registerListener(SensorEventListener l, Sensor s, int d, android.os.Handler h) { return true; } }

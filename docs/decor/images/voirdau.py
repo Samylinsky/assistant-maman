@@ -1,0 +1,10 @@
+import sys; sys.path.insert(0,'.')
+from exr import lire; import numpy as np; from PIL import Image
+c=lire('dau_couleur.exr'); n=lire('dau_relief.exr'); a=lire('dau_creux.exr'); al=np.clip(c[...,3:],0,1)
+N=n[...,:3]/np.maximum(al,1e-3)*2-1; N/=np.maximum(np.linalg.norm(N,axis=-1,keepdims=True),1e-3)
+A=a[...,:1]/np.maximum(al,1e-3)
+def li(d): d=np.array(d,float); d/=np.linalg.norm(d); return np.clip((N*d).sum(-1,keepdims=True),0,1)
+alb=c[...,:3]/np.maximum(al,1e-3)
+im=alb*(li([.3,-.6,.9])*2.0*np.array([.75,.95,1.])+.35*np.array([.5,.9,1.]))*A + li([-.2,.55,.8])**3*np.array([1.,.6,.25])*1.2 + li([.2,-.75,.7])**40*.8*np.array([.8,1,1])
+im=im*al+(1-al)*np.array([.01,.045,.055]); im=np.clip(im,0,1)**(1/2.2)
+Image.fromarray((im*255).astype('uint8')).resize((1400,int(1400*im.shape[0]/im.shape[1])),Image.LANCZOS).save('v.jpg',quality=93); print(im.shape)

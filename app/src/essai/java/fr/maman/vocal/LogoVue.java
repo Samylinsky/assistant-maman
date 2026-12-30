@@ -37,6 +37,7 @@ import java.util.ArrayList;
  * L'écran, le toucher, le micro et les appels ne l'attendent jamais : chaque image est terminée avant d'être montrée,
  * et LogoRythme l'allège, ou l'arrête, si le téléphone n'est pas assez rapide.
  * Un seul moteur dessine pour toutes les vues : l'écran de Nour et le logo posé devant une autre application montrent toujours la même image.
+ * Le décor autour du logo : « Nour vivante » (DecorPeintre : La Mecque, la mer, les 99 noms), ou l'ancien si ce téléphone ne peut pas, ou si le fils l'a choisi.
  */
 class LogoVue extends TextureView implements TextureView.SurfaceTextureListener {
 
@@ -71,10 +72,31 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
     }
 
     /** Départs de l'animation jamais arrivés à la première image : si la carte graphique fait planter l'appli, on n'insiste pas. */
-    static int departs(Context c) { return c.getSharedPreferences("logo", Context.MODE_PRIVATE).getInt("departs", 0); }
-    static void departs(Context c, int n) {
-        android.content.SharedPreferences.Editor e = c.getSharedPreferences("logo", Context.MODE_PRIVATE).edit().putInt("departs", n);
+    static int departs(Context c) { return departs(c, false); }
+    private static int departs(Context c, boolean vivant) { return c.getSharedPreferences("logo", Context.MODE_PRIVATE).getInt(vivant ? "departsVivant" : "departs", 0); }
+    private static void departs(Context c, boolean vivant, int n) {
+        android.content.SharedPreferences.Editor e = c.getSharedPreferences("logo", Context.MODE_PRIVATE).edit().putInt(vivant ? "departsVivant" : "departs", n);
         if (n > 0) e.commit(); else e.apply();         // écrit avant de commencer : un plantage ne laisse pas le temps
+    }
+
+    /** Le fils vient de choisir un décor dans le menu : on l'essaie tout de suite, même si ce téléphone n'y arrivait pas avant. */
+    static void decorChoisi(Context c) {
+        departs(c, true, 0);
+        renonces = 0;
+        presse = true;
+        Moteur m = actuel;
+        if (m != null) m.reveiller();
+    }
+    private static volatile boolean presse = false;
+    /** Le nouveau décor était trop lourd pour ce téléphone : combien de fois, et depuis quand (on réessaie de plus en plus tard). */
+    private static volatile int renonces = 0;
+    private static volatile long renonceA = 0;
+    private static final long REESSAYER_MS = 10 * 60_000L;
+    /** « Nour vivante », ou l'ancien décor ? */
+    private static boolean vivantVoulu(Context c) {
+        if (Avatar.decor(c) == DecorModele.ANCIEN || departs(c, true) >= Avatar.PLANTAGES_MAX) return false;
+        int n = renonces;
+        return n == 0 || SystemClock.elapsedRealtime() - renonceA > REESSAYER_MS * (1L << 2 * Math.min(4, n - 1));
     }
 
     /** Le moteur tourne déjà : une nouvelle vue montre l'image vivante presque tout de suite. */
@@ -186,9 +208,13 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         private final float[] points = new float[Math.max(LogoScene.RUBAN_MAX, LogoScene.POUDRE_MAX) * LogoScene.CHAMPS];
         private final FloatBuffer envoi = ByteBuffer.allocateDirect(points.length * 4).order(ByteOrder.nativeOrder()).asFloatBuffer();
         private long avant = 0, depuis = 0, energieVue = 0, endormiA = 0, capteurA = 0;
-        private int images = 0, depuisJournal = 0;
+        private int images = 0, depuisJournal = 0, mesures = 0;
         private boolean dort = true, economie = false, capteur = false;
         private String carte = "";                    // le nom de la carte graphique, pour le dépannage
+        private DecorPeintre peintre = null;          // « Nour vivante » ; null : l'ancien décor
+        private DecorMonde monde = null;
+        private long decorVuA = 0, petitA = 0;
+        private boolean couche = false, compteVivant = false;     // la lumière se retire avant un autre décor ; quel décor est en train de démarrer
 
         Moteur(Context app, int mode) {
             this.app = app;
@@ -226,7 +252,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
                 boolean la = cibles.remove(c);
                 rendre(c);
                 c.surface.release();
-                if (la && cibles.isEmpty() && compte && !leve) { compte = false; departs(app, 0); }     // fermé proprement avant la première image
+                if (la && cibles.isEmpty() && compte && !leve) { compte = false; departs(app, compteVivant, 0); }     // fermé proprement avant la première image
             });
         }
 
@@ -235,6 +261,11 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             dort = false;
             float dormi = endormiA == 0 ? 0f : (SystemClock.elapsedRealtime() - endormiA) / 1000f;
             if (leve) scene.reveil(dormi);
+            if (peintre != null && leve && dormi > 20f) {
+                monde.reveil();
+                decorVuA = 0;
+                if (dormi > 60f && !couche && DecorModele.choisir(Avatar.decor(app), heure()) != peintre.modele()) { scene.coucher(9f); couche = true; }      // l'heure a changé pendant le sommeil : l'autre décor se lève directement
+            }
             avant = depuis = 0;
             images = 0;
             rythme.surfaceNeuve();                     // les premières images du réveil sont plus longues
@@ -246,7 +277,8 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             if (!marche || !mur || ouvert || cibles.isEmpty()) return;
             try {
                 compte = true;
-                departs(app, departs(app) + 1);
+                compteVivant = vivantVoulu(app);
+                departs(app, compteVivant, departs(app, compteVivant) + 1);
                 ouvrir();
                 ouvert = true;
                 repartir();
@@ -266,7 +298,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         private void echec(Throwable e) {
             if (!marche) return;
             marche = false;
-            departs(app, 0);                           // un arrêt propre, pas un plantage
+            departs(app, compteVivant, 0);             // un arrêt propre, pas un plantage
             mesure = "sans mouvement (" + e.getMessage() + ")" + carte;
             Log.w("LogoVivant", mesure);
             for (Cible c : cibles) main.post(c.suite::fixe);
@@ -283,16 +315,27 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             boolean attentif = false, calme = true;
             Cible premiere = null;
             for (Cible c : cibles) if (c.visible) { attentif |= c.ecoute.oui(); calme &= c.calme; if (premiere == null) premiere = c; }
-            boolean vite = !calme && !economie && !rythme.lent() && (attentif || etat.vif() || etat.repos() < 20f || scene.anime());
-            long pause = vite ? 14_000_000L : calme && etat.repos() > 30f && !scene.anime() ? 62_000_000L : 30_000_000L;      // longue écoute de la télé : on économise la batterie
+            boolean anime = etat.repos() < 300f && (scene.anime() || monde != null && monde.anime());      // cinq minutes sans un mot : moins d'images, pour la batterie
+            boolean vite = !calme && !economie && !rythme.lent() && (attentif || etat.vif() || etat.repos() < 20f || anime);
+            long pause = vite ? 14_000_000L : calme && etat.repos() > 30f && !anime ? 62_000_000L : 30_000_000L;      // longue écoute de la télé : on économise la batterie
             if (avant != 0 && ns - avant < pause) return;
             float dt = avant == 0 ? 1 / 60f : (ns - avant) / 1e9f;
             avant = ns;
             etat.avancer(dt, Niveau.maintenant(), attentif);
+            if (monde != null && monde.ardoises.occupe()) scene.patienter(4f);         // les ardoises écrivent un Nom : le message attend
             scene.avancer(dt, etat.repos(), calme, premiere.vueH / (float) Math.max(1, premiere.vueL));
             scene.glisser(dt);
+            if (monde != null) {
+                monde.lieux.placer(premiere.vueH / (double) Math.max(1, premiere.vueL), monde.modele);
+                monde.avancer(dt, scene, etat.repos(), calme, LogoScene.appel);
+            }
             ecouterCapteur(!calme && !economie && leve);
             try {
+                // peu d'images par seconde parce que rien ne presse : la carte graphique se met au ralenti, chaque image prend plus de temps sans rien gêner
+                final boolean presses = vite || rythme.lent();
+                final float part = presses ? 1f : pause > 40_000_000L ? 0.4f : 0.6f;
+                if (peintre != null) peintre.part = part;
+                if (leve) suivreDecor(ns, dt, premiere, presses);
                 if (impose == 0 && rythme.finesse() != finesse) for (Cible c : new ArrayList<>(cibles)) surfaceNeuve(c);
                 boolean juste = true;
                 long debut = System.nanoTime();
@@ -321,13 +364,14 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
                 }
                 faites++;
                 if (impose == 0 && juste && faites > 1) {          // la toute première image prépare la carte graphique : elle ne compte pas
-                    if (rythme.image(ms, SystemClock.elapsedRealtime())) Log.i("LogoVivant", "finesse " + rythme.finesse() + " (avant : " + Math.round(rythme.moyenne() * 10) / 10f + " ms par image)");
+                    if (rythme.image(ms * part, SystemClock.elapsedRealtime())) Log.i("LogoVivant", "finesse " + rythme.finesse() + " (avant : " + Math.round(rythme.moyenne() * 10) / 10f + " ms par image)");
+                    if (rythme.arrete() && peintre != null) { renoncer("trop lent, " + Math.round(rythme.moyenne()) + " ms par image"); return; }
                     if (rythme.arrete()) throw new Exception("téléphone trop lent : " + Math.round(rythme.moyenne()) + " ms par image");
                 }
                 if (!leve && faites > 3 && (impose > 0 || rythme.pret())) {
                     leve = true;
                     compte = false;
-                    departs(app, 0);
+                    departs(app, compteVivant, 0);
                     scene.lever();                     // la lumière se lève au moment où le logo vivant apparaît
                     for (Cible c : cibles) if (!c.montree) { c.montree = true; main.postDelayed(c.suite::vivant, 60); }
                 }
@@ -335,13 +379,87 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             } catch (Throwable e) { echec(e); }
         }
 
+        // -------------------------------------------------------------- quel décor ?
+        private static int heure() { return java.util.Calendar.getInstance().get(java.util.Calendar.HOUR_OF_DAY); }
+
+        /** Le décor suit l'heure ou le choix du menu : ses images arrivent, la lumière se retire dans le logo, puis l'autre décor se lève. */
+        private void suivreDecor(long ns, float dt, Cible c, boolean presses) throws Exception {
+            boolean choisi = presse;
+            if (choisi || ns - decorVuA > 5_000_000_000L) {
+                decorVuA = ns;
+                presse = false;
+                if (choisi) rate = null;
+                boolean vivant = vivantVoulu(app);
+                if (vivant != (peintre != null)) { recommencer(); return; }      // de l'ancien décor au nouveau, ou l'inverse
+                if (vivant) {
+                    DecorModele voulu = DecorModele.choisir(Avatar.decor(app), heure());
+                    if (voulu != rate && voulu != (peintre.prochain() == null ? peintre.modele() : peintre.prochain())) { peintre.demander(voulu == peintre.modele() ? null : voulu); direct = choisi; }
+                }
+            }
+            if (peintre == null) return;
+            // une image vraiment trop petite, et qui ne grandira plus : l'ancien décor sera plus beau sur ce téléphone
+            if (!presses || impose > 0 || rythme.finesse() >= Math.min(600, Math.min(c.vueL, c.vueH))) petitA = 0;
+            else if (petitA == 0) petitA = ns;
+            else if (ns - petitA > (rythme.aise() ? 30_000_000_000L : 6_000_000_000L)) { renoncer("l'image devient trop petite, " + rythme.finesse()); return; }
+            if (peintre.prochain() == null) { if (couche) { couche = false; scene.lever(); } return; }
+            try { if (!peintre.pret()) return; } catch (Throwable e) {          // une de ses images manque : on garde celui-ci
+                rate = peintre.prochain();
+                Journal.note(app, "décor « " + rate.nom + " » impossible : " + e.getMessage());
+                peintre.demander(null);
+                return;
+            }
+            if (!couche && !direct && (etat.repos() < 15f || monde.ardoises.occupe() || scene.message >= 0f)) return;      // jamais pendant que Nour parle ou qu'un Nom s'écrit
+            couche = true;
+            if (!scene.coucher(dt)) return;
+            compteVivant = true;
+            departs(app, true, departs(app, true) + 1);
+            try { peintre.installer(); } catch (Throwable e) { renoncer("un dessin refusé, " + e.getMessage()); return; }
+            departs(app, true, 0);
+            monde.habiter(peintre.modele());
+            monde.lieux.placer(c.vueH / (double) Math.max(1, c.vueL), monde.modele);
+            rythme.surfaceNeuve();
+            couche = direct = false;
+            scene.lever();
+            Log.i("LogoVivant", "décor : " + peintre.modele().nom);
+        }
+        private boolean direct = false;                // choisi dans le menu : sans attendre
+        private DecorModele rate = null;               // ses images ne se lisent pas : on ne le redemande pas sans arrêt
+
+        /** Ce téléphone n'y arrive pas : l'ancien décor revient, et on réessaiera plus tard. */
+        private void renoncer(String pourquoi) throws Exception {
+            renonces++;
+            renonceA = SystemClock.elapsedRealtime();
+            departs(app, true, 0);                     // un arrêt propre, pas un plantage
+            Journal.note(app, "décor « Nour vivante » : " + pourquoi + carte + ". L'ancien décor revient");
+            rythme.recommencer();
+            recommencer();
+        }
+
+        /** Tout le dessin repart de zéro, avec l'autre décor. Les vues ne changent pas. */
+        private void recommencer() throws Exception {
+            fermer();
+            compte = true;
+            compteVivant = vivantVoulu(app);
+            departs(app, compteVivant, departs(app, compteVivant) + 1);
+            leve = false;
+            faites = 0;
+            petitA = 0;
+            couche = direct = false;
+            scene.coucher(9f);
+            ouvrir();
+            avant = depuis = 0;
+            images = 0;
+        }
+
         private void compter(long ns, float ms, Cible c) {
             images++;
             if (depuis == 0) { depuis = ns; images = 0; }
             if (ns - depuis >= 3_000_000_000L) {
-                String m = Math.round(images * 1e9f / (ns - depuis)) + " images par seconde, " + c.l + " x " + c.h + " (décor " + toileL + "), " + Math.round((impose == 0 ? rythme.moyenne() : ms) * 10) / 10f + " ms par image";
+                String m = Math.round(images * 1e9f / (ns - depuis)) + " images par seconde, " + c.l + " x " + c.h + " (" + (peintre == null ? "ancien décor " + toileL : peintre.modele().nom + " " + peintre.largeur() + ", " + Math.round(peintre.moyenne() * 10) / 10f + " ms") + "), "
+                        + Math.round((impose == 0 ? rythme.moyenne() : ms) * 10) / 10f + " ms par image";
                 if (depuisJournal++ % 10 == 0) Log.i("LogoVivant", m);
                 mesure = m + carte;
+                if (leve && ++mesures == 6) Journal.note(app, "logo : " + mesure);        // une fois par démarrage : pour comprendre, si un jour ça rame
                 depuis = ns;
                 images = 0;
             }
@@ -357,6 +475,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             if (EGL14.eglQuerySurface(ecran, c.egl, EGL14.EGL_WIDTH, cote, 0) && cote[0] > 0) c.l = cote[0];
             if (EGL14.eglQuerySurface(ecran, c.egl, EGL14.EGL_HEIGHT, cote, 0) && cote[0] > 0) c.h = cote[0];
             int l = c.l, h = c.h;
+            if (peintre != null) { peintre.image(etat, scene, monde, l, h, ns); return; }
             float e = h / (float) Math.max(1, l), vue = scene.etoiles();
             v[0] = etat.t; v[1] = etat.angle; v[2] = etat.phase; v[3] = etat.voix; v[4] = etat.ecoute; v[5] = etat.parole; v[6] = etat.fusion;
 
@@ -534,6 +653,34 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
 
         // -------------------------------------------------------------- préparation
         private void ouvrir() throws Exception {
+            if (compteVivant) {
+                try {
+                    ouvrirEcran();
+                    DecorModele m = DecorModele.choisir(Avatar.decor(app), heure());
+                    Hasard hasard = new Hasard(System.nanoTime());
+                    monde = new DecorMonde(hasard);
+                    monde.habiter(m);
+                    peintre = new DecorPeintre(app, m, hasard);
+                    presse = false;
+                    return;
+                } catch (SansCarte | SansSurface e) { throw e; }      // l'ancien décor ne marcherait pas mieux
+                catch (Throwable e) {                  // cette carte graphique ne veut pas de ce décor-là : l'ancien, tout de suite
+                    renonces++;
+                    renonceA = SystemClock.elapsedRealtime();
+                    Journal.note(app, "décor « Nour vivante » impossible : " + e.getMessage() + carte + ". L'ancien décor revient");
+                    fermer();
+                    departs(app, true, 0);
+                    compteVivant = false;
+                    departs(app, false, departs(app, false) + 1);
+                }
+            }
+            ouvrirEcran();
+            ouvrirAncien();
+        }
+        private static final class SansCarte extends Exception { SansCarte() { super("pas de carte graphique"); } }
+        private static final class SansSurface extends Exception { SansSurface() { super("surface"); } }
+
+        private void ouvrirEcran() throws Exception {
             ecran = EGL14.eglGetDisplay(EGL14.EGL_DEFAULT_DISPLAY);
             int[] ver = new int[2], nb = new int[1];
             if (!EGL14.eglInitialize(ecran, ver, 0, ver, 1)) throw new Exception("affichage");
@@ -544,14 +691,23 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             config = cs[0];
             contexte = EGL14.eglCreateContext(ecran, config, EGL14.EGL_NO_CONTEXT, new int[]{EGL14.EGL_CONTEXT_CLIENT_VERSION, 2, EGL14.EGL_NONE}, 0);
             if (contexte == null || contexte == EGL14.EGL_NO_CONTEXT) throw new Exception("contexte");
-            for (Cible c : new ArrayList<>(cibles)) surfaceNeuve(c);
+            boolean une = false;
+            for (Cible c : new ArrayList<>(cibles)) {
+                try { surfaceNeuve(c); } catch (Throwable e) { if (cibles.size() > 1) perdue(c, e); }      // l'une d'elles vient peut-être de disparaître
+                une |= c.egl != EGL14.EGL_NO_SURFACE;
+            }
+            if (!une) throw new SansSurface();
             String nom = String.valueOf(GLES20.glGetString(GLES20.GL_RENDERER)), n = nom.toLowerCase(java.util.Locale.ROOT);
             carte = ", " + nom;
             if (mode == Avatar.VIVANT && (n.contains("swiftshader") || n.contains("llvmpipe") || n.contains("software"))) {
                 rythme.jamais();                       // le processeur ferait tout le dessin : il doit rester libre pour la voix
-                throw new Exception("pas de carte graphique");
+                throw new SansCarte();
             }
+        }
 
+        private void ouvrirAncien() throws Exception {
+            toile = toileL = toileH = 0;
+            toileA = 0;
             progLogo = programme("logo.vert", "logo.frag", "p");
             progGrains = programme("points.vert", "points.frag", "s");
             progDecor = programme("logo.vert", "decor.frag", "p");
@@ -618,6 +774,9 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         }
 
         private void fermer() {
+            if (peintre != null) peintre.fermer();
+            peintre = null;
+            monde = null;
             if (ecran == EGL14.EGL_NO_DISPLAY) return;
             for (Cible c : cibles) rendre(c);
             EGL14.eglMakeCurrent(ecran, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_SURFACE, EGL14.EGL_NO_CONTEXT);

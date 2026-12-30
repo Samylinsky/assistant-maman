@@ -530,6 +530,15 @@ public class NonRegressionTest {
         int changements = 0, avant = r.finesse();
         for (int k = 0; k < 40; k++) { images(r, k % 2 == 0 ? 14f : 6f, 700); if (r.finesse() != avant) { changements++; avant = r.finesse(); } }
         assertTrue("trop de changements : " + changements, changements <= 10);
+        // une mauvaise matinée est vite oubliée : plus tard, l'image redevient belle
+        LogoRythme h = rythme(1080);
+        images(h, 3f, 200);
+        for (int k = 0; k < 5; k++) { for (int i = 0; i < 24; i++) h.image(12f, 1000L); images(h, 1f, 400); }
+        assertEquals(810, h.finesse());                           // il n'hésite plus : il est remonté quatre fois
+        assertTrue(h.aise());
+        for (int i = 0; i < 2000; i++) h.image(1f, 1000L + 11 * 60_000L);
+        assertEquals(1080, h.finesse());
+        assertFalse("déjà au plus fin", h.aise());
     }
 
     /** Le bip ne revient pas dans le micro ; une vraie voix passe. */
@@ -1315,5 +1324,206 @@ public class NonRegressionTest {
         e = new FauxEcran();
         e.pose(540, 8, 1000); e.passe(500); e.appui.annule(); e.passe(3000);
         assertEquals("le geste ouvre les notifications", 0, e.ouvertures);
+    }
+
+    // ------------------------------------------------------------------ version 85 : « Nour vivante » autour du logo
+    /** Le décor suit l'heure du téléphone, ou reste celui du menu. */
+    @Test public void decorSuitLHeure() {
+        for (int h = 0; h < 24; h++) assertEquals(h + " h", h >= 5 && h < 9 ? "Aube de Fajr" : h >= 9 && h < 17 ? "Jardin turquoise" : h >= 17 && h < 20 ? "Nuit d'or" : "Pleine lune", DecorModele.choisir(DecorModele.SELON_HEURE, h).nom);
+        for (int k = 1; k <= 5; k++) for (int h = 0; h < 24; h++) assertEquals(k, DecorModele.choisir(k, h).n);
+        for (DecorModele m : DecorModele.TOUS) {
+            String e = m.entete();
+            assertTrue(e, e.startsWith("#define MODELE " + m.n + "\n") && !e.contains("NaN") && !e.contains(",0") && e.matches("(#define [A-Z]+ [^#]+\n)+"));
+            for (int x : m.surprises) assertTrue(m.nom, x == DecorModele.BALEINE || x == DecorModele.MAMAN ? m.a("baleine") && !m.a("dauphin") : x == DecorModele.DAUPHINS ? m.a("dauphin") : x == DecorModele.TORTUES ? m.a("tortue") : x != DecorModele.RAIES || m.a("raie"));
+        }
+    }
+
+    /** Tous les fichiers du décor sont là : une image oubliée, et l'ancien décor reviendrait. */
+    @Test public void decorFichiers() throws Exception {
+        String s = new String(Files.readAllBytes(Paths.get("src/essai/java/fr/maman/vocal/DecorPeintre.java")), StandardCharsets.UTF_8);
+        Set<String> noms = new HashSet<>();
+        java.util.regex.Matcher q = java.util.regex.Pattern.compile("\"((?:decor|logo)/[A-Za-z_-]+\\.[a-z]+)\"").matcher(s);
+        while (q.find()) noms.add(q.group(1));
+        assertTrue("" + noms.size(), noms.size() > 55);
+        for (DecorModele m : DecorModele.TOUS) {
+            for (String x : new String[]{"fond", "mecque", "lampes", "foule", "priere", "balcon", "homme"}) noms.add("decor/" + x + m.n + (x.equals("fond") ? ".jpg" : x.equals("lampes") ? ".png" : ".webp"));
+            for (String x : m.images) { noms.add("decor/" + x + ".webp"); if (x.equals("baleine") || x.equals("dauphin")) noms.add("decor/relief_" + x + ".webp"); }
+        }
+        for (String n : noms) assertTrue(n, Files.size(Paths.get("src/essai/assets/" + n)) > 40);
+    }
+
+    /** Les programmes de la carte graphique : rien de ce que certains téléphones refusent, ou dessinent de travers. */
+    @Test public void decorCarteGraphique() throws Exception {
+        int n = 0;
+        try (java.nio.file.DirectoryStream<java.nio.file.Path> d = Files.newDirectoryStream(Paths.get("src/essai/assets/decor"), "*.{frag,vert}")) {
+            for (java.nio.file.Path p : d) {
+                String nom = p.getFileName().toString(), s = new String(Files.readAllBytes(p), StandardCharsets.UTF_8).replaceAll("//[^\n]*", "");
+                n++;
+                assertTrue(nom + " : un accent hors des commentaires", s.matches("[\\x00-\\x7F]*"));
+                assertFalse(nom + " : la puissance 2 d'un nombre négatif", s.matches("(?s).*pow\\([^;]*, 2\\.0\\).*"));
+                if (nom.endsWith(".vert")) continue;
+                assertTrue(nom, s.contains("precision "));
+                if (s.contains("texture2D(")) assertTrue(nom + " : une image lue sans précision tremble", s.trim().startsWith("#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;"));
+            }
+        }
+        assertTrue("" + n, n > 25);
+    }
+
+    /** Les 99 noms d'Allah : complets, dans l'ordre, chacun avec son sens. */
+    @Test public void lesQuatreVingtDixNeufNoms() {
+        assertEquals(99, NomsAllah.TOUS.length);
+        Set<String> vus = new HashSet<>();
+        for (String[] n : NomsAllah.TOUS) { assertEquals(2, n.length); assertTrue(n[0], n[0].length() > 3 && n[1].length() > 3 && vus.add(n[0])); }
+        assertEquals("Allah", NomsAllah.TOUS[0][0]);
+        assertEquals("Ar-Rahmân", NomsAllah.TOUS[1][0]);
+        assertEquals("As-Saboûr", NomsAllah.TOUS[98][0]);
+        assertTrue(NomsAllah.paire(90) && NomsAllah.TOUS[90][0].equals("Ad-Dârr") && NomsAllah.TOUS[91][0].equals("An-Nâfi'"));
+        for (int p : NomsAllah.PAIRES) assertTrue(p < 98 && !NomsAllah.paire(p + 1));
+    }
+
+    private static final class Vie {
+        final LogoScene scene = new LogoScene(3);
+        final DecorMonde M;
+        final double e;
+        final boolean[] noms = new boolean[99];
+        int dos = 0, sauts = 0, tableaux = 0;
+        Vie(DecorModele m, double e, long graine) { M = new DecorMonde(new Hasard(graine)); M.habiter(m); this.e = e; M.lieux.placer(e, m); scene.lever(); }
+        void pas(double dt, double repos, boolean calme, boolean appel) {
+            boolean avant = M.ardoises.occupe();
+            if (avant) scene.patienter(4f);
+            scene.avancer((float) dt, (float) repos, calme, (float) e);
+            M.avancer(dt, scene, repos, calme, appel);
+            if (!avant && M.ardoises.occupe()) tableaux++;
+        }
+        /** Les règles des Noms, sur ce qui part vraiment vers la carte graphique. */
+        void regarder(boolean calme, boolean sages) {
+            final float[] T = M.ardoises.table;
+            int n = M.ardoises.points();
+            boolean[] grands = new boolean[99];
+            for (int k = 0; k < n; k += 6) {
+                int b = k * 10;
+                for (int j = 0; j < 60; j++) if (Float.isNaN(T[b + j]) || Float.isInfinite(T[b + j])) fail("nombre faux");
+                double gx = (T[b] + T[b + 20]) / 2, gy = (T[b + 1] + T[b + 21]) / 2;
+                for (int j = 0; j < 6; j++) assertTrue("une ardoise touche l'eau", M.lieux.haut < DecorArdoises.HAUT_MIN || T[b + 10 * j + 1] < M.lieux.hy * e);
+                if (T[b + 4] < 0.5f || T[b + 7] < 0.05f) continue;
+                dos++;
+                int nom = Math.round(T[b + 5]);
+                noms[nom] = true;
+                assertFalse("un mot, une croix ou un appel passe sur un Nom", sages);
+                double dx = (T[b + 10] + T[b + 50]) / 2 - gx, dy = (T[b + 11] + T[b + 51]) / 2 - gy, du = Math.signum(T[b + 12] - T[b + 2]), haut = (T[b + 21] - T[b + 1]) * Math.signum(T[b + 23] - T[b + 3]), ouvert = Math.hypot(dx, dy) / (2 * DecorArdoises.POINTE * T[b + 8]);
+                assertTrue("un Nom à l'envers", haut >= 0 && dx * du >= -1e-6);
+                if (ouvert > 0.25) assertTrue("un Nom penché", Math.abs(Math.atan2(dy * du, dx * du)) < 0.35);
+                if (calme) for (int j = 0; j < 6; j++) assertTrue("la croix sur un Nom", Math.hypot(T[b + 10 * j] - DecorArdoises.CROIX_X, T[b + 10 * j + 1] - DecorArdoises.CROIX_Y) > 0.044);
+                if (T[b + 8] > 0.06) grands[nom] = true;
+            }
+            for (int p : NomsAllah.PAIRES) if (M.ardoises.nbGrands == 2 || grands[p] || grands[p + 1]) { if (grands[p] != grands[p + 1]) assertTrue("un Nom sans l'autre", M.ardoises.grands[0].o < 1 || M.ardoises.grands[1].o < 1); }
+        }
+        void foule() {
+            DecorModele m = M.modele;
+            double c = Math.cos(-m.rot), s = Math.sin(-m.rot);
+            for (DecorTawaf.Gens g : M.tawaf.gens) {
+                double x = g.x * c - g.y * s, y = g.x * s + g.y * c;
+                assertFalse(Double.isNaN(x + y + g.dir));
+                assertFalse("quelqu'un dans la Kaaba", Math.abs(x) < DecorModele.KX / 2 + 0.15 && Math.abs(y) < DecorModele.KY / 2 + 0.15);
+                assertFalse("quelqu'un dans le Hijr", x > DecorModele.KX / 2 && x < DecorModele.HIJR_DX && Math.abs(y) < DecorModele.HIJR_R * DecorModele.HIJR_KY * 0.99
+                        || x >= DecorModele.HIJR_DX && Math.hypot((x - DecorModele.HIJR_DX) / DecorModele.HIJR_KX, y / DecorModele.HIJR_KY) < DecorModele.HIJR_R * 0.99);
+            }
+            int n = M.tawaf.points(M.lieux, 0, 0);
+            for (int i = 0; i < n * DecorTawaf.CHAMPS; i++) if (Float.isNaN(M.tawaf.table[i])) fail("nombre faux");
+        }
+    }
+
+    /** De longues minutes dans chaque décor : les Noms toujours droits, entiers et jamais dans l'eau, personne dans la Kaaba, aucune surprise pendant que Nour parle ou pendant la prière. */
+    @Test public void decorVitLongtemps() {
+        for (DecorModele m : DecorModele.TOUS) for (double e : new double[]{2.144, 1.78}) {
+            Vie v = new Vie(m, e, 40 + m.n);
+            double repos = 9, dt = 1 / 20.0;
+            boolean[] saute = new boolean[3];
+            int prieres = 0;
+            for (int i = 0; i < 20 * 60 * 9; i++) {
+                double t = i * dt;
+                boolean parle = t % 70 > 60;
+                repos = parle ? 0 : repos + dt;
+                int mode = v.M.tawaf.mode;
+                v.pas(dt, repos, false, false);
+                if (mode == DecorTawaf.RANGS && v.M.tawaf.mode == DecorTawaf.PRIERE) prieres++;
+                for (int k = 0; k < v.M.sauteurs.length; k++) {
+                    boolean oui = v.M.sauteurs[k].vivante;
+                    if (oui && !saute[k]) { v.sauts++; assertTrue("une surprise pendant que Nour parle", repos > 2); assertFalse("un saut pendant la prière", v.M.tawaf.calme()); }
+                    saute[k] = oui;
+                }
+                if (i % 4 == 0) v.regarder(false, false);
+                if (i % 20 == 0) v.foule();
+            }
+            int n = 0;
+            for (boolean x : v.noms) if (x) n++;
+            assertEquals("tous les Noms sont passés", 99, n);
+            assertTrue(m.nom + " " + v.sauts, v.sauts > 0);
+            assertTrue(prieres > 0 && v.tableaux > 10);
+        }
+    }
+
+    /** Rien n'est posé sur un Nom : pendant que les mots du haut sont visibles, ou pendant un appel, les ardoises ne montrent que l'étoile. */
+    @Test public void rienSurUnNom() {
+        for (int quoi = 0; quoi < 3; quoi++) for (int g = 0; g < 6; g++) {          // 0 les mots du haut, 1 un appel, 2 la croix par-dessus une autre application
+            Vie v = new Vie(DecorModele.TOUS[g % 5], 2.144, 90 + g);
+            boolean calme = quoi == 2;
+            for (int i = 0; i < 20 * (30 + 17 * g); i++) v.pas(0.05, 9, false, false);      // à n'importe quel moment d'un tableau
+            try {
+                LogoScene.mots = quoi == 0;
+                int avant = v.tableaux;
+                for (int i = 0; i < 20 * 240; i++) {
+                    v.pas(0.05, 9, calme, quoi == 1);
+                    if (i > 20 * 6) v.regarder(calme, !calme);
+                }
+                if (calme) assertTrue("elles continuent, sans passer sous la croix", v.tableaux > avant + 3); else assertEquals("plus aucun tableau", avant, v.tableaux);
+            } finally { LogoScene.mots = false; }
+        }
+    }
+
+    /** Des écrans de toutes les formes, le téléphone qui rame, le réveil : jamais un nombre faux. */
+    @Test public void decorToutesFormes() {
+        for (double e : new double[]{0.46, 0.8, 1.0, 1.33, 1.6, 2.0, 2.44}) for (DecorModele m : DecorModele.TOUS) {
+            Vie v = new Vie(m, e, 7);
+            Random h = new Random(m.n);
+            float[] r = new float[42000];
+            for (int i = 0; i < 900; i++) {
+                v.pas(h.nextInt(9) == 0 ? 0.5 : 0.03 + 0.2 * h.nextFloat(), 9, i % 300 > 200, false);
+                if (i % 97 == 0) for (int k = 0; k < 9; k++) { boolean la = k != DecorModele.BALEINE && k != DecorModele.MAMAN || v.M.sauteurs.length > 1; if (la) v.M.lancer(k, v.scene); }
+                if (i == 500) v.M.reveil();
+                v.regarder(i % 300 > 265, false);      // le temps que les ardoises rentrent
+                int n = v.M.poissons.lueurs(r, v.M.lieux, v.scene.t) * 6, q = v.M.colombes.points(v.M.lieux) * 6;
+                for (int k = 0; k < n; k++) assertFalse(Float.isNaN(r[k]));
+                for (int k = 0; k < q; k++) assertFalse(Float.isNaN(v.M.colombes.table[k]));
+                for (DecorVie.Sauteur s : v.M.sauteurs) if (s.vivante) for (double[] p : s.dos) assertFalse(Double.isNaN(p[0] + p[1] + p[2] + p[3]));
+                assertTrue(v.M.eau.nb <= DecorVie.Eau.GOUTTES);
+                assertTrue(v.M.nageurs.liste.size() <= 3 && v.M.lanternes.liste.size() <= 40 && v.M.apparitions.liste.size() <= 6);
+            }
+            assertTrue("sur un écran trop court, pas de Nom illisible", v.M.lieux.haut >= DecorArdoises.HAUT_MIN || v.tableaux == 0);
+        }
+    }
+
+    /** La lumière se retire dans le logo, l'autre décor se lève ; la pluie d'étoiles ; les ardoises font attendre le message. */
+    @Test public void decorLumiere() {
+        LogoScene s = new LogoScene(2);
+        s.toutDeSuite();
+        s.avancer(0.02f, 9f, false, 2.1f);
+        assertEquals(1f, s.aube(), 0f);
+        int n = 0;
+        while (!s.coucher(1 / 60f)) { s.avancer(1 / 60f, 9f, false, 2.1f); n++; }
+        assertTrue("" + n, n > 45 && n < 100);
+        assertEquals(0f, s.aube(), 0f);
+        s.lever();
+        for (int i = 0; i < 200; i++) s.avancer(1 / 60f, 9f, false, 2.1f);
+        assertEquals(1f, s.aube(), 0f);
+        for (int i = 0; i < 60 * 60; i++) { s.patienter(4f); s.avancer(1 / 60f, 9f, false, 2.1f); assertTrue(s.message < 0f); }
+        s.pluieEtoiles(9f);
+        float[] r = new float[LogoScene.RUBAN_MAX * LogoScene.CHAMPS];
+        int plus = 0;
+        for (int i = 0; i < 500; i++) { s.patienter(4f); s.avancer(1 / 60f, 9f, false, 2.1f); plus = Math.max(plus, s.ruban(r, false, 2.1f)); }
+        assertTrue("plusieurs étoiles filantes à la fois", plus > 2 * 92);
+        LogoEtat e = new LogoEtat();
+        float avant = 0;
+        for (int i = 0; i < 60 * 600; i++) { e.avancer(1 / 60f, 0f, false); assertTrue("le halo ne saute pas", e.halo >= avant && e.halo - avant < 0.01f); avant = e.halo; }
     }
 }

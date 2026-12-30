@@ -1,0 +1,1 @@
+package android.opengl; public class EGLSurface { final long s; public final int l, h; public final android.graphics.SurfaceTexture t; EGLSurface(long s, int l, int h, android.graphics.SurfaceTexture t) { this.s = s; this.l = l; this.h = h; this.t = t; } }
