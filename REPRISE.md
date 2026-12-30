@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 77** = release `v177` = commit `29f4898` de `main`. Rien n'est en attente.
-- Secours : 76 = `v176`, 75 = `v174`, 74 = `v173`, 73 = `v171` (pas `v170`), 72 = `v169`, 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 79** = release `v179` = commit `b5099f6` de `main`. Rien n'est en attente.
+- Secours : 78 = `v178`, 77 = `v177` (dernière avec le mot « Nour »), 76 = `v176`, 75 = `v174`, 74 = `v173`, 73 = `v171` (pas `v170`), 72 = `v169`, 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,14 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 79 (30 décembre 2026) : un appui sur le bouton du côté ferme toujours Nour ; pas essayée sur un téléphone
+- Demande : l'appui coupe Nour tout de suite, qu'elle salue, pose sa question, écoute ou agisse ; l'appui suivant la rouvre. Remplace « un appui pendant la question la répète » (`redemander` est enlevé).
+- `AppuiWhatsApp.boutonCote` : le même appui reçu deux fois en moins de 500 ms ne compte qu'une fois ; une action qui part est arrêtée, sauf un appel déjà lancé (vibration seulement) ; pendant un appel, rien.
+- `MainActivity.toutFermer` coupe toutes ses voix (`couperVoix`) et annule une ouverture en cours (`ouverture`).
+
+## Version 78 (30 décembre 2026) : le mot « Nour » n'est plus attendu ; pas faite dans la même discussion que les autres
+- `Veille`, `VeilleService`, `MotNour`, les modèles et onnxruntime sont enlevés (toujours dans `v177`). Un doigt gardé posé 1 s (2 au choix dans le menu) ouvre Nour (`Appui.java`) ; un toucher court ne l'ouvre plus.
 
 ## Version 77 (29 décembre 2026) : haut-parleur automatique pendant les appels ; pas essayée sur un téléphone
 - `SonAppel.java` (décision) et `AppuiWhatsApp.suivreOreille` (toutes les 250 ms pendant un appel) : capteur libre 0,7 s = haut-parleur, couvert 0,7 s = écouteur. Le changement passe par `reglage`, comme le bouton, sans vibration.

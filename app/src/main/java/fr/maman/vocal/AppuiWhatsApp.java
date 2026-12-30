@@ -51,18 +51,26 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         getSharedPreferences("voile", MODE_PRIVATE).edit().putBoolean("ferme", oui).apply();
     }
     // ------------------------------------------------------------------ le bouton du côté gardé appuyé (Nour est l'assistant du téléphone)
-    /** Un appui : Nour s'ouvre et demande. Encore : elle se ferme, ce qu'elle avait mis s'arrête, et l'écran normal revient. Pendant un appel : rien. */
+    private long coteA = 0, ouvreCoteA = 0;                      // le dernier appui ; le dernier appui qui l'a ouverte
+    /** Un appui : Nour s'ouvre et demande. Encore : elle se ferme toujours tout de suite, qu'elle parle, écoute ou agisse ; ce qu'elle avait mis s'arrête, et l'écran normal revient. Pendant un appel : rien. */
     void boutonCote() {
         final MainActivity m = MainActivity.ecran;
         if (enAppelOuSonne() || ecranSonnerie()) { vibrer(this, 60); Journal.note(this, "bouton du côté pendant un appel : rien"); return; }
+        final long now = SystemClock.uptimeMillis(), avant = coteA;
+        coteA = now;
+        if (now - avant < 500) return;                               // le même appui, reçu deux fois
         final boolean la = MainActivity.visible || MainActivity.devant;
-        if (la && m != null && m.occupeeAvant()) {
-            if (!m.redemander()) fermerParBouton();
+        if (prepFin != 0) {                                          // une action est en train de partir
+            if (prepQuoi.equals("telephone") || prepQuoi.equals("whatsapp") && boutonAppui) { vibrer(this, 60); Journal.note(this, "bouton du côté : l'appel est déjà parti"); return; }      // l'image d'appel arrive, elle sert à raccrocher
+            if (prepQuoi.equals("whatsapp")) appelLance = false;
+            toutArreterParBouton(m);
             return;
         }
-        if (!la && prepFin != 0 && !prepQuoi.equals("appli") && !prepQuoi.equals("tele")) { annulerPrep(); return; }      // un appel ou un vocal qui part : annulé comme avec un toucher
-        if (!la && (dzPkg != null || prepFin != 0 || videoLance && estVideo(pkgCourant) || derriereNous()) || m != null && m.media()) { toutArreterParBouton(m); return; }
+        if (m != null && (la && m.occupeeAvant() || ouvreCoteA > fermeA && now - ouvreCoteA < 2500)) { fermerParBouton(); return; }      // ou elle est en train de s'ouvrir
+        if (!la && (dzPkg != null || videoLance && estVideo(pkgCourant) || derriereNous() || SofiaDit.resteMs() > 0) || m != null && m.media()) { toutArreterParBouton(m); return; }
         Journal.note(this, "bouton du côté : Nour écoute");
+        ouvreCoteA = now;
+        fermeA = 0;                                                  // fermée juste avant : cette fois, on la veut
         if (!la && estVideo(pkgCourant)) { parBouton = true; teteToucher(); parBouton = false; return; }      // une vidéo ouverte à la main : pause, puis elle écoute
         vibrer(this, 60);
         MainActivity.dessous = !la;
@@ -87,8 +95,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         pageEnlevee();
         enleverPastille();
         fermee(true);
+        lancee = null;
+        if (m != null) { m.toutFermer(); return; }                    // voix, micro, télé, Coran : tout, puis l'écran normal
         SofiaDit.arreter();
-        if (m != null) { m.arreterMedia(); m.ouvrirEcranNormal(); } else performGlobalAction(GLOBAL_ACTION_HOME);
+        performGlobalAction(GLOBAL_ACTION_HOME);
         Sons.fin(this);
     }
 
@@ -101,7 +111,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         enleverPastille();
         fermee(true);
         m.toutFermer();
-        ui.postDelayed(() -> {                                       // Android l'a laissée devant : on montre l'écran normal du téléphone
+        final long t = SystemClock.uptimeMillis();
+        ui.postDelayed(() -> {
+            if (ouvreCoteA >= t) return;                             // rouverte entre-temps
+            // Android l'a laissée devant : on montre l'écran normal du téléphone
             if (!MainActivity.visible || MainActivity.ecran == null || MainActivity.ecran.occupee() || enAppelOuSonne()) return;
             pageEnlevee();
             fermee(true);
@@ -3706,7 +3719,6 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     protected void onServiceConnected() {
         enMarche = true;
         instance = this;
-        Veille.demarrer(this);
         SofiaDit.chargerNom(this);
         if (BuildConfig.ESSAI) { if (batterie != null) batterie.arreter(); batterie = new Batterie(this); batterie.demarrer(); demarrerVoile(); }
         ui.removeCallbacks(surveilleAppel);
