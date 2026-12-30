@@ -384,12 +384,13 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void preparerPhrases() {
         if (!BuildConfig.ESSAI || phrasesPretes || !visible || !seule() || cleIA().isEmpty() || !Chaines.internet(this)) return;
         java.util.List<String> l = new ArrayList<>(java.util.Arrays.asList(Accueil.toutes()));
-        l.addAll(java.util.Arrays.asList(SofiaDit.ouvert(), SofiaDit.jouvre("TikTok"), SofiaDit.voila("TikTok"), SofiaDit.jeMets("les chaînes algériennes"), algeriennes(), SofiaDit.jouvre("YouTube"), SofiaDit.voila("YouTube"), SofiaDit.jouvre("WhatsApp"), SofiaDit.jeMets(Cheikh.NOM), AppuiWhatsApp.trouveCheikh(), Cheikh.RATE));
+        l.addAll(java.util.Arrays.asList(SofiaDit.ouvert(), SofiaDit.jouvre("TikTok"), SofiaDit.voila("TikTok"), SofiaDit.jeMets("les chaînes algériennes"), SofiaDit.voila("Canal Algérie"), SofiaDit.jouvre("YouTube"), SofiaDit.voila("YouTube"), SofiaDit.jouvre("WhatsApp"), SofiaDit.jeMets(Cheikh.NOM), AppuiWhatsApp.trouveCheikh(), Cheikh.RATE));
         l.addAll(java.util.Arrays.asList(Darja.COURANTES));
-        l.addAll(java.util.Arrays.asList(SofiaDit.voila("le Coran"), SofiaDit.voila("Canal Algérie"), SofiaDit.voila("Ennahar TV"), SofiaDit.voila("Echorouk TV"), SofiaDit.voila("El Bilad TV"), AppuiWhatsApp.rechercheTiktok()));
+        l.addAll(java.util.Arrays.asList(SofiaDit.voila("le Coran"), SofiaDit.voila("Ennahar TV"), SofiaDit.voila("Echorouk TV"), SofiaDit.voila("El Bilad TV"), AppuiWhatsApp.rechercheTiktok()));
+        for (int i = 0; i < Chaines.LISTE.length; i++) if (Chaines.permise(this, i)) l.add(SofiaDit.nomSeul(Chaines.nomDit(i)));
         l.removeIf(t -> SofiaDit.gardee(this, t));
         if (l.isEmpty()) { phrasesPretes = true; return; }
-        if (++phrasesEssais > 12) { phrasesPretes = true; Journal.note(this, "voix : " + l.size() + " phrases pas encore préparées"); return; }
+        if (++phrasesEssais > 18) { phrasesPretes = true; Journal.note(this, "voix : " + l.size() + " phrases pas encore préparées"); return; }
         SofiaDit.preparer(this, cleIA(), l.subList(0, Math.min(6, l.size())).toArray(new String[0]));      // six à la fois : la ligne ne reste ouverte que 30 secondes
         ui.removeCallbacks(encorePhrases);
         ui.postDelayed(encorePhrases, 32_000);
@@ -1341,7 +1342,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     // ---------------------------------------------------------------- radio / télé (Chaines)
 
     private boolean modeChaines = false;
-    private boolean teleSOuvre = false;     // la télé vient d'être demandée : elle dira « c'est bon » une fois. Quand on zappe : aucune phrase
+    private boolean teleSOuvre = false;     // la télé vient d'être demandée : elle dira « c'est bon » une fois. Quand on zappe : seulement le nom
     private boolean ecouteChaine = false;   // elle a touché l'écran pendant la télé : on attend une commande télé
     private android.widget.FrameLayout cadreRacine;
     private android.webkit.WebView yt;
@@ -1386,12 +1387,13 @@ public class MainActivity extends Activity implements SensorEventListener {
                 if (sv.dzNonVientDEtreClique()) {          // « NON » n'a pas suffi : la prochaine fois « OUI »
                     AppuiWhatsApp.dzMettreOui(this);
                     face.setEntendu("DZ TV : NON ne suffit pas → OUI la prochaine fois");
+                    memeChaine = true;
                     annoncerEtJouer(k);
                     return;
                 }
                 if (sv.dzOccupe() && essai < 3) { verifierSon(k, 15000, essai + 1); return; }  // fenêtre ou pub : on attend
             }
-            if (BuildConfig.ESSAI && Chaines.parDz(this, k) && sv != null && sv.essayerTeleCouchee()) { annoncerEtJouer(k); return; }      // elle a peut-être besoin de coucher l'écran : un deuxième essai
+            if (BuildConfig.ESSAI && Chaines.parDz(this, k) && sv != null && sv.essayerTeleCouchee()) { memeChaine = true; annoncerEtJouer(k); return; }      // elle a peut-être besoin de coucher l'écran : un deuxième essai
             chainePanne(k, "pas de son");
         }, apres);
     }
@@ -1591,10 +1593,23 @@ public class MainActivity extends Activity implements SensorEventListener {
         try { yt.loadUrl("about:blank"); yt.onPause(); } catch (Exception ignored) { }
     }
 
-    static String algeriennes() { return SofiaDit.voila("les chaînes algériennes"); }
-    private boolean teleToutes = false;                        // elle a demandé « chaîne algérienne », sans dire laquelle
-    private String phraseTele = null;
-    private String voilaTele(int k) { return phraseTele != null ? phraseTele : SofiaDit.voila(Chaines.LISTE[k].nom); }
+    private String voilaTele(int k) { return SofiaDit.voila(Chaines.nomDit(k)); }
+
+    // ------------------------------------------------------------------ le nom de la chaîne à chaque changement (demande de son fils, 30 décembre 2026)
+    private boolean memeChaine = false;                        // un deuxième essai de la même chaîne : son nom est déjà dit
+    /** Le nom de la chaîne qui arrive, tout de suite, pendant qu'elle se charge. Rend combien de temps il dure (0 : pas dit maintenant). */
+    private long direNomChaine(final int k, final int jeton, final long limite) {
+        if (!modeChaines || jeton != jetonChaine) return 0;
+        // l'ancienne chaîne finit de se taire, ou Nour finit sa phrase : on attend un tout petit peu
+        if ((conv != null || SofiaDit.autresSons(this) > 0) && SystemClock.uptimeMillis() < limite) { ui.postDelayed(() -> direNomChaine(k, jeton, limite), 60); return 0; }
+        if (conv != null) return 0;
+        arreterVoix();
+        final long ms = direTout(SofiaDit.nomSeul(Chaines.nomDit(k)), Chaines.parDz(this, k));
+        // les voisines se préparent, pour les prochains changements
+        final int s = Chaines.prochaineQuiMarche(this, k + 1, 1), p = Chaines.prochaineQuiMarche(this, k - 1, -1);
+        if (s >= 0 && p >= 0 && !cleIA().isEmpty()) SofiaDit.preparer(this, cleIA(), SofiaDit.nomSeul(Chaines.nomDit(s)), SofiaDit.nomSeul(Chaines.nomDit(p)));
+        return ms;
+    }
 
     private void ouvrirChaine(int i) {
         if (BuildConfig.ESSAI && Chaines.parDz(this, i) && verrouille(this)) { deverrouiller(() -> ouvrirChaine(i), () -> { }); return; }
@@ -1610,8 +1625,6 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         modeChaines = true;
-        phraseTele = teleToutes ? algeriennes() : null;
-        teleToutes = false;
         teleSOuvre = true;
         LecteurService.demarrer(this);
         sensChaine = 1;
@@ -1636,6 +1649,8 @@ public class MainActivity extends Activity implements SensorEventListener {
         final int n = Chaines.LISTE.length;
         jetonChaine++;
         SofiaDit.arreter();
+        final boolean nommer = BuildConfig.ESSAI && !teleSOuvre && !memeChaine && voixSofia();      // sans internet ou sans Google, « dire » le dit déjà avec la voix du téléphone
+        memeChaine = false;
         majDz();
         final int k = Chaines.prochaineQuiMarche(this, i, sensChaine);
         if (k < 0) {
@@ -1662,17 +1677,27 @@ public class MainActivity extends Activity implements SensorEventListener {
             chainesSautees = 0;
             face.setEntendu("Chaîne → " + c.nom + " (DZ TV)  (" + (k + 1) + "/" + n + ")");
             final int jeton = jetonChaine;
-            dire(c.nom + ".", () -> { if (modeChaines) { sv.dzJouer(pkg, DzTv.bouton(c.id)); patienterDz(k, jeton); } });
+            dire(SofiaDit.nomSeul(Chaines.nomDit(k)), () -> {
+                if (!modeChaines) return;
+                sv.dzJouer(pkg, DzTv.bouton(c.id));
+                patienterDz(k, jeton);
+                if (nommer) direNomChaine(k, jeton, SystemClock.uptimeMillis() + 1200);
+            });
             return;
         }
         chainesSautees = 0;
         if (sv != null && sv.dzActif()) sv.dzQuitter();       // Brave ou une autre appli devant : retour à la dame
         face.setEntendu("Chaîne → " + c.nom + "  (" + (k + 1) + "/" + n + ")");
-        String annonce = enArabe() && c.nomAr != null && !c.nomAr.isEmpty() ? c.nomAr.split(" - ")[0] : c.nom;
+        String annonce = enArabe() && c.nomAr != null && !c.nomAr.isEmpty() ? c.nomAr.split(" - ")[0] : Chaines.nomDit(k);
         dire(annonce + ".", () -> {
             if (!modeChaines) return;
             if (c.type == 'T' || c.type == 'W') { jouerYoutube(c.adresses[0]); verifierSon(k, 20000); }
             else { Chaines.jouer(this, k); verifierSon(k, 15000); }
+            if (nommer) {                                        // le direct reste muet le temps du nom
+                final int jeton = jetonChaine;
+                final long ms = direNomChaine(k, jeton, 0);
+                if (ms > 0) { couperTele(true); ui.postDelayed(() -> { if (jeton == jetonChaine) couperTele(false); }, ms + 60); }
+            }
             if (BuildConfig.ESSAI && teleSOuvre) {
                 patienterDz(k, jetonChaine);
                 annoncerTele(k, jetonChaine, SystemClock.uptimeMillis() + 24000, 0);
@@ -3057,7 +3082,6 @@ public class MainActivity extends Activity implements SensorEventListener {
                     else rep.accept("La chaîne " + Chaines.LISTE[k].nom + " se lance. Ne dis rien : l'application le dira quand le son sera là.");
                     final boolean toutes = CatalogueTV.algeriennes(q) && Chaines.LISTE[k].groupe.startsWith("Algérie");
                     sansPhrase(() -> {
-                        teleToutes = toutes;
                         ouvrirChaine(k);
                         if (modeChaines) SofiaDit.siGardee(this, cleIA(), SofiaDit.jeMets(toutes ? "les chaînes algériennes" : Chaines.LISTE[k].nom));
                     }, false);
@@ -4517,7 +4541,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 81 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 82 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

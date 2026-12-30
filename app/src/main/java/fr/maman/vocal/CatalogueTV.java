@@ -93,6 +93,9 @@ final class CatalogueTV {
     }
 
     /** Nom court dit à voix haute : « La Mecque », « Canal Algérie »… */
+    /** « Algérie 3 / information » : à la voix, « Algérie 3 ». */
+    static String nomDit(String nom) { return nom.split(" / ", 2)[0].trim(); }
+
     static String nomCourt(String nomFr) {
         String[] p = nomFr.split(" — ", 2);
         if (p.length == 2 && p[0].trim().matches("TV\\d+")) return p[1].trim();

@@ -67,6 +67,9 @@ class Chaines {
         Chaine[] t = new Chaine[l.size()];
         for (int i = 0; i < t.length; i++) t[i] = new Chaine(l.get(i));
         LISTE = t;
+        java.util.Set<String> dits = new java.util.HashSet<>();
+        for (Chaine ch : t) dits.add(SofiaDit.nomSeul(CatalogueTV.nomDit(ch.nom)));
+        SofiaDit.nomsSeuls = dits;
         if (index >= LISTE.length) index = 0;
     }
 
@@ -197,6 +200,8 @@ class Chaines {
     static boolean existe() { return lecteur != null; }
     static boolean enLecture() { try { return lecteur != null && lecteur.isPlaying(); } catch (Exception e) { return false; } }
     static int courante() { return LISTE.length == 0 ? 0 : norm(index); }
+    /** Le nom dit à la voix : « Algérie 3 », sans ce qui est écrit après la barre. */
+    static String nomDit(int i) { return CatalogueTV.nomDit(nom(i)); }
     static String nom(int i) { return LISTE[norm(i)].nom; }
 
     static int derniere(Context c) { return norm(c.getSharedPreferences("chaines", Context.MODE_PRIVATE).getInt("i", 0)); }

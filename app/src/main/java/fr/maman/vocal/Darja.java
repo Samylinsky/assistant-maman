@@ -71,6 +71,12 @@ final class Darja {
     static { for (int i = 0; i < PHRASES.length; i++) LUES[i] = Pattern.compile(PHRASES[i][0]); }
     private static final String[][] NOMS = {{"TikTok", "تيك توك"}, {"YouTube", "يوتوب"}, {"WhatsApp", "الواتساب"}, {"Canal Algérie", "كانال ألجيري"}, {"Ennahar TV", "النهار"}, {"Echorouk TV", "الشروق"}, {"El Bilad TV", "البلاد"}, {Cheikh.NOM, "الشيخ شمسو"}};
 
+    /** Un nom tout seul (une chaîne), dit comme les Algériens l'appellent. */
+    static String nom(String n) {
+        for (String[] x : NOMS) if (x[0].equals(n)) return x[1] + ".";
+        return n + ".";
+    }
+
     /** Les pannes les plus courantes : préparées d'avance, car sans internet on ne peut plus les préparer. */
     static final String SANS_INTERNET = "Il n'y a pas internet. Réessayez dans un petit moment.";
     static final String[] COURANTES = {SANS_INTERNET, "Il n'y a pas internet. Je vous écoute pour les ordres simples.", "L'appel n'est pas parti.", "L'appel WhatsApp n'est pas parti.", "L'application ne s'ouvre pas.", "TikTok ne s'ouvre pas.",

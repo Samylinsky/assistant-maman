@@ -960,6 +960,25 @@ public class NonRegressionTest {
         assertNull(Accueil.enArabe(SofiaDit.ouvert()));
     }
 
+    /** Nour 82 : à chaque changement de chaîne, seulement son nom. */
+    @Test public void nomDesChaines() {
+        assertEquals("Algérie 3", CatalogueTV.nomDit("Algérie 3 / information"));
+        assertEquals("Samira TV", CatalogueTV.nomDit("Samira TV"));
+        java.util.Set<String> avant = SofiaDit.nomsSeuls;
+        boolean darja = Darja.active;
+        try {
+            SofiaDit.nomsSeuls = new java.util.HashSet<>(java.util.Arrays.asList("Algérie 3.", "Ennahar TV."));
+            Darja.active = false;
+            assertEquals("Ennahar TV.", SofiaDit.dits("Ennahar TV."));
+            assertTrue(SofiaDit.bonne("Algérie 3.", "Algérie trois.", 0.7));
+            assertFalse("vide", SofiaDit.bonne("Algérie 3.", "", 0.1));
+            assertFalse("bavarde", SofiaDit.bonne("Algérie 3.", "D'accord, voici la chaîne Algérie trois pour vous.", 3));
+            Darja.active = true;
+            assertEquals("النهار.", SofiaDit.dits("Ennahar TV."));
+            assertEquals("Algérie 3.", SofiaDit.dits("Algérie 3."));
+        } finally { SofiaDit.nomsSeuls = avant; Darja.active = darja; }
+    }
+
     /** Nour 81 : un appel WhatsApp qui sonne, un appel en cours et un simple message ne se confondent jamais. */
     @Test public void appelWhatsAppReconnu() {
         assertEquals(Notifs.SONNE, Notifs.etat(java.util.Arrays.<CharSequence>asList("Refuser", "Répondre")));

@@ -77,9 +77,14 @@ final class SofiaDit {
     /** Vrai pendant (et juste après) une phrase : ce son n'est pas celui de la chaîne. */
     static boolean parle() { return SystemClock.uptimeMillis() < parleJusqua + 700; }
 
+    /** Les noms des chaînes, dits tout seuls quand elle zappe : « Samira TV. » */
+    static volatile java.util.Set<String> nomsSeuls = java.util.Collections.emptySet();
+    static String nomSeul(String nom) { return nom + "."; }
+
     /** Ce qui est vraiment dit : en arabe algérien, sauf si elle a demandé le français. */
     static String dits(String t) {
         if (Accueil.est(t)) return Accueil.dite(t);
+        if (nomsSeuls.contains(t)) return Darja.active ? Darja.nom(t.substring(0, t.length() - 1)) : t;
         String d = Darja.active ? Darja.dire(t, nom) : null;
         return d == null ? t : d;
     }
@@ -196,6 +201,7 @@ final class SofiaDit {
     /** A-t-elle dit la phrase, et rien de plus ? (la transcription peut écrire les noms autrement) */
     static boolean bonne(String voulu, String entendu, double secondes) {
         final String vrai = dits(voulu);
+        if (nomsSeuls.contains(voulu)) return secondes >= 0.35 && secondes <= 5 && entendu.replaceAll("\\p{Mn}", "").trim().length() <= vrai.length() * 2 + 12;      // un nom très court, que Google écrit de mille façons (« Algérie trois »)
         if (Darja.arabe(vrai)) return Darja.bonne(vrai, entendu, secondes);
         String v = CatalogueTV.norm(voulu).trim(), e = CatalogueTV.norm(entendu).trim(), n = " " + CatalogueTV.norm(nom).trim();
         if (secondes < (v.startsWith("oui") && v.length() < 24 ? 0.4 : 0.8) || secondes > 12) return false;
