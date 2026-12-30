@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 86** = release `v186` = commit `663efa0` de `main`. Rien n'est en attente.
-- Secours : 85 = `v185` (décor « Nour vivante », `fda9fd1`), 84 = `v184`, 83 = `v183`, 82 = `v182`, 81 = `v181`, 80 = `v180`, 79 = `v179`, 78 = `v178`, 77 = `v177` (dernière avec le mot « Nour »), 76 = `v176`, 75 = `v174`, 74 = `v173`, 73 = `v171` (pas `v170`), 72 = `v169`, 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 87** = release `v187` = commit `9932767` de `main`. Rien n'est en attente.
+- Secours : 86 = `v186`, 85 = `v185` (décor « Nour vivante », `fda9fd1`), 84 = `v184`, 83 = `v183`, 82 = `v182`, 81 = `v181`, 80 = `v180`, 79 = `v179`, 78 = `v178`, 77 = `v177` (dernière avec le mot « Nour »), 76 = `v176`, 75 = `v174`, 74 = `v173`, 73 = `v171` (pas `v170`), 72 = `v169`, 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,9 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 87 (30 décembre 2026) : « Oui ? » à la place de « Naâm ? » ; pas essayée sur un téléphone, voix pas entendue
+- Samy n'aimait pas l'accent de « نْعَمْ؟ ». Même choix (numéro 4), même voix, mot français : `Accueil.OUI_COURT`, `OUI_SEUL`, `ouiBon`. Le reste comme dans la 86.
 
 ## Version 86 (30 décembre 2026) : « Naâm ? » tout seul ; pas essayée sur un téléphone, voix pas entendue
 - `Accueil.NAAM_SEUL` = 4, cinquième choix de « Quand on appuie sur Nour » (les numéros 0 à 3 ne bougent pas). Texte envoyé : « نْعَمْ؟ », voix Aoede, gardé par `SofiaDit`. Choisi par personne au départ : le réglage d'avant reste.

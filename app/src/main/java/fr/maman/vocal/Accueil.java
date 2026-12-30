@@ -11,8 +11,8 @@ final class Accueil {
     private Accueil() { }
 
     static final String SALAM = "Salam alaykoum, Hajja. Comment allez-vous aujourd'hui ?", QUESTION = "Que voulez-vous, Hajja ? TikTok, les chaînes algériennes, ou appeler quelqu'un ?",
-            COURTE = "Que voulez-vous, Hajja ?", NAAM_HAJJA = "Naâm, Hajja ?", NAAM_COURT = "Naâm ?";
-    static final int COMPLETE = 0, SIMPLE = 1, SON_SEUL = 2, NAAM = 3, NAAM_SEUL = 4;      // gardés dans le téléphone : ne jamais changer un numéro, ajouter à la fin
+            COURTE = "Que voulez-vous, Hajja ?", NAAM_HAJJA = "Naâm, Hajja ?", OUI_COURT = "Oui ?";
+    static final int COMPLETE = 0, SIMPLE = 1, SON_SEUL = 2, NAAM = 3, OUI_SEUL = 4;      // gardés dans le téléphone : ne jamais changer un numéro, ajouter à la fin
     static final long RECENT_MS = 2 * 60_000L;
 
     /** Écrit par le fils dans le menu : ce qu'elle demande en plus le matin. Gardé dans le téléphone, jamais dans le code ni dans le journal. */
@@ -24,25 +24,25 @@ final class Accueil {
     /** Ce qu'on envoie à la voix : en lettres arabes. null : ce n'est pas une phrase d'accueil. */
     static String enArabe(String t) {
         return matin(t) ? "السلام عليكم يا الحَاجَّة، كيراكي اليوم؟" + Arabe.famille(t.substring(SALAM.length()))
-                : QUESTION.equals(t) ? "واش تحبّي يا الحَاجَّة؟ تيك توك، لاشان الجزائرية، ولّا تعيّطي لواحد؟" : COURTE.equals(t) ? "واش تحبّي يا الحَاجَّة؟" : NAAM_HAJJA.equals(t) ? "نعم، حَاجَّة؟" : NAAM_COURT.equals(t) ? "نْعَمْ؟" : null;
+                : QUESTION.equals(t) ? "واش تحبّي يا الحَاجَّة؟ تيك توك، لاشان الجزائرية، ولّا تعيّطي لواحد؟" : COURTE.equals(t) ? "واش تحبّي يا الحَاجَّة؟" : NAAM_HAJJA.equals(t) ? "نعم، حَاجَّة؟" : OUI_COURT.equals(t) ? OUI_COURT : null;
     }
     static boolean est(String t) { return enArabe(t) != null; }
     /** La phrase telle qu'elle est vraiment dite, dans la langue du moment. */
-    static String dite(String t) { return t == null ? null : Darja.active || NAAM_HAJJA.equals(t) || NAAM_COURT.equals(t) ? enArabe(t) : t; }
+    static String dite(String t) { return t == null ? null : Darja.active || NAAM_HAJJA.equals(t) || OUI_COURT.equals(t) ? enArabe(t) : t; }
 
     /** La phrase à dire, ou null : seulement le son. depuis : temps depuis le dernier appui (négatif : l'heure du téléphone a changé). */
     static String choisir(int reglage, boolean premierDuJour, long depuis, boolean occupe) {
         if (reglage == SON_SEUL || occupe) return null;
         if (premierDuJour) return salam();
         if (reglage == NAAM) return NAAM_HAJJA;
-        if (reglage == NAAM_SEUL) return NAAM_COURT;
+        if (reglage == OUI_SEUL) return OUI_COURT;
         return reglage == SIMPLE || depuis >= 0 && depuis < RECENT_MS ? COURTE : QUESTION;
     }
 
     private static SharedPreferences etat(Context c) { return c.getSharedPreferences("accueil", Context.MODE_PRIVATE); }
     static int reglage(Context c) { return c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getInt("accueil", COMPLETE); }
     static void regler(Context c, int r) { c.getSharedPreferences("conversation", Context.MODE_PRIVATE).edit().putInt("accueil", r).apply(); }
-    static final String[] CHOIX = {"Question complète (TikTok, chaînes, appeler)", "Question courte (« Wach thabbi ? »)", "Bip seulement", "« Naâm, Hajja ? »", "« Naâm ? » tout seul"};
+    static final String[] CHOIX = {"Question complète (TikTok, chaînes, appeler)", "Question courte (« Wach thabbi ? »)", "Bip seulement", "« Naâm, Hajja ? »", "« Oui ? » tout seul"};
     static String nomReglage(Context c) { return CHOIX[Math.max(0, Math.min(CHOIX.length - 1, reglage(c)))]; }
 
     /** Un appui ouvre la discussion. */
@@ -60,13 +60,13 @@ final class Accueil {
         if (matin(t)) e.putString("jour", jour());
         e.apply();
     }
-    static String[] toutes() { return new String[]{QUESTION, COURTE, salam(), NAAM_HAJJA, NAAM_COURT}; }
+    static String[] toutes() { return new String[]{QUESTION, COURTE, salam(), NAAM_HAJJA, OUI_COURT}; }
     static boolean pretes(Context c) { for (String t : toutes()) if (!SofiaDit.gardee(c, t)) return false; return true; }
-    /** « Naâm ? » tout seul (Samy, 30 décembre 2026) : pas encore prêt, le son part tout de suite. Les autres phrases s'attendent un peu la toute première fois. */
-    static boolean sansAttendre(String t) { return NAAM_COURT.equals(t); }
+    /** « Oui ? » tout seul (Samy, 30 décembre 2026 ; en français, il n'aimait pas l'accent de « نْعَمْ؟ ») : pas encore prêt, le son part tout de suite. Les autres phrases s'attendent un peu la toute première fois. */
+    static boolean sansAttendre(String t) { return OUI_COURT.equals(t); }
     static boolean premierDuJour(Context c) { return !jour().equals(etat(c).getString("jour", "")); }
     /** Un seul mot : une petite demi-seconde suffit, et rien de plus que ce mot. */
-    static boolean naamBon(String entendu, double secondes) { return secondes >= 0.25 && secondes <= 3 && entendu.replaceAll("\\p{Mn}", "").trim().length() <= 10; }
+    static boolean ouiBon(String entendu, double secondes) { return secondes >= 0.25 && secondes <= 3 && entendu.replaceAll("\\p{Mn}", "").trim().length() <= 10; }
 
     // la limite gratuite de Google peut être atteinte : six essais de suite sans rien de nouveau, puis une heure de pause
     static final int ESSAIS = 6;
