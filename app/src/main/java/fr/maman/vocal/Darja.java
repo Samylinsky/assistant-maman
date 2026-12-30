@@ -34,10 +34,8 @@ final class Darja {
             {"Voilà, c'est trouvé sur TikTok, .+\\.", "لقيتهولك في تيك توك {elle}."},
             {"Voilà (.+), [^,]+\\.", "هاهو {1} {elle}."},
             {"C'est annulé\\.", "صايي، حبّسنا."},
-            {"C'est arrêté\\.", "صايي، حبّست كلّش."},
             // ce qui n'a pas marché : pourquoi, seulement si on le sait, puis quoi faire
-            {"Il n'y a pas internet\\. Réessayez dans un petit moment\\.", "الأنترنت راهي مقطوعة. استنّاي شوية وعاودي."},
-            {"Il n'y a pas internet\\. Je vous écoute pour les ordres simples\\.", "الأنترنت راهي مقطوعة. قوليلي غير كلمة وحدة."},
+            {"Pas d'internet\\.", "ما كانش الأنترنت."},
             {"L'appel WhatsApp n'est pas parti\\.|WhatsApp n'a pas pu lancer l'appel\\.", "ما قدرتش نعيّط بالواتساب. عاودي قوليلي شكون."},
             {"L'appel n'est pas parti\\.|L'appel n'a pas marché\\.", "ما قدرتش نعيّط. عاودي قوليلي شكون."},
             {"L'appel n'est pas parti\\. Il manque une autorisation à Nour\\. Demandez à votre fils\\.|Je ne peux pas appeler\\. Il manque l'autorisation des appels\\. Demandez à votre fils\\.", "ما قدرتش نعيّط، خاصّة رخصة في التيليفون." + FILS},
@@ -56,13 +54,12 @@ final class Darja {
             {"L'application de télé demande de regarder une publicité\\. Réessayez dans quelques minutes\\.", "كاين إشهار في التلفزيون. عاودي من بعد خمس دقايق."},
             {"La télé ne marche pas pour le moment\\.(?: Réessayez dans quelques minutes\\.)?|Les chaînes ne marchent pas pour le moment\\. Réessayez plus tard\\.", "التلفزيون ما راهوش يمشي دروك. عاودي من بعد شوية."},
             {"(.+) n'est pas disponible pour le moment\\. Je mets la suivante\\.", "{1} ما راهيش تمشي دروك. نحطلك وحدة أخرى."},
-            {"Je n'arrive pas à vous entendre, le micro ne marche pas\\. (?:Gardez le doigt sur l'écran|Appuyez) pour réessayer\\.", "ما رانيش نسمع فيك، الميكرو ما راهوش يخدم. خلّي صبعك على التيليفون وعاودي."},
+            {"Je n'arrive pas à vous entendre, le micro ne marche pas\\.", "ما رانيش نسمع فيك، الميكرو ما راهوش يخدم."},
             {"Je ne peux pas vous entendre\\. Il manque l'autorisation du micro\\. Demandez à votre fils\\.", "ما نقدرش نسمعك، خاصّة رخصة تاع الميكرو." + FILS},
             {"La clé Gemini ne marche pas\\. Demandez à votre fils\\.", "ما نقدرش نهدر معاك دروك، كاين حاجة لازم تتصلّح." + FILS},
-            {"La conversation ne marche pas pour le moment\\. Je vous écoute pour les ordres simples\\.", "الكونيكسيون ماشي مليحة. قوليلي غير كلمة وحدة."},
-            {"La conversation s'est arrêtée\\.", "تقطعت الهدرة. خلّي صبعك على التيليفون وعاودي."},
-            {"Je n'ai pas compris\\. Gardez le doigt sur l'écran et recommencez\\.(?: Dites aide pour la liste\\.)?", "ما فهمتش. خلّي صبعك على التيليفون وعاودي قوليلي."},
-            {"Je n'ai pas entendu\\. Gardez le doigt sur l'écran et recommencez\\.", "ما سمعتش. خلّي صبعك على التيليفون وعاودي قوليلي."},
+            {"La conversation s'est arrêtée\\.", "تقطعت الهدرة."},
+            {"Je n'ai pas compris\\.(?: Dites aide pour la liste\\.)?", "ما فهمتش."},
+            {"Je n'ai pas entendu\\.", "ما سمعتش."},
             {"Bonjour\\. Gardez le doigt sur l'écran pour parler\\.", "السلام عليكم. خلّي صبعك على التيليفون باش تهدري معايا."},
             {"Le téléphone est verrouillé\\.|Déverrouillez le téléphone\\.", "التيليفون راهو مقفول. حلّيه ومبعد عاودي قوليلي."},
             {"Attention, tout n'a pas pu être fermé\\. Le micro est peut-être encore ouvert\\.", "بالاك الميكرو مازال محلول." + FILS},
@@ -78,11 +75,11 @@ final class Darja {
     }
 
     /** Les pannes les plus courantes : préparées d'avance, car sans internet on ne peut plus les préparer. */
-    static final String SANS_INTERNET = "Il n'y a pas internet. Réessayez dans un petit moment.";
-    static final String[] COURANTES = {SANS_INTERNET, "Il n'y a pas internet. Je vous écoute pour les ordres simples.", "L'appel n'est pas parti.", "L'appel WhatsApp n'est pas parti.", "L'application ne s'ouvre pas.", "TikTok ne s'ouvre pas.",
-            "Le message vocal n'est pas parti.", "La télé ne marche pas pour le moment. Réessayez dans quelques minutes.", "La conversation ne marche pas pour le moment. Je vous écoute pour les ordres simples.",
-            "La conversation s'est arrêtée.", "Je n'arrive pas à vous entendre, le micro ne marche pas. Gardez le doigt sur l'écran pour réessayer.", "C'est annulé.",
-            "Je n'ai pas compris. Gardez le doigt sur l'écran et recommencez.", "Je n'ai pas entendu. Gardez le doigt sur l'écran et recommencez."};
+    static final String SANS_INTERNET = "Pas d'internet.";
+    static final String[] COURANTES = {SANS_INTERNET, "L'appel n'est pas parti.", "L'appel WhatsApp n'est pas parti.", "L'application ne s'ouvre pas.", "TikTok ne s'ouvre pas.",
+            "Le message vocal n'est pas parti.", "La télé ne marche pas pour le moment. Réessayez dans quelques minutes.",
+            "La conversation s'est arrêtée.", "Je n'arrive pas à vous entendre, le micro ne marche pas.", "C'est annulé.",
+            "Je n'ai pas compris.", "Je n'ai pas entendu."};
 
     /** La phrase en arabe algérien, ou null si elle n'en a pas (elle reste en français). elle : « Hajja » ou le prénom choisi. */
     static String dire(String t, String elle) {
