@@ -951,13 +951,38 @@ public class NonRegressionTest {
         assertNull("bip seulement", Accueil.choisir(Accueil.SON_SEUL, true, longtemps, false));
         assertEquals("moins de deux minutes", Accueil.COURTE, Accueil.choisir(Accueil.COMPLETE, false, recent, false));
         assertNull("pendant une vidéo ou un appel", Accueil.choisir(Accueil.COMPLETE, true, longtemps, true));
-        assertEquals("نعم، حاجّة؟", Accueil.enArabe(Accueil.NAAM_HAJJA));
+        assertEquals("نعم، حَاجَّة؟", Accueil.enArabe(Accueil.NAAM_HAJJA));
         assertTrue(Darja.bonne("واش تحبّي يا الحاجّة؟", "واش تحبي يا الحاجة؟", 1.8));
         assertFalse("bavarde", Darja.bonne("واش تحبّي يا الحاجّة؟", "واش تحبي يا الحاجة؟ راني هنا باش نعاونك في كل حاجة تحبيها اليوم وغدوة", 3));
         assertFalse("vide", Darja.bonne("واش تحبّي يا الحاجّة؟", "", 0.1));
         Accueil.enPlus = "ومليح؟";
         try { assertTrue(Accueil.matin(Accueil.salam())); assertTrue(Accueil.enArabe(Accueil.salam()).endsWith("اليوم؟ ومليح؟")); } finally { Accueil.enPlus = ""; }
         assertNull(Accueil.enArabe(SofiaDit.ouvert()));
+    }
+
+    /** Nour 80 : « Hajja » part toujours avec ses voyelles, quelle que soit la façon dont son fils l'a écrit. */
+    @Test public void hajjaBienEcrit() {
+        assertEquals("الحَاجَّة", Arabe.HAJJA);
+        assertEquals("Hajja", Arabe.nom(Arabe.HAJJA));
+        for (String x : new String[]{"Hajja", "hajja", "Hadja", "HADJA", "Haja", "Haddja", "el Hadja", "El-Hajja", "ya hadja", "الحاجة", "يا الحاجّة", "Hajjah"}) assertEquals(x, "Hajja", Arabe.titre(x));
+        assertEquals("Hajja Camille", Arabe.titre("Hadja Camille"));
+        for (String x : new String[]{"Camille", "Hajar", "Khadija", "Hadjar"}) assertEquals(x, Arabe.titre(x));
+        assertEquals(Arabe.HAJJA + " Camille", Arabe.appel("Hajja Camille"));
+        assertEquals("Camille", Arabe.appel("Camille"));
+        assertEquals("On l'appelle " + Arabe.HAJJA + ", elle aime le thé.", Arabe.famille("On l'appelle Hadja, elle aime le thé."));
+        assertEquals("Hajja Camille est sa voisine", Arabe.famille("Hajja Camille est sa voisine"));
+        boolean avant = Darja.active;
+        try {
+            for (boolean d : new boolean[]{true, false}) {
+                Darja.active = d;
+                for (String n : new String[]{"Hajja", "Hajja Camille"}) {
+                    SofiaDit.nom = n;
+                    assertTrue(n, SofiaDit.envoyee(SofiaDit.voila("TikTok")).contains("يا " + Arabe.HAJJA));
+                    assertTrue(n, SofiaDit.envoyee(Accueil.COURTE).contains("يا " + Arabe.HAJJA));
+                }
+            }
+        } finally { Darja.active = avant; SofiaDit.nom = "Hajja"; }
+        for (String t : Accueil.toutes()) assertFalse(t, Accueil.enArabe(t).contains("حاجّ"));
     }
 
     /** Nour 71 : un ancien ordre n'est plus relu à Google, une vraie discussion oui. */
@@ -1049,8 +1074,8 @@ public class NonRegressionTest {
 
     /** Les mots arabes partent chez Gemini en lettres arabes ; les noms des contacts ne changent pas. */
     @Test public void arabeEcritEnArabe() {
-        assertEquals("« Oui يا الحاجّة ? »", Arabe.ecrire("« Oui, Hajja ? »"));
-        assertEquals("Demande à الحاجّة de confirmer.", Arabe.ecrire("Demande à Hajja de confirmer."));
+        assertEquals("« Oui يا الحَاجَّة ? »", Arabe.ecrire("« Oui, Hajja ? »"));
+        assertEquals("Demande à الحَاجَّة de confirmer.", Arabe.ecrire("Demande à Hajja de confirmer."));
         assertEquals("contact : Hajja Fatima", Arabe.ecrire("contact : Hajja Fatima"));
         assertEquals("On continue plus tard, إن شاء الله.", Arabe.ecrire("On continue plus tard, inch'Allah."));
         assertEquals("Appelle Barkane", Arabe.ecrire("Appelle Barkane"));
@@ -1088,7 +1113,7 @@ public class NonRegressionTest {
     @Test public void phrasesEnDarja() {
         assertEquals("إيه، دروك نفتحلك تيك توك.", Darja.dire(SofiaDit.jouvre("TikTok"), "Hajja"));
         assertEquals("هاني نعيّط لـ Camille Voisine.", Darja.dire("Voilà, j'appelle Camille Voisine, Hajja.", "Hajja"));
-        assertEquals("هاهو تيك توك يا الحاجّة.", Darja.dire(SofiaDit.voila("TikTok"), "Hajja"));
+        assertEquals("هاهو تيك توك يا الحَاجَّة.", Darja.dire(SofiaDit.voila("TikTok"), "Hajja"));
         assertNull(Darja.dire("Une phrase inconnue.", "Hajja"));
         for (String t : Darja.COURANTES) { String d = Darja.dire(t, "Hajja"); assertNotNull(t, d); assertFalse(t, d.contains("{")); }
         for (String t : new String[]{AppuiWhatsApp.rechercheTiktok(), AppuiWhatsApp.messageEnvoye("Camille"), SofiaDit.ouvert()}) assertNotNull(t, Darja.dire(t, SofiaDit.nom));
