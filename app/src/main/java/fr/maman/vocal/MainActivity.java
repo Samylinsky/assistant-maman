@@ -3321,7 +3321,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             // Une fois par jour (la journée commence à 4 h du matin) : « Salam alaikoum, al-hajja »
             if (video != null) video.parler(this::ecouter); else dire("Oui ?", this::ecouter);
         } else {
-            direCourt(enArabe() ? "نعم يا الحاجة؟" : "Oui, hajja ?", this::ecouter);
+            direCourt(enArabe() ? "نعم يا " + Arabe.HAJJA + "؟" : "Oui, hajja ?", this::ecouter);
         }
     }
 
@@ -4517,7 +4517,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 79 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 80 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

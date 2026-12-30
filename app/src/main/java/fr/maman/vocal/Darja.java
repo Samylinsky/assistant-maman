@@ -90,7 +90,7 @@ final class Darja {
                 for (String[] x : NOMS) if (x[0].equals(n)) n = x[1];
                 r = r.replace("{1}", n);
             }
-            return r.replace("{elle}", "Hajja".equals(elle) ? "يا " + Arabe.HAJJA : "يا " + elle);
+            return r.replace("{elle}", "يا " + Arabe.appel(elle));
         }
         return null;
     }
@@ -106,8 +106,8 @@ final class Darja {
     static boolean arabe(String t) { return t != null && t.matches("(?s).*\\p{InArabic}.*"); }
     /** La phrase arabe a-t-elle été dite en entier, et rien de plus ? L'écriture varie trop : la durée et la longueur suffisent. */
     static boolean bonne(String voulu, String entendu, double secondes) {
-        int n = voulu.length();
-        return secondes >= Math.max(0.5, n / 26.0) && secondes <= 3 + n / 5.0 && entendu.trim().length() <= n * 2 + 15;
+        int n = voulu.replaceAll("\\p{Mn}", "").length();
+        return secondes >= Math.max(0.5, n / 26.0) && secondes <= 3 + n / 5.0 && entendu.replaceAll("\\p{Mn}", "").trim().length() <= n * 2 + 15;
     }
 
     // ------------------------------------------------------------------ les consignes données à Google
@@ -118,7 +118,7 @@ final class Darja {
                 .replace(Conversation.VOILA_FR, "une seule phrase courte en darija, par exemple « صايي، الميساج راح لـ Sabrina. » ");
     }
     static final String ORDRE = "Si tu dois parler (question, confirmation, résultat), UNE phrase courte et très simple en darija algérienne, douce et respectueuse, comme une fille d'Alger qui parle à une dame âgée : "
-            + "« نعيّط لـ Sabrina بالواتساب؟ », « راهي الثلاثة تاع العشية. » « يا الحاجّة » une seule fois au plus. Pas de dou'a, pas de compliment, pas de question pour bavarder. ";
+            + "« نعيّط لـ Sabrina بالواتساب؟ », « راهي الثلاثة تاع العشية. » « يا الحَاجَّة » une seule fois au plus. Pas de dou'a, pas de compliment, pas de question pour bavarder. ";
     static final String LANGUE = "LANGUE : tu parles TOUJOURS en darija algérienne, celle d'Alger, avec des mots de tous les jours, faciles pour une dame de 84 ans ; les mots français que toutes les familles algériennes disent (« التيليفون », « لاشان ») sont bien. "
             + "Pas d'arabe littéraire (sauf Coran et dou'as), pas l'accent marocain, égyptien ou du Golfe. Les phrases françaises écrites entre guillemets dans ces consignes et dans les réponses des outils : dis la même chose en darija, jamais en français. ";
     private static final String FIN = "Pour une COMMANDE aussi, une phrase courte en darija.";

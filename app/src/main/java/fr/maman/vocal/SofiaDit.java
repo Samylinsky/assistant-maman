@@ -42,7 +42,7 @@ final class SofiaDit {
     static volatile String nom = "Hajja";
     static void chargerNom(Context c) {
         String n = c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getString("prenom", "").trim();
-        nom = n.isEmpty() ? "Hajja" : n;
+        nom = n.isEmpty() ? "Hajja" : Arabe.titre(n);
         Darja.charger(c);
         if (BuildConfig.ESSAI) Conversation.voixAuMaximum(c);
         Accueil.charger(c);
@@ -84,10 +84,17 @@ final class SofiaDit {
         return d == null ? t : d;
     }
 
+    /** La phrase telle qu'elle part chez Google. Le son gardé porte son nom : quand l'écriture change, la phrase est refaite. */
+    static String envoyee(String t) {
+        String d = dits(t);
+        if (Darja.arabe(d)) return d;
+        return Arabe.ecrire(nom.startsWith("Hajja ") ? d.replace(", " + nom, " يا " + Arabe.appel(nom)) : d);
+    }
+
     private static File fichier(Context c, String t) {
         File d = new File(c.getFilesDir(), "sofia_dit");
         d.mkdirs();
-        return new File(d, Conversation.VOIX + "_" + Integer.toHexString(dits(t).hashCode()) + ".pcm");
+        return new File(d, Conversation.VOIX + "_" + Integer.toHexString(envoyee(t).hashCode()) + ".pcm");
     }
 
     static boolean gardee(Context c, String t) { return fichier(c, t).exists(); }
@@ -117,8 +124,8 @@ final class SofiaDit {
                                             new JSONObject().put("voiceName", Conversation.VOIX)))))
                             .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
                                     "Tu es l'assistante vocale d'un téléphone. Voix claire, calme et polie, français normal, sans accent. "
-                                            + "« " + Arabe.HAJJA + " » se dit à l'algérienne : le ح soufflé du fond de la gorge, le « dj » appuyé. "
-                                            + "Une phrase en lettres arabes est de la darija algérienne : dis-la comme une fille d'Alger qui parle à une dame âgée de sa famille, voix douce, claire et pas trop vite, vrai accent algérien, jamais marocain, égyptien ni littéraire : le ع et le ح s'entendent, le ر est roulé, le « jj » de « حاجّة » est appuyé. Un nom écrit en lettres françaises dedans se dit normalement. "
+                                            + "« " + Arabe.HAJJA + " » se dit à l'algérienne : le ح soufflé du fond de la gorge, le « dj » appuyé, jamais « g », et aucun « r » dans ce mot. "
+                                            + "Une phrase en lettres arabes est de la darija algérienne : dis-la comme une fille d'Alger qui parle à une dame âgée de sa famille, voix douce, claire et pas trop vite, vrai accent algérien, jamais marocain, égyptien ni littéraire : le ع et le ح s'entendent, le ر est roulé, le « jj » de « الحَاجَّة » est appuyé. Un nom écrit en lettres françaises dedans se dit normalement. "
                                             + "Quand tu reçois [DIS] suivi d'une phrase, dis cette phrase exactement, une seule fois, et rien d'autre."))))
                             .put("outputAudioTranscription", new JSONObject())).toString());
                 } catch (Exception e) { main.post(() -> panne(c, cle, s)); }
@@ -150,7 +157,7 @@ final class SofiaDit {
     private static void suivante() {
         son.reset(); dit.setLength(0);
         if (file.isEmpty() || ws == null) { fermer(); return; }
-        try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", "[DIS] " + (Darja.arabe(dits(file.peek())) ? dits(file.peek()) : Arabe.ecrire(dits(file.peek()))))).toString()); }
+        try { ws.send(new JSONObject().put("realtimeInput", new JSONObject().put("text", "[DIS] " + envoyee(file.peek()))).toString()); }
         catch (Exception e) { fermer(); }
     }
 

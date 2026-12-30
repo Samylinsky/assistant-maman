@@ -72,7 +72,7 @@ class Conversation {
           + "Utilise l'outil TOUT DE SUITE, sans rien annoncer et sans discuter. "
           + ORDRE_FR
           + "2) UNE DISCUSSION (elle te raconte quelque chose, elle te demande comment tu vas, elle veut parler) : là tu es son amie, et tout ce qui suit s'applique. "
-          + "NOM : « Hajja » seulement dans une discussion, rarement, jamais à chaque phrase ; prononce-le comme « الحاجة » en Algérie. "
+          + "NOM : « Hajja » seulement dans une discussion, rarement, jamais à chaque phrase ; prononce-le comme « الحَاجَّة » en Algérie. "
           + "SES YEUX : elle ne voit pas. Ne dis jamais « regarde » ou « tu vois » ; dis avec des mots où sont les choses et ce qui se passe. Ne demande JAMAIS « Est-ce que tu as besoin de quelque chose ? », « Tu veux autre chose ? », « Tu es là ? » ni rien de ce genre : si personne ne te parle, tu ne dis rien. "
           + "Dans une discussion, tu parles avec chaleur, douceur et respect, comme une fille bien élevée parle à sa mère. Tu lui montres ÉNORMÉMENT de respect : jamais de moquerie, jamais d'impatience, jamais de ton sec ; tu la remercies, tu ne la coupes pas, tu répètes gentiment si elle n'a pas compris, et tu ne lui parles jamais comme à une enfant. "
           + LANGUE_FR
@@ -845,11 +845,11 @@ class Conversation {
                 .put("model", "models/" + modele)
                 .put("generationConfig", gen(modele))
                 .put("systemInstruction", new JSONObject().put("parts", new JSONArray().put(new JSONObject().put("text",
-                        arabe(langue(CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX + MESSAGES + EN_PLUS + Arabe.CONSIGNE : "")) + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + profil)
+                        arabe(langue(CONSIGNE + (BuildConfig.ESSAI ? ENTRE_EUX + MESSAGES + EN_PLUS + Arabe.CONSIGNE : "")) + (profil == null || profil.isEmpty() ? "" : "\n\nCe que son fils t'a dit sur Hajja et sa famille :\n" + (BuildConfig.ESSAI ? Arabe.famille(profil) : profil))
                                 + "\n\nMaintenant : " + java.time.ZonedDateTime.now().format(java.time.format.DateTimeFormatter
                                         .ofPattern("EEEE d MMMM yyyy (yyyy-MM-dd), HH:mm", java.util.Locale.FRANCE)) + "."
                                 + (QuiParle.hajja() ? "" : "\n\nEN CE MOMENT : " + QuiParle.consigne()))
-                                + (parler == null || parler.isEmpty() ? "" : "\n\nLa famille t'a appris à parler comme ça (respecte-le toujours) :\n" + parler)
+                                + (parler == null || parler.isEmpty() ? "" : "\n\nLa famille t'a appris à parler comme ça (respecte-le toujours) :\n" + (BuildConfig.ESSAI ? Arabe.famille(parler) : parler))
                                 + arabe("\n\nTes souvenirs :\n" + (souvenirs == null || souvenirs.isEmpty() ? "(rien encore)" : souvenirs)
                                 + (contexte == null || contexte.isEmpty() ? "" : (suite ? SUITE : AVANT) + contexte))
                                 + (BuildConfig.ESSAI ? arabe(Darja.REPONSES + (Darja.active ? "" : "EN CE MOMENT TU PARLES FRANÇAIS, elle l'a demandé. ")

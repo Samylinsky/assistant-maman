@@ -23,8 +23,8 @@ final class Accueil {
 
     /** Ce qu'on envoie à la voix : en lettres arabes. null : ce n'est pas une phrase d'accueil. */
     static String enArabe(String t) {
-        return matin(t) ? "السلام عليكم يا الحاجّة، كيراكي اليوم؟" + t.substring(SALAM.length())
-                : QUESTION.equals(t) ? "واش تحبّي يا الحاجّة؟ تيك توك، لاشان الجزائرية، ولّا تعيّطي لواحد؟" : COURTE.equals(t) ? "واش تحبّي يا الحاجّة؟" : NAAM_HAJJA.equals(t) ? "نعم، حاجّة؟" : null;
+        return matin(t) ? "السلام عليكم يا الحَاجَّة، كيراكي اليوم؟" + Arabe.famille(t.substring(SALAM.length()))
+                : QUESTION.equals(t) ? "واش تحبّي يا الحَاجَّة؟ تيك توك، لاشان الجزائرية، ولّا تعيّطي لواحد؟" : COURTE.equals(t) ? "واش تحبّي يا الحَاجَّة؟" : NAAM_HAJJA.equals(t) ? "نعم، حَاجَّة؟" : null;
     }
     static boolean est(String t) { return enArabe(t) != null; }
     /** La phrase telle qu'elle est vraiment dite, dans la langue du moment. */

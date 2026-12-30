@@ -10,7 +10,8 @@ import java.util.regex.Pattern;
 final class Arabe {
     private Arabe() { }
 
-    static final String HAJJA = "الحاجّة";
+    /** Choisi à l'oreille par son fils (son n° 4) : avec les voyelles. Sans elles, la voix déforme le mot. */
+    static final String HAJJA = "الحَاجَّة";
 
     // les plus longs d'abord
     private static final String[][] MOTS = {
@@ -28,19 +29,31 @@ final class Arabe {
     static String ecrire(String t) {
         if (t == null || t.isEmpty()) return t;
         for (int i = 0; i < MOTS.length; i++) t = LUS[i].matcher(t).replaceAll(Matcher.quoteReplacement(MOTS[i][1]));
-        t = t.replaceAll(", Hajja(?= ?[?!»,])", " يا " + HAJJA);
+        t = t.replaceAll(", Hajja(?= ?[?!»,.])", " يا " + HAJJA);
         return ELLE.matcher(t).replaceAll(HAJJA);
     }
 
     /** Le chemin inverse, pour un nom que Gemini donne à l'application. */
-    static String nom(String t) { return t == null ? null : t.replaceAll("(?:ال)?حاج\\u0651?ة", "Hajja"); }
+    static String nom(String t) { return t == null ? null : ECRIT.matcher(t).replaceAll("Hajja"); }
+    private static final Pattern ECRIT = Pattern.compile("(?:ال)?ح\\p{Mn}*ا\\p{Mn}*ج\\p{Mn}*ة\\p{Mn}*");
+
+    private static final Pattern TITRE = Pattern.compile("^(?:ya )?(?:(?:el|al|l)[ -]?)?[h7]a+(?:d{0,2}j+)a+h?(?= |$)", Pattern.CASE_INSENSITIVE);
+    /** Le prénom écrit dans l'application : « Hadja », « el Hajja », « الحاجة »… deviennent « Hajja », le mot que l'application sait bien dire. */
+    static String titre(String n) { return n == null ? "" : TITRE.matcher(nom(n.trim()).replaceFirst("^يا ", "")).replaceFirst("Hajja"); }
+    /** Comment elle l'appelle, en lettres arabes pour le titre : « Hajja », « Hajja » suivi d'un prénom, ou un prénom seul. */
+    static String appel(String n) { return n.equals("Hajja") || n.startsWith("Hajja ") ? HAJJA + n.substring(5) : n; }
+
+    private static final Pattern DANS_TEXTE = Pattern.compile("(?<!\\p{L})(?:(?:[EeAa]l|[Ll])[ -])?(?:[Hh]ad{0,2}jj+ah?|[Hh]add?jah?|Hajah?)(?!\\p{L}| \\p{Lu})");
+    /** Un texte écrit par la famille dans l'application : le mot y est écrit de plusieurs façons. */
+    static String famille(String t) { return t == null ? null : DANS_TEXTE.matcher(t.replace("الحاجّة", HAJJA).replace("يا الحاجة", "يا " + HAJJA)).replaceAll(HAJJA); }
 
     static final String FIN_FR = "Pour une COMMANDE, rien ne change : une phrase courte en français, sans " + HAJJA + ".";
     static final String CONSIGNE =
             "\n\nPRONONCIATION DE L'ARABE (très important, sa famille l'a demandé) : "
           + "Tout mot arabe se dit avec les vrais sons arabes, comme une Algérienne née à Alger, jamais lu à la française, même au milieu d'une phrase en français. "
           + "« " + HAJJA + " » : c'est le titre d'une FEMME qui a fait le pèlerinage. Le ح s'entend toujours : un H fort, soufflé du fond de la gorge ; puis un « a » long, puis un « dj » appuyé. "
-          + "Ne dis JAMAIS « Adja », « Aja » ni « Haja » sans souffle. Pour l'appeler : « يا " + HAJJA + " ». Pour un HOMME, c'est « الحاجّ », jamais « " + HAJJA + " ». "
+          + "Ne dis JAMAIS « Adja », « Aja » ni « Haja » sans souffle. Le ج se dit « dj », jamais « g » ; il n'y a aucun « r » dans ce mot. Pour l'appeler : « يا " + HAJJA + " ». "
+          + "MODÈLE à suivre pour le son et la mélodie : « صباح الخير يا " + HAJJA + "، واش راكي اليوم؟ ». Pour un HOMME, c'est « الحاجّ », jamais « " + HAJJA + " ». "
           + "LES SONS : ح est soufflé dans la gorge, sans racler ; ه est un H léger mais qui s'entend ; خ racle, comme la jota ; ع est serré au fond de la gorge, ne l'oublie jamais ; غ est le R français ; ر est roulé ; "
           + "ق se dit du fond de la gorge ; ص ض ط ظ sont lourds. Une lettre avec شدّة est appuyée, une voyelle longue est longue. "
           + "Les prénoms arabes aussi se disent à l'arabe : « أحمد » avec son ح, « فاطمة » avec son ط. "
