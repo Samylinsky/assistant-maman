@@ -15,6 +15,7 @@ public class CoteActivity extends Activity {
     private void agir() {
         AppuiWhatsApp s = AppuiWhatsApp.instance;
         if (s != null) { s.boutonCote(); return; }
+        if (Notifs.whatsappMaintenant() == Notifs.SONNE) { AppuiWhatsApp.vibrer(this); Notifs.repondreWhatsApp(this); return; }      // sans l'accessibilité aussi, il décroche
         MainActivity m = MainActivity.ecran;                          // sans l'accessibilité : elle s'ouvre et se ferme quand même
         if (m != null && MainActivity.devant && m.occupeeAvant()) {
             AppuiWhatsApp.vibrer(this);

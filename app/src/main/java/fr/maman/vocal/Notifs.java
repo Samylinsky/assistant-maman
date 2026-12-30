@@ -46,6 +46,76 @@ public class Notifs extends NotificationListenerService {
         return false;
     }
 
+    // ------------------------------------------------------------------ un appel WhatsApp, d'après sa notification : Android la donne même quand son bandeau est caché sous l'image de Nour
+    static final int RIEN = 0, SONNE = 1, EN_COURS = 2;
+    private static volatile int waEtat = RIEN;
+    private static volatile long waLuA = 0;
+    /** L'appel WhatsApp en ce moment. La réponse est gardée un petit instant. */
+    static int whatsapp() {
+        long t = android.os.SystemClock.uptimeMillis();
+        return waLuA != 0 && t - waLuA < 300 ? waEtat : whatsappMaintenant();
+    }
+    static int whatsappMaintenant() {
+        int e = RIEN;
+        for (StatusBarNotification s : actives()) e = Math.max(e, whatsapp(s) == SONNE ? 3 : whatsapp(s));      // un appel qui sonne passe avant
+        waEtat = e == 3 ? SONNE : e;
+        waLuA = android.os.SystemClock.uptimeMillis();
+        return waEtat;
+    }
+    private static int whatsapp(StatusBarNotification s) {
+        if (s == null || !s.getPackageName().startsWith("com.whatsapp")) return RIEN;
+        Notification x = s.getNotification();
+        try {
+            if (x.extras != null && x.extras.getParcelable("android.answerIntent") != null) return SONNE;
+            if (x.extras != null && x.extras.getParcelable("android.hangUpIntent") != null) return EN_COURS;
+        } catch (Exception ignored) { }
+        java.util.List<CharSequence> l = new java.util.ArrayList<>();
+        if (x.actions != null) for (Notification.Action a : x.actions) if (a != null) l.add(a.title);
+        return etat(l);
+    }
+    /** D'après les mots des boutons. « Répondre » tout seul, c'est un message : il faut aussi « Refuser ». */
+    static int etat(java.util.List<CharSequence> boutons) {
+        boolean oui = false, non = false, fin = false;
+        for (CharSequence b : boutons) {
+            if (AppuiWhatsApp.motRepondre(b)) oui = true;
+            else if (AppuiWhatsApp.motRefuser(b)) non = true;
+            else if (AppuiWhatsApp.motRaccrocher(b)) fin = true;
+        }
+        return oui && non ? SONNE : fin && !oui ? EN_COURS : RIEN;
+    }
+    /** Appuie sur « Répondre » dans la notification de l'appel WhatsApp qui sonne. */
+    static boolean repondreWhatsApp(android.content.Context c) {
+        for (StatusBarNotification s : actives()) {
+            if (whatsapp(s) != SONNE) continue;
+            Notification x = s.getNotification();
+            PendingIntent p = null;
+            try { p = x.extras == null ? null : x.extras.getParcelable("android.answerIntent"); } catch (Exception ignored) { }
+            if (p == null && x.actions != null) for (Notification.Action a : x.actions) if (p == null && a != null && AppuiWhatsApp.motRepondre(a.title)) p = a.actionIntent;
+            if (envoyer(c, p)) return true;
+        }
+        return false;
+    }
+    /** Ouvre le grand écran de l'appel WhatsApp qui sonne. */
+    static boolean ouvrirWhatsAppQuiSonne(android.content.Context c) {
+        for (StatusBarNotification s : actives()) {
+            if (whatsapp(s) != SONNE) continue;
+            Notification x = s.getNotification();
+            if (envoyer(c, x.contentIntent) || envoyer(c, x.fullScreenIntent)) return true;
+        }
+        return false;
+    }
+    private static boolean envoyer(android.content.Context c, PendingIntent p) {
+        if (p == null) return false;
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 34) {
+                android.app.ActivityOptions o = android.app.ActivityOptions.makeBasic();
+                o.setPendingIntentBackgroundActivityStartMode(android.app.ActivityOptions.MODE_BACKGROUND_ACTIVITY_START_ALLOWED);
+                p.send(c, 0, null, null, null, null, o.toBundle());
+            } else p.send();
+            return true;
+        } catch (Exception e) { return false; }
+    }
+
     /** Ouvre l'écran d'appel du téléphone, comme si on touchait la notification de l'appel en cours. */
     static boolean ouvrirAppel(android.content.Context c) {
         for (StatusBarNotification s : actives()) {
