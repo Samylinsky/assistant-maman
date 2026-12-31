@@ -42,7 +42,7 @@ final class Accueil {
     private static SharedPreferences etat(Context c) { return c.getSharedPreferences("accueil", Context.MODE_PRIVATE); }
     static int reglage(Context c) { return c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getInt("accueil", COMPLETE); }
     static void regler(Context c, int r) { c.getSharedPreferences("conversation", Context.MODE_PRIVATE).edit().putInt("accueil", r).apply(); }
-    static final String[] CHOIX = {"Question complète (TikTok, chaînes, appeler)", "Question courte (« Wach thabbi ? »)", "Bip seulement", "« Naâm, Hajja ? »", "« Oui ? » tout seul"};
+    static final String[] CHOIX = {"Question complète (TikTok, chaînes, appeler)", "Question courte (« Wach thabbi ? »)", "« Oui ? », même le matin", "« Naâm, Hajja ? »", "« Oui ? » tout seul"};
     static String nomReglage(Context c) { return CHOIX[Math.max(0, Math.min(CHOIX.length - 1, reglage(c)))]; }
 
     /** Un appui ouvre la discussion. */
@@ -50,7 +50,7 @@ final class Accueil {
         SharedPreferences p = etat(c);
         long now = System.currentTimeMillis();
         String t = choisir(reglage(c), !jour().equals(p.getString("jour", "")), now - p.getLong("vu", 0), occupe);
-        Journal.note(c, t != null ? "accueil : " + (SofiaDit.gardee(c, t) ? "phrase prête" : "phrase pas encore prête") : "accueil : bip seul ("
+        Journal.note(c, t != null ? "accueil : " + (SofiaDit.gardee(c, t) ? "phrase prête" : "phrase pas encore prête") : "accueil : « oui » seul ("
                 + (reglage(c) == SON_SEUL ? "réglage" : "vidéo, télé, Coran ou appel") + ")");
         return t;
     }

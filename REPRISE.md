@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 88** = release `v188` = commit `06d1cf8` de `main`. Rien n'est en attente.
-- Secours : 87 = `v187`, 86 = `v186`, 85 = `v185` (décor « Nour vivante », `fda9fd1`), 84 = `v184`, 83 = `v183`, 82 = `v182`, 81 = `v181`, 80 = `v180`, 79 = `v179`, 78 = `v178`, 77 = `v177` (dernière avec le mot « Nour »), 76 = `v176`, 75 = `v174`, 74 = `v173`, 73 = `v171` (pas `v170`), 72 = `v169`, 71 = `v168`, 70 = `v167`, 67 = `v164` (68 = `v165` : accueil muet), 64 = `v158`, 63 = `v157`, 62 = `v155`, 61 = `v154`, 60 = `v152`, 59 = `v150` (se déclenche pour rien), 58 = `v148`, 57 = `v146`, 56 = `v145`, 55 = `v144`, 54 = `v143`, 53 = `v141`, 50 = `v137`, 49 = `v136` (dernière version qui contient aussi l'ancienne Assistant-Maman.apk 1.78), 48 = `v135`, 47 = `v133`, 46 = `v132`, 45 = `v131`, 44 = `v130`, 43 = `v129`, 42 = `v128`, 40 = `v126`, 39 = `v125`, 38 = `v124`, 37 = `v123`, 36 = `v122`, 35 = `v121`, 31 = `v117`.
+- Dernière version publiée : **Nour 90** = release `v190` = commit `8fcdf3c` de `main`. Rien n'est en attente.
+- Secours : Nour 89 = `v189` ; avant : 88 = `v188`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,12 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 90 (et 89)
+- 89 (`v189`, `6705b15`) : sans internet, seulement « Pas d'internet », aussi pour le Coran et les chaînes.
+- 90 : « Oui ? » (voix de Nour, `Accueil.OUI_COURT`) remplace la sonnette « tu peux parler » : `Conversation.tuPeuxParler(apresQuestion)`, et `SofiaDit.oui` hors discussion (message vocal, sans internet). Micro muet pendant ce son (`ouiJusqua`).
+- Après une question ou après la phrase d'accueil : seulement une petite vibration (sinon « J'appelle… ? — Oui ? » semble une réponse).
+- Phrase pas encore préparée : l'ancienne sonnette sert de secours. Pas essayé sur un téléphone.
 
 ## Version 88 (31 décembre 2026) : moins de phrases ; pas essayée sur un téléphone
 Cinq points acceptés par Samy, en français et en darija (`Darja.PHRASES`, `COURANTES`) :

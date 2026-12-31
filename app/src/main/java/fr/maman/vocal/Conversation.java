@@ -285,7 +285,7 @@ class Conversation {
         if (coupee) { viderHp(); Journal.note(ctx, "accueil coupé par un appui"); }
         ouiJusqua = 0;
         bipA = derniereVoix = SystemClock.uptimeMillis();
-        tuPeuxParler();
+        tuPeuxParler(!coupee);                                 // elle vient de demander « Que voulez-vous ? » ou « Oui ? » : pas deux fois
         ecouteOrdre(true);
     }
 
@@ -400,7 +400,7 @@ class Conversation {
             return;
         }
         bipPour = son;
-        tuPeuxParler();
+        tuPeuxParler(question || choix());
         if (choix()) Journal.note(ctx, "question posée : c'est à elle de répondre");
         ecouteOrdre(question || choix());                          // elle a posé une question : la réponse (« oui ») est pour elle
     }
@@ -413,7 +413,7 @@ class Conversation {
         if (oreille.parle()) { main.postDelayed(this::bipTot, 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
         if (attendAccueil()) { main.postDelayed(this::bipTot, 60); return; }
         if (direAccueil()) return;
-        tuPeuxParler();
+        tuPeuxParler(false);
         Journal.note(ctx, "son « parlez », " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher (sans attendre Google)");
     }
     private volatile boolean sonPris = false;
@@ -422,7 +422,7 @@ class Conversation {
         if (!actif || bipA != 0) return;                       // une seule sonnette par toucher
         if (BuildConfig.ESSAI && oreille.parle() && essai < 8) { main.postDelayed(() -> bipQuandPret(essai + 1), 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
         if (attendAccueil()) { main.postDelayed(() -> bipQuandPret(essai), 60); return; }
-        if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); if (direAccueil()) return; tuPeuxParler(); Journal.note(ctx, "bip, " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher"); return; }
+        if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); if (direAccueil()) return; tuPeuxParler(false); Journal.note(ctx, "bip, " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher"); return; }
         if (essai < 25) main.postDelayed(() -> bipQuandPret(essai + 1), 120); else arreter("micro");
     }
 
@@ -463,7 +463,33 @@ class Conversation {
     };
     private long microA = 0;                               // depuis quand ce micro est ouvert
 
-    private void tuPeuxParler() {
+    /** C'est à elle : Nour dit « Oui ? », à la place de la sonnette qu'elle ne comprenait pas (Samy, 31 décembre 2026). Le micro ne l'entend pas.
+     *  Après une question, pas de « oui » : on croirait qu'elle répond elle-même « oui » à « J'appelle… ? ». Seulement une petite vibration. */
+    private void tuPeuxParler(boolean apresQuestion) {
+        if (BuildConfig.ESSAI && apresQuestion) {
+            if (bipA == 0) bipA = SystemClock.uptimeMillis();
+            Sons.senti(ctx);
+            return;
+        }
+        final byte[] oui = BuildConfig.ESSAI ? SofiaDit.son(ctx, Accueil.OUI_COURT) : null;
+        if (oui != null) try {
+            synchronized (this) {
+                if (hp == null) { hpTaux = 24000; hp = new VoixSortie(hpTaux, gain(ctx)); }
+                if (hp.taux == 24000) {
+                    long now = SystemClock.uptimeMillis();
+                    ouiJusqua = Math.max(now, parleJusqua) + oui.length / 48 + SORTIE_MS;      // posé avant le son
+                    hp.ecrire(oui);
+                    if (bipA == 0) bipA = now;
+                    Sons.senti(ctx);
+                    Journal.note(ctx, "« oui » dit (" + Sons.volumes(ctx) + ")");
+                    return;
+                }
+            }
+        } catch (Exception e) { ouiJusqua = 0; Journal.note(ctx, "« oui » : haut-parleur " + e.getClass().getSimpleName()); }
+        sonnette();
+    }
+    /** Secours : « Oui ? » n'est pas encore préparé dans ce téléphone. */
+    private void sonnette() {
         muetJusqua = SystemClock.uptimeMillis() + Sons.PARLE_MS + (BuildConfig.ESSAI ? 300 + Sons.REVEIL_MS + SORTIE_MS : 300);  // le micro ne doit pas prendre ce petit son pour une voix
         if (bipA == 0) bipA = SystemClock.uptimeMillis();
         if (BuildConfig.ESSAI) try {
@@ -529,7 +555,7 @@ class Conversation {
     }
 
     private void signalEcoute() {
-        if (microMarche(SystemClock.uptimeMillis())) tuPeuxParler(); else AppuiWhatsApp.vibrer(ctx);
+        if (microMarche(SystemClock.uptimeMillis())) tuPeuxParler(false); else AppuiWhatsApp.vibrer(ctx);
     }
 
     /** Pendant le petit bip, un son faible au micro est le bip lui-même. Une vraie voix passe. */
