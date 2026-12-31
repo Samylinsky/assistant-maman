@@ -806,11 +806,26 @@ public class NonRegressionTest {
     @Test public void ouiALaPlaceDuBip() throws Exception {
         String c = source("Conversation.java"), m = source("MainActivity.java");
         assertFalse(m.contains("Sons.parleVocal("));
-        assertTrue(c.contains("tuPeuxParler(question || choix())"));
+        assertFalse("pas de « oui » après chaque réponse", c.contains("tuPeuxParler(question"));
         int a = c.indexOf("private void tuPeuxParler("), f = c.indexOf("private void sonnette(");
         String t = c.substring(a, f);
         assertTrue("micro fermé avant le son", t.indexOf("ouiJusqua = Math.max") > 0 && t.indexOf("ouiJusqua = Math.max") < t.indexOf("hp.ecrire(oui)"));
         assertTrue("question d'abord", t.indexOf("apresQuestion)") < t.indexOf("hp.ecrire(oui)"));
+    }
+
+    /** Nour 91 : elle discute normalement, et les ordres restent des ordres. */
+    @Test public void discussionEtOrdres() throws Exception {
+        for (String x : new String[]{Conversation.CONSIGNE, Darja.consigne(Conversation.CONSIGNE)}) {
+            assertTrue(x.contains(Conversation.DISCUTER));
+            assertTrue(x.contains("UNE COMMANDE"));
+            assertFalse(x.contains("une ou deux à la fois"));
+        }
+        assertFalse(Conversation.ENTRE_EUX.contains("AU MOINDRE DOUTE"));
+        assertTrue(source("Conversation.java").contains("getInt(SILENCE, 30)"));
+        assertNull("parler de TikTok ne l'ouvre pas", OrdreSimple.appli("Qu'est-ce que les gens regardent sur TikTok"));
+        assertEquals("tiktok", OrdreSimple.appli("Mets TikTok").toLowerCase());
+        assertFalse(Conversation.inutile(29_000, 29_000, false, 30_000));
+        assertTrue(Conversation.inutile(31_000, 31_000, false, 30_000));
     }
 
     /** Le petit « bip » est effacé du micro, mais plus jamais le début de ce qu'elle dit. */

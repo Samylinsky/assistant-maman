@@ -2033,7 +2033,7 @@ public class MainActivity extends Activity implements SensorEventListener {
                     if (i0 == 13) { Batterie.changer(this); adminSofia(); return; }
                     if (i0 == 12) {
                         int s = Conversation.silenceS(this);
-                        getSharedPreferences("conversation", MODE_PRIVATE).edit().putInt("silence60", s == 0 ? 10 : s < 15 ? 15 : s < 30 ? 30 : s < 60 ? 60 : 0).apply();
+                        getSharedPreferences("conversation", MODE_PRIVATE).edit().putInt(Conversation.SILENCE, s == 0 ? 10 : s < 15 ? 15 : s < 30 ? 30 : s < 60 ? 60 : 0).apply();
                         adminSofia();
                         return;
                     }
@@ -4604,7 +4604,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 90 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 91 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

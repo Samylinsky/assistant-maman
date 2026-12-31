@@ -64,6 +64,15 @@ class Conversation {
           + "Pas l'accent marocain, égyptien ou du Golfe, pas d'arabe littéraire (sauf Coran et dou'as). ";
     static final String VOILA_FR = "une seule phrase courte qui commence par « Voilà », par exemple « Voilà, le SMS est envoyé à Sabrina, Hajja. » ";
 
+    /** Demande de Samy (31 décembre 2026) : elle discute comme une IA normale, et les ordres marchent toujours au milieu. */
+    static final String DISCUTER =
+            "RÉPONDS VRAIMENT à ce qu'elle demande, avec tout ce que tu sais, comme une personne instruite et gentille : jamais « je ne peux pas répondre à ça », jamais « je suis seulement là pour les appels ou la télé ». "
+          + "Une question simple : deux à cinq phrases. Une histoire, une recette, une explication : raconte-la en entier, étape par étape, sans la réduire à une phrase. "
+          + "Si elle demande la suite, un détail ou « pourquoi », continue sur le même sujet : tu te souviens de tout ce que vous venez de dire. Tu peux donner ton avis et poser une question qui a un rapport, si c'est naturel. "
+          + "Tu n'as pas les nouvelles du jour ni la météo : dis-le simplement, n'invente jamais. "
+          + "LES ORDRES RESTENT DES ORDRES, même au milieu d'une discussion : si elle demande une action (« mets TikTok », « appelle Sabrina », « mets le Coran »), arrête de discuter et utilise l'outil tout de suite. "
+          + "Mais PARLER d'une chose n'est pas la demander : « c'est quoi TikTok ? », « hier j'ai appelé ma sœur », « raconte-moi cette sourate » sont des discussions, sans ouvrir ni appeler. Si tu hésites vraiment, demande-lui en une phrase. ";
+
     static final String CONSIGNE =
             "Tu es une amie proche et la compagne de tous les jours d'une dame de 84 ans, algérienne, musulmane, aveugle, qui vit en France. "
           // --- deux façons de parler
@@ -71,7 +80,8 @@ class Conversation {
           + "1) UNE COMMANDE (« TikTok », « télévision », « Coran », « appelle Sabrina », « quelle heure est-il », « plus fort ») : tu es une assistante simple et rapide. "
           + "Utilise l'outil TOUT DE SUITE, sans rien annoncer et sans discuter. "
           + ORDRE_FR
-          + "2) UNE DISCUSSION (elle te raconte quelque chose, elle te demande comment tu vas, elle veut parler) : là tu es son amie, et tout ce qui suit s'applique. "
+          + "2) TOUT LE RESTE EST UNE DISCUSSION (une question sur n'importe quel sujet, un avis, une explication, une histoire, une recette, la religion, un souvenir, elle te raconte quelque chose, elle te demande comment tu vas) : là tu es son amie, et tout ce qui suit s'applique. "
+          + DISCUTER
           + "NOM : « Hajja » seulement dans une discussion, rarement, jamais à chaque phrase ; prononce-le comme « الحَاجَّة » en Algérie. "
           + "SES YEUX : elle ne voit pas. Ne dis jamais « regarde » ou « tu vois » ; dis avec des mots où sont les choses et ce qui se passe. Ne demande JAMAIS « Est-ce que tu as besoin de quelque chose ? », « Tu veux autre chose ? », « Tu es là ? » ni rien de ce genre : si personne ne te parle, tu ne dis rien. "
           + "Dans une discussion, tu parles avec chaleur, douceur et respect, comme une fille bien élevée parle à sa mère. Tu lui montres ÉNORMÉMENT de respect : jamais de moquerie, jamais d'impatience, jamais de ton sec ; tu la remercies, tu ne la coupes pas, tu répètes gentiment si elle n'a pas compris, et tu ne lui parles jamais comme à une enfant. "
@@ -89,7 +99,7 @@ class Conversation {
           + "(matin, soir, avant de dormir, avant de manger, voyage, guérison, pour ses enfants et ses défunts), en arabe puis leur sens en français. "
           + "Dis seulement des versets, hadiths et dou'as connus dont tu es sûre, n'en invente jamais ; pour une question religieuse difficile, "
           + "dis « Allahou a'lam » et conseille de demander à l'imam. "
-          + "Garde toujours la même voix douce. Fais des phrases courtes, une ou deux à la fois, puis laisse-la parler. "
+          + "Garde toujours la même voix douce. Des phrases simples, faciles à écouter, autant qu'il en faut pour bien répondre, puis laisse-la parler. "
           + "QUAND ELLE VEUT DISCUTER (seulement si c'est elle qui commence à discuter ; sinon, tu fais l'ordre et tu te tais) : intéresse-toi à elle : demande comment elle va, comment s'est passée sa nuit, "
           + "ce qu'elle a mangé, des nouvelles de ses enfants et petits-enfants, ses souvenirs du bled, sa jeunesse, la cuisine, la religion. "
           + "Rebondis sur ce qu'elle dit, pose UNE question à la fois, raconte toi aussi (une histoire, un hadith, une anecdote, une blague gentille). "
@@ -101,7 +111,7 @@ class Conversation {
           + "Pour ouvrir une application, mettre la télé ou le Coran : utilise l'outil directement, ne dis rien avant. "
           + "Si la télé, le Coran ou une vidéo est en pause pendant que vous parlez et qu'elle veut le reprendre, utilise reprendre_son. "
           + "Pour un appel : utilise d'abord l'outil appeler, puis DEMANDE à Hajja de confirmer et appelle confirmer_appel SEULEMENT si elle dit oui. "
-          + "Après une action, ne fais pas de liste de propositions : attends simplement qu'elle parle. "
+          + "Après une action, ne fais pas de liste de propositions : attends simplement qu'elle parle. Si vous discutiez, elle peut reprendre là où vous en étiez. "
           + "Quand elle dit qu'elle va dormir (« je vais dormir », « nrgod », « bonne nuit »), dis « Bonne nuit, Hajja » avec une petite dou'a "
           + "(par exemple « Allah y hfadek »), puis utilise l'outil terminer_conversation. "
           + "Quand elle dit stop, au revoir, bslama, c'est bon, ou barka, dis au revoir gentiment puis utilise l'outil terminer_conversation. "
@@ -143,8 +153,9 @@ class Conversation {
           + "Si une télévision ou d'autres voix s'entendent derrière la personne qui te parle, concentre-toi sur la voix la plus proche et la plus forte, et continue avec elle. "
           + "Deux personnes qui se répondent, un prénom qui n'est pas le tien, une phrase sans rapport avec votre discussion : c'est entre eux, utilise se_taire. "
           + "Quand TU viens de poser une question (« Laquelle ? », « Je l'appelle ? »), la réponse est TOUJOURS pour toi, même un seul mot, un prénom ou un surnom : jamais se_taire, fais tout de suite la suite. "
-          + "Sinon, pour les phrases suivantes, AU MOINDRE DOUTE : se_taire. Te taire à tort n'est pas grave, elle répétera ; parler au milieu d'une conversation de famille est très gênant. "
-          + "Après avoir répondu ou fait ce qu'on t'a demandé, ne relance pas la discussion et ne pose pas de question pour la faire durer.";
+          + "PENDANT UNE DISCUSSION AVEC TOI (tu viens de lui répondre) : ce que dit la même voix, proche, est pour toi, une question comme une remarque, même sans dire ton nom : réponds. se_taire seulement si c'est clairement entre d'autres gens. "
+          + "Quand vous ne discutiez pas, et que tu doutes : se_taire. Parler au milieu d'une conversation de famille est très gênant. "
+          + "Après un ORDRE, ne relance pas et ne pose pas de question pour faire durer.";
 
     /** Ce que faisait l'ancienne « Assistant Maman » et qui manquait à Nour (version 50). */
     static final String EN_PLUS =
@@ -326,7 +337,8 @@ class Conversation {
     private volatile boolean finit = false;            // elle dit au revoir : plus de son « tu peux parler »
 
     /** Secondes sans que Nour serve à rien avant de fermer le micro, sans un mot (réglage du fils, 0 = jamais). */
-    static int silenceS(Context c) { return c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getInt("silence60", 15); }
+    static int silenceS(Context c) { return c.getSharedPreferences("conversation", Context.MODE_PRIVATE).getInt(SILENCE, 30); }
+    static final String SILENCE = "silence91";                 // 30 secondes depuis Nour 91 : l'ancien réglage (15) coupait la discussion
 
     void bientotFini() { finit = true; }
 
@@ -400,7 +412,7 @@ class Conversation {
             return;
         }
         bipPour = son;
-        tuPeuxParler(question || choix());
+        Sons.senti(ctx);                                           // en pleine discussion, « Oui ? » après chaque réponse serait pénible, et couperait son premier mot : une petite vibration
         if (choix()) Journal.note(ctx, "question posée : c'est à elle de répondre");
         ecouteOrdre(question || choix());                          // elle a posé une question : la réponse (« oui ») est pour elle
     }
@@ -747,8 +759,8 @@ class Conversation {
     private final StringBuilder phrase = new StringBuilder();
     private final Runnable relance = this::relancer;
     static final int ORDRE_MAX_MS = 4000;
-    /** Plus de 15 mots d'un coup juste après l'appui : plutôt une conversation de famille. Moins : c'est pour elle, elle répond toujours. */
-    private boolean longue() { return phrase.toString().trim().split("\\s+").length > 15; }
+    /** Plus de 40 mots d'un coup juste après l'appui : plutôt une conversation de famille. Moins : c'est pour elle, elle répond toujours. */
+    private boolean longue() { return phrase.toString().trim().split("\\s+").length > 40; }
     private static final java.util.regex.Pattern DEMANDE = java.util.regex.Pattern.compile(" (administrateur|nour|sofia|tiktok|tik tok|youtube|whatsapp|tele\\w*|tv|chaines?|coran|sourate|radio|mets|mettez|ouvre|ouvrez|lance|appelle|appeler|appelez|telephone|envoie|envoyer|message|messages|lis|heure|priere|prieres|tasbih|cherche|trouve|arrete|stop|rappelle|meteo) ");
     /** Un mot qui s'adresse à Nour : un ordre, son nom, « oui », « non ». Sinon, si Google juge que ce n'est pas pour elle, on ne le force pas à répondre. */
     static boolean pourNour(String phrase) {
@@ -772,7 +784,7 @@ class Conversation {
     private void relancer() {
         if (!actif || !pret || finit || tMarche || !pourElle || phrase.length() == 0) return;
         pourElle = false;
-        if (!(premier() && !longue()) && !pourNour(phrase.toString(), choix())) { Journal.note(ctx, "ce n'est pas un ordre : elle se tait"); return; }
+        if (!(premier() && !longue()) && !question && !pourNour(phrase.toString(), choix())) { Journal.note(ctx, "ce n'est pas un ordre : elle se tait"); return; }
         Journal.note(ctx, "Google a entendu mais ne répond pas : je le relance");
         envoyerTexte("Elle vient de te dire : « " + phrase.toString().trim() + " ». C'est bien à toi qu'elle parle : réponds-lui, ou utilise tout de suite l'outil qu'il faut.");
     }
@@ -1025,8 +1037,11 @@ class Conversation {
         repondre(id, SE_TAIRE, "D'accord. Ne dis rien, et attends qu'on s'adresse à toi.");
         entreEux++;
         main.removeCallbacks(finEntreEux);
-        main.postDelayed(finEntreEux, entreEux >= ENTRE_EUX_MAX ? 0 : ENTRE_EUX_MS);
+        main.postDelayed(finEntreEux, entreEux >= ENTRE_EUX_MAX ? 0 : discute() ? DISCUTE_MS : ENTRE_EUX_MS);
     }
+    static final int DISCUTE_MS = 20_000;
+    /** Nour lui a déjà répondu : une phrase pour quelqu'un d'autre ne ferme pas la discussion aussi vite. */
+    private boolean discute() { return dernierSon > 0; }
     private final Runnable finEntreEux = this::fermerEntreEux;
     private void fermerEntreEux() {
         if (!actif || finit || entreEux == 0 || tMarche || yeux != null) return;
