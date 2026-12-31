@@ -800,6 +800,19 @@ public class NonRegressionTest {
         assertFalse(ecouter(new Oreille(), tele).contains(Oreille.FINI));
     }
 
+    private static String source(String nom) throws Exception { return new String(Files.readAllBytes(Paths.get("src/main/java/fr/maman/vocal/" + nom)), StandardCharsets.UTF_8); }
+
+    /** Nour 90 : « Oui ? » à la place de la sonnette, partout ; le micro ne l'entend pas ; jamais juste après une question. */
+    @Test public void ouiALaPlaceDuBip() throws Exception {
+        String c = source("Conversation.java"), m = source("MainActivity.java");
+        assertFalse(m.contains("Sons.parleVocal("));
+        assertTrue(c.contains("tuPeuxParler(question || choix())"));
+        int a = c.indexOf("private void tuPeuxParler("), f = c.indexOf("private void sonnette(");
+        String t = c.substring(a, f);
+        assertTrue("micro fermé avant le son", t.indexOf("ouiJusqua = Math.max") > 0 && t.indexOf("ouiJusqua = Math.max") < t.indexOf("hp.ecrire(oui)"));
+        assertTrue("question d'abord", t.indexOf("apresQuestion)") < t.indexOf("hp.ecrire(oui)"));
+    }
+
     /** Le petit « bip » est effacé du micro, mais plus jamais le début de ce qu'elle dit. */
     @Test public void lebipNEffacePasLaVoix() {
         byte[] bip24 = Sons.sonnette(Sons.PARLE_MS), bip = new byte[9600];         // le même son, à 16 kHz

@@ -290,6 +290,17 @@ final class SofiaDit {
         if (SystemClock.uptimeMillis() < limite) main.postDelayed(() -> dire(c, texte, limite, utile, n), 150);
     }
 
+    /** « Oui ? » hors d'une discussion (message vocal, sans internet). Rend sa durée ; pas encore préparé : la sonnette. */
+    static long oui(Context ctx) {
+        final Context c = ctx.getApplicationContext();
+        long ms = gardee(c, Accueil.OUI_COURT) ? dureeMs(c, Accueil.OUI_COURT) : 0;
+        if (ms == 0) { Sons.parleVocal(c); return Sons.VOCAL_MS; }
+        demande++;
+        Sons.senti(c);
+        jouer(c, fichier(c, Accueil.OUI_COURT));
+        return ms;
+    }
+
     private static void jouer(Context c, File f) {
         try {
             byte[] pcm = lire(f);

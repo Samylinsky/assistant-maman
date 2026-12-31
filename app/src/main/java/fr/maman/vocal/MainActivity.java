@@ -1138,19 +1138,19 @@ public class MainActivity extends Activity implements SensorEventListener {
         vocalPour = c;
         vocalAttend = true;
         retenirEcran(true);
-        voixTelephone("Message vocal pour " + c.nom + ". Parlez après le bip, puis touchez l'écran pour l'envoyer.", false, () -> commencerVocal(c));
+        voixTelephone("Message vocal pour " + c.nom + ". Parlez après le " + (SofiaDit.gardee(this, Accueil.OUI_COURT) ? "oui" : "bip") + ", puis touchez l'écran pour l'envoyer.", false, () -> commencerVocal(c));
     }
     private void commencerVocal(final Contact c) {
         if (!vocalAttend || vocalPour != c) return;
         vocalAttend = false;
-        Sons.parleVocal(this);
+        final long duree = SofiaDit.oui(this);
         ui.postDelayed(() -> {
             if (vocalPour != c || vocal != null) return;
             Vocal v = new Vocal(this);
             if (!v.demarrer(this, () -> ui.post(this::finirVocal))) { vocalPour = null; retenirEcran(false); refuser("Le micro ne marche pas. Réessayez."); return; }
             vocal = v;
             face.setEtat(FaceView.ECOUTE);
-        }, Sons.VOCAL_MS + 170);                                     // le bip est fini, et son écho aussi : il n'est pas dans le message
+        }, duree + 200);                                             // le « oui » est fini, et son écho aussi : il n'est pas dans le message
     }
     /** Elle a touché l'écran (ou trois minutes sont passées) : le message part. */
     private void finirVocal() {
@@ -2625,14 +2625,13 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         if (BuildConfig.ESSAI && debut == null && !Chaines.internet(this) && !ecoute && Accueil.reglage(this) == Accueil.OUI_SEUL && !Accueil.premierDuJour(this) && SpeechRecognizer.isRecognitionAvailable(this)) {
-            Journal.note(this, "accueil : bip seul (pas d'internet)");      // « Oui ? » tout seul : sans internet, seulement le son, puis le téléphone écoute
+            Journal.note(this, "accueil : « oui » seul (pas d'internet)");      // « Oui ? » tout seul : sans internet, seulement le son, puis le téléphone écoute
             if (coranYaqin) Lecteur.pause(this);
             if (CoranLecteur.enLecture()) CoranLecteur.pause();
             apresParole.clear();
             arreterVoix();
             essaisMicro = 0;
-            Sons.parleVocal(this);
-            ui.postDelayed(() -> { if (visible && !ecoute && conv == null) ecouter(); }, 450);
+            ui.postDelayed(() -> { if (visible && !ecoute && conv == null) ecouter(); }, SofiaDit.oui(this) + 150);
             return;
         }
         if (!Chaines.internet(this)) { if (BuildConfig.ESSAI) AppuiWhatsApp.vibrer(this); dire(Darja.SANS_INTERNET, this::ecouterMaintenant); return; }
@@ -4605,7 +4604,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 89 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 90 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
