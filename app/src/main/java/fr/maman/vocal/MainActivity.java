@@ -432,6 +432,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         ecran = this;
+        Conversation.chauffer(getApplicationContext());
         SofiaDit.chargerNom(this);
         if (BuildConfig.ESSAI) Rappels.programmerTout(this);
         if (BuildConfig.ESSAI) try { ((android.app.NotificationManager) getSystemService(NOTIFICATION_SERVICE)).deleteNotificationChannel("veille"); } catch (Exception ignored) { }      // reste de « Nour attend son nom », enlevé en version 78
@@ -555,7 +556,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         AppuiWhatsApp.dzToucher = () -> {
             boolean etait = modeChaines;
             arreterChaines();
-            if (etait) { if (BuildConfig.ESSAI) sofiaRevient("Hajja a arrêté la télé en touchant l'écran. " + Conversation.APRES_ARRET); }
+            if (etait) { if (BuildConfig.ESSAI) sofiaRevient("Hajja a arrêté la télé en touchant l'écran. " + Conversation.SEULE + Conversation.APRES_ARRET); }
         };
         // Pas trouvée (fenêtre, pub, lenteur) : on passe, mais on ne l'enlève PAS
         AppuiWhatsApp.dzEchec = () -> {
@@ -647,6 +648,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onNewIntent(Intent i) {
         super.onNewIntent(i);
+        Conversation.chauffer(getApplicationContext());
         setIntent(i);
         prendreCommande(i);
     }
@@ -691,7 +693,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             pauseCoran();
             prendreLeSon();
             verifierVideoArretee(0);
-            ui.postDelayed(() -> demarrerConversation((quoi == null ? "Tout" : quoi) + " est arrêté. " + Conversation.APRES_ARRET), 500);
+            ui.postDelayed(() -> demarrerConversation((quoi == null ? "Tout" : quoi) + " est arrêté. " + Conversation.SEULE + Conversation.APRES_ARRET), 500);
             return;
         }
         if (i.getBooleanExtra(EXTRA_ARRET, false)) {
@@ -719,7 +721,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         final int o = ouverture;
         ui.postDelayed(() -> {
             if (o != ouverture) return;                          // refermée entre-temps avec le bouton du côté
-            if (!visible) { if (essai < 15) ouverteExpres(essai + 1); return; }
+            if (!visible) { if (essai < 40) ouverteExpres(essai + 1); return; }
             AppuiWhatsApp tel = AppuiWhatsApp.instance;
             if (conv != null || ecoute || vocalPour != null || lecture || fenetreCle || RappelService.actif() || live != null && live.actif()
                     || cleIA().isEmpty() || !aPermission(Manifest.permission.RECORD_AUDIO) || tel != null && tel.enAppelOuSonne()) return;
@@ -729,7 +731,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (!modeChaines && !coranYaqin && !CoranLecteur.existe() && am != null && am.isMusicActive()) { videoVueA = SystemClock.uptimeMillis(); verifierVideoArretee(0); }      // une vidéo joue encore derrière
             doigtA = SystemClock.uptimeMillis();
             toucher();
-        }, essai == 0 ? 150 : 100);
+        }, 40);
     }
 
     private void pauseTele() {
@@ -842,6 +844,8 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onPause() {
         super.onPause();
+        if (voixFinieA > 0 && SystemClock.uptimeMillis() - actionA < 15_000) Journal.note(this, "vitesse : autre écran devant " + (SystemClock.uptimeMillis() - voixFinieA) + " ms après la fin de sa voix");
+        voixFinieA = 0;
         if (live != null && live.actif() && isFinishing()) live.arreter("cache");
         if (occupee() || parleEnCours()) occupeeA = SystemClock.uptimeMillis();
         visible = false;
@@ -1112,7 +1116,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (!lecture) return;
             finLecture();
             if (conv == null && visible && voixSofia()) demarrerConversation("L'application vient de lire à Hajja ses messages reçus de : " + String.join(", ", qui)
-                    + (reste > 0 ? " ; il en reste " + reste + " à lire (outil lire_messages)" : "") + ". Tu ne connais pas leur contenu. " + Conversation.APRES_ARRET);
+                    + (reste > 0 ? " ; il en reste " + reste + " à lire (outil lire_messages)" : "") + ". Tu ne connais pas leur contenu. " + Conversation.SEULE + Conversation.APRES_ARRET);
         });
     }
     private void finLecture() { lecture = false; retenirEcran(false); }
@@ -1138,19 +1142,19 @@ public class MainActivity extends Activity implements SensorEventListener {
         vocalPour = c;
         vocalAttend = true;
         retenirEcran(true);
-        voixTelephone("Message vocal pour " + c.nom + ". Parlez après le " + (SofiaDit.gardee(this, Accueil.OUI_COURT) ? "oui" : "bip") + ", puis touchez l'écran pour l'envoyer.", false, () -> commencerVocal(c));
+        voixTelephone("Message vocal pour " + c.nom + ". Touchez l'écran quand vous avez fini. Parlez maintenant.", false, () -> commencerVocal(c));
     }
     private void commencerVocal(final Contact c) {
         if (!vocalAttend || vocalPour != c) return;
         vocalAttend = false;
-        final long duree = SofiaDit.oui(this);
+        Sons.senti(this);
         ui.postDelayed(() -> {
             if (vocalPour != c || vocal != null) return;
             Vocal v = new Vocal(this);
             if (!v.demarrer(this, () -> ui.post(this::finirVocal))) { vocalPour = null; retenirEcran(false); refuser("Le micro ne marche pas. Réessayez."); return; }
             vocal = v;
             face.setEtat(FaceView.ECOUTE);
-        }, duree + 200);                                             // le « oui » est fini, et son écho aussi : il n'est pas dans le message
+        }, 250);                                                     // la fin de la phrase, et son écho aussi : il n'est pas dans le message
     }
     /** Elle a touché l'écran (ou trois minutes sont passées) : le message part. */
     private void finirVocal() {
@@ -2624,21 +2628,12 @@ public class MainActivity extends Activity implements SensorEventListener {
             dire("Il faut la clé Gemini. Copiez-la sur le site de Google, puis revenez ici et gardez le doigt sur l'écran.", null);
             return;
         }
-        if (BuildConfig.ESSAI && debut == null && !Chaines.internet(this) && !ecoute && Accueil.reglage(this) == Accueil.OUI_SEUL && !Accueil.premierDuJour(this) && SpeechRecognizer.isRecognitionAvailable(this)) {
-            Journal.note(this, "accueil : « oui » seul (pas d'internet)");      // « Oui ? » tout seul : sans internet, seulement le son, puis le téléphone écoute
-            if (coranYaqin) Lecteur.pause(this);
-            if (CoranLecteur.enLecture()) CoranLecteur.pause();
-            apresParole.clear();
-            arreterVoix();
-            essaisMicro = 0;
-            ui.postDelayed(() -> { if (visible && !ecoute && conv == null) ecouter(); }, SofiaDit.oui(this) + 150);
-            return;
-        }
         if (!Chaines.internet(this)) { if (BuildConfig.ESSAI) AppuiWhatsApp.vibrer(this); dire(Darja.SANS_INTERNET, this::ecouterMaintenant); return; }
         Journal.note(this, "on parle à Nour" + (verrouille(this) ? " (téléphone verrouillé)" : ""));
         String aSavoir = "";
+        final boolean seule = debut != null && debut.contains(Conversation.SEULE);
         if (BuildConfig.ESSAI && debut != null && debut.contains(Conversation.APRES_ARRET)) {      // pas de phrase : elle le sait, un bip, et elle écoute
-            aSavoir = debut.replace(Conversation.APRES_ARRET, "").trim();
+            aSavoir = debut.replace(Conversation.APRES_ARRET, "").replace(Conversation.SEULE, "").trim();
             debut = null;
             if (conv != null && conv.actif()) { conv.interrompre(); return; }
         }
@@ -2742,6 +2737,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             preparerAccueil();
             conv.accueillir(bonjour);
         }
+        if (seule) conv.ouverteSeule();
         conv.demarrer();
         EcouteService.demarrer(this);
     }
@@ -2762,7 +2758,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             if (conv != null || ecoute || !visible || RappelService.actif() || tel != null && tel.enAppelOuSonne()) return;      // elle a déjà touché, ou un appel passe avant
             if (Chaines.internet(this)) {
                 Journal.note(this, "la ligne a coupé : je me reconnecte");
-                demarrerConversation(LIGNE_COUPEE + " un instant pendant que vous parliez. " + Conversation.APRES_ARRET);
+                demarrerConversation(LIGNE_COUPEE + " un instant pendant que vous parliez. " + Conversation.SEULE + Conversation.APRES_ARRET);
                 return;
             }
             if (SystemClock.uptimeMillis() > limite) { face.setEtat(FaceView.REPOS); direPanne(raison); return; }
@@ -2810,10 +2806,10 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void directQuandFini(final Conversation c, final String[] o) {
         filet = () -> {
             if (conv != c || !c.actif() || outilA >= ordreA) return;
-            if (c.parleEncore()) { ui.postDelayed(filet, 80); return; }
+            if (!c.calme()) { ui.postDelayed(filet, 40); return; }
             ordreDirect(c, o, "Google");
         };
-        ui.postDelayed(filet, 200);
+        ui.postDelayed(filet, 60);
     }
     private void surveillerOrdre(final Conversation c, String morceau) {
         long now = SystemClock.uptimeMillis();
@@ -2829,11 +2825,12 @@ public class MainActivity extends Activity implements SensorEventListener {
         if (appli == null) return;
         filet = () -> {
             if (conv != c || !c.actif() || outilA >= ordreA) return;
+            if (!c.calme()) { ui.postDelayed(filet, 60); return; }
             Journal.note(this, "Google a compris « " + appli + " » mais ne l'ouvre pas : je l'ouvre");
             outilA = SystemClock.uptimeMillis();
             try { executerOutil(cheikh ? Cheikh.OUTIL : "ouvrir_application", new org.json.JSONObject().put("nom", appli), x -> { }); } catch (Exception ignored) { }
         };
-        ui.postDelayed(filet, 1500);
+        ui.postDelayed(filet, c.attendReponse() ? 1500 : 300);      // au milieu d'une discussion, un ordre tout simple part aussi tout de suite
     }
 
     // ------------------------------------------------------------------ le téléphone est verrouillé derrière Nour
@@ -2867,14 +2864,17 @@ public class MainActivity extends Activity implements SensorEventListener {
     private void apresConversation(Runnable action) { apresConversation(action, true); }
 
     /** sortDeLAppli : TikTok, YouTube, appel… → on reprendra la conversation quand elle revient. */
-    /** Une commande simple (« TikTok ») : aucune phrase, une petite vibration, et ça s'ouvre. Si elle parlait déjà, elle finit sa phrase. */
+    /** Une commande simple (« TikTok ») : aucune phrase, une petite vibration, et ça s'ouvre. Si Nour parlait, elle se tait : l'ordre passe avant (Samy, 31 décembre 2026). */
     private void sansPhrase(final Runnable action, final boolean sortDeLAppli) {
-        if (!BuildConfig.ESSAI || conv == null || conv.resteAParler() > 200) { apresConversation(action, sortDeLAppli); return; }
+        if (!BuildConfig.ESSAI || conv == null) { apresConversation(action, sortDeLAppli); return; }
         AppuiWhatsApp.vibrer(this);
         sortir(action, sortDeLAppli);
     }
 
+    private long voixFinieA = 0;                                     // la fin de son ordre, pour mesurer (journal)
     private void sortir(Runnable action, boolean sortDeLAppli) {
+        voixFinieA = conv == null ? 0 : conv.finVoixA();
+        if (voixFinieA > 0) Journal.note(this, "vitesse : action lancée " + (SystemClock.uptimeMillis() - voixFinieA) + " ms après la fin de sa voix");
         if (conv != null) conv.arreter("action");
         sonEnPause = false;
         silenceJusqua = SystemClock.uptimeMillis() + 8000;
@@ -4604,7 +4604,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 91 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 92 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

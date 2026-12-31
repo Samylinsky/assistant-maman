@@ -2468,7 +2468,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         ecranRecepteur = new android.content.BroadcastReceiver() {
             @Override public void onReceive(android.content.Context c, Intent i) {
                 if (Intent.ACTION_SCREEN_OFF.equals(i.getAction())) { allume = false; ecranEteint(); }
-                else { allume = true; allumeA = SystemClock.uptimeMillis(); dernierDoigt = allumeA; MainActivity.peutAllumer(true); ui.post(AppuiWhatsApp.this::majTete); }
+                else { Conversation.chauffer(getApplicationContext()); allume = true; allumeA = SystemClock.uptimeMillis(); dernierDoigt = allumeA; MainActivity.peutAllumer(true); ui.post(AppuiWhatsApp.this::majTete); }
             }
         };
         android.content.IntentFilter f = new android.content.IntentFilter(Intent.ACTION_SCREEN_OFF);

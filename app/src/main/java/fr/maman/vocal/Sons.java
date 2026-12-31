@@ -40,8 +40,6 @@ final class Sons {
         } catch (Exception e) { return "inconnu"; }
     }
     static final int VOCAL_MS = 420;
-    /** Message vocal : la même sonnette, plus longue. Aucune discussion n'est ouverte à ce moment-là : comme son d'appel, il sortait tout petit ; il sort maintenant comme la voix du téléphone. */
-    static void parleVocal(Context c) { vibrer(c, 60); jouer("vocal", sonnette(VOCAL_MS), AudioAttributes.USAGE_MEDIA); }
     /** La discussion est fermée (ça descend). */
     static void fin(Context c) { vibrer(c, 120); jouer("fin", notes(FIN, 120), AudioAttributes.USAGE_MEDIA); }
     /** Ça n'a pas marché : deux coups graves et secs, et deux vibrations. */

@@ -48,8 +48,8 @@ final class SofiaDit {
         Accueil.charger(c);
     }
     /** Le dialogue demandé par son fils (28 décembre 2026) : « TikTok » → j'ouvre ; ouvert pour de vrai → voilà. */
-    static String jouvre(String quoi) { return "Oui, j'ouvre " + quoi + "."; }
-    static String jeMets(String quoi) { return "Oui, je mets " + quoi + "."; }
+    static String jouvre(String quoi) { return "J'ouvre " + quoi + "."; }
+    static String jeMets(String quoi) { return "Je mets " + quoi + "."; }
     static String ouvert() { return "Voilà, c'est ouvert, " + nom + "."; }
     /** Tout de suite, seulement si la phrase est déjà gardée ; sinon elle se prépare pour la prochaine fois, et rien n'est retardé. */
     static void siGardee(Context c, String cle, String t) {
@@ -207,7 +207,7 @@ final class SofiaDit {
         if (Accueil.OUI_COURT.equals(voulu)) return Accueil.ouiBon(entendu, secondes);
         if (Darja.arabe(vrai)) return Darja.bonne(vrai, entendu, secondes);
         String v = CatalogueTV.norm(voulu).trim(), e = CatalogueTV.norm(entendu).trim(), n = " " + CatalogueTV.norm(nom).trim();
-        if (secondes < (v.startsWith("oui") && v.length() < 24 ? 0.4 : 0.8) || secondes > 12) return false;
+        if (secondes < ((v.startsWith("j ouvre") || v.startsWith("je mets")) && v.length() < 24 ? 0.4 : 0.8) || secondes > 12) return false;
         if (e.isEmpty()) return true;                  // pas de transcription : la durée suffit
         if (e.length() > v.length() * 1.6 + 10) return false;
         if (v.endsWith(" hajja")) v = v.substring(0, v.length() - 6);
@@ -288,17 +288,6 @@ final class SofiaDit {
         File f = fichier(c, texte);
         if (f.exists() && !parle()) { jouer(c, f); return; }
         if (SystemClock.uptimeMillis() < limite) main.postDelayed(() -> dire(c, texte, limite, utile, n), 150);
-    }
-
-    /** « Oui ? » hors d'une discussion (message vocal, sans internet). Rend sa durée ; pas encore préparé : la sonnette. */
-    static long oui(Context ctx) {
-        final Context c = ctx.getApplicationContext();
-        long ms = gardee(c, Accueil.OUI_COURT) ? dureeMs(c, Accueil.OUI_COURT) : 0;
-        if (ms == 0) { Sons.parleVocal(c); return Sons.VOCAL_MS; }
-        demande++;
-        Sons.senti(c);
-        jouer(c, fichier(c, Accueil.OUI_COURT));
-        return ms;
     }
 
     private static void jouer(Context c, File f) {

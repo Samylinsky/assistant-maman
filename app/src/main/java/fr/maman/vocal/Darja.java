@@ -22,9 +22,9 @@ final class Darja {
     static final String FILS = " قولي لوليدك.";
     // le français de l'application, puis ce qu'elle dit. {1} : un nom, dit comme il s'écrit dans le téléphone ; {elle} : « يا الحاجّة » ou le prénom choisi
     private static final String[][] PHRASES = {
-            {"Oui, j'ouvre (.+)\\.", "إيه، دروك نفتحلك {1}."},
-            {"Oui, je mets les chaînes algériennes\\.", "إيه، دروك نحطلك لاشان الجزائرية. استنّاي شوية."},
-            {"Oui, je mets (.+)\\.", "إيه، دروك نحطلك {1}. استنّاي شوية."},
+            {"J'ouvre (.+)\\.", "دروك نفتحلك {1}."},
+            {"Je mets les chaînes algériennes\\.", "دروك نحطلك لاشان الجزائرية. استنّاي شوية."},
+            {"Je mets (.+)\\.", "دروك نحطلك {1}. استنّاي شوية."},
             {"Voilà, c'est ouvert, .+\\.", "هاهو تحلّ {elle}."},
             {"Voilà, j'appelle (.+), [^,]+\\.", "هاني نعيّط لـ {1}."},
             {"Voilà, le message vocal est envoyé à (.+), [^,]+\\.", "صايي، الميساج راح لـ {1}."},
