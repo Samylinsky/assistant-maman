@@ -69,6 +69,7 @@ class Conversation {
             "RÉPONDS VRAIMENT à ce qu'elle demande, avec tout ce que tu sais, comme une personne instruite et gentille : jamais « je ne peux pas répondre à ça », jamais « je suis seulement là pour les appels ou la télé ». "
           + "Une question simple : deux à cinq phrases. Une histoire, une recette, une explication : raconte-la en entier, étape par étape, sans la réduire à une phrase. "
           + "Si elle demande la suite, un détail ou « pourquoi », continue sur le même sujet : tu te souviens de tout ce que vous venez de dire. Tu peux donner ton avis et poser une question qui a un rapport, si c'est naturel. "
+          + "Ne commence pas tes réponses par « oui », « d'accord » ou « bien sûr », sauf pour répondre à une vraie question par oui ou par non. "
           + "Tu n'as pas les nouvelles du jour ni la météo : dis-le simplement, n'invente jamais. "
           + "LES ORDRES RESTENT DES ORDRES, même au milieu d'une discussion : si elle demande une action (« mets TikTok », « appelle Sabrina », « mets le Coran »), arrête de discuter et utilise l'outil tout de suite. "
           + "Mais PARLER d'une chose n'est pas la demander : « c'est quoi TikTok ? », « hier j'ai appelé ma sœur », « raconte-moi cette sourate » sont des discussions, sans ouvrir ni appeler. Si tu hésites vraiment, demande-lui en une phrase. ";
@@ -227,6 +228,31 @@ class Conversation {
         return unique;
     }
 
+    // ------------------------------------------------------------------ la ligne vers Google, chauffée d'avance : l'appui n'attend plus l'adresse ni la clé de sécurité
+    private static final long CHAUDE_MS = 50_000;
+    private static long chauffeA = -CHAUDE_MS;
+    private static Object reseau = null;
+    private static Object reseau(Context c) { try { return ((android.net.ConnectivityManager) c.getSystemService(Context.CONNECTIVITY_SERVICE)).getActiveNetwork(); } catch (Exception e) { return null; } }
+    /** Écran allumé ou Nour qui s'affiche : une demande vide, sans la clé ni rien d'elle. La discussion reprend cette ligne-là. */
+    static synchronized void chauffer(Context c) {
+        long now = SystemClock.elapsedRealtime();
+        Object r = reseau(c);
+        if (!BuildConfig.ESSAI || r == null || now - chauffeA < CHAUDE_MS / 2 && r.equals(reseau)) return;
+        client().connectionPool().evictAll();
+        chauffeA = now;
+        reseau = r;
+        client().newBuilder().readTimeout(5, TimeUnit.SECONDS).protocols(java.util.Collections.singletonList(okhttp3.Protocol.HTTP_1_1)).build()
+                .newCall(new Request.Builder().url("https://generativelanguage.googleapis.com/").head().build()).enqueue(new okhttp3.Callback() {
+            @Override public void onFailure(okhttp3.Call q, java.io.IOException e) { }
+            @Override public void onResponse(okhttp3.Call q, Response x) { x.close(); }
+        });
+    }
+    /** Trop vieille, ou le téléphone est passé du wifi à la 4G : une ligne neuve, jamais une ligne morte. */
+    private static synchronized void jeterFroide(Context c) {
+        Object r = reseau(c);
+        if (SystemClock.elapsedRealtime() - chauffeA > CHAUDE_MS || r == null || !r.equals(reseau)) client().connectionPool().evictAll();
+    }
+
     private String modele() { return MODELES[ordre[Math.min(modeleIndex, ordre.length - 1)]]; }
 
     void demarrer() {
@@ -236,6 +262,7 @@ class Conversation {
         if (BuildConfig.ESSAI && SystemClock.elapsedRealtime() < sourdJusqua) ordre = ORDRE_SOURD;
         ecouteOrdre(debutTexte == null);                       // elle vient de toucher l'écran : ce qu'elle va dire est pour Nour
         http = client();
+        jeterFroide(ctx);
         connecter();
         if (debutTexte == null) locale = OreilleLocale.ouvrir(ctx, this::compris);      // les ordres simples n'attendent pas Google
         main.postDelayed(() -> { if (actif) arreter("duree"); }, DUREE_MAX);
@@ -245,7 +272,6 @@ class Conversation {
         if (BuildConfig.ESSAI) main.postDelayed(surveilleMicro, 1500);
         if (BuildConfig.ESSAI) main.post(() -> {                  // le micro s'ouvre tout de suite, et le son « parlez » part dès qu'il marche : Google reçoit ensuite tout ce qu'elle a dit
             ouvrirMicro();
-            if (debutTexte == null) bipTot();
             final OreilleLocale l = locale;
             if (l != null) main.post(() -> { if (actif) l.demarrer(ec.motsAttendus()); });
         });
@@ -256,6 +282,10 @@ class Conversation {
     /** Ce qu'elle dit après l'appui (null : seulement le son). À donner avant demarrer. */
     private String accueil = null;
     void accueillir(String t) { accueil = t; }
+    /** Marque : personne n'a appuyé, la discussion s'ouvre toute seule. */
+    static final String SEULE = "[SEULE] ";
+    private boolean seule = false;
+    void ouverteSeule() { seule = true; }
     private boolean accueilEnCours = false;
     static final int SORTIE_MS = 200;                          // le haut-parleur a un peu de retard sur ce qu'on lui donne
     /** « Naâm, Hajja ? », déjà gardée dans le téléphone, puis le son « parlez ». Le micro ne l'entend pas. Faux : seulement le son. */
@@ -296,7 +326,7 @@ class Conversation {
         if (coupee) { viderHp(); Journal.note(ctx, "accueil coupé par un appui"); }
         ouiJusqua = 0;
         bipA = derniereVoix = SystemClock.uptimeMillis();
-        tuPeuxParler(!coupee);                                 // elle vient de demander « Que voulez-vous ? » ou « Oui ? » : pas deux fois
+        Sons.senti(ctx);                                       // elle vient de demander « Que voulez-vous ? » ou « Oui ? » : pas deux fois
         ecouteOrdre(true);
     }
 
@@ -305,7 +335,13 @@ class Conversation {
     private java.util.List<String> partiel = null;
     private long partielA = 0;
     private volatile boolean motDit = false;                   // son premier mot est fini
-    static final int CALME_MS = 450;
+    static final int CALME_MS = 350;
+    /** Elle a fini sa phrase, ou se tait depuis un petit moment. */
+    boolean calme() { return !oreille.parle() || oreille.calmeMs() >= CALME_MS; }
+    /** Nour vient de poser une question : « WhatsApp » peut être une réponse, pas un ordre. */
+    boolean attendReponse() { return question || choix(); }
+    private volatile long voixA = 0;                           // la dernière fois qu'une voix était au micro : pour mesurer la vitesse
+    long finVoixA() { return voixA; }
 
     /** Elle vient de toucher, et Nour n'a encore rien dit ni rien fait : ce mot est un ordre, pas la réponse à une question. */
     boolean premier() { return debutTexte == null && reponseA == 0 && dernierSon == 0 && !finit; }
@@ -417,24 +453,20 @@ class Conversation {
         ecouteOrdre(question || choix());                          // elle a posé une question : la réponse (« oui ») est pour elle
     }
 
-    /** Dès que le micro prend vraiment le son, sans attendre Google. Tant qu'une vidéo ou une phrase finit de se taire, on attend. */
-    private void bipTot() {
-        if (!actif || pret || bipA != 0) return;               // Google a été plus rapide : bipQuandPret s'en charge
-        if (!sonPris || !microMarche(SystemClock.uptimeMillis()) || musique()) { main.postDelayed(this::bipTot, 30); return; }
-        derniereVoix = SystemClock.uptimeMillis();
-        if (oreille.parle()) { main.postDelayed(this::bipTot, 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
-        if (attendAccueil()) { main.postDelayed(this::bipTot, 60); return; }
-        if (direAccueil()) return;
-        tuPeuxParler(false);
-        Journal.note(ctx, "son « parlez », " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher (sans attendre Google)");
-    }
     private volatile boolean sonPris = false;
 
     private void bipQuandPret(int essai) {
         if (!actif || bipA != 0) return;                       // une seule sonnette par toucher
         if (BuildConfig.ESSAI && oreille.parle() && essai < 8) { main.postDelayed(() -> bipQuandPret(essai + 1), 120); return; }      // elle parle déjà : on ne bipe pas par-dessus
+        if (BuildConfig.ESSAI && musique() && essai < 8) { main.postDelayed(() -> bipQuandPret(essai + 1), 120); return; }      // une vidéo finit de se taire
+        if (BuildConfig.ESSAI && microMarche(SystemClock.uptimeMillis()) && (motDit || !premier())) {      // elle a déjà parlé pendant la connexion : on obéit, on ne dit pas « Oui ? » par-dessus
+            bipA = SystemClock.uptimeMillis();
+            Sons.senti(ctx);
+            main.postDelayed(() -> { if (actif && premier() && reactionA == 0 && !oreille.parle()) tuPeuxParler(); }, 2500);      // ce n'était qu'un bruit
+            return;
+        }
         if (attendAccueil()) { main.postDelayed(() -> bipQuandPret(essai), 60); return; }
-        if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); if (direAccueil()) return; tuPeuxParler(false); Journal.note(ctx, "bip, " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher"); return; }
+        if (microMarche(SystemClock.uptimeMillis())) { derniereVoix = SystemClock.uptimeMillis(); if (direAccueil()) return; tuPeuxParler(); Journal.note(ctx, "bip, " + (SystemClock.uptimeMillis() - debutA) + " ms après le toucher"); return; }
         if (essai < 25) main.postDelayed(() -> bipQuandPret(essai + 1), 120); else arreter("micro");
     }
 
@@ -475,10 +507,10 @@ class Conversation {
     };
     private long microA = 0;                               // depuis quand ce micro est ouvert
 
-    /** C'est à elle : Nour dit « Oui ? », à la place de la sonnette qu'elle ne comprenait pas (Samy, 31 décembre 2026). Le micro ne l'entend pas.
-     *  Après une question, pas de « oui » : on croirait qu'elle répond elle-même « oui » à « J'appelle… ? ». Seulement une petite vibration. */
-    private void tuPeuxParler(boolean apresQuestion) {
-        if (BuildConfig.ESSAI && apresQuestion) {
+    /** C'est à elle : « Oui ? », une seule fois par appui, quand Google est connecté et que le micro marche (Samy, 31 décembre 2026 : « elle dit oui pour rien »).
+     *  Ouverte toute seule (ligne revenue, télé arrêtée, messages lus) : seulement une petite vibration. Le micro n'entend pas ce « Oui ? ». */
+    private void tuPeuxParler() {
+        if (BuildConfig.ESSAI && seule) {
             if (bipA == 0) bipA = SystemClock.uptimeMillis();
             Sons.senti(ctx);
             return;
@@ -567,7 +599,7 @@ class Conversation {
     }
 
     private void signalEcoute() {
-        if (microMarche(SystemClock.uptimeMillis())) tuPeuxParler(false); else AppuiWhatsApp.vibrer(ctx);
+        if (microMarche(SystemClock.uptimeMillis())) Sons.senti(ctx); else AppuiWhatsApp.vibrer(ctx);
     }
 
     /** Pendant le petit bip, un son faible au micro est le bip lui-même. Une vraie voix passe. */
@@ -658,6 +690,7 @@ class Conversation {
         if (p.contains("API key") || p.contains("API_KEY") || p.contains("http 403") || p.contains("http 401")) { arreter("cle"); return; }
         Journal.note(ctx, "Google refuse (" + modele() + ") : " + (p.length() > 90 ? p.substring(0, 90) : p));
         boolean plein = BuildConfig.ESSAI && (p.contains("429") || p.contains("quota") || p.contains("RESOURCE_EXHAUSTED") || p.contains("503"));      // ce n'est pas la voix : inutile de réessayer sans
+        if (BuildConfig.ESSAI && finRapide && !plein && p.startsWith("refus 1007")) { finRapide = false; main.post(this::connecter); return; }
         if (avecVoix && !plein) { avecVoix = false; main.post(this::connecter); return; }   // ce modèle refuse la voix choisie : voix par défaut
         avecVoix = true;
         modeleIndex++;
@@ -878,6 +911,9 @@ class Conversation {
 
     private static String langue(String c) { return Darja.active ? Darja.consigne(c) : c; }
 
+    /** Silence après lequel Google considère qu'elle a fini (environ 800 ms d'habitude ; il conseille entre 500 et 800). */
+    static final int FIN_MS = 600;
+    private static volatile boolean finRapide = true;          // refusé par Google : on s'en passe
     private JSONObject setup(String modele) throws Exception {
         JSONObject s = new JSONObject()
                 .put("model", "models/" + modele)
@@ -896,6 +932,7 @@ class Conversation {
                 .put("outputAudioTranscription", new JSONObject())
                 .put("inputAudioTranscription", new JSONObject())
                 .put("contextWindowCompression", new JSONObject().put("slidingWindow", new JSONObject()));
+        if (BuildConfig.ESSAI && finRapide) s.put("realtimeInputConfig", new JSONObject().put("automaticActivityDetection", new JSONObject().put("silenceDurationMs", FIN_MS)));
         return new JSONObject().put("setup", s);
     }
 
@@ -1426,6 +1463,7 @@ class Conversation {
                     if (!pret) proche.ecouter(Proche.force(envoi, n), false, true);
                     else if (!tMarche) aEnvoyer = proche.filtrer(envoi, n, resteAParler() > 0, pourElle && dernierMicro - armeA < 12_000);
                     int quoi = oreille.ajouter(envoi, n);
+                    if (oreille.parle()) voixA = dernierMicro - oreille.calmeMs();
                     if (quoi == Oreille.COMMENCE && !pret) parleAvant = true;
                     if (quoi == Oreille.FINI) motDit = true;
                     final OreilleLocale l = locale;

@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 91** = release `v191` = commit `2eea894` de `main`. Rien n'est en attente.
-- Secours : Nour 90 = `v190` ; avant : 89 = `v189`.
+- Dernière version publiée : **Nour 92** = release `v192` = commit `a8ab0bd` de `main`. Rien n'est en attente.
+- Secours : Nour 91 = `v191` ; avant : 90 = `v190`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,11 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 92
+- « Oui ? » : une fois par appui, dans `bipQuandPret` seulement (Google prêt + micro qui marche). Ouverture toute seule (`Conversation.SEULE`), toucher, message vocal, sans internet : pas de « Oui ». « J'ouvre… », « Je mets… » sans « Oui » devant.
+- Vitesse : ligne chauffée d'avance (`Conversation.chauffer`, écran allumé / Nour affichée ; jetée après 50 s ou si le réseau change), `silenceDurationMs` 600 (retiré tout seul si Google le refuse), `CALME_MS` 350, ordre d'appli au milieu d'une discussion 300 ms au lieu de 1500, un ordre coupe la voix de Nour.
+- Journal : lignes « vitesse : action lancée N ms après la fin de sa voix » et « autre écran devant N ms… ». But de Samy : environ 2 secondes, comme Siri. Rien de mesuré sur un téléphone.
 
 ## Version 91
 - Discussion libre : `Conversation.DISCUTER` (vraies réponses à toutes les questions ; un ordre au milieu reste un ordre ; parler d'une chose n'est pas la demander). `ENTRE_EUX` et `Darja.REPONSES` ne demandent plus de se taire au moindre doute ni de répondre court.

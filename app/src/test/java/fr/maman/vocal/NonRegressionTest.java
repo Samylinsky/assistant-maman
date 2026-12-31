@@ -806,11 +806,14 @@ public class NonRegressionTest {
     @Test public void ouiALaPlaceDuBip() throws Exception {
         String c = source("Conversation.java"), m = source("MainActivity.java");
         assertFalse(m.contains("Sons.parleVocal("));
-        assertFalse("pas de « oui » après chaque réponse", c.contains("tuPeuxParler(question"));
+        assertEquals("une seule façon de le dire, une fois connectée (et la deuxième chance après un bruit)", 2, c.split("[^d] tuPeuxParler\\(\\);", -1).length - 1);
+        assertFalse("jamais avant Google", c.contains("bipTot"));
+        assertFalse(SofiaDit.jouvre("TikTok").startsWith("Oui"));
+        assertFalse(SofiaDit.jeMets("Coran").startsWith("Oui"));
         int a = c.indexOf("private void tuPeuxParler("), f = c.indexOf("private void sonnette(");
         String t = c.substring(a, f);
         assertTrue("micro fermé avant le son", t.indexOf("ouiJusqua = Math.max") > 0 && t.indexOf("ouiJusqua = Math.max") < t.indexOf("hp.ecrire(oui)"));
-        assertTrue("question d'abord", t.indexOf("apresQuestion)") < t.indexOf("hp.ecrire(oui)"));
+        assertTrue("question d'abord", t.indexOf("seule)") < t.indexOf("hp.ecrire(oui)"));
     }
 
     /** Nour 91 : elle discute normalement, et les ordres restent des ordres. */
@@ -1133,7 +1136,7 @@ public class NonRegressionTest {
 
     /** Le dialogue demandé : « j'ouvre », « voilà », avec le prénom choisi dans l'application. */
     @Test public void dialogueAvecPrenom() {
-        assertEquals("Oui, j'ouvre TikTok.", SofiaDit.jouvre("TikTok"));
+        assertEquals("J'ouvre TikTok.", SofiaDit.jouvre("TikTok"));
         try {
             SofiaDit.nom = "Prénom";
             assertEquals("Voilà, c'est ouvert, Prénom.", SofiaDit.ouvert());
@@ -1245,7 +1248,7 @@ public class NonRegressionTest {
 
     /** Nour 73 : ses petites phrases en arabe algérien, et en français si on le demande. */
     @Test public void phrasesEnDarja() {
-        assertEquals("إيه، دروك نفتحلك تيك توك.", Darja.dire(SofiaDit.jouvre("TikTok"), "Hajja"));
+        assertEquals("دروك نفتحلك تيك توك.", Darja.dire(SofiaDit.jouvre("TikTok"), "Hajja"));
         assertEquals("هاني نعيّط لـ Camille Voisine.", Darja.dire("Voilà, j'appelle Camille Voisine, Hajja.", "Hajja"));
         assertEquals("هاهو تيك توك يا الحَاجَّة.", Darja.dire(SofiaDit.voila("TikTok"), "Hajja"));
         assertNull(Darja.dire("Une phrase inconnue.", "Hajja"));
@@ -1254,7 +1257,7 @@ public class NonRegressionTest {
         assertEquals("en français", SofiaDit.jouvre("TikTok"), SofiaDit.dits(SofiaDit.jouvre("TikTok")));
         try {
             Darja.active = true;
-            assertEquals("إيه، دروك نفتحلك تيك توك.", SofiaDit.dits(SofiaDit.jouvre("TikTok")));
+            assertEquals("دروك نفتحلك تيك توك.", SofiaDit.dits(SofiaDit.jouvre("TikTok")));
             assertTrue(SofiaDit.dits(Accueil.QUESTION).startsWith("واش"));
         } finally { Darja.active = false; }
         String c = Darja.consigne(Conversation.CONSIGNE + Conversation.EN_PLUS + Arabe.CONSIGNE);
