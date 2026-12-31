@@ -1276,7 +1276,7 @@ public class NonRegressionTest {
     /** Nour 88 : les phrases inutiles sont parties, en français et en arabe ; les alertes utiles restent. */
     @Test public void moinsDePhrases() throws Exception {
         String m = new String(Files.readAllBytes(Paths.get("src/main/java/fr/maman/vocal/MainActivity.java")), StandardCharsets.UTF_8);
-        for (String x : new String[]{"Il n'y a pas internet", "Pas de connexion internet", "La conversation ne marche pas", "et recommencez", "pour réessayer", "dire(\"C'est arrêté", "dire(\"Coran arrêté", "dire(\"D'accord", "Je regarde encore"}) assertFalse(x, m.contains(x));
+        for (String x : new String[]{"Il n'y a pas internet", "Pas de connexion internet", "dire(\"Pas d'internet", "La conversation ne marche pas", "et recommencez", "pour réessayer", "dire(\"C'est arrêté", "dire(\"Coran arrêté", "dire(\"D'accord", "Je regarde encore"}) assertFalse(x, m.contains(x));
         assertEquals("Pas d'internet.", Darja.SANS_INTERNET);
         String micro = "Je n'arrive pas à vous entendre, le micro ne marche pas.";
         assertTrue(m.contains(micro));

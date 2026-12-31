@@ -2319,10 +2319,10 @@ public class MainActivity extends Activity implements SensorEventListener {
         int n = CoranLecteur.premiereLocale(this, CoranLecteur.derniere(this));
         if (n > 0) {
             face.setEntendu("Pas d'internet → Coran enregistré (" + CoranLecteur.nbLocales(this) + " sourates)");
-            dire("Pas d'internet. Je mets le Coran enregistré.", () -> CoranLecteur.jouer(this, n));
+            dire(Darja.SANS_INTERNET, () -> CoranLecteur.jouer(this, n));
         } else {
             face.setEntendu("Pas d'internet · aucun Coran enregistré (dites : télécharger le Coran, avec le wifi)");
-            dire("Pas d'internet. Les chaînes ne marchent pas sans internet.", null);
+            dire(Darja.SANS_INTERNET, null);
         }
     }
 
@@ -4605,7 +4605,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 88 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 89 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
