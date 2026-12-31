@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 90** = release `v190` = commit `8fcdf3c` de `main`. Rien n'est en attente.
-- Secours : Nour 89 = `v189` ; avant : 88 = `v188`.
+- Dernière version publiée : **Nour 91** = release `v191` = commit `2eea894` de `main`. Rien n'est en attente.
+- Secours : Nour 90 = `v190` ; avant : 89 = `v189`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,11 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 91
+- Discussion libre : `Conversation.DISCUTER` (vraies réponses à toutes les questions ; un ordre au milieu reste un ordre ; parler d'une chose n'est pas la demander). `ENTRE_EUX` et `Darja.REPONSES` ne demandent plus de se taire au moindre doute ni de répondre court.
+- Fin : bouton du côté ou 30 s de silence (nouveau réglage `silence91`, l'ancien `silence60` n'est plus lu). Une phrase pour quelqu'un d'autre en pleine discussion : 20 s au lieu de 6.
+- « Oui ? » à l'appui seulement ; après chaque réponse, une petite vibration. Pas de nouvelles du jour ni de météo (pas de recherche internet). Pas essayé sur un téléphone.
 
 ## Version 90 (et 89)
 - 89 (`v189`, `6705b15`) : sans internet, seulement « Pas d'internet », aussi pour le Coran et les chaînes.
