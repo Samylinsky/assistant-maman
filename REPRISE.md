@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 93** = release `v193` = commit `8b74312` de `main`. Rien n'est en attente.
-- Secours : Nour 92 = `v192` ; avant : 91 = `v191`.
+- Dernière version publiée : **Nour 94** = release `v194` = commit `d991cb1` de `main`. Rien n'est en attente.
+- Secours : Nour 93 = `v193` ; avant : 92 = `v192`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,10 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 94
+- Le nom dès la première sonnerie (demande après essai de la 93, sur WhatsApp). Avant : vérification toutes les 800 ms, nouvel essai au tour suivant, puis nom écrit en 1,3 s. Maintenant `AppuiWhatsApp.appelArrive()` est appelé dès la notification (`Notifs.onNotificationPosted`), l'état du téléphone, le mode « sonnerie » du son ou l'écran d'appel WhatsApp ; puis recherche toutes les 150 ms pendant 4 s au plus. Nom entier dès la première image.
+- L'écran d'appel est lu à part (pas sur le fil principal). Journal : « appel : nom trouvé en N ms (source) », jamais le nom. Le temps part du moment où Nour voit l'appel. Pas essayé sur un téléphone.
 
 ## Version 93
 - Le nom pendant un appel : `NomDore` (dessin en or, police Playfair Display dans `assets/police`, licence OFL) et `QuiAppelle` (d'où vient le nom : appel lancé par Nour, notification d'appel, numéro donné par Android puis répertoire, écran d'appel). Sans nom : le numéro. Aucune parole. Le nom n'est jamais écrit dans le journal.
