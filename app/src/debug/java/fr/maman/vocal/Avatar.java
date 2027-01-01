@@ -8,6 +8,7 @@ final class Avatar {
     static void quandPret(android.view.View logo, Runnable r) { r.run(); }
     static void appel(boolean oui) { }
     static void mots(boolean oui) { }
+    static void portrait(android.content.Context c, android.view.View logo) { }
     static String diagnostic() { return ""; }
     static int decor(android.content.Context c) { return 0; }
     static void decor(android.content.Context c, int choix) { }

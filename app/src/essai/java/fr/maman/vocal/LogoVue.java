@@ -87,6 +87,23 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         Moteur m = actuel;
         if (m != null) m.reveiller();
     }
+    static void reveiller() { Moteur m = actuel; if (m != null) m.reveiller(); }
+    /** L'intérieur du cercle : la photo choisie et ses lettres, ou la dame d'avant. textures : centre, relief, zones. Rend 1 avec la photo, 0 sans. */
+    static float interieur(Context app, int centre, int relief, int zones) {
+        Bitmap b = Portrait.rond(app), r = b == null ? null : Avatar.dessin(app, "relief_photo.png"), z = r == null ? null : Avatar.dessin(app, "zones_photo.png");
+        boolean photo = z != null;
+        if (!photo) { b = Avatar.dessin(app, "centre.jpg"); r = Avatar.dessin(app, "relief.png"); z = Avatar.dessin(app, "zones.png"); }
+        int[] t = {centre, relief, zones};
+        Bitmap[] x = {b, r, z};
+        GLES20.glActiveTexture(GLES20.GL_TEXTURE0);
+        for (int i = 0; i < 3; i++) {
+            if (x[i] == null) continue;
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, t[i]);
+            android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, x[i], 0);
+            x[i].recycle();
+        }
+        return photo ? 1f : 0f;
+    }
     private static volatile boolean presse = false;
     /** Le nouveau décor était trop lourd pour ce téléphone : combien de fois, et depuis quand (on réessaie de plus en plus tard). */
     private static volatile int renonces = 0;
@@ -200,6 +217,8 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         private int toile = 0, toileL = 0, toileH = 0; // le décor, dessiné 30 fois par seconde au plus
         private long toileA = 0;
         private final int[] textures = new int[TOILE + 1], cote = new int[1];
+        private int portraitVu = 0;                    // la photo montrée en ce moment (Portrait.version)
+        private float photo = 0;
         private int[] uLogo, uGrains, uDecor, uPose, uCiel, uMessage, uLueur, uPoudre;
         private final LogoEtat etat = new LogoEtat();
         private final LogoScene scene = new LogoScene(System.nanoTime());
@@ -519,7 +538,9 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             }
 
             GLES20.glBlendFuncSeparate(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA, GLES20.GL_ZERO, GLES20.GL_ONE);
+            if (Portrait.version(app) != portraitVu) { portraitVu = Portrait.version(app); photo = interieur(app, textures[1], textures[2], textures[3]); }
             GLES20.glUseProgram(progLogo);
+            GLES20.glUniform1f(uLogo[11 + HISTOIRE], photo);
             for (int i = 0; i <= HISTOIRE; i++) lier(i, i);            // la dernière : l'unité de la voix reste active
             histoire.clear();
             histoire.put(etat.histoire).position(0);
@@ -708,6 +729,8 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         private void ouvrirAncien() throws Exception {
             toile = toileL = toileH = 0;
             toileA = 0;
+            portraitVu = 0;                            // des images neuves : celles d'avant
+            photo = 0;
             progLogo = programme("logo.vert", "logo.frag", "p");
             progGrains = programme("points.vert", "points.frag", "s");
             progDecor = programme("logo.vert", "decor.frag", "p");
@@ -717,7 +740,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             progLueur = programme("lueur.vert", "lueur.frag", "p");
             progRuban = programme("ruban.vert", "ruban.frag", "q", "g");
             progPoudre = programme("poudre.vert", "poudre.frag", "q", "g");
-            uLogo = places(progLogo, "r", "t", "rot", "hp", "a", "l", "p", "f", "ond", "anneau", "centre", "relief", "zones", "nom", "onde", "hist", "m");
+            uLogo = places(progLogo, "r", "t", "rot", "hp", "a", "l", "p", "f", "ond", "anneau", "centre", "relief", "zones", "nom", "onde", "hist", "m", "photo");
             uGrains = places(progGrains, "r", "t", "fl", "a", "l", "p");
             uDecor = places(progDecor, "r", "t", "a", "l", "p", "m", "ond", "incl", "c1", "c2", "aube", "jour", "or_", "mot", "fond", "details", "vagues");
             uPose = places(progPose, "r", "decor");

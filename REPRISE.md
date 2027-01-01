@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 94** = release `v194` = commit `d991cb1` de `main`. Rien n'est en attente.
-- Secours : Nour 93 = `v193` ; avant : 92 = `v192`.
+- Dernière version publiée : **Nour 95** = release `v195` = commit `5550a6d` de `main`. Rien n'est en attente.
+- Secours : Nour 94 = `v194` ; avant : 93 = `v193`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,11 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 95
+- Photo au milieu du cercle, choisie dans « administrateur » > « Nour et rappels » > « Photo au milieu du cercle ». `Portrait` (lire, trouver les yeux avec `FaceDetector` d'Android, composer un carré de 1024, garder dans `getNoBackupFilesDir`), `PortraitVue` (déplacer, agrandir). Jamais de photo ni de prénom dans le dépôt, le journal ou les sauvegardes d'Android ; le prénom écrit dans le menu va dans la sauvegarde des réglages (préférence `ecran/portrait_nom`).
+- Dessin : `LogoVue.interieur` remplace les images centre, relief, zones quand `Portrait.version` change (ancien et nouveau décor) ; `logo.frag` a le réglage `photo` : pas de déformation ni de grande lumière sur le visage, pas d'onde. Calques : `cercle.webp`, `relief_photo.png`, `zones_photo.png`, tirés du logo. L'image fixe (`Avatar.Fixe`) montre aussi la photo.
+- Essayé : seulement le dessin du cercle dans un navigateur (WebGL). Pas essayé sur un téléphone.
 
 ## Version 94
 - Le nom dès la première sonnerie (demande après essai de la 93, sur WhatsApp). Avant : vérification toutes les 800 ms, nouvel essai au tour suivant, puis nom écrit en 1,3 s. Maintenant `AppuiWhatsApp.appelArrive()` est appelé dès la notification (`Notifs.onNotificationPosted`), l'état du téléphone, le mode « sonnerie » du son ou l'écran d'appel WhatsApp ; puis recherche toutes les 150 ms pendant 4 s au plus. Nom entier dès la première image.

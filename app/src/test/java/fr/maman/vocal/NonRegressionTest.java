@@ -831,6 +831,21 @@ public class NonRegressionTest {
         assertTrue(Conversation.inutile(31_000, 31_000, false, 30_000));
     }
 
+    /** Nour 95 : la photo couvre toujours le cercle, les yeux sont à leur place, et elle ne quitte pas le téléphone. */
+    @Test public void photoAuMilieuDuCercle() throws Exception {
+        for (int[] t : new int[][]{{852, 1846}, {1600, 1200}, {1200, 1600}, {300, 300}}) for (float k : new float[]{0, 0.5f, 3, 1000}) for (float x : new float[]{-9000, 0, 9000}) {
+            float[] p = Portrait.borner(k, x, x, t[0], t[1]);
+            assertTrue(p[1] <= 0.01f && p[1] + t[0] * p[0] >= Portrait.COTE - 0.1f);
+            assertTrue(p[2] <= Portrait.HAUT + 0.01f && p[2] + t[1] * p[0] >= Portrait.BAS - 0.1f);
+        }
+        float[] p = Portrait.surLesYeux(430, 712, 92, 852, 1846);
+        assertEquals(512, 430 * p[0] + p[1], 1);
+        assertEquals(400, 712 * p[0] + p[2], 1);
+        assertTrue(source("Portrait.java").contains("getNoBackupFilesDir"));
+        assertFalse(source("Portrait.java").contains("Journal."));
+        assertFalse(java.util.Arrays.asList(Sauvegarde.FICHIERS).contains("portrait"));
+    }
+
     /** Nour 94 : le nom dès la première sonnerie : Android prévient (numéro, notification, sonnerie), et le nom est dessiné entier dès la première image. */
     @Test public void nomDesLaPremiereSonnerie() throws Exception {
         assertTrue(source("QuiAppelle.java").contains("AppuiWhatsApp.appelArrive();"));
