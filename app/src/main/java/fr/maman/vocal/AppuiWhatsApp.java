@@ -435,6 +435,39 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         return am != null && am.getMode() == AudioManager.MODE_IN_CALL || telephoneDecroche();
     }
 
+    // ------------------------------------------------------------------ dès la première sonnerie (Samy, 1er janvier 2027) : Android prévient, on n'attend plus la vérification suivante
+    private long viteFin = 0;
+    private final Runnable vite = new Runnable() {
+        @Override public void run() {
+            majTete();
+            ui.removeCallbacks(this);
+            if (SystemClock.uptimeMillis() < viteFin && !QuiAppelle.connu()) ui.postDelayed(this, 150);
+        }
+    };
+    /** Un appel arrive ou part, ou son nom vient d'être trouvé. */
+    static void appelArrive() {
+        final AppuiWhatsApp s = instance;
+        if (!BuildConfig.ESSAI || s == null) return;
+        s.sonneVuA = 0;
+        s.viteFin = SystemClock.uptimeMillis() + 4000;
+        s.ui.removeCallbacks(s.vite);
+        s.ui.post(s.vite);
+    }
+    private Object modeSuivi = null;
+    private void suivreMode() {
+        if (!BuildConfig.ESSAI || modeSuivi != null || android.os.Build.VERSION.SDK_INT < 31) return;
+        try {
+            AudioManager.OnModeChangedListener l = m -> { if (m == AudioManager.MODE_RINGTONE || m == AudioManager.MODE_IN_CALL || m == AudioManager.MODE_IN_COMMUNICATION && appelLance) appelArrive(); };
+            ((AudioManager) getSystemService(AUDIO_SERVICE)).addOnModeChangedListener(getMainExecutor(), l);
+            modeSuivi = l;
+        } catch (Exception ignored) { }
+    }
+    private void finirMode() {
+        if (modeSuivi == null || android.os.Build.VERSION.SDK_INT < 31) return;
+        try { ((AudioManager) getSystemService(AUDIO_SERVICE)).removeOnModeChangedListener((AudioManager.OnModeChangedListener) modeSuivi); } catch (Exception ignored) { }
+        modeSuivi = null;
+    }
+
     private boolean appelNormalVu = false;                       // l'image a déjà été mise pour cet appel : si quelqu'un l'enlève, on ne la remet pas
     private int etatVu = AppelVue.RIEN;
     private void majAppel() {
@@ -450,7 +483,9 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         final boolean hp = e == AppelVue.APPEL && hautParleurAllume();
         final boolean coupe = e == AppelVue.APPEL && microCoupe();
+        final boolean debut = e != AppelVue.RIEN && !QuiAppelle.connu();
         final String qui = BuildConfig.ESSAI ? QuiAppelle.nom(this, e) : null;
+        if (BuildConfig.ESSAI && debut && qui == null && viteFin < SystemClock.uptimeMillis() - 20_000) appelArrive();      // personne ne nous a prévenus : on cherche vite, une fois par appel
         if (MainActivity.ecran != null) MainActivity.ecran.montrerAppel(e, hp, coupe, qui);
         if (voileAppel != null) {
             voileAppel.montrer(e, hp, coupe, qui);
@@ -1872,7 +1907,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             detailsVoile();
         };
         if (voileLogo != null) Avatar.quandPret(voileLogo, vu); else ui.post(vu);
-        ui.postDelayed(vu, 500);
+        ui.postDelayed(vu, sonne() ? 150 : 500);                      // ça sonne : le nom n'attend pas le logo
     }
 
     private void suiteVoile() {
@@ -4025,7 +4060,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         enMarche = true;
         instance = this;
         SofiaDit.chargerNom(this);
-        if (BuildConfig.ESSAI) { if (batterie != null) batterie.arreter(); batterie = new Batterie(this); batterie.demarrer(); demarrerVoile(); QuiAppelle.ecouter(this); }
+        if (BuildConfig.ESSAI) { if (batterie != null) batterie.arreter(); batterie = new Batterie(this); batterie.demarrer(); demarrerVoile(); QuiAppelle.ecouter(this); suivreMode(); }
         ui.removeCallbacks(surveilleAppel);
         ui.post(surveilleAppel);
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
@@ -4040,6 +4075,8 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         enMarche = false;
         instance = null;
         QuiAppelle.arreter(this);
+        finirMode();
+        ui.removeCallbacks(vite);
         if (batterie != null) batterie.arreter();
         batterie = null;
         ui.removeCallbacks(surveilleAppel);
@@ -4060,6 +4097,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
             if (BuildConfig.ESSAI) { menuEteindre(e.getClassName()); sortieAccueil(p); videoRevenue(p); }
             if (estVideo(p)) dernierVideo = p;
             majTete();
+            if (BuildConfig.ESSAI && p.startsWith("com.whatsapp") && QuiAppelle.ecranAppel(e.getClassName())) appelArrive();      // l'écran d'appel de WhatsApp s'ouvre : ses boutons et le nom arrivent un instant après
             // Chaîne DZ TV en cours et on part ailleurs (bouton rond, pages, autre appli) : la télé s'arrête
             if (dzPkg != null && dzEtapeN == 0 && !p.equals(dzPkg) && !neutre(p)
                     && SystemClock.uptimeMillis() > dzGrace) dzAbandon("autre appli : " + p);

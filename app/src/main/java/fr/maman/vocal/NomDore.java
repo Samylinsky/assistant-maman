@@ -22,7 +22,7 @@ import java.util.Random;
  * Ce n'est qu'un dessin : aucun toucher, aucune parole.
  */
 final class NomDore {
-    /** Le nom arrive de gauche à droite, dans une poussière d'or. */
+    /** Le nom est là tout entier dès la première image (Samy : dès la première sonnerie) ; une lumière passe dessus. */
     static final int ARRIVE_MS = 1300;
     private static final int REFLET_MS = 4200, ETOILES = 11, GRAINS = 34;
 
@@ -257,13 +257,12 @@ final class NomDore {
         c.save();
         c.translate(0, haut);
         c.save();
-        if (f < 1) c.clipRect(0, 0, front, h);
         p.setShader(null);
         p.setAlpha(255);
         c.drawBitmap(or, 0, 0, p);
         // le reflet qui traverse l'or
         float trajet = droite - gauche + 260 * d, ou = gauche - 130 * d + trajet * ((age % REFLET_MS) / (float) REFLET_MS) * 1.6f;
-        if (age > ARRIVE_MS * 0.6f && ou < droite + 130 * d) {
+        if (ou < droite + 130 * d) {
             m.setTranslate(ou, 0);
             reflet.setLocalMatrix(m);
             lumiere.setShader(reflet);
@@ -275,19 +274,18 @@ final class NomDore {
         p.setShader(null);
         for (int i = 0; i < GRAINS; i++) {
             float v = (float) Math.sin(t / (620.0 + 700 * gv[i]) + gv[i] * 40);
-            if (v < 0 || gx[i] > front) continue;
+            if (v < 0) continue;
             p.setColor(((int) (150 * v) << 24) | (i % 5 == 0 ? 0xD8FBFF : 0xFFD98A));
             c.drawCircle(gx[i], gy[i] - 5 * d * v, (0.5f + 0.8f * gv[i]) * d, p);
         }
         // les éclats de diamant, l'un après l'autre
         for (int i = 0; i < ETOILES; i++) {
-            if (ex[i] > front) continue;
             float k = ((t / (2300f + 900 * et[i])) + et[i] * 7 + i * 0.37f) % 1f;
             if (k > 0.24f) continue;
             float v = (float) Math.sin(Math.PI * k / 0.24f);
             etoile(c, ex[i], ey[i], (9 + 12 * et[i]) * d * v, v, 40 * (k - 0.12f));
         }
-        if (f < 1) etoile(c, front, h * 0.42f, 30 * d * (float) Math.sin(Math.PI * Math.max(0.02f, f)), 1, 0);      // la lumière qui écrit le nom
+        if (f < 1) etoile(c, front, h * 0.42f, 30 * d * (float) Math.sin(Math.PI * Math.max(0.02f, f)), 1, 0);      // la lumière qui passe sur le nom
         c.restore();
     }
 

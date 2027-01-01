@@ -14,6 +14,13 @@ public class Notifs extends NotificationListenerService {
     private static volatile Notifs ici = null;
 
     @Override public void onListenerConnected() { ici = this; }
+    /** Un appel arrive ou part : le nom est montré tout de suite, sans attendre la prochaine vérification. */
+    @Override public void onNotificationPosted(StatusBarNotification s) {
+        if (!BuildConfig.ESSAI || s == null || QuiAppelle.connu()) return;
+        boolean wa = appel(s);
+        if (wa) waLuA = 0;
+        if (wa || s.isOngoing() && QuiAppelle.telephone(s.getPackageName())) AppuiWhatsApp.appelArrive();
+    }
     @Override public void onListenerDisconnected() { ici = null; }
     @Override public void onDestroy() { ici = null; super.onDestroy(); }
 

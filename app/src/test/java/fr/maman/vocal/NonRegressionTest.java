@@ -831,6 +831,18 @@ public class NonRegressionTest {
         assertTrue(Conversation.inutile(31_000, 31_000, false, 30_000));
     }
 
+    /** Nour 94 : le nom dès la première sonnerie : Android prévient (numéro, notification, sonnerie), et le nom est dessiné entier dès la première image. */
+    @Test public void nomDesLaPremiereSonnerie() throws Exception {
+        assertTrue(source("QuiAppelle.java").contains("AppuiWhatsApp.appelArrive();"));
+        assertTrue(source("Notifs.java").contains("onNotificationPosted"));
+        assertTrue(source("AppuiWhatsApp.java").contains("addOnModeChangedListener"));
+        assertFalse(source("NomDore.java").contains("clipRect"));
+        assertTrue(QuiAppelle.telephone("com.samsung.android.incallui"));
+        assertFalse(QuiAppelle.telephone("com.whatsapp"));
+        assertTrue(QuiAppelle.ecranAppel("com.whatsapp.calling.ui.VoipActivityV2"));
+        assertFalse(QuiAppelle.ecranAppel("com.whatsapp.Conversation"));
+    }
+
     /** Nour 93 : le nom de la personne pendant un appel. */
     @Test public void nomPendantLAppel() {
         for (String x : new String[]{"Camille", "Camille Sœurette", "Frérot", "أمينة", "Dr Camille", "Camille ❤️"}) assertEquals("tel qu'il est écrit", x, QuiAppelle.propre(" " + x + "\n"));

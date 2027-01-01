@@ -23,7 +23,17 @@ final class QuiAppelle {
     private static String courant = null, numero = null, nomDuNumero = null, demande = null;
     private static long demandeA = 0, rienA = 0, luA = 0;
     private static int avant = AppelVue.RIEN;
+    private static long debutA = 0;                         // le début de cet appel, pour le journal
+    private static int appelNo = 0;
+    private static String surEcran = null;                  // lu sur l'écran d'appel, à part : une autre application peut être lente à répondre
+    private static boolean lit = false;
+    private static final java.util.concurrent.ExecutorService lecteur = java.util.concurrent.Executors.newSingleThreadExecutor();
     private static BroadcastReceiver recepteur = null;
+
+    /** Le nom de l'appel en ce moment est déjà trouvé. */
+    static boolean connu() { return courant != null && avant != AppelVue.RIEN; }
+    private static void autreAppel() { courant = null; surEcran = null; appelNo++; luA = 0; debutA = SystemClock.uptimeMillis(); }
+    static boolean telephone(String p) { return p.contains("incallui") || p.contains("dialer") || p.contains("telecom"); }
 
     /** Nour lance un appel vers cette personne : son nom est déjà connu. */
     static void onAppelle(String nom) { demande = propre(nom); demandeA = SystemClock.uptimeMillis(); courant = null; numero = nomDuNumero = null; luA = 0; }
@@ -36,10 +46,12 @@ final class QuiAppelle {
             @Override public void onReceive(Context x, Intent i) {
                 String e = i.getStringExtra(TelephonyManager.EXTRA_STATE), n = i.getStringExtra(TelephonyManager.EXTRA_INCOMING_NUMBER);
                 if (TelephonyManager.EXTRA_STATE_IDLE.equals(e)) { numero = nomDuNumero = null; return; }
-                if (n == null || n.isEmpty() || n.equals(numero)) return;      // Android l'envoie deux fois, dont une sans le numéro
-                numero = n;
-                nomDuNumero = repertoire(x, n);
-                luA = 0;
+                if (n != null && !n.isEmpty() && !n.equals(numero)) {          // Android l'envoie deux fois, dont une sans le numéro
+                    numero = n;
+                    nomDuNumero = repertoire(x, n);
+                    luA = 0;
+                }
+                AppuiWhatsApp.appelArrive();
             }
         };
         IntentFilter f = new IntentFilter(TelephonyManager.ACTION_PHONE_STATE_CHANGED);
@@ -58,32 +70,57 @@ final class QuiAppelle {
         long now = SystemClock.uptimeMillis();
         if (etat == AppelVue.RIEN) {
             if (rienA == 0) rienA = now;
-            if (now - rienA > OUBLI_MS) { courant = null; if (now - demandeA > 30_000) demande = null; }
+            if (now - rienA > OUBLI_MS) { courant = null; surEcran = null; if (now - demandeA > 30_000) demande = null; }
             avant = etat;
             return null;
         }
-        if (rienA != 0 && now - rienA > OUBLI_MS) courant = null;
+        if (rienA != 0 && now - rienA > OUBLI_MS || debutA == 0) autreAppel();
         rienA = 0;
         if (etat == AppelVue.SONNE) {
             demande = null;                                 // c'est l'autre qui appelle
-            if (avant == AppelVue.APPEL) courant = null;
+            if (avant != AppelVue.SONNE) autreAppel();      // une sonnerie qui commence : jamais le nom d'avant
         }
         if (etat != avant) luA = 0;
         avant = etat;
-        if (luA != 0 && now - luA < (courant == null ? 400 : 2000)) return courant;
+        if (luA != 0 && now - luA < (courant == null ? 100 : 2000)) return courant;
         luA = now;
         String n = chercher(s);
-        if (n != null) { if (courant == null) Journal.note(s, "appel : le nom est affiché"); courant = n; }
+        if (n != null) { if (courant == null) Journal.note(s, "appel : nom trouvé en " + (now - debutA) + " ms (" + source + ")"); courant = n; }
         return courant;
     }
 
+    private static String source = "";                     // pour le journal : d'où vient le nom, jamais le nom
     private static String chercher(AppuiWhatsApp s) {
+        source = "demandé à Nour";
         if (demande != null) return demande;
+        source = "notification WhatsApp";
         if (Notifs.whatsapp() != Notifs.RIEN) { String n = notification(s, true); if (n != null) return n; }
+        source = "numéro et répertoire";
         if (nomDuNumero != null) return nomDuNumero;
+        source = "notification du téléphone";
         String n = notification(s, false);
-        if (n == null) n = s.nomSurEcranAppel();
-        return n != null ? n : numero == null ? null : joli(numero);
+        if (n != null) return n;
+        source = "écran d'appel";
+        if (surEcran != null) return surEcran;
+        lireEcran(s);
+        source = "numéro seul";
+        return numero == null ? null : joli(numero);
+    }
+
+    private static void lireEcran(final AppuiWhatsApp s) {
+        if (lit) return;
+        lit = true;
+        final int no = appelNo;
+        lecteur.execute(() -> {
+            final String n = s.nomSurEcranAppel();
+            new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> {
+                lit = false;
+                if (n == null || no != appelNo || avant == AppelVue.RIEN) return;
+                surEcran = n;
+                luA = 0;
+                AppuiWhatsApp.appelArrive();
+            });
+        });
     }
 
     /** Le nom dans la notification de l'appel : Android le range à part (« callPerson ») ; sinon, son titre. */
@@ -94,7 +131,7 @@ final class QuiAppelle {
             String p = s.getPackageName();
             Notification x = s.getNotification();
             if (x == null || x.extras == null || p.startsWith("com.whatsapp") != whatsapp) continue;
-            if (whatsapp ? !Notifs.appel(s) : !p.contains("incallui") && !p.contains("dialer") && !p.contains("telecom")) continue;
+            if (whatsapp ? !Notifs.appel(s) : !telephone(p)) continue;
             if (!whatsapp && !s.isOngoing()) continue;                       // « appel manqué » n'est pas un appel
             try {
                 if (android.os.Build.VERSION.SDK_INT >= 28) {
@@ -125,6 +162,9 @@ final class QuiAppelle {
         if (PAS_UN_NOM.matcher(n).matches() || s.matches("\\d{1,2}:\\d{2}(:\\d{2})?")) return null;
         return s.matches("\\+?[\\d ().-]{6,}") ? joli(s) : s;
     }
+
+    /** L'écran d'appel de WhatsApp (« …VoipActivityV2 »), pas ses discussions. */
+    static boolean ecranAppel(CharSequence classe) { String c = classe == null ? "" : classe.toString().toLowerCase(java.util.Locale.ROOT); return c.contains("voip") || c.contains(".calling") || c.contains("incomingcall"); }
 
     /** La case du nom, sur l'écran d'appel de WhatsApp ou de Samsung. */
     static boolean caseDuNom(String id) {
