@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 92** = release `v192` = commit `a8ab0bd` de `main`. Rien n'est en attente.
-- Secours : Nour 91 = `v191` ; avant : 90 = `v190`.
+- Dernière version publiée : **Nour 93** = release `v193` = commit `8b74312` de `main`. Rien n'est en attente.
+- Secours : Nour 92 = `v192` ; avant : 91 = `v191`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,11 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 93
+- Le nom pendant un appel : `NomDore` (dessin en or, police Playfair Display dans `assets/police`, licence OFL) et `QuiAppelle` (d'où vient le nom : appel lancé par Nour, notification d'appel, numéro donné par Android puis répertoire, écran d'appel). Sans nom : le numéro. Aucune parole. Le nom n'est jamais écrit dans le journal.
+- Bande du nom : 140 à 252 dp ; l'hologramme passe en dessous (`AppelVue.debutChemin`). Zones des boutons inchangées.
+- Sources : accès aux notifications (WhatsApp), journal d'appels ou notifications (appels normaux). L'image de Nour ne vient que sur les appels qu'elle voit (un appel WhatsApp fait sans elle n'a pas d'image). Pas essayé sur un téléphone.
 
 ## Version 92
 - « Oui ? » : une fois par appui, dans `bipQuandPret` seulement (Google prêt + micro qui marche). Ouverture toute seule (`Conversation.SEULE`), toucher, message vocal, sans internet : pas de « Oui ». « J'ouvre… », « Je mets… » sans « Oui » devant.

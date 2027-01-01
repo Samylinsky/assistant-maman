@@ -62,6 +62,8 @@ public class Notifs extends NotificationListenerService {
         waLuA = android.os.SystemClock.uptimeMillis();
         return waEtat;
     }
+    /** Cette notification est celle d'un appel WhatsApp (pas un message). */
+    static boolean appel(StatusBarNotification s) { return whatsapp(s) != RIEN; }
     private static int whatsapp(StatusBarNotification s) {
         if (s == null || !s.getPackageName().startsWith("com.whatsapp")) return RIEN;
         Notification x = s.getNotification();

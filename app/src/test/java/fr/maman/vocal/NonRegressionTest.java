@@ -831,6 +831,23 @@ public class NonRegressionTest {
         assertTrue(Conversation.inutile(31_000, 31_000, false, 30_000));
     }
 
+    /** Nour 93 : le nom de la personne pendant un appel. */
+    @Test public void nomPendantLAppel() {
+        for (String x : new String[]{"Camille", "Camille Sœurette", "Frérot", "أمينة", "Dr Camille", "Camille ❤️"}) assertEquals("tel qu'il est écrit", x, QuiAppelle.propre(" " + x + "\n"));
+        for (String x : new String[]{null, "", "WhatsApp", "Appel entrant", "Appel vocal entrant", "Appel vidéo WhatsApp", "Appel en cours", "Incoming voice call", "02:13", "1:02:13"}) assertNull(x, QuiAppelle.propre(x));
+        assertEquals("06 12 34 56 78", QuiAppelle.propre("+33612345678"));
+        assertEquals("06 12 34 56 78", QuiAppelle.joli("0612345678"));
+        assertEquals("+213 555 00 00 00", QuiAppelle.joli("+213 555 00 00 00"));
+        assertTrue(QuiAppelle.caseDuNom("com.whatsapp:id/name"));
+        assertFalse(QuiAppelle.caseDuNom("com.whatsapp:id/call_status"));
+        // l'hologramme ne passe jamais sur le nom, et le nom ne touche aucun bouton
+        for (boolean appel : new boolean[]{false, true}) assertTrue(AppelVue.debutChemin(appel, true) >= AppelVue.HAUT + AppelVue.NOM);
+        assertEquals(56, AppelVue.debutChemin(false, false));
+        for (int y = AppelVue.HAUT; y < AppelVue.HAUT + AppelVue.NOM; y++) assertEquals(AppelVue.RACCROCHER, AppelVue.zone(180, y, 360, 800));
+        assertArrayEquals(new String[]{"Camille"}, NomDore.lignes("Camille", String::length, 3));
+        assertArrayEquals(new String[]{"Jean-Baptiste", "de La Fontaine"}, NomDore.lignes("Jean-Baptiste de La Fontaine", String::length, 15));
+    }
+
     /** Le petit « bip » est effacé du micro, mais plus jamais le début de ce qu'elle dit. */
     @Test public void lebipNEffacePasLaVoix() {
         byte[] bip24 = Sons.sonnette(Sons.PARLE_MS), bip = new byte[9600];         // le même son, à 16 kHz

@@ -1903,12 +1903,12 @@ public class MainActivity extends Activity implements SensorEventListener {
     }
 
     /** « Décroche Maman » quand ça sonne, « Raccroche Maman » pendant l'appel, et Sofia un peu transparente derrière. */
-    void montrerAppel(int etat, boolean hautParleur, boolean micCoupe) {
+    void montrerAppel(int etat, boolean hautParleur, boolean micCoupe, String qui) {
         if (etat == AppelVue.SONNE && !sonneVu) couperPourAppel();
         sonneVu = etat == AppelVue.SONNE;
         if (appelVue == null || cadreRacine == null) return;
         int e = visible ? etat : AppelVue.RIEN;
-        appelVue.montrer(e, hautParleur, micCoupe);
+        appelVue.montrer(e, hautParleur, micCoupe, qui);
         boutonNormal.setVisibility(e == AppelVue.RIEN ? android.view.View.VISIBLE : android.view.View.GONE);
         if (boutonReglages != null) boutonReglages.setVisibility(boutonNormal.getVisibility());
         float a = e == AppelVue.RIEN ? 1f : 0.5f;
@@ -4111,6 +4111,7 @@ public class MainActivity extends Activity implements SensorEventListener {
         }
         final String numero = c.tel;
         pauseCoran();
+        QuiAppelle.onAppelle(c.nom);
         AppuiWhatsApp.appelLance = true;
         dire("J'appelle " + c.nom + ".", () -> AppuiWhatsApp.derriere("telephone", null, () -> {
             try {
@@ -4130,6 +4131,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             return;
         }
         pauseCoran();
+        QuiAppelle.onAppelle(c.nom);
         AppuiWhatsApp.appelLance = true;
         final long id = c.waId;
         String n = c.waNum;
@@ -4604,7 +4606,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 92 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 93 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;
