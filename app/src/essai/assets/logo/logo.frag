@@ -9,6 +9,7 @@ uniform vec2 r;            // taille de l'écran
 uniform float t, rot, hp;  // temps, angle de l'anneau, phase de l'onde
 uniform float a, l, p, f;  // voix maintenant, écoute, parole, fusion onde -> prénom (0 à 1)
 uniform float m;           // voix en moyenne : la grande lumière suit la phrase sans clignoter, les détails suivent chaque syllabe
+uniform float photo;       // 1 : une photo choisie par la famille est au milieu (elle reste dans le téléphone)
 uniform vec4 ond;          // âge des 4 dernières syllabes (secondes)
 uniform sampler2D anneau, centre, relief, zones, nom, onde, hist;
 
@@ -71,10 +72,11 @@ void main() {
   float d = length(q);
   if (d > 860.0) { gl_FragColor = vec4(0.0); return; }                     // plus loin : seulement le décor
   float g = atan(q.y, q.x), souffle = sin(t * 1.3), pli = f * (1.0 - f) * 4.0;     // pli : l'instant de la fusion
+  float visage = photo * ss(445.0, 425.0, d);                               // un visage ne se déforme pas et ne clignote pas
   vec3 c = vec3(0.0);
 
   // lumière derrière la dame et autour de l'anneau
-  c += mix(froid(t * 0.3), O, smoothstep(0.25, 0.75, flot(q / 210.0))) * exp(-d * d / 90000.0) * (0.015 + 0.03 * l + 0.04 * p + 0.11 * m);
+  c += mix(froid(t * 0.3), O, smoothstep(0.25, 0.75, flot(q / 210.0))) * exp(-d * d / 90000.0) * (0.015 + 0.03 * l + 0.04 * p + 0.11 * m) * (1.0 - 0.8 * visage);
   c += mix(froid(g * 3.0 + rot), O, 0.5 + 0.5 * cos(g - rot - 0.4)) * exp(-max(d - 588.0, 0.0) / 58.0) * smoothstep(566.0, 600.0, d) * (0.11 + 0.035 * souffle + 0.12 * l + 0.08 * p + 0.32 * m + 0.04 * a);
 
   // anneau : le dessin au repos, du métal liquide pendant la parole
@@ -113,13 +115,13 @@ void main() {
 
   // arche, lune, dame, lettres et braille
   if (d < 432.0) {
-    float tor = 0.055 * pli * sin(d * 0.012 - t * 2.0) * ss(330.0, 280.0, q.y), k = cos(tor), s = sin(tor);
-    vec2 z = vec2(k * q.x - s * q.y, s * q.x + k * q.y) + p * (1.0 + 3.0 * a) * ss(318.0, 270.0, q.y) * vec2(sin(q.y * 0.028 + t * 2.0), cos(q.x * 0.026 + t * 1.7));
+    float tor = (1.0 - photo) * 0.055 * pli * sin(d * 0.012 - t * 2.0) * ss(330.0, 280.0, q.y), k = cos(tor), s = sin(tor);
+    vec2 z = vec2(k * q.x - s * q.y, s * q.x + k * q.y) + (1.0 - photo) * p * (1.0 + 3.0 * a) * ss(318.0, 270.0, q.y) * vec2(sin(q.y * 0.028 + t * 2.0), cos(q.x * 0.026 + t * 1.7));
     vec2 u = (z + vec2(0.0, 16.0)) / 860.0 + 0.5;
     vec3 C = texture2D(centre, u).rgb, Z = texture2D(zones, u).rgb;
-    float y0 = lum(C), eclat = 1.0 + 0.1 * l + 0.34 * m + 0.1 * a;
-    if (p > 0.005) {
-      vec3 R = texture2D(relief, u).rgb;                             // lettres et croissant : le métal devient liquide
+    vec3 R = texture2D(relief, u).rgb;
+    float y0 = lum(C), eclat = mix(1.0 + 0.1 * l + 0.34 * m + 0.1 * a, 1.0 + 0.03 * l + 0.06 * m, photo * (1.0 - smoothstep(0.02, 0.3, R.b)));
+    if (p > 0.005) {                             // lettres et croissant : le métal devient liquide
       if (R.b > 0.02) {
         float ph = z.x * 0.007 + z.y * 0.004 - rot * 4.0;
         vec3 M = metal((R.rg - 0.5) * 2.0, ph, 0.78);
@@ -138,7 +140,7 @@ void main() {
       C *= 1.0 + p * ar * (0.35 * sin(z.x * 0.21 + z.y * 0.17 + t * 5.0) + 1.6 * voix(length(q - vec2(0.0, -400.0)) * 0.0011));
       C *= 1.0 + p * Z.g * (1.5 * voix(abs(q.x) * 0.0032) - 0.3);  // le braille s'allume du centre vers les côtés
     }
-    float de = length(q - vec2(105.5, -293.0));                      // l'étoile bat doucement, plus fort avec la voix
+    float de = length(q - mix(vec2(105.5, -293.0), vec2(44.3, -361.3), photo)) / mix(1.0, 0.40, photo);                      // l'étoile bat doucement, plus fort avec la voix
     float bat = 0.05 + 0.05 * sin(t * 2.2) + 0.55 * a * (0.3 + 0.7 * p);
     C *= 1.0 + bat * ss(34.0, 22.0, de);
     c += vec3(1.0, 0.12, 0.08) * exp(-de * de / 900.0) * bat * 0.5;
@@ -147,7 +149,7 @@ void main() {
 
   // onde sonore -> prénom
   float wy = q.y - OY;
-  if (abs(q.x) < 352.0 && wy > -100.0 && wy < 122.0) {
+  if (photo < 0.5 && abs(q.x) < 352.0 && wy > -100.0 && wy < 122.0) {
     float k = avance(q), x = q.x / 325.0;
     if (k < 0.99) {                                                  // l'onde du dessin : elle respire, ondule et grandit avec la voix
       float e = max(0.0, 1.0 - x * x), v = voix(abs(x) * 0.35);
@@ -174,11 +176,11 @@ void main() {
 
   // chaque syllabe envoie une vague de lumière depuis le prénom
   float dn = length(q - vec2(0.0, 262.0)); vec4 rr = (vec4(dn) - ond * 760.0) / 34.0;
-  float vague = dot(exp(-rr * rr), max(vec4(0.0), 1.0 - ond / 1.25));
+  float vague = dot(exp(-rr * rr), max(vec4(0.0), 1.0 - ond / 1.25)) * (1.0 - 0.8 * visage);
   c += c * vague * 0.7 + mix(T, O, 0.5 + 0.5 * sin(g * 2.0 + rot)) * vague * 0.03 * ss(640.0, 560.0, d);
 
   // entre deux phrases, le prénom encore affiché : le logo garde la lumière du repos
-  c *= 1.0 + 0.22 * p * (1.0 - smoothstep(0.0, 0.25, m));
+  c *= 1.0 + 0.22 * (1.0 - 0.8 * visage) * p * (1.0 - smoothstep(0.0, 0.25, m));
 
   // les couleurs du dessin restent exactes ; une lumière trop forte tire vers le blanc sans changer la teinte de l'or
   float mx = max(max(c.r, c.g), max(c.b, 0.001)), mm = min(mx, 0.9) + 0.1 * (1.0 - exp(-max(mx - 0.9, 0.0) / 0.3));

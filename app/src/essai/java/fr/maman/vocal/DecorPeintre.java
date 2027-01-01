@@ -48,6 +48,8 @@ final class DecorPeintre {
     private FloatBuffer envoi = tas(points.length);
     private final ByteBuffer histoire = ByteBuffer.allocateDirect(64);
 
+    private int portraitVu = 0;                        // la photo montrée en ce moment (Portrait.version)
+    private float photo = 0;
     private int toile = 0, toileL = 0, toileH = 0;     // le ciel, La Mecque et la mer : dessinés à part, 30 fois par seconde au plus
     private long toileA = 0;
 
@@ -63,7 +65,7 @@ final class DecorPeintre {
             programme("lueur", "logo/lueur.vert", "logo/lueur.frag", "p", "r incl tm vue mots", "");
             programme("ruban", "logo/ruban.vert", "logo/ruban.frag", "q g", "", "");
             programme("poudre", "logo/poudre.vert", "logo/poudre.frag", "q g", "r", "");
-            programme("logo", "logo/logo.vert", "logo/logo.frag", "p", "r t rot hp a l p f ond m anneau centre relief zones nom onde hist", "");
+            programme("logo", "logo/logo.vert", "logo/logo.frag", "p", "r t rot hp a l p f ond m anneau centre relief zones nom onde hist photo", "");
             programme("grains", "logo/points.vert", "logo/points.frag", "s", "r t fl a l p", "");
             programme("halo", "decor/halo.vert", "decor/halo.frag", "q g", "r t rot a l p m v0 v1 v2", "");
             programme("appel", "decor/carre.vert", "decor/appel.frag", "p", "r place angle t ad jour", "");
@@ -294,9 +296,11 @@ final class DecorPeintre {
         final double jour = (c.aube() < 1f ? doux(0.55, 1, c.aube()) : 1) * c.jour;
         if (jour > 0) { terre(s, c, M, l, h, jour); mer(s, c, M, l, h, jour); pres(s, c, M, l, h, jour); }
 
-        // 5. le logo : exactement comme avant
+        // 5. le logo : exactement comme avant ; au milieu, la photo si la famille en a choisi une
+        if (Portrait.version(app) != portraitVu) { portraitVu = Portrait.version(app); photo = LogoVue.interieur(app, T.get("centre"), T.get("relief"), T.get("zones")); }
         couvrir();
         avec("logo");
+        u("photo", photo);
         for (String x : new String[]{"anneau", "centre", "relief", "zones", "nom", "onde", "hist"}) image(x, x);      // la voix en dernier : son unité reste active
         histoire.clear();
         histoire.put(s.histoire).position(0);

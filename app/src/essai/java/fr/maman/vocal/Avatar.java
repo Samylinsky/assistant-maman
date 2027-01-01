@@ -56,6 +56,12 @@ final class Avatar {
         catch (Exception e) { return null; }
     }
 
+    /** Une photo vient d'être choisie, recadrée ou enlevée : le logo la montre tout de suite. */
+    static void portrait(Context c, View logo) {
+        LogoVue.reveiller();
+        if (logo instanceof Cadre) ((Cadre) logo).fixe.invalidate();
+    }
+
     static String diagnostic() { return "Logo : " + LogoVue.mesure; }
 
     /** Fait r dès que l'image du logo est vraiment à l'écran (à peine le temps d'une image si le logo vivant tourne déjà). */
@@ -148,7 +154,8 @@ final class Avatar {
             compte = sert;
             utilisent += sert ? 1 : -1;
             if (utilisent > 0 || decor) return;        // plus personne ne les montre : la mémoire est rendue (sauf si ce téléphone n'a que l'image fixe)
-            logo = fond = null;
+            logo = fond = rond = null;
+            rondVu = 0;
         }
 
         void montrer(boolean oui, boolean avecDecor) {
@@ -183,7 +190,21 @@ final class Avatar {
             }
             place.set(x - 625 * z, y - 625 * z, x + 625 * z, y + 625 * z);
             c.drawBitmap(logo, null, place, complet ? clair : p);
+            int v = Portrait.version(getContext());
+            if (v != rondVu) { rondVu = v; rond = Portrait.rond(getContext()); }
+            if (rond == null) return;                  // la photo choisie par la famille, à la place de la dame
+            c.save();
+            coupe.reset();
+            coupe.addCircle(x, y, 430 * z, android.graphics.Path.Direction.CW);
+            c.clipPath(coupe);
+            place.set(x - 430 * z, y - 446 * z, x + 430 * z, y + 414 * z);
+            c.drawColor(0xFF000000);
+            c.drawBitmap(rond, null, place, p);
+            c.restore();
         }
+        private static Bitmap rond;
+        private static int rondVu = 0;
+        private final android.graphics.Path coupe = new android.graphics.Path();
         private float rayon = 0;
     }
 
