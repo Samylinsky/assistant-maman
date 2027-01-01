@@ -31,6 +31,7 @@ class AppelVue extends View {
     private final Paint p = new Paint(Paint.ANTI_ALIAS_FLAG), texte = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final RectF bouton = new RectF(), boutonMicro = new RectF(), boutonImage = new RectF(), r = new RectF();
     private final Path forme = new Path();
+    private final NomDore nom;                  // la personne, en lettres d'or, sous les boutons du haut
     private final Drawable combine, enceinte, micro, croix;
     private Shader fond;
     private float l, h;                         // taille de l'hologramme
@@ -39,6 +40,7 @@ class AppelVue extends View {
 
     AppelVue(Context c) {
         super(c);
+        nom = new NomDore(c);
         combine = c.getDrawable(R.drawable.telephone).mutate();
         enceinte = c.getDrawable(R.drawable.haut_parleur).mutate();
         micro = c.getDrawable(R.drawable.micro_coupe).mutate();
@@ -49,8 +51,10 @@ class AppelVue extends View {
         setVisibility(GONE);
     }
 
-    void montrer(int nouvel, boolean hp, boolean micCoupe) {
-        if (nouvel == etat && hp == hautParleur && micCoupe == coupe) return;
+    /** qui : le nom à montrer, ou null si on ne le connaît pas (encore). */
+    void montrer(int nouvel, boolean hp, boolean micCoupe, String qui) {
+        boolean change = nom.nom(nouvel == RIEN ? null : qui);
+        if (!change && nouvel == etat && hp == hautParleur && micCoupe == coupe) return;
         etat = nouvel;
         hautParleur = hp;
         coupe = micCoupe;
@@ -73,6 +77,10 @@ class AppelVue extends View {
     }
     /** Hauteurs, en dp, où un toucher ne raccroche jamais. */
     static final int HAUT = 140, BAS = 230;
+    /** Le nom : sa hauteur, en dp, juste sous la zone du haut. L'hologramme passe en dessous, jamais dessus. */
+    static final int NOM = 112;
+    /** Le haut du chemin de l'hologramme, en dp. */
+    static int debutChemin(boolean appel, boolean avecNom) { return avecNom ? HAUT + NOM + 8 : appel ? HAUT + 12 : 56; }
 
     /** Où est l'hologramme : {gauche-droite, haut-bas}, de 0 à 1. Il touche les 4 coins l'un après l'autre. */
     static float[] position(long t) {
@@ -85,6 +93,7 @@ class AppelVue extends View {
     @Override protected void onSizeChanged(int w, int ht, int ow, int oh) {
         l = Math.min(w * 0.66f, 300 * d);
         h = l * 0.56f;
+        nom.placer(w, HAUT * d, NOM * d);
         float m = 14 * d, milieu = w / 2f;
         bouton.set(m, ht - 210 * d, milieu - m / 2, ht - 112 * d);
         boutonMicro.set(milieu + m / 2, ht - 210 * d, w - m, ht - 112 * d);
@@ -107,7 +116,8 @@ class AppelVue extends View {
             dessinerBouton(c, boutonImage, croix, "Enlever l'image", false);
         }
 
-        float haut = appel ? (HAUT + 12) * d : 56 * d, bas = getHeight() - h - (appel ? BAS + 12 : 56) * d, m = 20 * d;
+        nom.dessiner(c, t);
+        float haut = debutChemin(appel, !nom.vide()) * d, bas = getHeight() - h - (appel ? BAS + 12 : 56) * d, m = 20 * d;
         float[] o = position(t);
         float vit = 0.88f + 0.12f * (float) Math.sin(t / 70.0) * (float) Math.sin(t / 310.0);      // la lumière tremble un peu
         long choc = t % ALLER_MS;                                                                    // temps depuis le dernier coin

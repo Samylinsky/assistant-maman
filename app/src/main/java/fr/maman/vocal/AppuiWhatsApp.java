@@ -319,6 +319,28 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         if (BuildConfig.ESSAI && (w.getType() == android.view.accessibility.AccessibilityWindowInfo.TYPE_ACCESSIBILITY_OVERLAY || aEviter.contains(w.getId()))) return null;
         return w.getRoot();
     }
+    /** Le nom écrit sur l'écran d'appel du téléphone ou de WhatsApp, quand les notifications ne le donnent pas. */
+    String nomSurEcranAppel() {
+        try {
+            for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) {
+                AccessibilityNodeInfo r = racine(w);
+                CharSequence p = r == null ? null : r.getPackageName();
+                if (p == null || !p.toString().startsWith("com.whatsapp") && !p.toString().contains("incallui") && !p.toString().contains("dialer")) continue;
+                String n = nomDans(r, 0);
+                if (n != null) return n;
+            }
+        } catch (Exception ignored) { }
+        return null;
+    }
+    private String nomDans(AccessibilityNodeInfo n, int fond) {
+        if (n == null || fond > 25) return null;
+        if (QuiAppelle.caseDuNom(n.getViewIdResourceName())) {
+            String t = QuiAppelle.propre(n.getText());
+            if (t != null) return t;
+        }
+        for (int i = 0; i < n.getChildCount(); i++) { String t = nomDans(n.getChild(i), fond + 1); if (t != null) return t; }
+        return null;
+    }
     private AccessibilityNodeInfo racineActive() {
         if (BuildConfig.ESSAI && !aEviter.isEmpty()) try {
             for (android.view.accessibility.AccessibilityWindowInfo w : getWindows()) if (w.isActive() && aEviter.contains(w.getId())) return null;
@@ -428,9 +450,10 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         }
         final boolean hp = e == AppelVue.APPEL && hautParleurAllume();
         final boolean coupe = e == AppelVue.APPEL && microCoupe();
-        if (MainActivity.ecran != null) MainActivity.ecran.montrerAppel(e, hp, coupe);
+        final String qui = BuildConfig.ESSAI ? QuiAppelle.nom(this, e) : null;
+        if (MainActivity.ecran != null) MainActivity.ecran.montrerAppel(e, hp, coupe, qui);
         if (voileAppel != null) {
-            voileAppel.montrer(e, hp, coupe);
+            voileAppel.montrer(e, hp, coupe, qui);
             float a = e == AppelVue.RIEN ? 1f : 0.5f;
             if (voileLogo != null && voileLogo.getAlpha() != a) voileLogo.setAlpha(a);        // on voit Nour, un peu transparente
         }
@@ -4002,7 +4025,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
         enMarche = true;
         instance = this;
         SofiaDit.chargerNom(this);
-        if (BuildConfig.ESSAI) { if (batterie != null) batterie.arreter(); batterie = new Batterie(this); batterie.demarrer(); demarrerVoile(); }
+        if (BuildConfig.ESSAI) { if (batterie != null) batterie.arreter(); batterie = new Batterie(this); batterie.demarrer(); demarrerVoile(); QuiAppelle.ecouter(this); }
         ui.removeCallbacks(surveilleAppel);
         ui.post(surveilleAppel);
         capteurs = (SensorManager) getSystemService(SENSOR_SERVICE);
@@ -4016,6 +4039,7 @@ public class AppuiWhatsApp extends AccessibilityService implements SensorEventLi
     public boolean onUnbind(android.content.Intent i) {
         enMarche = false;
         instance = null;
+        QuiAppelle.arreter(this);
         if (batterie != null) batterie.arreter();
         batterie = null;
         ui.removeCallbacks(surveilleAppel);
