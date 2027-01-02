@@ -175,14 +175,11 @@ vec3 mer(vec2 s) {
   vec2 fc = exp(-x * x) * vec2(c1.z, c2.z) * (0.25 + 1.6 * clamp(n.y + 0.30, 0.0, 1.0)) * A * (1.0 - 0.6 * d);
   c += mix(O, T, c1.w) * fc.x * 0.42 + mix(O, T, c2.w) * fc.y * 0.42;
   c += O * or_ * (0.05 + 0.5 * ecl + 0.22 * clamp(n.y + 0.2, 0.0, 1.0)) * A * exp(-q2((s.x - 0.5) * 2.4));
+  // l'écume de la baleine
+  c = mix(c, mix(vec3(0.62, 0.86, 0.86), O, 0.12) * (0.65 + 0.5 * clamp(n.y + 0.4, 0.0, 1.0)), clamp(b1.y + b2.y, 0.0, 0.9));
   // brume sur l'horizon
   float br = texture2D(vagues, vec2(s.x * 0.55 + t * 0.006, 0.31 + d * 0.3)).b;
   c = mix(c, texture2D(fond, vec2(u.x, HP + 0.010)).rgb * 1.05, exp(-d * 26.0) * (0.35 + 0.65 * br));
-  // la mer est transparente : le ciel se voit à travers, il ne reste qu'un léger mouvement d'eau
-  vec3 derriere = texture2D(fond, vec2(0.5 + (s.x - 0.5) * 0.965 + n.x * 0.016, 0.10 + 0.34 * d0 + n.y * 0.008)).rgb;
-  c = derriere * (1.0 + 0.10 * clamp(n.y * 1.6, -0.5, 0.8) * A) + min(c, vec3(0.45)) * 0.05 * A;
-  // l'écume de la baleine
-  c = mix(c, mix(vec3(0.62, 0.86, 0.86), O, 0.12) * (0.65 + 0.5 * clamp(n.y + 0.4, 0.0, 1.0)), clamp(b1.y + b2.y, 0.0, 0.9));
   return c;
 }
 

@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 98** = release `v198` = commit `ff3ecd7` de `main`. Rien n'est en attente.
-- Secours : Nour 97 = `v197` ; avant : 96 = `v196`.
+- Dernière version publiée : **Nour 99** = release `v199` = commit `5f8b2a6` de `main`. Rien n'est en attente.
+- Secours : Nour 96 = `v196` (97 et 98 : mer transparente, une demande mal comprise, annulée).
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,9 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 99
+- L'image complète du cercle est transparente (`VOILE`, `ECLAT` dans `logo.frag` ; image fixe : `Avatar`), ses traits et les lettres d'or restent nets. La mer est exactement celle de 96. Pas essayée sur un téléphone.
 
 ## Version 98
 - La mer est presque invisible (fin de `mer()` : le ciel à travers, 5 % d'eau, plus de reflet ni de brume brillante à l'horizon ; l'écume de la baleine reste). Pas essayée sur un téléphone.

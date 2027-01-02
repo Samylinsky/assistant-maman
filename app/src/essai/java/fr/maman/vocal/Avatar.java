@@ -199,7 +199,19 @@ final class Avatar {
                 coupe.addCircle(x, y, 505 * z, android.graphics.Path.Direction.CW);
                 c.clipPath(coupe);
                 place.set(x - 509 * z, y - 509 * z, x + 509 * z, y + 509 * z);
-                c.drawBitmap(rond, null, place, p);
+                c.drawColor(0xFF000000);
+                c.drawBitmap(rond, null, place, p);    // ses traits tout autour : nets
+                coupe.reset();
+                coupe.addCircle(x, y, 444 * z, android.graphics.Path.Direction.CW);
+                c.clipPath(coupe);                     // dedans : elle est transparente, le ciel se voit à travers
+                c.drawColor(0xFF000000);
+                if (complet) {
+                    de.set(0, 0, fond.getWidth(), Math.round(fond.getHeight() * 0.7188f));
+                    ciel.set(0, 0, l, h * 0.735f);
+                    c.drawBitmap(fond, de, ciel, p);
+                }
+                voile.setAlpha(150);
+                c.drawBitmap(rond, null, place, voile);
                 c.restore();
                 float[] o = Lettres.ZONES[0];
                 place.set(x + o[0] * z, y + o[1] * z, x + (o[0] + o[2]) * z, y + (o[1] + o[3]) * z);
@@ -215,6 +227,8 @@ final class Avatar {
         }
         private static Bitmap rond, mots;
         private static boolean entier = false;
+        private final Paint voile = new Paint(Paint.FILTER_BITMAP_FLAG);
+        private final android.graphics.RectF ciel = new android.graphics.RectF();
         private static int rondVu = 0;
         private final android.graphics.Path coupe = new android.graphics.Path();
         private float rayon = 0;
