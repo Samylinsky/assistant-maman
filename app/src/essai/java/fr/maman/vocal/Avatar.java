@@ -210,7 +210,7 @@ final class Avatar {
                     ciel.set(0, 0, l, h * 0.735f);
                     c.drawBitmap(fond, de, ciel, p);
                 }
-                voile.setAlpha(150);
+                voile.setAlpha(50);
                 c.drawBitmap(rond, null, place, voile);
                 c.restore();
                 float[] o = Lettres.ZONES[0];
