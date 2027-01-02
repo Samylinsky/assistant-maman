@@ -846,6 +846,32 @@ public class NonRegressionTest {
         assertFalse(java.util.Arrays.asList(Sauvegarde.FICHIERS).contains("portrait"));
     }
 
+    /** Nour 96 : l'image déjà complète, et les lettres d'or qui arrivent et repartent. */
+    @Test public void imageCompleteEtLettresDOr() throws Exception {
+        int[] px = new int[100 * 90];
+        for (int y = 0; y < 90; y++) for (int x = 0; x < 100; x++) if (Math.hypot(x - 52, y - 44) <= 40) px[y * 100 + x] = 0xFF102030;
+        assertArrayEquals("le rond exact", new float[]{12, 4, 81}, Portrait.cadre(px, 100, 90), 0.01f);
+        java.util.Arrays.fill(px, 0xFFFFFFFF);
+        float[] r = Portrait.cadre(px, 100, 90);
+        assertTrue(r[2] < 90 && r[2] > 87 && Math.abs(r[0] + r[2] / 2 - 50) < 0.01f);
+
+        LettresOr o = new LettresOr();
+        o.la = true;
+        int phrases = 0, noms = 0;
+        boolean arrivees = false;
+        for (int i = 0; i < 30 * 200; i++) {
+            o.avancer(1 / 30f, false, false);
+            if (o.k >= LettresOr.FIN && o.o == 0f) { if (!arrivees) { arrivees = true; if (o.quoi == LettresOr.PHRASE) phrases++; else noms++; } } else arrivees = false;
+        }
+        assertTrue(phrases >= 1 && noms > 2 * phrases);
+        while (o.k < LettresOr.FIN || o.o > 0f) o.avancer(1 / 30f, false, false);
+        for (int i = 0; i < 30 * 60; i++) o.avancer(1 / 30f, true, false);
+        assertTrue("rien ne commence pendant que Nour parle", o.visible() && !o.bouge());
+        for (int i = 0; i < 20; i++) o.avancer(1 / 30f, false, true);
+        for (int i = 0; i < 30 * 60; i++) { o.avancer(1 / 30f, false, true); assertFalse("un appel : la place est au nom", o.visible()); }
+        assertFalse(source("Portrait.java").contains("Journal."));
+    }
+
     /** Nour 94 : le nom dès la première sonnerie : Android prévient (numéro, notification, sonnerie), et le nom est dessiné entier dès la première image. */
     @Test public void nomDesLaPremiereSonnerie() throws Exception {
         assertTrue(source("QuiAppelle.java").contains("AppuiWhatsApp.appelArrive();"));

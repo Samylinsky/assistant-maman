@@ -10,6 +10,8 @@ uniform float t, rot, hp;  // temps, angle de l'anneau, phase de l'onde
 uniform float a, l, p, f;  // voix maintenant, écoute, parole, fusion onde -> prénom (0 à 1)
 uniform float m;           // voix en moyenne : la grande lumière suit la phrase sans clignoter, les détails suivent chaque syllabe
 uniform float photo;       // 1 : une photo choisie par la famille est au milieu (elle reste dans le téléphone)
+uniform float entier;      // 1 : l'image de la famille est déjà complète, elle est montrée telle quelle (ses traits remplacent ceux de Nour)
+uniform vec4 face;         // son visage dans cette image (centre, demi-tailles) : la lumière ne s'y pose jamais
 uniform vec4 ond;          // âge des 4 dernières syllabes (secondes)
 uniform sampler2D anneau, centre, relief, zones, nom, onde, hist;
 
@@ -68,6 +70,7 @@ void main() {
   vec2 q = (gl_FragCoord.xy - 0.5 * r) * vec2(1.0, -1.0);
   q.y += r.y * 0.05;
   q *= 1335.0 / min(r.x, r.y * 0.8);
+  vec2 q0 = q;                                                              // l'image complète ne bouge pas avec la respiration du logo
   q /= 1.0 + 0.006 * sin(t * 1.3) + 0.008 * l + 0.012 * m + 0.004 * a;
   float d = length(q);
   if (d > 860.0) { gl_FragColor = vec4(0.0); return; }                     // plus loin : seulement le décor
@@ -76,7 +79,7 @@ void main() {
   vec3 c = vec3(0.0);
 
   // lumière derrière la dame et autour de l'anneau
-  c += mix(froid(t * 0.3), O, smoothstep(0.25, 0.75, flot(q / 210.0))) * exp(-d * d / 90000.0) * (0.015 + 0.03 * l + 0.04 * p + 0.11 * m) * (1.0 - 0.8 * visage);
+  c += mix(froid(t * 0.3), O, smoothstep(0.25, 0.75, flot(q / 210.0))) * exp(-d * d / 90000.0) * (0.015 + 0.03 * l + 0.04 * p + 0.11 * m) * (1.0 - 0.8 * visage) * (1.0 - entier);
   c += mix(froid(g * 3.0 + rot), O, 0.5 + 0.5 * cos(g - rot - 0.4)) * exp(-max(d - 588.0, 0.0) / 58.0) * smoothstep(566.0, 600.0, d) * (0.11 + 0.035 * souffle + 0.12 * l + 0.08 * p + 0.32 * m + 0.04 * a);
 
   // anneau : le dessin au repos, du métal liquide pendant la parole
@@ -101,7 +104,7 @@ void main() {
   }
 
   // graduations : la voix descend du haut vers le bas de chaque côté
-  if (d > 432.0 && d < 506.0) {
+  if (entier < 0.5 && d > 432.0 && d < 506.0) {
     const float N = 168.0;
     float A = g / 6.2831853 * N, k = floor(A + 0.5), ga = k / N * 6.2831853, da = (A - k) / N * 6.2831853 * d;
     float ht = abs(mod(ga + 1.5707963 + 3.1415927, 6.2831853) - 3.1415927) / 3.1415927;
@@ -114,7 +117,7 @@ void main() {
   }
 
   // arche, lune, dame, lettres et braille
-  if (d < 432.0) {
+  if (entier < 0.5 && d < 432.0) {
     float tor = (1.0 - photo) * 0.055 * pli * sin(d * 0.012 - t * 2.0) * ss(330.0, 280.0, q.y), k = cos(tor), s = sin(tor);
     vec2 z = vec2(k * q.x - s * q.y, s * q.x + k * q.y) + (1.0 - photo) * p * (1.0 + 3.0 * a) * ss(318.0, 270.0, q.y) * vec2(sin(q.y * 0.028 + t * 2.0), cos(q.x * 0.026 + t * 1.7));
     vec2 u = (z + vec2(0.0, 16.0)) / 860.0 + 0.5;
@@ -185,7 +188,19 @@ void main() {
   // les couleurs du dessin restent exactes ; une lumière trop forte tire vers le blanc sans changer la teinte de l'or
   float mx = max(max(c.r, c.g), max(c.b, 0.001)), mm = min(mx, 0.9) + 0.1 * (1.0 - exp(-max(mx - 0.9, 0.0) / 0.3));
   c = mix(c * (mm / mx), vec3(mm), clamp((mx - 1.0) * 0.42, 0.0, 0.75));
+  float d0 = length(q0), plein0 = entier * ss(509.0, 501.0, d0);
+  if (plein0 > 0.0) {                                                       // l'image complète : ses couleurs exactes, et la lumière chaude derrière elle qui respire
+    vec3 I = texture2D(centre, q0 / 1018.0 + 0.5).rgb;
+    float F = 0.08 + 0.17 * (0.5 + 0.5 * sin(t * 0.9)) + 0.08 * l + 0.50 * m + 0.05 * a, y = lum(I);
+    vec2 w = (q0 - face.xy) / face.zw;
+    float hors = smoothstep(1.0, 1.35, length(w)), dedans = ss(452.0, 436.0, d0);
+    float sombre = ss(0.40, 0.10, y) * exp(-dot(w, w) * 0.16) * ss(1.1, 0.3, w.y);
+    vec3 J = I + (I * vec3(1.0, 0.84, 0.58) * smoothstep(0.10, 0.34, I.r - I.b) * 1.1 + vec3(1.0, 0.68, 0.30) * sombre * 0.34) * F * hors * dedans;
+    float ht = abs(mod(atan(q0.y, q0.x) + 1.5707963 + 3.1415927, 6.2831853) - 3.1415927) / 3.1415927;
+    J *= 1.0 + 1.1 * voix(ht * 0.55) * (1.0 - dedans);                      // ses propres traits suivent la voix
+    c = mix(c, min(J, vec3(1.0)), plein0);
+  }
   // l'intérieur du rond reste noir ; l'anneau est comme du verre : le décor se voit entre ses filets de lumière
-  float noir = ss(566.0, 486.0, d), verre = ss(604.0, 560.0, d) * 0.30;
+  float noir = max(ss(566.0, 486.0, d), plein0), verre = ss(604.0, 560.0, d) * 0.30;
   gl_FragColor = vec4(c * ss(860.0, 740.0, d), max(noir, max(verre, clamp(mm * 1.15, 0.0, 1.0) * ss(660.0, 600.0, d))));
 }

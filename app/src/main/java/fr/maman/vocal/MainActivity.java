@@ -352,7 +352,7 @@ public class MainActivity extends Activity implements SensorEventListener {
     @Override
     protected void onActivityResult(int code, int resultat, Intent i) {
         super.onActivityResult(code, resultat, i);
-        if (code == Portrait.CHOISIR) { if (resultat == RESULT_OK && i != null && i.getData() != null) portraitChoisi(i.getData()); return; }
+        if (code == Portrait.CHOISIR || code == Portrait.COMPLETE) { if (resultat == RESULT_OK && i != null && i.getData() != null) { if (code == Portrait.COMPLETE) imageComplete(i.getData()); else portraitChoisi(i.getData()); } return; }
         if (code != Sauvegarde.CREER && code != Sauvegarde.OUVRIR) return;
         final Uri u = resultat == RESULT_OK && i != null ? i.getData() : null;
         if (u == null) return;
@@ -2071,14 +2071,16 @@ public class MainActivity extends Activity implements SensorEventListener {
 
     // ------------------------------------------------------------------ la photo au milieu du cercle (Portrait) : elle reste dans le téléphone
     private void adminPortrait() {
-        final boolean la = Portrait.la(this);
-        final String n = Portrait.nom(this);
+        final boolean la = Portrait.la(this), entier = Portrait.entier(this);
+        final String n = Portrait.nom(this), prenom = "Le prénom sous « Nour » : " + (n.isEmpty() ? "aucun" : n) + " (écrire)", complete = "Mon image est déjà complète (la choisir)", enlever = "Enlever la photo (remettre la dame)";
         new android.app.AlertDialog.Builder(this).setTitle("Photo au milieu du cercle")
-                .setItems(la ? new String[]{"Choisir la photo", "Le prénom sous « Nour » : " + (n.isEmpty() ? "aucun" : n) + " (écrire)", "Déplacer ou agrandir la photo", "Enlever la photo (remettre la dame)"}
-                        : new String[]{"Choisir la photo", "Le prénom sous « Nour » : " + (n.isEmpty() ? "aucun" : n) + " (écrire)"}, (d, k) -> {
-                    if (k == 0) choisirPortrait();
-                    else if (k == 1) adminNomPortrait();
-                    else if (k == 2) new Thread(() -> {
+                .setItems(entier ? new String[]{"Choisir la photo", complete, prenom, enlever}
+                        : la ? new String[]{"Choisir la photo", complete, prenom, enlever, "Déplacer ou agrandir la photo"}
+                        : new String[]{"Choisir la photo", complete, prenom}, (d, k) -> {
+                    if (k == 0) choisirPortrait(Portrait.CHOISIR);
+                    else if (k == 1) choisirPortrait(Portrait.COMPLETE);
+                    else if (k == 2) adminNomPortrait();
+                    else if (k == 4) new Thread(() -> {
                         final android.graphics.Bitmap b = Portrait.garde(this);
                         final float[] p = b == null ? null : Portrait.place(this, b);
                         ui.post(() -> { if (b == null) face.messageFils("Choisissez la photo à nouveau."); else placerPortrait(b, p, false); });
@@ -2086,10 +2088,19 @@ public class MainActivity extends Activity implements SensorEventListener {
                     else { Portrait.enlever(this); Avatar.portrait(this, logo); face.messageFils("Photo enlevée de Nour. Elle est toujours dans la galerie."); }
                 }).setNegativeButton("Fermer", null).show();
     }
-    private void choisirPortrait() {
-        if (android.os.Build.VERSION.SDK_INT >= 33) try { startActivityForResult(new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).setType("image/*"), Portrait.CHOISIR); return; } catch (Exception ignored) { }
-        try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), Portrait.CHOISIR); }
+    private void choisirPortrait(int demande) {
+        if (android.os.Build.VERSION.SDK_INT >= 33) try { startActivityForResult(new Intent(android.provider.MediaStore.ACTION_PICK_IMAGES).setType("image/*"), demande); return; } catch (Exception ignored) { }
+        try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType("image/*"), demande); }
         catch (Exception e) { face.messageFils("Ce téléphone ne permet pas de choisir une photo."); }
+    }
+    /** L'image est montrée telle quelle, sans rien ajouter dessus que les lettres d'or. */
+    private void imageComplete(final Uri u) {
+        face.messageFils("Je prépare l'image…");
+        new Thread(() -> {
+            final android.graphics.Bitmap b = Portrait.lire(this, u);
+            final boolean ok = b != null && Portrait.garderEntier(this, b);
+            ui.post(() -> { Avatar.portrait(this, logo); face.messageFils(ok ? "Image enregistrée ✓" : "Cette image ne s'ouvre pas. Essayez-en une autre."); });
+        }).start();
     }
     private void portraitChoisi(final Uri u) {
         face.messageFils("Je prépare la photo…");
@@ -2123,8 +2134,8 @@ public class MainActivity extends Activity implements SensorEventListener {
                     Portrait.nom(this, n.length() > 24 ? n.substring(0, 24).trim() : n);
                     if (!Portrait.la(this)) { face.messageFils("Enregistré. Il se verra avec la photo."); return; }
                     new Thread(() -> {
-                        android.graphics.Bitmap b = Portrait.garde(this);
-                        final boolean ok = b != null && Portrait.garder(this, b, Portrait.place(this, b), false);
+                        android.graphics.Bitmap b = Portrait.entier(this) ? null : Portrait.garde(this);
+                        final boolean ok = Portrait.entier(this) ? Portrait.nomEntier(this) : b != null && Portrait.garder(this, b, Portrait.place(this, b), false);
                         ui.post(() -> { Avatar.portrait(this, logo); face.messageFils(ok ? "Prénom enregistré ✓" : "Choisissez la photo à nouveau."); });
                     }).start();
                 })
@@ -4671,7 +4682,7 @@ public class MainActivity extends Activity implements SensorEventListener {
             applis = lireApplis();
             int wa = 0;
             for (Contact c : contacts) if (c.waId >= 0) wa++;
-            final String i = (BuildConfig.ESSAI ? "Nour 95 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
+            final String i = (BuildConfig.ESSAI ? "Nour 96 · " : "") + "v1.78 · " + contacts.size() + " contacts · " + wa + " WhatsApp · accès "
                     + (AppuiWhatsApp.enMarche ? "OUI" : "NON") + " · notif " + (Lecteur.accesNotifs(this) ? "OUI" : "NON");
             ui.post(() -> {
                 infoTechnique = i;

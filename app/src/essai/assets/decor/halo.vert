@@ -3,6 +3,7 @@
 attribute vec4 q;                      // place le long du ruban (0 à 1), travers (-1 à 1), famille (0 à 9), fil dans la famille (0 à 1)
 attribute float g;                     // genre : 0 fil, 1 voile, 2 comète du dedans
 uniform vec2 r;
+uniform float entier;                  // 1 : rien ne passe sur l'image de la famille
 uniform float t, rot, a, l, p, m;      // les mêmes que le logo
 uniform vec4 v0, v1, v2;               // la voix des dernières instants : elle descend du haut de chaque côté
 varying vec4 v;                        // couleur, travers
@@ -24,7 +25,7 @@ void main() {
     R = 424.0 + 5.0 * sin(G * 3.0 + t * 0.7 + h1 * 6.0);
     w = 1.7 * pow(max(0.0, 1.0 - q.x), 1.1) + 2.4 * exp(-q.x * q.x / 0.0012) + 0.15; w *= S(q.x / 0.03 + 0.12);
     float bat = S(sin(t * 0.23 + h1 * 6.28) * 1.6 + 0.6);
-    lum = (pow(max(0.0, 1.0 - q.x), 3.2) * 0.75 + exp(-q.x * q.x / 0.004) * 0.7) * bat * (0.85 + 0.35 * p + 0.4 * m);
+    lum = (pow(max(0.0, 1.0 - q.x), 3.2) * 0.75 + exp(-q.x * q.x / 0.004) * 0.7) * bat * (0.85 + 0.35 * p + 0.4 * m) * (1.0 - entier);
     c = mix(mix(O, T, step(0.5, h2)), B, pow(max(0.0, 1.0 - q.x), 14.0));
   } else {
     float sens = mod(f, 2.0) < 0.5 ? 1.0 : -1.0, n1 = 2.0 + mod(f, 3.0), n2 = 3.0 + mod(f * 2.0 + 1.0, 4.0), fil = q.w;

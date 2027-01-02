@@ -49,7 +49,9 @@ final class DecorPeintre {
     private final ByteBuffer histoire = ByteBuffer.allocateDirect(64);
 
     private int portraitVu = 0;                        // la photo montrée en ce moment (Portrait.version)
-    private float photo = 0;
+    private float photo = 0;                           // 2 : une image déjà complète
+    private float[] visage = new float[4];
+    private final Lettres lettresOr;
     private int toile = 0, toileL = 0, toileH = 0;     // le ciel, La Mecque et la mer : dessinés à part, 30 fois par seconde au plus
     private long toileA = 0;
 
@@ -65,9 +67,11 @@ final class DecorPeintre {
             programme("lueur", "logo/lueur.vert", "logo/lueur.frag", "p", "r incl tm vue mots", "");
             programme("ruban", "logo/ruban.vert", "logo/ruban.frag", "q g", "", "");
             programme("poudre", "logo/poudre.vert", "logo/poudre.frag", "q g", "r", "");
-            programme("logo", "logo/logo.vert", "logo/logo.frag", "p", "r t rot hp a l p f ond m anneau centre relief zones nom onde hist photo", "");
-            programme("grains", "logo/points.vert", "logo/points.frag", "s", "r t fl a l p", "");
-            programme("halo", "decor/halo.vert", "decor/halo.frag", "q g", "r t rot a l p m v0 v1 v2", "");
+            programme("logo", "logo/logo.vert", "logo/logo.frag", "p", "r t rot hp a l p f ond m anneau centre relief zones nom onde hist photo entier face", "");
+            programme("grains", "logo/points.vert", "logo/points.frag", "s", "r t fl a l p entier", "");
+            programme("mot", "logo/mot.vert", "logo/mot.frag", "p", "", "");
+            programme("paillettes", "logo/paillettes.vert", "logo/paillettes.frag", "c g", "", "");
+            programme("halo", "decor/halo.vert", "decor/halo.frag", "q g", "r t rot a l p m v0 v1 v2 entier", "");
             programme("appel", "decor/carre.vert", "decor/appel.frag", "p", "r place angle t ad jour", "");
             programme("apparition", "decor/carre.vert", "decor/apparition.frag", "p", "r place angle t vie genre fin", "");
             programme("poisson", "decor/carre.vert", "decor/poisson.frag", "p", "r place angle t nage force teinte sens vagues poisson", "");
@@ -87,6 +91,7 @@ final class DecorPeintre {
             carre = tampon(new float[]{0, 0, 1, 0, 0, 1, 1, 1});
             float[] g = auHasard(hasard, ETOILES);
             g[0] = -1f;                                // la première : la grande étoile
+            lettresOr = new Lettres(P.get("mot").p, P.get("paillettes").p, carre);
             etoiles = tampon(g);
             grains = tampon(auHasard(hasard, GRAINS));
             poussiere = tampon(auHasard(hasard, POUSSIERES));
@@ -193,7 +198,7 @@ final class DecorPeintre {
     }
 
     // ------------------------------------------------------------------ une image, du fond jusque tout près de nous
-    void image(LogoEtat s, LogoScene c, DecorMonde M, int l, int h, long ns) throws Exception {
+    void image(LogoEtat s, LogoScene c, DecorMonde M, LettresOr or, int l, int h, long ns) throws Exception {
         final DecorLieux L = M.lieux;
         L.placer(h / (double) l, m);
         final float e = (float) L.e, vue = c.etoiles();
@@ -297,10 +302,12 @@ final class DecorPeintre {
         if (jour > 0) { terre(s, c, M, l, h, jour); mer(s, c, M, l, h, jour); pres(s, c, M, l, h, jour); }
 
         // 5. le logo : exactement comme avant ; au milieu, la photo si la famille en a choisi une
-        if (Portrait.version(app) != portraitVu) { portraitVu = Portrait.version(app); photo = LogoVue.interieur(app, T.get("centre"), T.get("relief"), T.get("zones")); }
+        if (Portrait.version(app) != portraitVu) { portraitVu = Portrait.version(app); photo = LogoVue.interieur(app, T.get("centre"), T.get("relief"), T.get("zones")); visage = Portrait.visage(app); lettresOr.lire(app, or); }
         couvrir();
         avec("logo");
-        u("photo", photo);
+        u("photo", Math.min(1f, photo));
+        u("entier", photo > 1.5f ? 1 : 0);
+        GLES20.glUniform4fv(ou("face"), 1, visage, 0);
         for (String x : new String[]{"anneau", "centre", "relief", "zones", "nom", "onde", "hist"}) image(x, x);      // la voix en dernier : son unité reste active
         histoire.clear();
         histoire.put(s.histoire).position(0);
@@ -320,6 +327,7 @@ final class DecorPeintre {
         u("r", l, h);
         u("t", s.t);
         u("rot", s.halo);
+        u("entier", photo > 1.5f ? 1 : 0);
         voix(s);
         u("m", s.moyenne);
         for (int i = 0; i < 3; i++) GLES20.glUniform4fv(ou("v" + i), 1, H, 4 * i);
@@ -335,7 +343,9 @@ final class DecorPeintre {
         u("t", s.t);
         u("fl", s.courant);
         voix(s);
+        u("entier", photo > 1.5f ? 1 : 0);
         semis(grains, GRAINS);
+        if (photo > 1.5f) lettresOr.dessiner(or, s, l, h);      // « نور », « Nour », le prénom, ou la phrase : en paillettes d'or
 
         if (vue > 0f) {
             noms(s, c, M, l, h, vue);
