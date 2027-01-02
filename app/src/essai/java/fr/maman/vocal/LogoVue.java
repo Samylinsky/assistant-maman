@@ -88,10 +88,10 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         if (m != null) m.reveiller();
     }
     static void reveiller() { Moteur m = actuel; if (m != null) m.reveiller(); }
-    /** L'intérieur du cercle : la photo choisie et ses lettres, ou la dame d'avant. textures : centre, relief, zones. Rend 1 avec la photo, 0 sans. */
+    /** L'intérieur du cercle : la photo choisie et ses lettres, ou la dame d'avant. textures : centre, relief, zones. Rend 2 avec une image déjà complète, 1 avec la photo, 0 sans. */
     static float interieur(Context app, int centre, int relief, int zones) {
         Bitmap b = Portrait.rond(app), r = b == null ? null : Avatar.dessin(app, "relief_photo.png"), z = r == null ? null : Avatar.dessin(app, "zones_photo.png");
-        boolean photo = z != null;
+        boolean photo = z != null, entier = photo && Portrait.entier(app);
         if (!photo) { b = Avatar.dessin(app, "centre.jpg"); r = Avatar.dessin(app, "relief.png"); z = Avatar.dessin(app, "zones.png"); }
         int[] t = {centre, relief, zones};
         Bitmap[] x = {b, r, z};
@@ -102,7 +102,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             android.opengl.GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, x[i], 0);
             x[i].recycle();
         }
-        return photo ? 1f : 0f;
+        return entier ? 2f : photo ? 1f : 0f;
     }
     private static volatile boolean presse = false;
     /** Le nouveau décor était trop lourd pour ce téléphone : combien de fois, et depuis quand (on réessaie de plus en plus tard). */
@@ -218,7 +218,10 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
         private long toileA = 0;
         private final int[] textures = new int[TOILE + 1], cote = new int[1];
         private int portraitVu = 0;                    // la photo montrée en ce moment (Portrait.version)
-        private float photo = 0;
+        private float photo = 0;                       // 2 : une image déjà complète
+        private float[] visage = new float[4];
+        private Lettres lettresOr;
+        private final LettresOr or = new LettresOr();
         private int[] uLogo, uGrains, uDecor, uPose, uCiel, uMessage, uLueur, uPoudre;
         private final LogoEtat etat = new LogoEtat();
         private final LogoScene scene = new LogoScene(System.nanoTime());
@@ -334,7 +337,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             boolean attentif = false, calme = true;
             Cible premiere = null;
             for (Cible c : cibles) if (c.visible) { attentif |= c.ecoute.oui(); calme &= c.calme; if (premiere == null) premiere = c; }
-            boolean anime = etat.repos() < 300f && (scene.anime() || monde != null && monde.anime());      // cinq minutes sans un mot : moins d'images, pour la batterie
+            boolean anime = etat.repos() < 300f && (scene.anime() || monde != null && monde.anime() || or.bouge());      // cinq minutes sans un mot : moins d'images, pour la batterie
             boolean vite = !calme && !economie && !rythme.lent() && (attentif || etat.vif() || etat.repos() < 20f || anime);
             long pause = vite ? 14_000_000L : calme && etat.repos() > 30f && !anime ? 62_000_000L : 30_000_000L;      // longue écoute de la télé : on économise la batterie
             if (avant != 0 && ns - avant < pause) return;
@@ -344,6 +347,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             if (monde != null && monde.ardoises.occupe()) scene.patienter(4f);         // les ardoises écrivent un Nom : le message attend
             scene.avancer(dt, etat.repos(), calme, premiere.vueH / (float) Math.max(1, premiere.vueL));
             scene.glisser(dt);
+            or.avancer(dt, etat.parle(), LogoScene.appel);
             if (monde != null) {
                 monde.lieux.placer(premiere.vueH / (double) Math.max(1, premiere.vueL), monde.modele);
                 monde.avancer(dt, scene, etat.repos(), calme, LogoScene.appel);
@@ -494,7 +498,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             if (EGL14.eglQuerySurface(ecran, c.egl, EGL14.EGL_WIDTH, cote, 0) && cote[0] > 0) c.l = cote[0];
             if (EGL14.eglQuerySurface(ecran, c.egl, EGL14.EGL_HEIGHT, cote, 0) && cote[0] > 0) c.h = cote[0];
             int l = c.l, h = c.h;
-            if (peintre != null) { peintre.image(etat, scene, monde, l, h, ns); return; }
+            if (peintre != null) { peintre.image(etat, scene, monde, or, l, h, ns); return; }
             float e = h / (float) Math.max(1, l), vue = scene.etoiles();
             v[0] = etat.t; v[1] = etat.angle; v[2] = etat.phase; v[3] = etat.voix; v[4] = etat.ecoute; v[5] = etat.parole; v[6] = etat.fusion;
 
@@ -538,9 +542,11 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             }
 
             GLES20.glBlendFuncSeparate(GLES20.GL_ONE, GLES20.GL_ONE_MINUS_SRC_ALPHA, GLES20.GL_ZERO, GLES20.GL_ONE);
-            if (Portrait.version(app) != portraitVu) { portraitVu = Portrait.version(app); photo = interieur(app, textures[1], textures[2], textures[3]); }
+            if (Portrait.version(app) != portraitVu) { portraitVu = Portrait.version(app); photo = interieur(app, textures[1], textures[2], textures[3]); visage = Portrait.visage(app); lettresOr.lire(app, or); }
             GLES20.glUseProgram(progLogo);
-            GLES20.glUniform1f(uLogo[11 + HISTOIRE], photo);
+            GLES20.glUniform1f(uLogo[11 + HISTOIRE], Math.min(1f, photo));
+            GLES20.glUniform1f(uLogo[12 + HISTOIRE], photo > 1.5f ? 1f : 0f);
+            GLES20.glUniform4fv(uLogo[13 + HISTOIRE], 1, visage, 0);
             for (int i = 0; i <= HISTOIRE; i++) lier(i, i);            // la dernière : l'unité de la voix reste active
             histoire.clear();
             histoire.put(etat.histoire).position(0);
@@ -556,9 +562,11 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             GLES20.glUniform2f(uGrains[0], l, h);
             v[1] = etat.courant; v[2] = etat.voix; v[3] = etat.ecoute; v[4] = etat.parole;
             for (int i = 0; i < 5; i++) GLES20.glUniform1f(uGrains[1 + i], v[i]);
+            GLES20.glUniform1f(uGrains[6], photo > 1.5f ? 1f : 0f);
             GLES20.glBindBuffer(GLES20.GL_ARRAY_BUFFER, grains);
             GLES20.glVertexAttribPointer(0, 4, GLES20.GL_FLOAT, false, 0, 0);
             GLES20.glDrawArrays(GLES20.GL_POINTS, 0, GRAINS);
+            if (photo > 1.5f) lettresOr.dessiner(or, etat, l, h);
 
             if (vue > 0f) {                            // les étoiles du message et les comètes qui tournent autour de Nour : devant
                 GLES20.glUseProgram(progMessage);
@@ -740,8 +748,8 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             progLueur = programme("lueur.vert", "lueur.frag", "p");
             progRuban = programme("ruban.vert", "ruban.frag", "q", "g");
             progPoudre = programme("poudre.vert", "poudre.frag", "q", "g");
-            uLogo = places(progLogo, "r", "t", "rot", "hp", "a", "l", "p", "f", "ond", "anneau", "centre", "relief", "zones", "nom", "onde", "hist", "m", "photo");
-            uGrains = places(progGrains, "r", "t", "fl", "a", "l", "p");
+            uLogo = places(progLogo, "r", "t", "rot", "hp", "a", "l", "p", "f", "ond", "anneau", "centre", "relief", "zones", "nom", "onde", "hist", "m", "photo", "entier", "face");
+            uGrains = places(progGrains, "r", "t", "fl", "a", "l", "p", "entier");
             uDecor = places(progDecor, "r", "t", "a", "l", "p", "m", "ond", "incl", "c1", "c2", "aube", "jour", "or_", "mot", "fond", "details", "vagues");
             uPose = places(progPose, "r", "decor");
             uCiel = places(progCiel, "r", "incl", "t", "m", "vue", "mot");
@@ -750,6 +758,7 @@ class LogoVue extends TextureView implements TextureView.SurfaceTextureListener 
             uPoudre = places(progPoudre, "r");
             triangle = tampon(new float[]{-1, -1, 3, -1, -1, 3});
             carre = tampon(new float[]{0, 0, 1, 0, 0, 1, 1, 1});
+            lettresOr = new Lettres(programme("mot.vert", "mot.frag", "p"), programme("paillettes.vert", "paillettes.frag", "c", "g"), carre);
             java.util.Random hasard = new java.util.Random(7);
             grains = tampon(auHasard(hasard, GRAINS));
             float[] g = auHasard(hasard, ETOILES);

@@ -25,7 +25,7 @@ import java.io.InputStream;
 final class Portrait {
     private Portrait() { }
 
-    static final int CHOISIR = 73;                     // la demande faite à la galerie
+    static final int CHOISIR = 73, COMPLETE = 74;                     // la demande faite à la galerie
     /** Le cercle se dessine dans un carré de 1024, comme « logo/centre.jpg » ; son centre et son rayon visible. */
     static final int COTE = 1024, CX = 512, CY = 531, RAYON = 513;
     /** La photo doit couvrir au moins cette hauteur ; plus bas, c'est noir : il y a « Nour ». */
@@ -39,15 +39,91 @@ final class Portrait {
 
     private static volatile int version = -1;          // 0 : pas de photo ; change à chaque nouvelle image
     static int version(Context c) {
-        if (version < 0) version = cercle(c).length() > 0 ? 1 : 0;
+        if (version < 0) version = la(c) ? 1 : 0;
         return version;
     }
-    static boolean la(Context c) { return cercle(c).length() > 0; }
+    static boolean la(Context c) { return entier(c) || cercle(c).length() > 0; }
+
+    // ------------------------------------------------------------------ une image déjà complète (Nour 96) : montrée telle quelle, tout le rond
+    /** Son côté une fois rangée, et le diamètre qu'elle occupe dans les unités du logo. */
+    static final int ENTIER = 1200, DIAMETRE = 1018;
+    private static File complete(Context c) { return new File(c.getNoBackupFilesDir(), "portrait_entier.jpg"); }
+    private static File fichierMots(Context c) { return new File(c.getNoBackupFilesDir(), "portrait_mots.png"); }
+    static boolean entier(Context c) { return complete(c).length() > 0; }
+    /** Les lettres posées dessus : « نور », « Nour » et le prénom. */
+    static Bitmap mots(Context c) { try { return BitmapFactory.decodeFile(fichierMots(c).getPath()); } catch (Throwable e) { return null; } }
+    /** Son visage (centre, demi-tailles) dans les unités du logo : aucune lumière ne s'y pose. */
+    static float[] visage(Context c) {
+        SharedPreferences p = prefs(c);
+        return new float[]{p.getFloat("fx", 0), p.getFloat("fy", -110), p.getFloat("fl", 175), p.getFloat("fh", 245)};
+    }
+
+    /** Le rond dans l'image : {gauche, haut, côté}. Coins transparents : le rond exact ; sinon le plus grand rond du milieu. */
+    static float[] cadre(int[] px, int l, int h) {
+        int g = l, d = -1, m = h, b = -1;
+        boolean coins = (px[0] >>> 24) < 128 && (px[l - 1] >>> 24) < 128 && (px[l * (h - 1)] >>> 24) < 128 && (px[l * h - 1] >>> 24) < 128;
+        if (coins) for (int y = 0, i = 0; y < h; y++) for (int x = 0; x < l; x++, i++) if ((px[i] >>> 24) > 200) { if (x < g) g = x; if (x > d) d = x; if (y < m) m = y; if (y > b) b = y; }
+        if (d - g > l / 4 && b - m > h / 4) {
+            float c = Math.min(d - g, b - m) + 1;
+            return new float[]{(g + d + 1 - c) / 2f, (m + b + 1 - c) / 2f, c};
+        }
+        float c = Math.min(l, h) * 0.985f;             // coins remplis : un rien plus serré, pour ne jamais voir leur couleur au bord
+        return new float[]{(l - c) / 2f, (h - c) / 2f, c};
+    }
+    /** Range l'image complète. Rien n'est ajouté ni changé dedans. */
+    static boolean garderEntier(Context c, Bitmap photo) {
+        try {
+            int l = photo.getWidth(), h = photo.getHeight();
+            int[] px = new int[l * h];
+            photo.getPixels(px, 0, l, 0, 0, l, h);
+            float[] r = cadre(px, l, h);
+            Bitmap b = Bitmap.createBitmap(ENTIER, ENTIER, Bitmap.Config.ARGB_8888);
+            Canvas k = new Canvas(b);
+            k.drawColor(0xFF000000);
+            float z = ENTIER / r[2];
+            Matrix m = new Matrix();
+            m.setScale(z, z);
+            m.postTranslate(-r[0] * z, -r[1] * z);
+            k.drawBitmap(photo, m, new Paint(Paint.FILTER_BITMAP_FLAG));
+            SharedPreferences.Editor e = prefs(c).edit().clear();
+            float[] v = yeux(b);
+            if (v != null) {
+                float u = DIAMETRE / (float) ENTIER, t = v[2] * u;
+                e.putFloat("fx", v[0] * u - DIAMETRE / 2f).putFloat("fy", v[1] * u - DIAMETRE / 2f + 0.55f * t).putFloat("fl", 1.45f * t).putFloat("fh", 2.05f * t);
+            }
+            ecrireMots(c);
+            ecrire(b, complete(c), 95);
+            b.recycle();
+            e.commit();
+            cercle(c).delete();
+            source(c).delete();
+            version = Math.max(1, version(c) + 1);
+            return true;
+        } catch (Throwable e) { return false; }
+    }
+    /** Le prénom vient de changer, sous une image complète. */
+    static boolean nomEntier(Context c) {
+        try { ecrireMots(c); version = version(c) + 1; return true; } catch (Throwable e) { return false; }
+    }
+    private static void ecrireMots(Context c) throws Exception {
+        Bitmap k = calque(c), b = Bitmap.createBitmap(600, 400, Bitmap.Config.ARGB_8888);
+        if (k == null) throw new Exception("lettres");
+        Canvas x = new Canvas(b);
+        x.translate(-212, -575);                       // le bas du calque : les lettres, sans le croissant
+        x.drawBitmap(k, 0, 0, new Paint(Paint.FILTER_BITMAP_FLAG));
+        k.recycle();
+        ecrireNom(x, nom(c), police(c), new Paint(Paint.ANTI_ALIAS_FLAG), 944);
+        File t = new File(fichierMots(c).getPath() + ".tmp");
+        try (FileOutputStream o = new FileOutputStream(t)) { b.compress(Bitmap.CompressFormat.PNG, 100, o); }
+        b.recycle();
+        if (!t.renameTo(fichierMots(c))) throw new Exception("fichier");
+    }
 
     /** L'intérieur du cercle, prêt à montrer ; null : pas de photo. */
     static Bitmap rond(Context c) {
         try {
             if (!la(c)) return null;
+            if (entier(c)) return BitmapFactory.decodeFile(complete(c).getPath());
             Bitmap b = BitmapFactory.decodeFile(cercle(c).getPath());
             return b != null && b.getWidth() == COTE && b.getHeight() == COTE ? b : null;
         } catch (Throwable e) { return null; }
@@ -104,6 +180,14 @@ final class Portrait {
     /** Cherche le visage dans le téléphone même (Android sait le faire sans internet). Pas trouvé : le milieu de la photo. */
     static float[] placer(Bitmap b) {
         final int l = b.getWidth(), h = b.getHeight();
+        float[] v = yeux(b);
+        if (v != null) return surLesYeux(v[0], v[1], v[2], l, h);
+        float k = borner(0, 0, 0, l, h)[0];
+        return borner(k, CX - l * k / 2, (HAUT + BAS) / 2f - h * k * 0.45f, l, h);
+    }
+    /** Le milieu des yeux et leur écart ; null : pas de visage trouvé. */
+    private static float[] yeux(Bitmap b) {
+        final int l = b.getWidth(), h = b.getHeight();
         try {
             float z = Math.min(1f, 800f / Math.max(l, h));
             int pl = Math.max(2, Math.round(l * z) & ~1), ph = Math.max(2, Math.round(h * z));
@@ -117,11 +201,10 @@ final class Portrait {
             if (le != null && le.eyesDistance() > 4) {
                 android.graphics.PointF m = new android.graphics.PointF();
                 le.getMidPoint(m);
-                return surLesYeux(m.x * l / pl, m.y * h / ph, le.eyesDistance() * l / pl, l, h);
+                return new float[]{m.x * l / pl, m.y * h / ph, le.eyesDistance() * l / pl};
             }
         } catch (Throwable ignored) { }
-        float k = borner(0, 0, 0, l, h)[0];
-        return borner(k, CX - l * k / 2, (HAUT + BAS) / 2f - h * k * 0.45f, l, h);
+        return null;
     }
     static float[] place(Context c, Bitmap b) {
         SharedPreferences p = prefs(c);
@@ -150,11 +233,14 @@ final class Portrait {
         c.drawRect(0, 0, COTE, COTE, p);
         p.setShader(null);
         if (calque != null) c.drawBitmap(calque, 0, 0, p);
+        ecrireNom(c, nom, police, p, 935);
+    }
+    private static void ecrireNom(Canvas c, String nom, Typeface police, Paint p, float y) {
         if (nom == null || nom.isEmpty()) return;
         p.setTypeface(police);
         p.setTextAlign(Paint.Align.CENTER);
         p.setTextSize(66);
-        float large = p.measureText(nom), y = 935;
+        float large = p.measureText(nom);
         if (large > 400) p.setTextSize(66 * 400 / large);
         float t = p.getTextSize();
         p.setColor(0xFF6B3F0C);
@@ -176,6 +262,8 @@ final class Portrait {
             if (neuve) ecrire(photo, source(c), 92);
             ecrire(b, cercle(c), 95);
             b.recycle();
+            complete(c).delete();
+            fichierMots(c).delete();
             prefs(c).edit().putFloat("k", place[0]).putFloat("x", place[1]).putFloat("y", place[2]).commit();
             version = Math.max(1, version(c) + 1);
             return true;
@@ -191,6 +279,8 @@ final class Portrait {
         int v = version(c);
         cercle(c).delete();
         source(c).delete();
+        complete(c).delete();
+        fichierMots(c).delete();
         prefs(c).edit().clear().apply();
         version = v + 1;
     }

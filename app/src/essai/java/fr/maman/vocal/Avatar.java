@@ -154,7 +154,7 @@ final class Avatar {
             compte = sert;
             utilisent += sert ? 1 : -1;
             if (utilisent > 0 || decor) return;        // plus personne ne les montre : la mémoire est rendue (sauf si ce téléphone n'a que l'image fixe)
-            logo = fond = rond = null;
+            logo = fond = rond = mots = null;
             rondVu = 0;
         }
 
@@ -191,10 +191,21 @@ final class Avatar {
             place.set(x - 625 * z, y - 625 * z, x + 625 * z, y + 625 * z);
             c.drawBitmap(logo, null, place, complet ? clair : p);
             int v = Portrait.version(getContext());
-            if (v != rondVu) { rondVu = v; rond = Portrait.rond(getContext()); }
+            if (v != rondVu) { rondVu = v; rond = Portrait.rond(getContext()); mots = rond != null && Portrait.entier(getContext()) ? Portrait.mots(getContext()) : null; entier = rond != null && Portrait.entier(getContext()); }
             if (rond == null) return;                  // la photo choisie par la famille, à la place de la dame
             c.save();
             coupe.reset();
+            if (entier) {                              // l'image complète, telle quelle, et ses lettres d'or
+                coupe.addCircle(x, y, 505 * z, android.graphics.Path.Direction.CW);
+                c.clipPath(coupe);
+                place.set(x - 509 * z, y - 509 * z, x + 509 * z, y + 509 * z);
+                c.drawBitmap(rond, null, place, p);
+                c.restore();
+                float[] o = Lettres.ZONES[0];
+                place.set(x + o[0] * z, y + o[1] * z, x + (o[0] + o[2]) * z, y + (o[1] + o[3]) * z);
+                if (mots != null && !LogoScene.appel) c.drawBitmap(mots, null, place, p);
+                return;
+            }
             coupe.addCircle(x, y, 430 * z, android.graphics.Path.Direction.CW);
             c.clipPath(coupe);
             place.set(x - 430 * z, y - 446 * z, x + 430 * z, y + 414 * z);
@@ -202,7 +213,8 @@ final class Avatar {
             c.drawBitmap(rond, null, place, p);
             c.restore();
         }
-        private static Bitmap rond;
+        private static Bitmap rond, mots;
+        private static boolean entier = false;
         private static int rondVu = 0;
         private final android.graphics.Path coupe = new android.graphics.Path();
         private float rayon = 0;

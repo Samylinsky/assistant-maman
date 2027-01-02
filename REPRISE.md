@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 95** = release `v195` = commit `5550a6d` de `main`. Rien n'est en attente.
-- Secours : Nour 94 = `v194` ; avant : 93 = `v193`.
+- Dernière version publiée : **Nour 96** = release `v196` = commit `f9bace0` de `main`. Rien n'est en attente.
+- Secours : Nour 95 = `v195` ; avant : 94 = `v194`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,11 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 96
+- Menu « Photo au milieu du cercle » > « Mon image est déjà complète (la choisir) » : `Portrait.garderEntier`, montrée telle quelle sur tout le rond (`logo.frag`, réglage `entier`), sans emblème, sans graduations, sans particules ni comètes dessus.
+- Lettres d'or en paillettes : `LettresOr` (minutage, testé), `Lettres` (dessin), `mot.*`, `paillettes.*`, `phrase.webp` (écrite avec la police Amiri, licence OFL). Le prénom se tape dans l'appli ; rien dans le dépôt. Cachées pendant un appel.
+- Lumière chaude qui respire et suit la voix, jamais sur le visage (`face`). Pas essayée sur un téléphone ; programmes vérifiés dans une page WebGL seulement.
 
 ## Version 95
 - Photo au milieu du cercle, choisie dans « administrateur » > « Nour et rappels » > « Photo au milieu du cercle ». `Portrait` (lire, trouver les yeux avec `FaceDetector` d'Android, composer un carré de 1024, garder dans `getNoBackupFilesDir`), `PortraitVue` (déplacer, agrandir). Jamais de photo ni de prénom dans le dépôt, le journal ou les sauvegardes d'Android ; le prénom écrit dans le menu va dans la sauvegarde des réglages (préférence `ecran/portrait_nom`).
