@@ -16,7 +16,7 @@ uniform vec4 ond;          // âge des 4 dernières syllabes (secondes)
 uniform sampler2D anneau, centre, relief, zones, nom, onde, hist;
 
 const vec3 T = vec3(0.10, 0.82, 0.84), V = vec3(0.04, 0.62, 0.36), O = vec3(1.0, 0.68, 0.26), S = vec3(0.94, 0.95, 1.0);
-const float VOILE = 0.50, ECLAT = 0.68;                       // l'image complète : ce qu'elle cache du décor, et sa lumière (plus forte : elle reste claire, pas grise) ; Avatar fait pareil sur l'image fixe
+const float VOILE = 0.10, ECLAT = 0.22;                       // l'image complète : ce qu'elle cache du décor, et sa lumière (plus forte : elle reste claire, pas grise) ; Avatar fait pareil sur l'image fixe
 const float OY = 256.0;                                       // hauteur de l'onde
 const vec2 NC = vec2(0.0, 269.5), NT = vec2(327.3, 163.65);    // centre et demi-taille de l'image du prénom
 
