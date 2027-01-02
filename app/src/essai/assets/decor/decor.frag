@@ -180,6 +180,9 @@ vec3 mer(vec2 s) {
   // brume sur l'horizon
   float br = texture2D(vagues, vec2(s.x * 0.55 + t * 0.006, 0.31 + d * 0.3)).b;
   c = mix(c, texture2D(fond, vec2(u.x, HP + 0.010)).rgb * 1.05, exp(-d * 26.0) * (0.35 + 0.65 * br));
+  // la mer est transparente : le ciel se voit à travers, il ne reste qu'un voile d'eau
+  vec3 derriere = texture2D(fond, vec2(0.5 + (s.x - 0.5) * 0.965 + n.x * 0.012, 0.16 + 0.34 * d0)).rgb * 0.85;
+  c = mix(derriere, min(c, vec3(0.75)), 0.34);
   return c;
 }
 

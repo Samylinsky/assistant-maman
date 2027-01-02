@@ -3,8 +3,8 @@
 Notes techniques pour continuer dans une nouvelle discussion. Rien de personnel ici : ce dépôt est public.
 
 ## État
-- Dernière version publiée : **Nour 96** = release `v196` = commit `f9bace0` de `main`. Rien n'est en attente.
-- Secours : Nour 95 = `v195` ; avant : 94 = `v194`.
+- Dernière version publiée : **Nour 97** = release `v197` = commit `328a871` de `main`. Rien n'est en attente.
+- Secours : Nour 96 = `v196` ; avant : 95 = `v195`.
 - Liens : `releases/latest/download/Maman-TEST-Gemini.apk` (toujours la dernière), `releases/download/v121/Maman-TEST-Gemini.apk` (35).
 - Pas encore essayé sur un vrai téléphone : fluidité du décor (carte graphique), vrai WhatsApp, vraie télé DZ TV, vrais appels.
 
@@ -47,6 +47,9 @@ Le téléphone simulé Android 17 coupe parfois un appel tout seul, même sans l
 - `LogoScene`, `LogoEtat`, `LogoRythme` (purs, testés) et `essai/…/LogoVue`, `Avatar` : le logo Nour et le décor.
 - `CroixVue`, `Pastille`, `ToujoursDroit`, `AppelVue` : croix, petit rond, image toujours debout, hologramme des appels.
 - `Chaines`, `CatalogueTV`, `DzTv`, `SofiaDit` : télé et radio. `CoranLecteur` : Coran. `Tasbih`, `Prieres`, `Bips`, `Rappels*`, `Batterie`, `QuiParle`, `OuiNon`, `Yeux`, `LiveIA`, `VueIA`, `EcouteActivity`, `EcouteService`, `Notifs`.
+
+## Version 97
+- La mer est plus transparente dans les 5 décors (fin de `mer()` dans `decor.frag` : le ciel à travers, 34 % d'eau). Pas essayée sur un téléphone.
 
 ## Version 96
 - Menu « Photo au milieu du cercle » > « Mon image est déjà complète (la choisir) » : `Portrait.garderEntier`, montrée telle quelle sur tout le rond (`logo.frag`, réglage `entier`), sans emblème, sans graduations, sans particules ni comètes dessus.
